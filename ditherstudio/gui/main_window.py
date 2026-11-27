@@ -42,6 +42,9 @@ from .worker import BatchManager, ExportManager, LoadManager, PreviewManager
 _IMAGE_FILTER = "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)"
 _PROJECT_FILTER = "Проект Dither Studio (*.dstudio);;Все файлы (*.*)"
 _PREVIEW_CHOICES = (1200, 1600, 2048)
+# Full-resolution 100% view is a separate render.  Above this cap the preview
+# stays scaled and the status bar says so; export is still full resolution.
+_FULL_PREVIEW_MAX_PIXELS = 24_000_000
 
 
 class MainWindow(QMainWindow):
@@ -62,6 +65,9 @@ class MainWindow(QMainWindow):
         self._last_edit_time = 0.0
         self._dirty = False
         self._preview_scale = 1.0
+        self._preview_is_full = False
+        self._preview_limited = False
+        self._full_requested = False
         self._export_dialog: QProgressDialog | None = None
         self._export_cancelled = False
         self._exporting = False
@@ -283,7 +289,7 @@ class MainWindow(QMainWindow):
         self.pipeline_panel.orderChanged.connect(self.reorder_steps)
         self.params_panel.paramsChanged.connect(self.params_changed)
         self.params_panel.resetRequested.connect(self.reset_params)
-        self.preview.zoomChanged.connect(lambda _zoom: self._update_zoom_label())
+        self.preview.zoomChanged.connect(self._on_zoom_changed)
         self.preview_manager.finished.connect(self._preview_ready)
         self.preview_manager.failed.connect(self._preview_failed)
         self.preview_manager.progress.connect(self._show_progress)
@@ -327,9 +333,12 @@ class MainWindow(QMainWindow):
         if not path.is_file():
             QMessageBox.warning(self, "Открыть", f"Файл не найден:\n{path}")
             return
+        self.preview_manager.cancel()
         self.preview.clear()
         self.image = None
         self.image_path = None
+        self._preview_is_full = False
+        self._preview_limited = False
         self._loading_project = project_clean
         if not project_clean:
             # Opening a different image starts a new unsaved project; this
@@ -371,10 +380,13 @@ class MainWindow(QMainWindow):
         self._selected_uid = None
         self._undo.clear()
         self._redo.clear()
+        self.preview_manager.cancel()
         self.image = None
         self.image_path = None
         self.project_path = None
         self.preview.clear()
+        self._preview_is_full = False
+        self._preview_limited = False
         self.preview_panel_refresh()
         self._dirty = False
         self._update_title()
@@ -727,23 +739,75 @@ class MainWindow(QMainWindow):
         if self.image is None:
             return
         self._set_progress(-1, "Подготовка превью")
-        self.preview_manager.request(self.image, self.pipeline.copy(), self.preview_max)
+        full = bool(
+            self.preview.has_image
+            and self.preview.zoom >= 0.999
+            and self._full_preview_allowed()
+        )
+        self._full_requested = full
+        self.preview_manager.request(self.image, self.pipeline.copy(), self.preview_max, full=full)
+
+    def _full_preview_allowed(self) -> bool:
+        return bool(
+            self.image is not None
+            and self.image.width * self.image.height <= _FULL_PREVIEW_MAX_PIXELS
+        )
+
+    def _on_zoom_changed(self, zoom: float) -> None:
+        self._update_zoom_label()
+        if self.image is None or not self.preview.has_image:
+            return
+        need_full = bool(zoom >= 0.999 and self._full_preview_allowed())
+        if zoom >= 0.999 and not self._full_preview_allowed():
+            if not self._preview_limited:
+                self._preview_limited = True
+                self._status_image.setText(
+                    "100%: изображение больше 24 Мп — показано превью; экспорт полный"
+                )
+            return
+        self._preview_limited = False
+        if not need_full and self._full_requested:
+            # Leaving 100% before the full render finishes: do not keep a
+            # costly full-resolution task alive for a fit view.
+            self.preview_manager.cancel()
+            self._full_requested = False
+            self._hide_busy()
+        if need_full != self._preview_is_full:
+            self.request_preview()
 
     def _preview_ready(self, generation: int, result) -> None:
+        if self.image is None:
+            return
         self._hide_busy()
+        self._full_requested = False
         self._preview_scale = result.scale
+        self._preview_is_full = bool(
+            result.full
+            or (
+                result.scale >= 0.999
+                and self.image is not None
+                and result.image.size == self.image.size
+            )
+        )
         result_q = qimage_from_imagedata(result.image)
         original_q = qimage_from_imagedata(result.original)
         self.preview.set_images(result_q, original_q, self.image.size if self.image else result.image.size)
+        if result.full:
+            mode = "полный 100%"
+        elif self._preview_limited and self.preview.zoom >= 0.999:
+            mode = "100%: превью (изображение > 24 Мп)"
+        else:
+            mode = f"превью {result.scale * 100:.0f}%"
         self._status_image.setText(
             f"{result.image.width}×{result.image.height} · "
-            f"превью {result.scale * 100:.0f}% · {result.elapsed * 1000:.0f} мс"
+            f"{mode} · {result.elapsed * 1000:.0f} мс"
         )
         self._update_zoom_label()
         self._update_actions()
 
     def _preview_failed(self, generation: int, message: str) -> None:
         self._hide_busy()
+        self._full_requested = False
         self.status.showMessage(message, 8000)
         QMessageBox.warning(self, "Ошибка обработки", message)
 

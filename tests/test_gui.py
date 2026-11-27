@@ -13,7 +13,7 @@ os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
 from PySide6.QtCore import QEventLoop, QSettings, QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from ditherstudio.core.image import ImageData  # noqa: E402
+from ditherstudio.core.image import ImageData, save_image  # noqa: E402
 from ditherstudio.core.pipeline import Pipeline  # noqa: E402
 from ditherstudio.gui.main_window import MainWindow  # noqa: E402
 from ditherstudio.gui.preview import qimage_from_imagedata  # noqa: E402
@@ -78,5 +78,37 @@ def test_preview_renders_in_background(qapp, tmp_path):
     assert window.image is not None
     assert window.image.size == (256, 192)
     assert window.preview.has_image
+    window._dirty = False
+    window.close()
+
+
+def test_actual_size_requests_full_resolution_preview(qapp, tmp_path):
+    source = tmp_path / "large.png"
+    save_image(make_photo(1800, 2400), source)
+    window = MainWindow(_settings(tmp_path))
+    window.resize(1000, 700)
+    window.add_effect("dither.ordered")
+    loop = QEventLoop()
+    events = []
+
+    def finished(generation, result):
+        events.append(result)
+        if len(events) == 1:
+            # Let the main window install the first preview, then press 1:1.
+            QTimer.singleShot(50, window.preview.actual_size)
+        elif len(events) >= 2:
+            loop.quit()
+
+    window.preview_manager.finished.connect(finished)
+    window.open_image_path(source)
+    QTimer.singleShot(30000, loop.quit)
+    loop.exec()
+    assert len(events) >= 2, "full-resolution preview did not finish"
+    assert events[-1].full is True
+    assert window._preview_is_full is True
+    assert window.preview.zoom == pytest.approx(1.0)
+    assert window.preview._result is not None
+    assert window.preview._result.width() == 2400
+    assert window.preview._result.height() == 1800
     window._dirty = False
     window.close()

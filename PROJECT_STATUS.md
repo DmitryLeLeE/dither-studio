@@ -13,8 +13,8 @@
 | Эффектов | 26 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 474 passed, 0 failed, 0 skipped |
-| Время тестов | ~22 с (Windows 10, Python 3.11.9, 8 ядер) |
+| Автотестов | 475 passed, 0 failed, 0 skipped |
+| Время тестов | ~28 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
 | GUI | PySide6, фоновые задачи, отмена, undo/redo |
@@ -50,10 +50,10 @@
 | Полноразмерный экспорт из GUI | Implemented | `gui/main_window.py`, `core/renderer.py` | renderer + GUI | OK | Экспорт не использует превью |
 | Undo/redo | Implemented | `gui/main_window.py` | GUI test | OK | Коалесинг правок параметров 0.8 с |
 | Сравнение с оригиналом | Implemented | `gui/preview.py` | ручной прогон, screenshot | OK | Сравнивается превью, не 100% тайл |
-| Zoom/pan, fit, 100% | Partially | `gui/preview.py` | GUI test | OK | 100% для больших изображений — увеличенное превью |
+| Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
 | CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 474 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Unit/edge/regression tests | Implemented | `tests/` | 475 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
@@ -71,7 +71,7 @@
 
 Выполнено 27.11.2026:
 
-1. `pytest -q` → **474 passed**.
+1. `pytest -q` → **475 passed**.
 2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
 3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
 4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
@@ -84,12 +84,17 @@
 7. Портативная сборка: `tools\build_exe.ps1` → 298 МБ; `DitherStudio.exe`
    `selftest` (exit 0, PNG 128×96), `uismoke` (PNG 1280×800), обычный запуск
    (заголовок «Dither Studio — без изображения»).
+8. Полный 100%: изображение 2400×1800, first preview scaled, затем `1:1` →
+   `RenderResult.full=True`, QImage 2400×1800; тест
+   `test_actual_size_requests_full_resolution_preview`, скриншот
+   `docs/screenshot-100.png`.
 
 ## Известные проблемы
 
-1. **100% просмотр** больших изображений показывает увеличенное превью, а не
-   полноразмерные пиксели. Экспорт при этом полноразмерный; это не подмена
-   результата, но ограничение просмотра.
+1. **100% просмотр** изображений до 24 Мп рендерится в полном разрешении
+   (отдельный фоновый `render_full`, статус «полный 100%»); для изображений
+   больше 24 Мп показывается увеличенное превью, чтобы не исчерпать RAM.
+   Тайлового рендера нет; экспорт всегда полноразмерный.
 2. **CMYK 4K** — 15.6 с и 788 МБ пика. Нет тайлинга и параллелизма.
 3. **8-битный экспорт**: 16-битные входы теряют глубину.
 4. **ICC** при сохранении не встраивается; дисплей считается sRGB.

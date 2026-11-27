@@ -14,7 +14,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest tests\test_gui.py -q
 ```
 
-На текущей машине: **474 passed, 0 failed, 0 skipped** за ~22 секунд
+На текущей машине: **475 passed, 0 failed, 0 skipped** за ~28 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -33,7 +33,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_regression.py` | 13 | 12 golden-пресетов + стабильность контрольного изображения |
 | `test_cli.py` | 5 | `--version`, списки, рендер, запрет перезаписи, код возврата, selftest |
 | `test_batch.py` | 10 | сбор файлов, рекурсия, шаблон имени, защита от коллизии, skip/overwrite, CSV, повреждённый файл, отмена, CLI batch |
-| `test_gui.py` | 3 | конструктор окна, undo/redo, параметры, QImage, фоновое превью |
+| `test_gui.py` | 4 | конструктор окна, undo/redo, параметры, QImage, фоновое превью, полный 100% |
 
 ### Обязательные edge cases
 
@@ -47,6 +47,16 @@ $env:QT_QPA_PLATFORM = "offscreen"
 - Недопустимые значения (тип, диапазон, NaN, неизвестный ключ).
 - Повторяющиеся операции (эффект применяется к своему результату).
 - Пустой pipeline (identity, альфа сохраняется).
+
+### Полный 100% просмотр
+
+`test_actual_size_requests_full_resolution_preview` открывает 2400×1800,
+дожидается масштабированного превью, нажимает 1:1 и проверяет, что:
+`RenderResult.full=True`, QImage имеет 2400×1800, `_preview_is_full=True`.
+Для изображений ≤ preview max (1600 px) уже первый `render_preview` имеет
+scale 1.0 и считается полноразмерным — отдельный full-рендер не нужен.
+Скриншот ручного прогона: `docs/screenshot-100.png` (2400×1800, статус
+«полный 100%», 662 мс).
 
 ### Пакетная обработка
 

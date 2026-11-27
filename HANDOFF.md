@@ -45,7 +45,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **474 passed, 0 failed, 0 skipped** (~22 с).
+- `pytest -q` → **475 passed, 0 failed, 0 skipped** (~28 с).
 - 26 эффектов, 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
@@ -56,6 +56,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Портативная сборка: `dist\DitherStudio\DitherStudio.exe`, 298 МБ;
   `selftest` exit 0 (128×96), `uismoke` (1280×800), обычный запуск —
   заголовок «Dither Studio — без изображения».
+- Полный 100%: для изображений до 24 Мп `1:1` запускает `render_full` в фоне,
+  `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
+  Для >24 Мп — превью.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)
@@ -63,8 +66,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 1. **Stage 10 — установщик.** Inno Setup/MSIX, деинсталлятор, ассоциация
    `.dstudio`, подпись кода (SmartScreen). Портативная one-folder сборка уже
    готова: `tools\build_exe.ps1`, проверки `selftest`/`uismoke`.
-2. **Stage 12 — тайловый 100%.** Сейчас 100% — увеличенное превью. Нужен
-   рендер видимой области в полном разрешении с кэшем и отменой.
+2. **Stage 12 — тайловый 100%.** Для изображений до 24 Мп уже есть полный
+   фоновый рендер; нужен тайловый путь для большего размера, кэш и отмена при
+   панорамировании.
 3. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
 4. **Stage 14 — новые алгоритмы.** Riemersma, Yliluoma, void-and-cluster.
    Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не переименовывать
@@ -103,9 +107,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 7. Известные ограничения (не баги, зафиксированы)
 
-8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика
-и подписи (портативная папка есть), наивная CMYK-модель, blue-noise не
-void-and-cluster, ordered для цветных палитр не Yliluoma, только русский UI,
-нет CI/remote, лимит 50 Мп, batch последовательный.
+8-битный экспорт, нет ICC при записи, 100% для >24 Мп — превью (до 24 Мп полный
+рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
+blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
+русский UI, нет CI/remote, лимит 50 Мп, batch последовательный.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

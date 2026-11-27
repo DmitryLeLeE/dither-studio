@@ -17,7 +17,14 @@ from ..core.errors import DitherStudioError, RenderCancelled
 from ..core.image import ImageData, load_image
 from ..core.pipeline import Pipeline
 from ..core.batch import BatchOptions, run_batch
-from ..core.renderer import ExportResult, RenderResult, export_image, new_cancel_flag, render_preview
+from ..core.renderer import (
+    ExportResult,
+    RenderResult,
+    export_image,
+    new_cancel_flag,
+    render_full,
+    render_preview,
+)
 
 
 class _PreviewSignals(QObject):
@@ -28,12 +35,20 @@ class _PreviewSignals(QObject):
 
 
 class _PreviewTask(QRunnable):
-    def __init__(self, generation: int, image: ImageData, pipeline: Pipeline, max_dim: int) -> None:
+    def __init__(
+        self,
+        generation: int,
+        image: ImageData,
+        pipeline: Pipeline,
+        max_dim: int,
+        full: bool = False,
+    ) -> None:
         super().__init__()
         self.generation = generation
         self.image = image
         self.pipeline = pipeline
         self.max_dim = max_dim
+        self.full = full
         self.cancel = new_cancel_flag()
         self.signals = _PreviewSignals()
         self.setAutoDelete(True)
@@ -47,13 +62,22 @@ class _PreviewTask(QRunnable):
             self.signals.progress.emit(self.generation, int(round(fraction * 100)), message)
 
         try:
-            result = render_preview(
-                self.image,
-                self.pipeline,
-                max_dim=self.max_dim,
-                cancel=self.cancel,
-                progress=progress,
-            )
+            if self.full:
+                result = render_full(
+                    self.image,
+                    self.pipeline,
+                    cancel=self.cancel,
+                    progress=progress,
+                    stage="Полный просмотр",
+                )
+            else:
+                result = render_preview(
+                    self.image,
+                    self.pipeline,
+                    max_dim=self.max_dim,
+                    cancel=self.cancel,
+                    progress=progress,
+                )
             self.signals.finished.emit(self.generation, result)
         except RenderCancelled:
             self.signals.cancelled.emit(self.generation)
@@ -76,29 +100,29 @@ class PreviewManager(QObject):
         self._timer.setSingleShot(True)
         self._timer.setInterval(110)
         self._timer.timeout.connect(self._start)
-        self._pending: tuple[ImageData, Pipeline, int] | None = None
+        self._pending: tuple[ImageData, Pipeline, int, bool] | None = None
         self._generation = 0
         self._active_generation = -1
         self._task: _PreviewTask | None = None
         self._tasks: dict[int, _PreviewTask] = {}
 
-    def request(self, image: ImageData, pipeline: Pipeline, max_dim: int) -> None:
+    def request(self, image: ImageData, pipeline: Pipeline, max_dim: int, *, full: bool = False) -> None:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._active_generation = -1
         self._generation += 1
-        self._pending = (image, pipeline, int(max_dim))
+        self._pending = (image, pipeline, int(max_dim), bool(full))
         self._timer.start()
 
     def _start(self) -> None:
         if self._pending is None:
             return
-        image, pipeline, max_dim = self._pending
+        image, pipeline, max_dim, full = self._pending
         self._pending = None
         self._generation += 1
         generation = self._generation
         self._active_generation = generation
-        task = _PreviewTask(generation, image, pipeline, max_dim)
+        task = _PreviewTask(generation, image, pipeline, max_dim, full)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self._on_progress)

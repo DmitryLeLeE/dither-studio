@@ -107,7 +107,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Чек-лист перед передачей
 
-- [ ] `pytest -q` — 474 passed.
+- [ ] `pytest -q` — 475 passed.
 - [ ] `tools\build_exe.ps1` завершился, `dist\DitherStudio\DitherStudio.exe` есть.
 - [ ] `selftest` exit 0, PNG открывается.
 - [ ] `uismoke` даёт скриншот с интерфейсом.

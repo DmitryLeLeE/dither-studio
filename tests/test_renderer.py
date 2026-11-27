@@ -42,6 +42,7 @@ def test_preview_preserves_aspect_and_uses_scale():
     assert result.original.size == (100, 67)
     assert result.image.size == result.original.size
     assert result.elapsed >= 0
+    assert result.full is False
 
 
 def test_preview_does_not_use_full_buffer_for_export(tmp_path):
@@ -49,6 +50,9 @@ def test_preview_does_not_use_full_buffer_for_export(tmp_path):
     pipeline = _pipeline()
     preview = render_preview(image, pipeline, max_dim=32)
     assert preview.image.width == 32
+    full = render_full(image, pipeline)
+    assert full.full is True
+    assert full.image.size == (128, 96)
     target = tmp_path / "full.png"
     exported = export_image(image, pipeline, target, overwrite=False)
     assert exported.size == (128, 96)

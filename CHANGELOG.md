@@ -39,7 +39,9 @@ SemVer. Даты — локальные.
   CSV-отчёт, отмена, GUI-диалог и фоновый менеджер.
 - Портативная one-folder сборка `dist\DitherStudio\DitherStudio.exe` (PyInstaller,
   иконка, assets, Numba cache в LOCALAPPDATA); проверки `selftest` и `uismoke`.
-- 474 pytest-теста: unit, edge cases, regression, CLI, GUI smoke, batch.
+- Полный 100% просмотр: при zoom ≥ 100% для изображений до 24 Мп выполняется
+  фоновый `render_full`, статус «полный 100%»; больше 24 Мп — превью.
+- 475 pytest-теста: unit, edge cases, regression, CLI, GUI smoke, batch.
 - Golden-набор: контрольная карточка, 12 PNG и SHA-256.
 - Бенчмарк 720p/1080p/4K с CSV/JSON; реальные замеры 27.11.2026.
 - Документация: README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP,
@@ -48,7 +50,7 @@ SemVer. Даты — локальные.
 ### Known limitations
 
 - Экспорт 8 бит; ICC не встраивается.
-- 100% просмотр — увеличенное превью, не тайлы.
+- 100% просмотр до 24 Мп — полный рендер; больше — превью, тайлов нет.
 - CMYK-модель наивная, без печатного профиля.
 - Нет установщика/деинсталлятора и подписи кода; портативная папка работает.
 - Пакетный режим последовательный (без параллельных воркеров).
@@ -58,13 +60,14 @@ SemVer. Даты — локальные.
 
 ### Verification
 
-- `pytest -q` → 474 passed.
+- `pytest -q` → 475 passed.
 - `tools/make_golden.py` → 12 golden, повторный прогон совпадает.
 - `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON.
 - Пакетный прогон: 3 файла + вложенная папка, повторный запуск skip, CSV,
   повреждённый файл не останавливает очередь, CLI `--dry-run`/`--overwrite`.
 - Собранный `.exe`: папка 298 МБ, `selftest` exit 0, `uismoke` 1280×800,
   обычный запуск с заголовком окна.
+- Полный 100%: 2400×1800, `RenderResult.full=True`, QImage 2400×1800.
 - Ручной offscreen-прогон GUI: открытие 900×600, три эффекта, превью 303 мс.
 
 ## [Unreleased]

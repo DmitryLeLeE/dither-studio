@@ -28,6 +28,7 @@ class RenderResult:
     original: ImageData
     scale: float
     elapsed: float
+    full: bool = False
 
     @property
     def width(self) -> int:
@@ -92,11 +93,12 @@ def render_full(
     cancel: np.ndarray | None = None,
     progress: ProgressCallback | None = None,
     seed: int = 0,
+    stage: str = "Экспорт",
 ) -> RenderResult:
     started = time.perf_counter()
-    ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage="Экспорт")
+    ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage=stage)
     result = pipeline.render(image, ctx)
-    return RenderResult(result, image, 1.0, time.perf_counter() - started)
+    return RenderResult(result, image, 1.0, time.perf_counter() - started, full=True)
 
 
 def export_image(

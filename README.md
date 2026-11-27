@@ -6,6 +6,7 @@ JIT-ускорением Numba, интерфейс на PySide6, GPU не тре
 
 - Репозиторий: <https://github.com/DmitryLeLeE/dither-studio>
 - Страница проекта: <https://dmitrylelee.github.io/dither-studio/>
+- Готовая сборка: <https://github.com/DmitryLeLeE/dither-studio/releases/latest>
 
 ![Главное окно Dither Studio](docs/screenshot-main.png)
 

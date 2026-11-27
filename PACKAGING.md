@@ -1,5 +1,16 @@
 # Сборка и поставка Windows-.exe
 
+## Готовая сборка
+
+Опубликована в GitHub Releases:
+
+<https://github.com/DmitryLeLeE/dither-studio/releases/latest>
+
+- `DitherStudio-0.1.0-win64.zip` — 123 614 849 байт (≈124 МБ), Windows 10/11 x64;
+- SHA-256: `4F87500DD5D9A702260F166A04C05A26C04D0630B439267C13D807F306FC41BD`;
+- распакованная папка — 298 МБ, Python не требуется;
+- распаковывать **весь архив**, а не только `.exe`.
+
 ## Что собирается
 
 PyInstaller **one-folder**:

@@ -40,10 +40,11 @@
           полноразмерный экспорт.
         </p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/DmitryLeLeE/dither-studio">Открыть репозиторий</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать .exe</a>
+          <a class="button primary" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать .exe · 124 МБ</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio">Исходники</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a>
         </div>
-        <p class="fineprint">Портативная сборка — 298 МБ, без Python. Исходники и тесты — в Git.</p>
+        <p class="fineprint">ZIP 124 МБ · распакованная папка 298 МБ · Python не нужен.</p>
       </div>
       <figure class="hero-shot">
         <img src="screenshot-main.png" width="1460" height="900" alt="Главное окно Dither Studio: VHS-пресет, сравнение с оригиналом, pipeline и параметры">
@@ -147,6 +148,11 @@ cd dither-studio
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\run.bat</code></pre>
           <p class="muted">Python 3.11, зависимости только в локальном <code>.venv</code>. Системный Python не изменяется.</p>
+        </div>
+        <div>
+          <h3>Готовая сборка</h3>
+          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-0.1.0-win64.zip</a><br><span class="muted">124 МБ · Windows 10/11 x64 · без Python</span></p>
+          <p class="muted">Распакуйте весь архив и запустите <code>DitherStudio.exe</code>. Один <code>.exe</code> без <code>_internal</code> не работает. Сборка не подписана — SmartScreen может предупредить.</p>
         </div>
         <div>
           <h3>Портативная сборка</h3>

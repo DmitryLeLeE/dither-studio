@@ -15,19 +15,20 @@
 | 4 | Retro: скан-линии, CRT, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented |
 | 5 | Glitch: slice, block, pixel sort, channel shift, noise, JPEG | Implemented |
 | 6 | GUI: превью, pipeline, параметры, пресеты, экспорт, undo/redo, фоновые задачи | Implemented |
-| 7 | Tests: unit, edge cases, regression, CLI, GUI, 473 теста | Implemented |
+| 7 | Tests: unit, edge cases, regression, CLI, GUI, 474 теста | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
 
 ## Ближайшие этапы
 
-### Stage 10 — Упаковка (Planned)
-- PyInstaller one-folder сборка `DitherStudio.exe`.
-- Иконка `.ico`, версия файла, ассоциация `.dstudio`.
-- Установщик Inno Setup или MSIX.
-- Проверка запуска на чистой Windows без Python.
-- Критерий: приложение запускается двойным кликом, `pytest` не требуется на
-  машине пользователя.
+### Stage 10 — Упаковка (Partially)
+- [x] PyInstaller one-folder сборка `DitherStudio.exe` (298 МБ).
+- [x] Иконка `.ico`, assets, `selftest`, `uismoke`, обычный запуск проверены.
+- [x] Numba cache вынесен в `%LOCALAPPDATA%`.
+- [ ] Установщик Inno Setup или MSIX и деинсталлятор.
+- [ ] Подпись кода (SmartScreen).
+- Критерий: приложение запускается двойным кликом на чистой Windows без Python —
+  для портативной папки выполнено; установщик — следующий шаг.
 
 ### Stage 11 — Пакетная обработка (Implemented)
 - Очередь файлов/папки, применение пресета или текущего pipeline, шаблон имени,

@@ -8,6 +8,7 @@ pytest-of-*/
 dither-bench-*/
 build/
 dist/
+*.spec
 *.egg-info/
 benchmarks/results/tmp/
 tests/tmp/

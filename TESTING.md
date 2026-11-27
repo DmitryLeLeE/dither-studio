@@ -14,7 +14,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest tests\test_gui.py -q
 ```
 
-На текущей машине: **473 passed, 0 failed, 0 skipped** за ~19 секунд
+На текущей машине: **474 passed, 0 failed, 0 skipped** за ~22 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -31,7 +31,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_project.py` | 6 | round-trip, относительные пути, версии, отказ перезаписи |
 | `test_renderer.py` | 8 | масштаб превью, полноразмерный экспорт, альфа, отмена, прогресс |
 | `test_regression.py` | 13 | 12 golden-пресетов + стабильность контрольного изображения |
-| `test_cli.py` | 4 | `--version`, списки, рендер, запрет перезаписи, код возврата |
+| `test_cli.py` | 5 | `--version`, списки, рендер, запрет перезаписи, код возврата, selftest |
 | `test_batch.py` | 10 | сбор файлов, рекурсия, шаблон имени, защита от коллизии, skip/overwrite, CSV, повреждённый файл, отмена, CLI batch |
 | `test_gui.py` | 3 | конструктор окна, undo/redo, параметры, QImage, фоновое превью |
 
@@ -131,7 +131,38 @@ Python 3.11.9, NumPy 2.4.6, Numba 0.68.1. Пресеты: `gameboy_camera`
 Числа не являются обещанием для другого железа: это фактический прогон,
 сохранённый в CSV/JSON.
 
-## 5. CI
+## 5. Проверка собранного `.exe`
+
+Сборка — `tools\build_exe.ps1`, подробности — [PACKAGING.md](PACKAGING.md).
+PyInstaller не запускается в `pytest` (это долго), но собранный бинарник
+проверяется отдельными командами.
+
+```powershell
+# рендер + Numba JIT
+$env:QT_QPA_PLATFORM = "offscreen"
+Start-Process .\dist\DitherStudio\DitherStudio.exe `
+  -ArgumentList "selftest","-o","$PWD\tests\tmp\exe_selftest.png" -Wait -NoNewWindow
+
+# Qt, тема, шрифты, panes
+& .\dist\DitherStudio\DitherStudio.exe uismoke -o "$PWD\tests\tmp\exe_ui.png"
+
+# обычное окно
+& .\dist\DitherStudio\DitherStudio.exe
+```
+
+Фактический прогон 27.11.2026 (PyInstaller 6.22.3):
+
+- папка `dist\DitherStudio` — 298 МБ;
+- `selftest` → exit 0, PNG 128×96;
+- `uismoke` → PNG 1280×800 с библиотекой, pipeline и параметрами VHS;
+- обычный запуск → заголовок `Dither Studio — без изображения`;
+- `_internal` содержит `blue_noise_256.png`, `arrow_up/down.png`, `qwindows.dll`,
+  `qoffscreen.dll`.
+
+`uismoke` и `selftest` доступны и из исходников:
+`.\.venv\Scripts\python.exe -m ditherstudio selftest -o ...`.
+
+## 6. CI
 
 CI-конфигурация в репозитории не подключена (локальный проект без удалённого
 репозитория). Команды выше воспроизводимы вручную. При появлении remote:

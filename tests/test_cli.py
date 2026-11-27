@@ -62,3 +62,15 @@ def test_cli_requires_input(tmp_path):
     result = _run("render", "-o", str(tmp_path / "x.png"), "--preset", "newsprint")
     assert result.returncode == 2
     assert "input" in result.stderr.lower() or "вход" in result.stderr.lower()
+
+
+def test_cli_selftest(tmp_path):
+    from ditherstudio.core.image import load_image
+
+    target = tmp_path / "selftest.png"
+    result = _run("selftest", "-o", str(target))
+    assert result.returncode == 0, result.stderr
+    assert target.is_file()
+    image = load_image(target)
+    assert image.size == (128, 96)
+    assert "selftest OK" in result.stdout

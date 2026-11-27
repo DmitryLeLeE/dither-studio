@@ -2,8 +2,8 @@
 
 Это точная инструкция для продолжения с того места, где остановилась работа.
 Проект **не объявляется полностью завершённым**: v0.1.0 — рабочий,
-проверенный релиз; Stage 11 (batch) добавлен после релиза, впереди этапы
-10, 12–16 из `ROADMAP.md`.
+проверенный релиз; Stage 11 (batch) и портативная часть Stage 10 готовы,
+впереди установщик, Stage 12–16 из `ROADMAP.md`.
 
 ## 1. Где что лежит
 
@@ -38,11 +38,14 @@ cd E:\WORK\Studio
 
 # golden после намеренного изменения алгоритма
 .\.venv\Scripts\python.exe tools\make_golden.py
+
+# сборка .exe
+powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 ```
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **473 passed, 0 failed, 0 skipped** (~19 с).
+- `pytest -q` → **474 passed, 0 failed, 0 skipped** (~22 с).
 - 26 эффектов, 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
@@ -50,13 +53,16 @@ cd E:\WORK\Studio
   `docs/screenshot-main.png`.
 - Batch: 3 файла + вложенная папка, skip/overwrite, CSV, повреждённый файл,
   CLI `--dry-run`, GUI-диалог; 10 тестов.
+- Портативная сборка: `dist\DitherStudio\DitherStudio.exe`, 298 МБ;
+  `selftest` exit 0 (128×96), `uismoke` (1280×800), обычный запуск —
+  заголовок «Dither Studio — без изображения».
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)
 
-1. **Stage 10 — упаковка.** PyInstaller one-folder + `.ico` + Inno Setup.
-   Критерий: запуск на чистой Windows без Python. Проверить, что Numba и
-   `assets/blue_noise_256.png` попали в bundle.
+1. **Stage 10 — установщик.** Inno Setup/MSIX, деинсталлятор, ассоциация
+   `.dstudio`, подпись кода (SmartScreen). Портативная one-folder сборка уже
+   готова: `tools\build_exe.ps1`, проверки `selftest`/`uismoke`.
 2. **Stage 12 — тайловый 100%.** Сейчас 100% — увеличенное превью. Нужен
    рендер видимой области в полном разрешении с кэшем и отменой.
 3. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
@@ -65,8 +71,8 @@ cd E:\WORK\Studio
    существующие.
 5. **Stage 15 — локализация/доступность.**
 6. **Stage 16 — плагины эффектов.**
-7. **Параллельный batch** — опционально, после Stage 10: сейчас очередь
-   последовательная ради контроля RAM.
+7. **Параллельный batch** — опционально: сейчас очередь последовательная
+   ради контроля RAM.
 
 ## 5. Правила, которые нельзя нарушать
 
@@ -89,16 +95,17 @@ cd E:\WORK\Studio
 | Параметры/валидация | `core/params.py`, объявление `Param` в эффекте |
 | Pipeline/проект | `core/pipeline.py`, `core/project.py` |
 | Batch | `core/batch.py`, `gui/worker.py` (`BatchManager`), `gui/dialogs.py` (`BatchDialog`) |
+| Сборка `.exe` | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py`, `PACKAGING.md` |
 | Превью/потоки | `core/renderer.py`, `gui/worker.py`, `gui/main_window.py` |
 | Интерфейс | `gui/*.py`, `gui/theme.py` |
 | Тесты | `tests/`, фикстуры — `tests/fixtures`, golden — `tests/golden` |
-| Документация | корень: README, ARCHITECTURE, ALGORITHMS, TESTING, STATUS, DECISIONS |
+| Документация | корень: README, ARCHITECTURE, ALGORITHMS, TESTING, PACKAGING, STATUS, DECISIONS |
 
 ## 7. Известные ограничения (не баги, зафиксированы)
 
-8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика,
-наивная CMYK-модель, blue-noise не void-and-cluster, ordered для цветных
-палитр не Yliluoma, только русский UI, нет CI/remote, лимит 50 Мп,
-batch последовательный.
+8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика
+и подписи (портативная папка есть), наивная CMYK-модель, blue-noise не
+void-and-cluster, ordered для цветных палитр не Yliluoma, только русский UI,
+нет CI/remote, лимит 50 Мп, batch последовательный.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

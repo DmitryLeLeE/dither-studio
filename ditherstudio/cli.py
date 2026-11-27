@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -60,6 +61,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("presets", help="Показать доступные пресеты")
     sub.add_parser("effects", help="Показать зарегистрированные эффекты")
+    selftest = sub.add_parser("selftest", help="Проверить рендер и сохранение (для собранного .exe)")
+    selftest.add_argument("-o", "--output", type=Path, help="Куда сохранить тестовый PNG")
+    uismoke = sub.add_parser("uismoke", help="Проверить GUI offscreen и сохранить скриншот")
+    uismoke.add_argument("-o", "--output", type=Path, required=True, help="Куда сохранить скриншот")
 
     gui = sub.add_parser("gui", help="Запустить графический интерфейс")
     gui.add_argument("image", nargs="?", type=Path, help="Изображение, открыть сразу")
@@ -170,6 +175,75 @@ def _cmd_batch(args: argparse.Namespace) -> int:
         return 1
 
 
+def _cmd_uismoke(args: argparse.Namespace) -> int:
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    if os.name == "nt":
+        font_dir = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        if font_dir.is_dir():
+            os.environ.setdefault("QT_QPA_FONTDIR", str(font_dir))
+    try:
+        from PySide6.QtWidgets import QApplication
+
+        from .gui.main_window import MainWindow
+        from .gui.theme import apply_theme
+
+        app = QApplication.instance() or QApplication([])
+        apply_theme(app)
+        window = MainWindow()
+        window.resize(1280, 800)
+        window.show()
+        window.add_effect("retro.vhs")
+        app.processEvents()
+        ok = window.grab().save(str(args.output), "PNG")
+        window._dirty = False
+        window.close()
+        app.processEvents()
+        if not ok:
+            print(f"uismoke: cannot write {args.output}", file=sys.stderr)
+            return 1
+        print(f"uismoke OK: {args.output}")
+        return 0
+    except Exception as exc:
+        print(f"uismoke FAILED: {exc}", file=sys.stderr)
+        return 1
+
+
+def _cmd_selftest(args: argparse.Namespace) -> int:
+    import tempfile
+    import time
+
+    import numpy as np
+
+    from .core.effects.base import RenderContext
+    from .core.image import ImageData, save_image
+
+    output = args.output or Path(tempfile.gettempdir()) / "ditherstudio_selftest.png"
+    try:
+        height, width = 96, 128
+        y, x = np.mgrid[0:height, 0:width].astype(np.float32)
+        rgb = np.stack(
+            [
+                x / (width - 1),
+                y / (height - 1),
+                0.5 + 0.35 * np.sin(x / 9.0) * np.cos(y / 11.0),
+            ],
+            axis=2,
+        )
+        pipeline = Pipeline()
+        pipeline.add("color.grayscale")
+        pipeline.add("dither.error_diffusion", {"algorithm": "atkinson", "palette": "1bit"})
+        pipeline.add("retro.scanlines", {"spacing": 4.0})
+        started = time.perf_counter()
+        result = pipeline.render(ImageData(rgb), RenderContext())
+        elapsed = time.perf_counter() - started
+        save_image(result, output, overwrite=True)
+        print(f"selftest OK: {output} ({result.width}x{result.height}) {elapsed:.3f} c")
+        return 0
+    except Exception as exc:
+        print(f"selftest FAILED: {exc}", file=sys.stderr)
+        return 1
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
     image_path: Path | None = args.input
     try:
@@ -203,7 +277,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         argv = ["gui"]
-    commands = {"render", "batch", "presets", "effects", "gui"}
+    commands = {"render", "batch", "presets", "effects", "selftest", "uismoke", "gui"}
     if argv[0] not in commands and not argv[0].startswith("-"):
         # Convenience: `python -m ditherstudio photo.jpg` opens the GUI.
         argv = ["gui", *argv]
@@ -217,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_render(args)
     if args.command == "batch":
         return _cmd_batch(args)
+    if args.command == "selftest":
+        return _cmd_selftest(args)
+    if args.command == "uismoke":
+        return _cmd_uismoke(args)
     if args.command == "presets":
         _print_presets()
         return 0

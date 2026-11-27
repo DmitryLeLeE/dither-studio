@@ -16,6 +16,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 from ..core.errors import DitherStudioError, RenderCancelled
 from ..core.image import ImageData, load_image
 from ..core.pipeline import Pipeline
+from ..core.batch import BatchOptions, run_batch
 from ..core.renderer import ExportResult, RenderResult, export_image, new_cancel_flag, render_preview
 
 
@@ -299,5 +300,101 @@ class LoadManager(QObject):
             self.failed.emit(generation, message)
 
     def shutdown(self) -> None:
+        self._pool.clear()
+        self._pool.waitForDone(3000)
+
+
+class _BatchSignals(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+    progress = Signal(int, int, str)
+
+
+class _BatchTask(QRunnable):
+    def __init__(
+        self,
+        generation: int,
+        source: Path,
+        pipeline: Pipeline,
+        options: BatchOptions,
+        preset_name: str,
+    ) -> None:
+        super().__init__()
+        self.generation = generation
+        self.source = source
+        self.pipeline = pipeline
+        self.options = options
+        self.preset_name = preset_name
+        self.cancel = new_cancel_flag()
+        self.signals = _BatchSignals()
+
+    def run(self) -> None:
+        def progress(fraction: float, message: str) -> None:
+            self.signals.progress.emit(self.generation, int(round(fraction * 100)), message)
+
+        try:
+            report = run_batch(
+                self.source,
+                self.pipeline,
+                self.options,
+                preset_name=self.preset_name,
+                progress=progress,
+                cancel=self.cancel,
+            )
+            self.signals.finished.emit(self.generation, report)
+        except DitherStudioError as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+        except Exception as exc:
+            self.signals.failed.emit(self.generation, f"Внутренняя ошибка пакетной обработки: {exc}")
+
+
+class BatchManager(QObject):
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+    progress = Signal(int, int, str)
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._pool = QThreadPool(self)
+        self._pool.setMaxThreadCount(1)
+        self._generation = 0
+        self._task: _BatchTask | None = None
+
+    def start(
+        self,
+        source: Path,
+        pipeline: Pipeline,
+        options: BatchOptions,
+        *,
+        preset_name: str = "",
+    ) -> int:
+        if self._task is not None:
+            self._task.cancel[0] = 1
+        self._generation += 1
+        generation = self._generation
+        task = _BatchTask(generation, source, pipeline, options, preset_name)
+        task.signals.finished.connect(self._on_finished)
+        task.signals.failed.connect(self._on_failed)
+        task.signals.progress.connect(self.progress.emit)
+        self._task = task
+        self._pool.start(task)
+        return generation
+
+    def _on_finished(self, generation: int, report) -> None:
+        if generation == self._generation:
+            self._task = None
+            self.finished.emit(generation, report)
+
+    def _on_failed(self, generation: int, message: str) -> None:
+        if generation == self._generation:
+            self._task = None
+            self.failed.emit(generation, message)
+
+    def cancel(self) -> None:
+        if self._task is not None:
+            self._task.cancel[0] = 1
+
+    def shutdown(self) -> None:
+        self.cancel()
         self._pool.clear()
         self._pool.waitForDone(3000)

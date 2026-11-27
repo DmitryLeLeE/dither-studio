@@ -13,8 +13,8 @@
 | Эффектов | 26 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 463 passed, 0 failed, 0 skipped |
-| Время тестов | ~14 с (Windows 10, Python 3.11.9, 8 ядер) |
+| Автотестов | 473 passed, 0 failed, 0 skipped |
+| Время тестов | ~19 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
 | GUI | PySide6, фоновые задачи, отмена, undo/redo |
@@ -51,12 +51,12 @@
 | Сравнение с оригиналом | Implemented | `gui/preview.py` | ручной прогон, screenshot | OK | Сравнивается превью, не 100% тайл |
 | Zoom/pan, fit, 100% | Partially | `gui/preview.py` | GUI test | OK | 100% для больших изображений — увеличенное превью |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
-| CLI `render/presets/effects` | Implemented | `cli.py` | `test_cli.py` (4) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 463 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| CLI `render/presets/effects/batch` | Implemented | `cli.py` | `test_cli.py` (4), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
+| Unit/edge/regression tests | Implemented | `tests/` | 473 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
-| Установщик `.exe` / PyInstaller | Planned | — | — | — | Нужен Python 3.11 и setup.ps1 |
-| Пакетная обработка папки | Planned | — | — | — | — |
+| Установщик `.exe` / PyInstaller | Planned | — | — | — | Требуется Python 3.11 и setup.ps1 |
+| Пакетная обработка папки/файла | Implemented | `core/batch.py`, `gui/dialogs.py`, `gui/worker.py`, `cli.py` | `test_batch.py` (10) | OK: рекурсия, шаблон, skip/overwrite, CSV, отмена | Нет параллельной обработки; файлы идут последовательно |
 | Точный 100% тайловый просмотр | Planned | — | — | — | — |
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Riemersma / Yliluoma / void-and-cluster | Planned | — | — | — | — |
@@ -69,13 +69,16 @@
 
 Выполнено 27.11.2026:
 
-1. `pytest -q` → **463 passed**.
+1. `pytest -q` → **473 passed**.
 2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
 3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
 4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
    скриншот; экспорт через CLI.
 5. Проверка, что все 26 эффектов применяются к 1×1, чёрному, белому, серому,
    прозрачному и нечётным размерам.
+6. Пакетная обработка: 3 файла + вложенная папка, повторный запуск пропускает
+   существующие, CSV-отчёт, повреждённый файл не останавливает очередь, CLI
+   `batch --dry-run`/`--overwrite`, GUI-диалог и фоновый менеджер.
 
 ## Известные проблемы
 
@@ -90,7 +93,7 @@
 6. **Blue-noise** — спектральная маска, не void-and-cluster.
 7. **Упорядоченный дизеринг цветных палитр** — не оптимальное смешение
    Йлилуомы.
-8. **Нет установщика** и пакетной обработки; требуется Python 3.11.
+8. **Нет установщика**; для запуска нужны Python 3.11 и `setup.ps1`.
 9. **Русский интерфейс** без переключения языка.
 10. **Нет CI/remote**; проверки локальные.
 11. **Ограничение 50 Мп** на вход; больше — отказ с сообщением.

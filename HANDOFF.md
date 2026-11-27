@@ -2,7 +2,8 @@
 
 Это точная инструкция для продолжения с того места, где остановилась работа.
 Проект **не объявляется полностью завершённым**: v0.1.0 — рабочий,
-проверенный релиз, но впереди этапы 10–16 из `ROADMAP.md`.
+проверенный релиз; Stage 11 (batch) добавлен после релиза, впереди этапы
+10, 12–16 из `ROADMAP.md`.
 
 ## 1. Где что лежит
 
@@ -30,6 +31,7 @@ cd E:\WORK\Studio
 .\.venv\Scripts\python.exe -m ditherstudio effects
 .\.venv\Scripts\python.exe -m ditherstudio presets
 .\.venv\Scripts\python.exe -m ditherstudio render -i in.png -o out.png --preset newsprint
+.\.venv\Scripts\python.exe -m ditherstudio batch -i in_folder -o out_folder --preset newsprint --recursive --report out_folder\report.csv
 
 # бенчмарк
 .\.venv\Scripts\python.exe benchmarks\benchmark.py
@@ -40,12 +42,14 @@ cd E:\WORK\Studio
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **463 passed, 0 failed, 0 skipped** (~14 с).
+- `pytest -q` → **473 passed, 0 failed, 0 skipped** (~19 с).
 - 26 эффектов, 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
 - GUI offscreen: открытие 1200×800, пресет VHS, превью 535 мс, screenshot
   `docs/screenshot-main.png`.
+- Batch: 3 файла + вложенная папка, skip/overwrite, CSV, повреждённый файл,
+  CLI `--dry-run`, GUI-диалог; 10 тестов.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)
@@ -53,16 +57,16 @@ cd E:\WORK\Studio
 1. **Stage 10 — упаковка.** PyInstaller one-folder + `.ico` + Inno Setup.
    Критерий: запуск на чистой Windows без Python. Проверить, что Numba и
    `assets/blue_noise_256.png` попали в bundle.
-2. **Stage 11 — batch.** CLI и GUI-очередь папки, шаблон имени, CSV-отчёт,
-   запрет перезаписи, отмена. Ставить на существующие `Pipeline`/`export_image`.
-3. **Stage 12 — тайловый 100%.** Сейчас 100% — увеличенное превью. Нужен
+2. **Stage 12 — тайловый 100%.** Сейчас 100% — увеличенное превью. Нужен
    рендер видимой области в полном разрешении с кэшем и отменой.
-4. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
-5. **Stage 14 — новые алгоритмы.** Riemersma, Yliluoma, void-and-cluster.
+3. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
+4. **Stage 14 — новые алгоритмы.** Riemersma, Yliluoma, void-and-cluster.
    Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не переименовывать
    существующие.
-6. **Stage 15 — локализация/доступность.**
-7. **Stage 16 — плагины эффектов.**
+5. **Stage 15 — локализация/доступность.**
+6. **Stage 16 — плагины эффектов.**
+7. **Параллельный batch** — опционально, после Stage 10: сейчас очередь
+   последовательная ради контроля RAM.
 
 ## 5. Правила, которые нельзя нарушать
 
@@ -84,6 +88,7 @@ cd E:\WORK\Studio
 | Новый эффект | `ditherstudio/core/effects/<category>.py`, `effects/__init__.py` |
 | Параметры/валидация | `core/params.py`, объявление `Param` в эффекте |
 | Pipeline/проект | `core/pipeline.py`, `core/project.py` |
+| Batch | `core/batch.py`, `gui/worker.py` (`BatchManager`), `gui/dialogs.py` (`BatchDialog`) |
 | Превью/потоки | `core/renderer.py`, `gui/worker.py`, `gui/main_window.py` |
 | Интерфейс | `gui/*.py`, `gui/theme.py` |
 | Тесты | `tests/`, фикстуры — `tests/fixtures`, golden — `tests/golden` |
@@ -91,8 +96,9 @@ cd E:\WORK\Studio
 
 ## 7. Известные ограничения (не баги, зафиксированы)
 
-8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика
-и batch, наивная CMYK-модель, blue-noise не void-and-cluster, ordered для
-цветных палитр не Yliluoma, только русский UI, нет CI/remote, лимит 50 Мп.
+8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика,
+наивная CMYK-модель, blue-noise не void-and-cluster, ordered для цветных
+палитр не Yliluoma, только русский UI, нет CI/remote, лимит 50 Мп,
+batch последовательный.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

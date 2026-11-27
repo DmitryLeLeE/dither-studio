@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .core.effects import list_effects, CATEGORY_LABELS
 from .core.errors import DitherStudioError
+from .core.batch import BatchOptions, collect_images, output_path_for, run_batch
 from .core.image import load_image
 from .core.pipeline import Pipeline
 from .core.presets import BUILTIN_PRESETS, get_preset, load_user_presets
@@ -31,6 +32,31 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--quality", type=int, default=95, help="Качество JPEG/WebP (1–100)")
     render.add_argument("--background", default="#FFFFFF", help="Фон для JPEG/BMP")
     render.add_argument("--overwrite", action="store_true", help="Разрешить перезапись файла")
+
+    batch = sub.add_parser("batch", help="Обработать папку или файл пакетно")
+    batch.add_argument("-i", "--input", type=Path, required=True, help="Файл или папка")
+    batch.add_argument("-o", "--output", type=Path, required=True, help="Папка результатов")
+    batch_source = batch.add_mutually_exclusive_group()
+    batch_source.add_argument("--preset", help="Имя пресета")
+    batch_source.add_argument("--pipeline", type=Path, help="JSON-файл pipeline")
+    batch_source.add_argument("--project", type=Path, help="Проект .dstudio")
+    batch.add_argument("--recursive", action="store_true", help="Обходить подпапки")
+    batch.add_argument(
+        "--format",
+        default="png",
+        choices=("png", "jpg", "jpeg", "tif", "tiff", "webp", "bmp"),
+        help="Формат результата",
+    )
+    batch.add_argument("--quality", type=int, default=95, help="Качество JPEG/WebP")
+    batch.add_argument("--background", default="#FFFFFF", help="Фон для JPEG/BMP")
+    batch.add_argument(
+        "--template",
+        default="{stem}_dither",
+        help="Шаблон имени: {stem}, {name}, {ext}, {index}, {preset}",
+    )
+    batch.add_argument("--overwrite", action="store_true", help="Перезаписывать результаты и отчёт")
+    batch.add_argument("--report", type=Path, help="Записать CSV-отчёт")
+    batch.add_argument("--dry-run", action="store_true", help="Только показать план")
 
     sub.add_parser("presets", help="Показать доступные пресеты")
     sub.add_parser("effects", help="Показать зарегистрированные эффекты")
@@ -71,6 +97,79 @@ def _resolve_pipeline(args: argparse.Namespace, image_path: Path | None):
     return pipeline, image_path
 
 
+def _cmd_batch(args: argparse.Namespace) -> int:
+    if not (args.preset or args.pipeline or args.project):
+        print(
+            "Ошибка: для пакетной обработки укажите --preset, --pipeline или --project",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        pipeline, _ = _resolve_pipeline(args, None)
+        options = BatchOptions(
+            output_dir=args.output,
+            fmt=args.format,
+            quality=args.quality,
+            background=args.background,
+            template=args.template,
+            recursive=args.recursive,
+            overwrite=args.overwrite,
+        )
+        options.validate()
+        if args.report and args.report.exists() and not args.overwrite:
+            print(f"Ошибка: отчёт уже существует: {args.report}", file=sys.stderr)
+            return 2
+        if args.dry_run:
+            files = collect_images(args.input, recursive=args.recursive)
+            if not files:
+                print("Ошибка: изображения не найдены", file=sys.stderr)
+                return 2
+            print(f"План: {len(files)} файл(ов) → {args.output}")
+            for index, source in enumerate(files, start=1):
+                target = output_path_for(
+                    source,
+                    args.input,
+                    options,
+                    index=index,
+                    preset_name=args.preset or "",
+                )
+                print(f"  {source}  ->  {target}")
+            return 0
+
+        last_message = {"value": ""}
+
+        def progress(fraction: float, message: str) -> None:
+            if message == last_message["value"]:
+                return
+            last_message["value"] = message
+            print(f"{fraction * 100:5.1f}%  {message}", flush=True)
+
+        preset_name = args.preset or (
+            args.pipeline.stem if args.pipeline else (args.project.stem if args.project else "")
+        )
+        report = run_batch(
+            args.input,
+            pipeline,
+            options,
+            preset_name=preset_name,
+            progress=progress,
+        )
+        if args.report:
+            report.write_csv(args.report, overwrite=args.overwrite)
+            print(f"Отчёт: {args.report}")
+        print(
+            f"Готово: {report.ok} ok, {report.skipped} пропущено, "
+            f"{report.errors} ошибок, {report.cancelled_count} отменено"
+        )
+        for item in report.results:
+            if item.status == "error":
+                print(f"  ОШИБКА {item.source.name}: {item.message}", file=sys.stderr)
+        return 1 if report.errors else 0
+    except (DitherStudioError, KeyError) as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        return 1
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
     image_path: Path | None = args.input
     try:
@@ -104,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         argv = ["gui"]
-    commands = {"render", "presets", "effects", "gui"}
+    commands = {"render", "batch", "presets", "effects", "gui"}
     if argv[0] not in commands and not argv[0].startswith("-"):
         # Convenience: `python -m ditherstudio photo.jpg` opens the GUI.
         argv = ["gui", *argv]
@@ -116,6 +215,8 @@ def main(argv: list[str] | None = None) -> int:
         return run(getattr(args, "image", None))
     if args.command == "render":
         return _cmd_render(args)
+    if args.command == "batch":
+        return _cmd_batch(args)
     if args.command == "presets":
         _print_presets()
         return 0

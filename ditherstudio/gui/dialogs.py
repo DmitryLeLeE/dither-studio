@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -23,6 +24,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.accelerate import acceleration_label
+from ..core.batch import BatchOptions
+from ..core.pipeline import Pipeline
+from ..core.presets import BUILTIN_PRESETS, get_preset, load_user_presets
 from ..version import APP_NAME, __version__
 from .params_panel import ColorButton
 from .theme import COLORS
@@ -227,6 +231,196 @@ class SavePresetDialog(QDialog):
 
     def values(self) -> tuple[str, str]:
         return self._name.text().strip(), self._description.toPlainText().strip()
+
+
+class BatchDialog(QDialog):
+    def __init__(self, current_pipeline: Pipeline, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setWindowTitle("Пакетная обработка")
+        self.setMinimumWidth(620)
+        self._current_pipeline = current_pipeline.copy()
+        self._result: dict | None = None
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setSpacing(10)
+        title = QLabel("Пакетная обработка папки")
+        title.setObjectName("EffectTitle")
+        layout.addWidget(title)
+        info = QLabel(
+            "Один pipeline применяется к каждому файлу. Файлы обрабатываются по "
+            "одному, существующие результаты пропускаются без перезаписи."
+        )
+        info.setObjectName("Muted")
+        info.setWordWrap(True)
+        layout.addWidget(info)
+
+        form = QFormLayout()
+        form.setSpacing(9)
+
+        source_row = QHBoxLayout()
+        self._source = QLineEdit()
+        self._source.setPlaceholderText("Папка или один файл")
+        source_file = QPushButton("Файл…")
+        source_file.clicked.connect(self._browse_source_file)
+        source_folder = QPushButton("Папка…")
+        source_folder.clicked.connect(self._browse_source_folder)
+        source_row.addWidget(self._source, 1)
+        source_row.addWidget(source_file)
+        source_row.addWidget(source_folder)
+        source_widget = QWidget()
+        source_widget.setLayout(source_row)
+        form.addRow("Источник", source_widget)
+
+        output_row = QHBoxLayout()
+        self._output = QLineEdit()
+        self._output.setPlaceholderText("Куда сохранять результаты")
+        output_browse = QPushButton("Обзор…")
+        output_browse.clicked.connect(self._browse_output)
+        output_row.addWidget(self._output, 1)
+        output_row.addWidget(output_browse)
+        output_widget = QWidget()
+        output_widget.setLayout(output_row)
+        form.addRow("Папка результата", output_widget)
+
+        self._mode = QComboBox()
+        self._mode.addItem("Текущий pipeline", None)
+        for preset in BUILTIN_PRESETS + tuple(load_user_presets()):
+            self._mode.addItem(f"Пресет: {preset.name}", preset.key)
+        form.addRow("Обработка", self._mode)
+
+        self._recursive = QCheckBox("Включая подпапки")
+        form.addRow("", self._recursive)
+
+        self._format = QComboBox()
+        for fmt, label in (
+            ("png", "PNG (альфа)"),
+            ("jpg", "JPEG"),
+            ("tiff", "TIFF"),
+            ("webp", "WebP"),
+            ("bmp", "BMP"),
+        ):
+            self._format.addItem(label, fmt)
+        form.addRow("Формат", self._format)
+
+        self._quality = QSpinBox()
+        self._quality.setRange(1, 100)
+        self._quality.setValue(95)
+        form.addRow("Качество JPEG/WebP", self._quality)
+
+        self._background = ColorButton("#FFFFFF")
+        form.addRow("Фон для JPEG/BMP", self._background)
+
+        self._template = QLineEdit("{stem}_dither")
+        self._template.setToolTip("Доступно: {stem}, {name}, {ext}, {index}, {preset}")
+        form.addRow("Шаблон имени", self._template)
+
+        self._overwrite = QCheckBox("Перезаписывать существующие результаты")
+        self._overwrite.setToolTip("По умолчанию существующие файлы пропускаются")
+        form.addRow("", self._overwrite)
+
+        self._report = QCheckBox("Записать CSV-отчёт рядом с результатами")
+        self._report.setChecked(True)
+        form.addRow("", self._report)
+
+        layout.addLayout(form)
+        hint = QLabel(
+            "Источник не изменяется. Отчёт создаётся с уникальным именем "
+            "(batch_report_ГГГГММДД_ЧЧММСС.csv)."
+        )
+        hint.setObjectName("Muted")
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        buttons = QDialogButtonBox()
+        cancel = buttons.addButton("Отмена", QDialogButtonBox.ButtonRole.RejectRole)
+        start = buttons.addButton("Запустить", QDialogButtonBox.ButtonRole.AcceptRole)
+        start.setObjectName("Accent")
+        cancel.clicked.connect(self.reject)
+        start.clicked.connect(self._accept)
+        layout.addWidget(buttons)
+
+    def _browse_source_file(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Изображение",
+            str(Path.home()),
+            "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)",
+        )
+        if path:
+            self._source.setText(path)
+            self._fill_default_output(Path(path))
+
+    def _browse_source_folder(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Папка с изображениями", str(Path.home()))
+        if path:
+            self._source.setText(path)
+            self._fill_default_output(Path(path))
+
+    def _fill_default_output(self, source: Path) -> None:
+        if self._output.text().strip():
+            return
+        if source.is_dir():
+            default = source.parent / f"{source.name}_dither"
+        else:
+            default = source.parent / "dither_out"
+        self._output.setText(str(default))
+
+    def _browse_output(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Папка результата", self._output.text() or str(Path.home()))
+        if path:
+            self._output.setText(path)
+
+    def _accept(self) -> None:
+        source = Path(self._source.text().strip())
+        output = Path(self._output.text().strip())
+        if not source.exists():
+            QMessageBox.warning(self, "Пакетная обработка", "Источник не найден.")
+            return
+        if not self._output.text().strip():
+            QMessageBox.warning(self, "Пакетная обработка", "Укажите папку результата.")
+            return
+        if not self._template.text().strip():
+            QMessageBox.warning(self, "Пакетная обработка", "Шаблон имени пуст.")
+            return
+        preset_key = self._mode.currentData()
+        try:
+            pipeline = get_preset(preset_key).pipeline() if preset_key else self._current_pipeline.copy()
+        except Exception as exc:
+            QMessageBox.critical(self, "Пакетная обработка", f"Не удалось загрузить пресет: {exc}")
+            return
+        if pipeline.is_empty:
+            QMessageBox.warning(
+                self,
+                "Пакетная обработка",
+                "Текущий pipeline пуст. Добавьте эффект или выберите пресет.",
+            )
+            return
+        options = BatchOptions(
+            output_dir=output,
+            fmt=self._format.currentData(),
+            quality=self._quality.value(),
+            background=self._background.value,
+            template=self._template.text(),
+            recursive=self._recursive.isChecked(),
+            overwrite=self._overwrite.isChecked(),
+        )
+        try:
+            options.validate()
+        except Exception as exc:
+            QMessageBox.warning(self, "Пакетная обработка", str(exc))
+            return
+        self._result = {
+            "source": source,
+            "pipeline": pipeline,
+            "options": options,
+            "preset_name": preset_key or "",
+            "report": self._report.isChecked(),
+        }
+        self.accept()
+
+    def settings(self) -> dict | None:
+        return self._result
 
 
 class AboutDialog(QDialog):

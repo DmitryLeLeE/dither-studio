@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QSettings, QSize, Qt, QTimer, QUrl
@@ -23,19 +24,20 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.accelerate import acceleration_label
+from ..core.batch import BatchOptions
 from ..core.errors import DitherStudioError, ParamError, PipelineError, ProjectError
 from ..core.image import ImageData
 from ..core.pipeline import Pipeline
 from ..core.presets import get_preset, save_user_preset
 from ..core.project import Project
-from .dialogs import AboutDialog, ExportDialog, SavePresetDialog
+from .dialogs import AboutDialog, BatchDialog, ExportDialog, SavePresetDialog
 from .icons import app_icon, make_icon
 from .library import LibraryWidget
 from .params_panel import ParamsPanel
 from .pipeline_panel import PipelinePanel
 from .preview import PreviewWidget, qimage_from_imagedata
 from .theme import COLORS
-from .worker import ExportManager, LoadManager, PreviewManager
+from .worker import BatchManager, ExportManager, LoadManager, PreviewManager
 
 _IMAGE_FILTER = "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)"
 _PROJECT_FILTER = "Проект Dither Studio (*.dstudio);;Все файлы (*.*)"
@@ -69,6 +71,12 @@ class MainWindow(QMainWindow):
         self.preview_manager = PreviewManager(self)
         self.export_manager = ExportManager(self)
         self.load_manager = LoadManager(self)
+        self.batch_manager = BatchManager(self)
+        self._batch_progress: QProgressDialog | None = None
+        self._batch_report_path: Path | None = None
+        self._batch_overwrite_report = False
+        self._batching = False
+        self._batch_cancelled = False
 
         self._build_ui()
         self._build_actions()
@@ -150,6 +158,7 @@ class MainWindow(QMainWindow):
         self.act_save = self._action("Сохранить проект", "save", "Ctrl+S", self.save_project)
         self.act_save_as = self._action("Сохранить проект как…", "save", "Ctrl+Shift+S", self.save_project_as)
         self.act_export = self._action("Экспорт…", "export", "Ctrl+E", self.export_result, "Экспорт в полном разрешении")
+        self.act_batch = self._action("Пакетная обработка…", "preset", "Ctrl+B", self.batch_process, "Обработать папку целиком")
         self.act_save_preset = self._action("Сохранить пресет…", "preset", "", self.save_preset)
         self.act_quit = self._action("Выход", "close", "Ctrl+Q", self.close)
         self.act_undo = self._action("Отменить", "undo", "Ctrl+Z", self.undo)
@@ -189,6 +198,7 @@ class MainWindow(QMainWindow):
         file_menu.addAction(self.act_save_preset)
         file_menu.addSeparator()
         file_menu.addAction(self.act_export)
+        file_menu.addAction(self.act_batch)
         file_menu.addSeparator()
         file_menu.addAction(self.act_quit)
 
@@ -232,6 +242,7 @@ class MainWindow(QMainWindow):
         toolbar.addAction(self.act_open)
         toolbar.addAction(self.act_save)
         toolbar.addAction(self.act_export)
+        toolbar.addAction(self.act_batch)
         toolbar.addSeparator()
         toolbar.addAction(self.act_undo)
         toolbar.addAction(self.act_redo)
@@ -279,6 +290,9 @@ class MainWindow(QMainWindow):
         self.export_manager.finished.connect(self._export_finished)
         self.export_manager.failed.connect(self._export_failed)
         self.export_manager.progress.connect(self._show_export_progress)
+        self.batch_manager.finished.connect(self._batch_finished)
+        self.batch_manager.failed.connect(self._batch_failed)
+        self.batch_manager.progress.connect(self._batch_update_progress)
         self.load_manager.loaded.connect(self._image_loaded)
         self.load_manager.failed.connect(self._image_failed)
 
@@ -779,6 +793,7 @@ class MainWindow(QMainWindow):
         self._export_dialog.show()
         self._exporting = True
         self.act_export.setEnabled(False)
+        self.act_batch.setEnabled(False)
         self.export_manager.start(
             self.image,
             self.pipeline.copy(),
@@ -802,7 +817,7 @@ class MainWindow(QMainWindow):
     def _export_finished(self, generation: int, result) -> None:
         self._exporting = False
         self._close_export_dialog()
-        self.act_export.setEnabled(True)
+        self._update_actions()
         self.status.showMessage(
             f"Экспорт завершён: {result.path.name} · {result.elapsed:.2f} c", 8000
         )
@@ -816,7 +831,7 @@ class MainWindow(QMainWindow):
     def _export_failed(self, generation: int, message: str) -> None:
         self._exporting = False
         self._close_export_dialog()
-        self.act_export.setEnabled(True)
+        self._update_actions()
         if self._export_cancelled:
             self.status.showMessage("Экспорт отменён", 4000)
             return
@@ -827,6 +842,103 @@ class MainWindow(QMainWindow):
             self._export_dialog.close()
             self._export_dialog.deleteLater()
             self._export_dialog = None
+
+    # ------------------------------------------------------------- batch
+    def batch_process(self) -> None:
+        if self._batching:
+            return
+        dialog = BatchDialog(self.pipeline, self)
+        if dialog.exec() != BatchDialog.DialogCode.Accepted:
+            return
+        settings = dialog.settings()
+        if not settings:
+            return
+        options: BatchOptions = settings["options"]
+        self._batch_report_path = (
+            options.output_dir / f"batch_report_{datetime.now():%Y%m%d_%H%M%S}.csv"
+            if settings["report"]
+            else None
+        )
+        self._batch_overwrite_report = options.overwrite
+        self._batch_cancelled = False
+        self._batching = True
+        self.act_batch.setEnabled(False)
+        self.act_export.setEnabled(False)
+        self._batch_progress = QProgressDialog(
+            "Пакетная обработка…", "Отмена", 0, 100, self
+        )
+        self._batch_progress.setWindowTitle("Пакетная обработка")
+        self._batch_progress.setWindowModality(Qt.WindowModality.WindowModal)
+        self._batch_progress.setMinimumDuration(0)
+        self._batch_progress.setAutoClose(False)
+        self._batch_progress.setAutoReset(False)
+        self._batch_progress.canceled.connect(self._cancel_batch)
+        self._batch_progress.show()
+        self.batch_manager.start(
+            settings["source"],
+            settings["pipeline"],
+            options,
+            preset_name=settings["preset_name"],
+        )
+
+    def _batch_update_progress(self, generation: int, percent: int, message: str) -> None:
+        if self._batch_progress is not None:
+            self._batch_progress.setValue(max(0, min(100, percent)))
+            self._batch_progress.setLabelText(message)
+
+    def _cancel_batch(self) -> None:
+        self._batch_cancelled = True
+        self.batch_manager.cancel()
+        if self._batch_progress is not None:
+            self._batch_progress.setLabelText("Отмена…")
+
+    def _close_batch_dialog(self) -> None:
+        if self._batch_progress is not None:
+            self._batch_progress.close()
+            self._batch_progress.deleteLater()
+            self._batch_progress = None
+
+    def _batch_finished(self, generation: int, report) -> None:
+        self._batching = False
+        self._close_batch_dialog()
+        self._update_actions()
+        report_path: Path | None = None
+        if self._batch_report_path is not None:
+            try:
+                report_path = report.write_csv(
+                    self._batch_report_path,
+                    overwrite=self._batch_overwrite_report,
+                )
+            except DitherStudioError as exc:
+                QMessageBox.warning(self, "Отчёт", f"Не удалось записать отчёт: {exc}")
+                report_path = None
+        lines = [
+            f"Обработано: {report.ok}",
+            f"Пропущено: {report.skipped}",
+            f"Ошибок: {report.errors}",
+        ]
+        if report.cancelled:
+            lines.append("Задание отменено.")
+        errors = [item for item in report.results if item.status == "error"]
+        if errors:
+            lines.append("")
+            lines.append("Ошибки:")
+            for item in errors[:5]:
+                lines.append(f"• {item.source.name}: {item.message}")
+            if len(errors) > 5:
+                lines.append(f"… и ещё {len(errors) - 5}")
+        if report_path is not None:
+            lines.extend(["", f"CSV-отчёт: {report_path}"])
+        QMessageBox.information(self, "Пакетная обработка", "\n".join(lines))
+        self._batch_report_path = None
+        self._update_actions()
+
+    def _batch_failed(self, generation: int, message: str) -> None:
+        self._batching = False
+        self._close_batch_dialog()
+        self._batch_report_path = None
+        QMessageBox.critical(self, "Пакетная обработка", message)
+        self._update_actions()
 
     # ------------------------------------------------------------- view
     def toggle_compare(self, checked: bool) -> None:
@@ -851,7 +963,8 @@ class MainWindow(QMainWindow):
 
     def _update_actions(self) -> None:
         has_image = self.image is not None
-        self.act_export.setEnabled(has_image and not self._exporting)
+        self.act_export.setEnabled(has_image and not self._exporting and not self._batching)
+        self.act_batch.setEnabled(not self._batching and not self._exporting)
         self.act_undo.setEnabled(bool(self._undo))
         self.act_redo.setEnabled(bool(self._redo))
         self.act_remove.setEnabled(self._selected_uid is not None)
@@ -956,4 +1069,5 @@ class MainWindow(QMainWindow):
         self.preview_manager.shutdown()
         self.export_manager.shutdown()
         self.load_manager.shutdown()
+        self.batch_manager.shutdown()
         event.accept()

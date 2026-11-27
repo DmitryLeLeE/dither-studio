@@ -32,6 +32,10 @@ class ProjectError(DitherStudioError):
     """A project file is malformed or cannot be written."""
 
 
+class BatchError(DitherStudioError):
+    """A batch job is misconfigured or cannot be started."""
+
+
 class RenderCancelled(DitherStudioError):
     """Rendering was cancelled by the user."""
 

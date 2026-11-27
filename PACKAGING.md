@@ -107,10 +107,10 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Чек-лист перед передачей
 
-- [ ] `pytest -q` — 478 passed.
-- [ ] `tools\build_exe.ps1` завершился, `dist\DitherStudio\DitherStudio.exe` есть.
-- [ ] `selftest` exit 0, PNG открывается.
-- [ ] `uismoke` даёт скриншот с интерфейсом.
-- [ ] Обычный запуск показывает окно.
+- [x] `pytest -q` — 478 passed.
+- [x] `tools\build_exe.ps1` завершился, `dist\DitherStudio\DitherStudio.exe` есть.
+- [x] `selftest` exit 0, PNG открывается.
+- [x] `uismoke` даёт скриншот с интерфейсом.
+- [x] Обычный запуск показывает окно.
 - [ ] Скопирована **вся** папка, не только `.exe`.
-- [ ] В `PROJECT_STATUS.md` и `HANDOFF.md` обновлён статус.
+- [x] В `PROJECT_STATUS.md` и `HANDOFF.md` обновлён статус.

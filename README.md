@@ -4,6 +4,9 @@
 изображений: dithering, halftone, retro graphics и glitch art. Ядро на Python/NumPy с
 JIT-ускорением Numba, интерфейс на PySide6, GPU не требуется.
 
+- Репозиторий: <https://github.com/DmitryLeLeE/dither-studio>
+- Страница проекта: <https://dmitrylelee.github.io/dither-studio/>
+
 ![Главное окно Dither Studio](docs/screenshot-main.png)
 
 ## Что уже работает

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dither Studio — dithering, halftone, retro и glitch</title>
+  <meta name="description" content="Dither Studio — Windows-приложение для дизеринга, растров, retro graphics и glitch art. 26 эффектов, 13 палитр, 12 пресетов, pipeline, пакетная обработка, 478 тестов.">
+  <meta name="theme-color" content="#0F1115">
+  <meta property="og:title" content="Dither Studio">
+  <meta property="og:description" content="Рабочее Windows-приложение для dithering, halftone, retro graphics и glitch art.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="screenshot-main.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314161B'/%3E%3Cg fill='%23F0A63C'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Dither Studio — на главную">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>DITHER<br>STUDIO</span>
+    </a>
+    <nav aria-label="Основная навигация">
+      <a href="#features">Возможности</a>
+      <a href="#gallery">Экраны</a>
+      <a href="#run">Запуск</a>
+      <a href="#status">Статус</a>
+      <a class="nav-cta" href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Windows · Python 3.11 · PySide6 · Numba</p>
+        <h1>Пиксели под контролем.<br><em>Шум — по правилам.</em></h1>
+        <p class="lead">
+          Dither Studio — рабочее приложение для дизеринга, растров,
+          retro graphics и glitch art. Не демо и не набор кнопок:
+          реальные алгоритмы, неблокирующий интерфейс, pipeline и
+          полноразмерный экспорт.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/DmitryLeLeE/dither-studio">Открыть репозиторий</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать .exe</a>
+        </div>
+        <p class="fineprint">Портативная сборка — 298 МБ, без Python. Исходники и тесты — в Git.</p>
+      </div>
+      <figure class="hero-shot">
+        <img src="screenshot-main.png" width="1460" height="900" alt="Главное окно Dither Studio: VHS-пресет, сравнение с оригиналом, pipeline и параметры">
+        <figcaption>VHS · сравнение с оригиналом · 3 шага pipeline</figcaption>
+      </figure>
+    </section>
+
+    <section class="stats" aria-label="Ключевые показатели">
+      <div><strong>26</strong><span>эффектов</span></div>
+      <div><strong>13</strong><span>палитр</span></div>
+      <div><strong>12</strong><span>пресетов</span></div>
+      <div><strong>478</strong><span>тестов</span></div>
+      <div><strong>4K</strong><span>полный экспорт</span></div>
+    </section>
+
+    <section id="features" class="section">
+      <div class="section-head">
+        <p class="eyebrow">Не заглушки</p>
+        <h2>Что внутри</h2>
+        <p>Каждый пункт подключён к реальному коду и проверен тестом или прогоном.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <span class="num">01</span>
+          <h3>Дизеринг</h3>
+          <p>Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson и Riemersma по кривой Гильберта. Байер 2×2…16×16, blue-noise, случайный и пороговый.</p>
+        </article>
+        <article class="card">
+          <span class="num">02</span>
+          <h3>Растры</h3>
+          <p>AM-растр с шестью формами, углами, dot gain и сглаживанием; CMYK 15/75/0/45°; стохастический FM-растр с blue-noise.</p>
+        </article>
+        <article class="card">
+          <span class="num">03</span>
+          <h3>Retro</h3>
+          <p>Скан-линии, CRT-маска и геометрия со свечением, VHS, хроматическая аберрация, виньетка, пикселизация, постеризация, дуотон.</p>
+        </article>
+        <article class="card">
+          <span class="num">04</span>
+          <h3>Glitch</h3>
+          <p>Slice, смещение блоков, сортировка пикселей, сдвиг каналов, шум и настоящее повреждение JPEG-потока с безопасным откатом.</p>
+        </article>
+        <article class="card">
+          <span class="num">05</span>
+          <h3>Pipeline</h3>
+          <p>Порядок, включение, дублирование, параметры и JSON-сериализация. Проект <code>.dstudio</code> хранит ссылку на изображение относительно файла.</p>
+        </article>
+        <article class="card">
+          <span class="num">06</span>
+          <h3>Экспорт и batch</h3>
+          <p>PNG/JPEG/TIFF/WebP/BMP, альфа, атомарная запись, запрет перезаписи. Пакетная обработка папки с CSV-отчётом и отменой.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="gallery" class="section gallery">
+      <div class="section-head">
+        <p class="eyebrow">Реальный интерфейс</p>
+        <h2>Не рендер-концепт</h2>
+        <p>Скриншоты сняты с работающего приложения, включая полноразмерный 100% просмотр.</p>
+      </div>
+      <div class="shots">
+        <figure>
+          <img src="screenshot-main.png" width="1460" height="900" alt="Dither Studio: VHS-пресет и сравнение с оригиналом">
+          <figcaption><strong>VHS / видео­магнитофон</strong><span>Превью и split-сравнение</span></figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-100.png" width="1460" height="900" alt="Dither Studio: полный 100% просмотр 2400×1800, статус «полный 100%»">
+          <figcaption><strong>Полный 100%</strong><span>2400×1800 · реальные пиксели · 662 мс</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section split">
+      <div>
+        <p class="eyebrow">Проверяемость</p>
+        <h2>Цифры, а не обещания</h2>
+        <p class="muted">Замеры 27.11.2026 на Windows 10, 8 логических ядер, 31.8 ГБ RAM. Полные CSV/JSON — в репозитории.</p>
+        <p class="muted">4K Game Boy: 1.95 с обработка, 2.82 с экспорт, 411 МБ peak. 4K CMYK: 15.61 / 16.54 с, 788 МБ.</p>
+      </div>
+      <div class="terminal" role="img" aria-label="Результат тестов">
+        <div class="terminal-top"><span></span><span></span><span></span><b>pytest -q</b></div>
+        <pre>................................................................
+........................................................
+
+478 passed, 0 failed, 0 skipped
+~24 s · Windows 10 · Python 3.11.9 · Numba</pre>
+      </div>
+    </section>
+
+    <section id="run" class="section run">
+      <div class="section-head">
+        <p class="eyebrow">Запуск</p>
+        <h2>От исходников или из папки</h2>
+      </div>
+      <div class="run-grid">
+        <div>
+          <h3>Исходники</h3>
+          <pre><code>git clone git@github.com:DmitryLeLeE/dither-studio.git
+cd dither-studio
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+.\run.bat</code></pre>
+          <p class="muted">Python 3.11, зависимости только в локальном <code>.venv</code>. Системный Python не изменяется.</p>
+        </div>
+        <div>
+          <h3>Портативная сборка</h3>
+          <pre><code>powershell -ExecutionPolicy Bypass -File `
+  .\tools\build_exe.ps1
+# dist\DitherStudio\DitherStudio.exe</code></pre>
+          <p class="muted">Копируйте всю папку <code>DitherStudio</code>, не только <code>.exe</code>. Сборка не коммитится в Git: 298 МБ.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="status" class="section status">
+      <div class="section-head">
+        <p class="eyebrow">Честный статус</p>
+        <h2>Что уже есть и чего нет</h2>
+      </div>
+      <div class="status-grid">
+        <div class="status-box ok">
+          <h3>Implemented</h3>
+          <ul>
+            <li>26 эффектов, 13 палитр, 12 пресетов</li>
+            <li>Riemersma, 8 ядер диффузии, AM/CMYK/FM</li>
+            <li>Полный экспорт, batch, CSV, undo/redo</li>
+            <li>Полный 100% до 24 Мп</li>
+            <li>478 тестов, реальные бенчмарки</li>
+            <li>Портативная one-folder сборка</li>
+          </ul>
+        </div>
+        <div class="status-box no">
+          <h3>Вне текущей версии</h3>
+          <ul>
+            <li>Установщик/деинсталлятор и подпись кода</li>
+            <li>Тайловый 100% для изображений &gt; 24 Мп</li>
+            <li>16-bit экспорт и ICC при записи</li>
+            <li>Yliluoma и void-and-cluster</li>
+            <li>Английская локализация</li>
+            <li>CI на удалённом runner</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section docs">
+      <div class="section-head">
+        <p class="eyebrow">Документация</p>
+        <h2>Всё, что нужно для проверки</h2>
+      </div>
+      <div class="doc-links">
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/README.md">README</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PROJECT_STATUS.md">PROJECT STATUS</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/TESTING.md">TESTING</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/ALGORITHMS.md">ALGORITHMS</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">PACKAGING</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/HANDOFF.md">HANDOFF</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Dither Studio · 2026</span>
+    <span>Сделано для пикселей, а не для презентации.</span>
+    <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub ↗</a>
+  </footer>
+</body>
+</html>

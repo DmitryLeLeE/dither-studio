@@ -23,6 +23,12 @@ dev = ["pytest>=8.0", "psutil>=5.9"]
 [project.scripts]
 ditherstudio = "ditherstudio.cli:main"
 
+[project.urls]
+Homepage = "https://dmitrylelee.github.io/dither-studio/"
+Repository = "https://github.com/DmitryLeLeE/dither-studio"
+Issues = "https://github.com/DmitryLeLeE/dither-studio/issues"
+Changelog = "https://github.com/DmitryLeLeE/dither-studio/blob/main/CHANGELOG.md"
+
 [tool.setuptools.packages.find]
 include = ["ditherstudio*"]
 

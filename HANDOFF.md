@@ -1,0 +1,99 @@
+# Handoff — состояние проекта на 27.11.2026
+
+Это точная инструкция для продолжения с того места, где остановилась работа.
+Проект **не объявляется полностью завершённым**: v0.1.0 — рабочий,
+проверенный релиз, но впереди этапы 10–16 из `ROADMAP.md`.
+
+## 1. Где что лежит
+
+- Рабочая папка: `E:\WORK\Studio`
+- Git: ветка `main`, два локальных коммита:
+  - `a335245` — Dither Studio 0.1.0 (89 файлов, ядро, GUI, тесты, docs)
+  - `793ac60` — polish GUI, защита от перезаписи пресета, setup, 463 теста
+- Рабочее дерево: чистое (`git status --short` пусто).
+- Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
+  PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
+- Системный Python не изменялся.
+
+## 2. Команды
+
+```powershell
+cd E:\WORK\Studio
+
+# тесты
+.\.venv\Scripts\python.exe -m pytest -q
+
+# приложение
+.\run.bat
+.\run-debug.bat          # с консолью, для traceback
+
+# CLI
+.\.venv\Scripts\python.exe -m ditherstudio effects
+.\.venv\Scripts\python.exe -m ditherstudio presets
+.\.venv\Scripts\python.exe -m ditherstudio render -i in.png -o out.png --preset newsprint
+
+# бенчмарк
+.\.venv\Scripts\python.exe benchmarks\benchmark.py
+
+# golden после намеренного изменения алгоритма
+.\.venv\Scripts\python.exe tools\make_golden.py
+```
+
+## 3. Проверенное состояние
+
+- `pytest -q` → **463 passed, 0 failed, 0 skipped** (~14 с).
+- 26 эффектов, 13 палитр, 12 пресетов.
+- 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
+- 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
+- GUI offscreen: открытие 1200×800, пресет VHS, превью 535 мс, screenshot
+  `docs/screenshot-main.png`.
+- CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
+
+## 4. Что дальше (по приоритету)
+
+1. **Stage 10 — упаковка.** PyInstaller one-folder + `.ico` + Inno Setup.
+   Критерий: запуск на чистой Windows без Python. Проверить, что Numba и
+   `assets/blue_noise_256.png` попали в bundle.
+2. **Stage 11 — batch.** CLI и GUI-очередь папки, шаблон имени, CSV-отчёт,
+   запрет перезаписи, отмена. Ставить на существующие `Pipeline`/`export_image`.
+3. **Stage 12 — тайловый 100%.** Сейчас 100% — увеличенное превью. Нужен
+   рендер видимой области в полном разрешении с кэшем и отменой.
+4. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
+5. **Stage 14 — новые алгоритмы.** Riemersma, Yliluoma, void-and-cluster.
+   Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не переименовывать
+   существующие.
+6. **Stage 15 — локализация/доступность.**
+7. **Stage 16 — плагины эффектов.**
+
+## 5. Правила, которые нельзя нарушать
+
+- Оригиналы не изменять; экспорт/проект/пресет — без перезаписи без
+  подтверждения.
+- Экспорт всегда `render_full`, не превью.
+- GUI не считает пиксели в главном потоке.
+- Неизвестные параметры/эффекты — ошибка, отсутствующие — defaults.
+- Все случайные эффекты детерминированы по `seed`.
+- Не выдавать заглушки за реализацию: статус в `PROJECT_STATUS.md`.
+- После изменения алгоритма — осознанно обновить golden и `CHANGELOG.md`.
+- `.ps1` с кириллицей — UTF-8 BOM (сейчас setup.ps1 без кириллицы).
+- Зависимости — только в `.venv`.
+
+## 6. Где менять
+
+| Задача | Файлы |
+|---|---|
+| Новый эффект | `ditherstudio/core/effects/<category>.py`, `effects/__init__.py` |
+| Параметры/валидация | `core/params.py`, объявление `Param` в эффекте |
+| Pipeline/проект | `core/pipeline.py`, `core/project.py` |
+| Превью/потоки | `core/renderer.py`, `gui/worker.py`, `gui/main_window.py` |
+| Интерфейс | `gui/*.py`, `gui/theme.py` |
+| Тесты | `tests/`, фикстуры — `tests/fixtures`, golden — `tests/golden` |
+| Документация | корень: README, ARCHITECTURE, ALGORITHMS, TESTING, STATUS, DECISIONS |
+
+## 7. Известные ограничения (не баги, зафиксированы)
+
+8-битный экспорт, нет ICC при записи, 100% просмотр — превью, нет установщика
+и batch, наивная CMYK-модель, blue-noise не void-and-cluster, ordered для
+цветных палитр не Yliluoma, только русский UI, нет CI/remote, лимит 50 Мп.
+
+Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

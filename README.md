@@ -119,6 +119,7 @@ docs/                   скриншоты и руководство
 - [USER_GUIDE.md](USER_GUIDE.md) — как пользоваться программой.
 - [TESTING.md](TESTING.md) — тесты, edge cases, regression, бенчмарки.
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — честный статус каждой функции.
+- [HANDOFF.md](HANDOFF.md) — точное состояние и инструкция для продолжения.
 - [ROADMAP.md](ROADMAP.md) — что сделано и что дальше.
 - [DECISIONS.md](DECISIONS.md) — архитектурные решения.
 - [CHANGELOG.md](CHANGELOG.md) — история изменений.

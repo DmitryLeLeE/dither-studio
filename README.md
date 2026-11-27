@@ -1,0 +1,139 @@
+# Dither Studio
+
+**Dither Studio** — самостоятельное Windows-приложение для профессиональной обработки
+изображений: dithering, halftone, retro graphics и glitch art. Ядро на Python/NumPy с
+JIT-ускорением Numba, интерфейс на PySide6, GPU не требуется.
+
+![Главное окно Dither Studio](docs/screenshot-main.png)
+
+## Что уже работает
+
+- **26 эффектов** с математически различными алгоритмами: 8 ядер диффузии ошибки,
+  упорядоченный Байер 2×2…16×16, blue-noise, случайный и пороговый дизеринг.
+- **Растры**: повёрнутый AM-растр (круг, квадрат, ромб, эллипс, линия, крест),
+  CMYK-цветоделение с углами 15/75/0/45°, стохастический FM-растр.
+- **Retro**: скан-линии, CRT-маска, CRT-геометрия со свечением, VHS, хроматическая
+  аберрация, виньетка, пикселизация, постеризация, дуотон.
+- **Glitch**: slice, смещение блоков, сортировка пикселей, сдвиг каналов, шум и
+  настоящее повреждение JPEG-потока.
+- **Pipeline** с включением/выключением и перестановкой шагов, строгой валидацией
+  параметров и JSON-сериализацией.
+- **12 встроенных пресетов** и сохранение собственных.
+- **Неблокирующий интерфейс**: превью и экспорт считаются в фоновых потоках,
+  отменяются, устаревшие результаты отбрасываются.
+- **Экспорт всегда в полном разрешении**, PNG/JPEG/TIFF/WebP/BMP, с альфа-каналом.
+- **462 автотеста** (unit, edge cases, regression, CLI, GUI smoke) — все проходят.
+- Реальные бенчмарки 1280×720, 1920×1080, 3840×2160 с CSV/JSON.
+
+## Требования
+
+- Windows 10/11 x64.
+- Python 3.11 (проект проверен на 3.11.9).
+- 8 ГБ ОЗУ и больше; для 4K рекомендуется 16 ГБ.
+- Обычный CPU. GPU не нужен и не используется.
+- Свободное место: около 1 ГБ на виртуальное окружение с PySide6.
+
+## Установка
+
+Зависимости ставятся **только в локальное виртуальное окружение**, системный Python
+не изменяется.
+
+```powershell
+cd E:\WORK\Studio
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+Если PyPI недоступен, укажите зеркало:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -IndexUrl https://mirrors.aliyun.com/pypi/simple/
+```
+
+Ручной вариант:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+## Запуск
+
+```powershell
+.\run.bat
+```
+
+Или с консолью для диагностики:
+
+```powershell
+.\run-debug.bat
+```
+
+Можно передать файл сразу:
+
+```powershell
+.\run.bat "C:\Photos\photo.jpg"
+```
+
+## CLI
+
+```powershell
+# Список эффектов и пресетов
+.\.venv\Scripts\python.exe -m ditherstudio effects
+.\.venv\Scripts\python.exe -m ditherstudio presets
+
+# Обработка пресетом
+.\.venv\Scripts\python.exe -m ditherstudio render `
+  -i photo.jpg -o photo_gameboy.png --preset gameboy_camera
+
+# Свой pipeline или проект
+.\.venv\Scripts\python.exe -m ditherstudio render -i photo.jpg -o out.png --pipeline my.json
+.\.venv\Scripts\python.exe -m ditherstudio render -o out.png --project work.dstudio
+```
+
+CLI никогда не перезаписывает файл без `--overwrite`, как и GUI без подтверждения.
+
+## Тесты и бенчмарки
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe benchmarks\benchmark.py
+```
+
+Результаты бенчмарка пишутся в `benchmarks/results/*.csv` и `*.json`.
+
+## Структура
+
+```
+ditherstudio/core/      движок без Qt: изображение, цвет, палитры, эффекты, pipeline
+ditherstudio/gui/       PySide6: окно, превью, панели, фоновые задачи
+tests/                  pytest: unit, edge, regression, CLI, GUI
+benchmarks/             реальные замеры времени и памяти
+tools/                  генерация blue-noise, golden-изображений, ассетов
+docs/                   скриншоты и руководство
+```
+
+## Документация
+
+- [ARCHITECTURE.md](ARCHITECTURE.md) — архитектура и потоки данных.
+- [ALGORITHMS.md](ALGORITHMS.md) — математика эффектов и параметры.
+- [USER_GUIDE.md](USER_GUIDE.md) — как пользоваться программой.
+- [TESTING.md](TESTING.md) — тесты, edge cases, regression, бенчмарки.
+- [PROJECT_STATUS.md](PROJECT_STATUS.md) — честный статус каждой функции.
+- [ROADMAP.md](ROADMAP.md) — что сделано и что дальше.
+- [DECISIONS.md](DECISIONS.md) — архитектурные решения.
+- [CHANGELOG.md](CHANGELOG.md) — история изменений.
+
+## Ограничения текущей версии
+
+- Выход — 8 бит на канал; 16-битные PNG читаются, но экспортируются в 8 бит.
+- Просмотр 100% для больших изображений использует увеличенное превью, а не
+  полноразмерный тайл; экспорт при этом всегда полноразмерный.
+- Нет пакетной обработки папки и установщика `.exe` — это следующие этапы.
+- Интерфейс на русском; английская локализация запланирована.
+- ICC-профиль при чтении конвертируется в sRGB, при записи не встраивается.
+
+Подробный статус — в [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
+## Лицензия
+
+Проприетарный проект Дмитрия Папилина. Все права защищены.

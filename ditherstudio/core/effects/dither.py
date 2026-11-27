@@ -1,0 +1,327 @@
+"""Dithering effects: error diffusion, ordered, blue noise, random, threshold."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from ..accelerate import error_diffuse
+from ..bluenoise import load_blue_noise, tile_noise
+from ..color import luminance, nearest_palette_index
+from ..errors import RenderCancelled
+from ..image import ImageData
+from ..palettes import resolve_palette
+from ..params import Param
+from .base import Effect, RenderContext, color_param_to_rgb
+
+_PALETTE_PARAMS = (
+    Param("palette", "Палитра", "palette", "1bit", help="Набор цветов результата"),
+    Param(
+        "colors",
+        "Цветов в адаптивной палитре",
+        "int",
+        16,
+        2,
+        256,
+        help="Используется только для адаптивной палитры",
+        visible_if=("palette", "adaptive"),
+    ),
+    Param(
+        "custom_palette",
+        "Своя палитра (hex через запятую)",
+        "text",
+        "#000000,#FFFFFF",
+        help="Например: #101820,#F2AA4C,#FFFFFF",
+        visible_if=("palette", "custom"),
+    ),
+)
+
+_SPACE_PARAM = Param(
+    "space",
+    "Цветовое расстояние",
+    "choice",
+    "rgb",
+    choices=(("rgb", "RGB (классика)"), ("oklab", "Oklab (перцептивное)")),
+    help="Влияет на выбор ближайшего цвета; диффузия ошибки всегда идёт в RGB",
+)
+
+_STRENGTH_PARAM = Param(
+    "strength",
+    "Сила дизеринга",
+    "float",
+    1.0,
+    0.0,
+    1.0,
+    0.05,
+    help="0 — без дизеринга, 1 — полная передача ошибки",
+)
+
+
+# name -> (offsets, weights, divisor)
+_KERNELS: dict[str, tuple[list[tuple[int, int]], list[int], int]] = {
+    "floyd_steinberg": (
+        [(1, 0), (-1, 1), (0, 1), (1, 1)],
+        [7, 3, 5, 1],
+        16,
+    ),
+    "jarvis": (
+        [(1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (-2, 2), (-1, 2), (0, 2), (1, 2), (2, 2)],
+        [7, 5, 3, 5, 7, 5, 3, 1, 3, 5, 3, 1],
+        48,
+    ),
+    "stucki": (
+        [(1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (-2, 2), (-1, 2), (0, 2), (1, 2), (2, 2)],
+        [8, 4, 2, 4, 8, 4, 2, 1, 2, 4, 2, 1],
+        42,
+    ),
+    "burkes": (
+        [(1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1)],
+        [8, 4, 2, 4, 8, 4, 2],
+        32,
+    ),
+    "sierra3": (
+        [(1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1), (-1, 2), (0, 2), (1, 2)],
+        [5, 3, 2, 4, 5, 4, 2, 2, 3, 2],
+        32,
+    ),
+    "sierra2": (
+        [(1, 0), (2, 0), (-2, 1), (-1, 1), (0, 1), (1, 1), (2, 1)],
+        [4, 3, 1, 2, 3, 2, 1],
+        16,
+    ),
+    "sierra_lite": (
+        [(1, 0), (-1, 1), (0, 1)],
+        [2, 1, 1],
+        4,
+    ),
+    "atkinson": (
+        [(1, 0), (2, 0), (-1, 1), (0, 1), (1, 1), (0, 2)],
+        [1, 1, 1, 1, 1, 1],
+        8,
+    ),
+}
+
+_KERNEL_CHOICES = (
+    ("floyd_steinberg", "Floyd–Steinberg"),
+    ("jarvis", "Jarvis–Judice–Ninke"),
+    ("stucki", "Stucki"),
+    ("burkes", "Burkes"),
+    ("sierra3", "Sierra (3 строки)"),
+    ("sierra2", "Sierra (2 строки)"),
+    ("sierra_lite", "Sierra Lite"),
+    ("atkinson", "Atkinson"),
+)
+
+
+def bayer_matrix(size: int) -> np.ndarray:
+    """Return a centred Bayer threshold matrix of ``size`` x ``size``."""
+
+    if size not in (2, 4, 8, 16):
+        raise ValueError("Размер матрицы Байера должен быть 2, 4, 8 или 16")
+    matrix = np.array([[0, 2], [3, 1]], dtype=np.float32)
+    while matrix.shape[0] < size:
+        matrix = np.block(
+            [[4 * matrix, 4 * matrix + 2], [4 * matrix + 3, 4 * matrix + 1]]
+        ).astype(np.float32)
+    return (matrix + 0.5) / (size * size) - 0.5
+
+
+def _resolve(params: dict[str, Any], rgb: np.ndarray) -> np.ndarray:
+    return resolve_palette(
+        params["palette"],
+        custom=params.get("custom_palette", ""),
+        colors=int(params.get("colors", 16)),
+        source_rgb=rgb,
+        seed=0,
+    )
+
+
+def _palette_offset_dither(
+    rgb: np.ndarray,
+    offsets: np.ndarray,
+    palette: np.ndarray,
+    space: str,
+    cancel: np.ndarray | None,
+) -> np.ndarray:
+    adjusted = np.clip(rgb + offsets, 0.0, 1.0)
+    if cancel is not None and cancel[0]:
+        raise RenderCancelled
+    indices = nearest_palette_index(adjusted, palette, space=space)
+    return palette[indices]
+
+
+class ErrorDiffusionEffect(Effect):
+    type_id = "dither.error_diffusion"
+    name = "Диффузия ошибки"
+    category = "Dithering"
+    description = (
+        "Классическая диффузия ошибки квантования по соседним пикселям. "
+        "Восемь ядер, серпантин и перцептивный выбор цвета."
+    )
+    params = (
+        Param("algorithm", "Алгоритм", "choice", "floyd_steinberg", choices=_KERNEL_CHOICES),
+        *_PALETTE_PARAMS,
+        _SPACE_PARAM,
+        _STRENGTH_PARAM,
+        Param("serpentine", "Серпантин", "bool", True, help="Менять направление обхода строк"),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        palette = _resolve(params, image.rgb)
+        offsets, raw_weights, divisor = _KERNELS[params["algorithm"]]
+        ox = np.array([item[0] for item in offsets], dtype=np.int32)
+        oy = np.array([item[1] for item in offsets], dtype=np.int32)
+        weights = np.array(raw_weights, dtype=np.float32) / float(divisor)
+        ctx.report(0.05)
+        result, completed = error_diffuse(
+            image.rgb,
+            palette,
+            offsets_x=ox,
+            offsets_y=oy,
+            weights=weights,
+            serpentine=bool(params["serpentine"]),
+            use_lab=params["space"] == "oklab",
+            strength=float(params["strength"]),
+            cancel=ctx.cancel,
+        )
+        if not completed:
+            raise RenderCancelled
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class OrderedEffect(Effect):
+    type_id = "dither.ordered"
+    name = "Упорядоченный дизеринг (Байер)"
+    category = "Dithering"
+    description = (
+        "Пороговая матрица Байера 2x2…16x16. Для палитр из N цветов амплитуда "
+        "нормируется по числу уровней; для 1-bit это классический Bayer."
+    )
+    params = (
+        Param(
+            "matrix",
+            "Матрица",
+            "choice",
+            8,
+            choices=((2, "2x2"), (4, "4x4"), (8, "8x8"), (16, "16x16")),
+        ),
+        *_PALETTE_PARAMS,
+        _SPACE_PARAM,
+        _STRENGTH_PARAM,
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        palette = _resolve(params, image.rgb)
+        height, width = image.rgb.shape[:2]
+        matrix = bayer_matrix(int(params["matrix"]))
+        tiled = np.tile(matrix, (int(np.ceil(height / matrix.shape[0])), int(np.ceil(width / matrix.shape[1]))))
+        tiled = tiled[:height, :width]
+        levels = max(1, palette.shape[0] - 1)
+        amplitude = float(params["strength"]) / levels
+        offsets = (tiled * amplitude)[:, :, None]
+        result = _palette_offset_dither(
+            image.rgb, offsets, palette, params["space"], ctx.cancel
+        )
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class BlueNoiseEffect(Effect):
+    type_id = "dither.blue_noise"
+    name = "Blue-noise дизеринг"
+    category = "Dithering"
+    description = (
+        "Порог по маске с подавленными низкими частотами: равномерная "
+        "структура без видимых клеток, ближе к стохастическому растру."
+    )
+    params = (
+        *_PALETTE_PARAMS,
+        _SPACE_PARAM,
+        _STRENGTH_PARAM,
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        palette = _resolve(params, image.rgb)
+        height, width = image.rgb.shape[:2]
+        noise = tile_noise(load_blue_noise(), height, width)
+        levels = max(1, palette.shape[0] - 1)
+        offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
+        result = _palette_offset_dither(
+            image.rgb, offsets, palette, params["space"], ctx.cancel
+        )
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class RandomDitherEffect(Effect):
+    type_id = "dither.random"
+    name = "Случайный дизеринг"
+    category = "Dithering"
+    description = "Равномерный шум вместо матрицы порогов; полезен для текстур и плёночного зерна."
+    params = (
+        *_PALETTE_PARAMS,
+        _SPACE_PARAM,
+        _STRENGTH_PARAM,
+        Param("seed", "Зерно", "seed", 1, 0, 2_147_483_647),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        palette = _resolve(params, image.rgb)
+        height, width = image.rgb.shape[:2]
+        rng = np.random.default_rng(int(params["seed"]))
+        noise = rng.random((height, width), dtype=np.float32)
+        levels = max(1, palette.shape[0] - 1)
+        offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
+        result = _palette_offset_dither(
+            image.rgb, offsets, palette, params["space"], ctx.cancel
+        )
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class ThresholdEffect(Effect):
+    type_id = "dither.threshold"
+    name = "Порог (2 цвета)"
+    category = "Dithering"
+    description = (
+        "Прямое пороговое отображение яркости в два цвета. Мягкость даёт "
+        "антиалиасинг на границе, не превращая результат в размытие."
+    )
+    params = (
+        Param("threshold", "Порог", "float", 0.5, 0.0, 1.0, 0.01),
+        Param("softness", "Мягкость", "float", 0.0, 0.0, 0.5, 0.01),
+        Param("ink", "Цвет чернил", "color", "#000000"),
+        Param("paper", "Цвет бумаги", "color", "#FFFFFF"),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        ink = color_param_to_rgb(params["ink"])
+        paper = color_param_to_rgb(params["paper"])
+        lum = luminance(image.rgb)
+        threshold = float(params["threshold"])
+        softness = float(params["softness"])
+        if softness <= 0.0:
+            mask = (lum > threshold).astype(np.float32)
+        else:
+            edge = max(softness, 1e-4)
+            mask = np.clip((lum - (threshold - edge)) / (2.0 * edge), 0.0, 1.0)
+            mask = mask * mask * (3.0 - 2.0 * mask)
+        result = ink[None, None, :] + (paper - ink)[None, None, :] * mask[:, :, None]
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+EFFECTS = (
+    ErrorDiffusionEffect(),
+    OrderedEffect(),
+    BlueNoiseEffect(),
+    RandomDitherEffect(),
+    ThresholdEffect(),
+)

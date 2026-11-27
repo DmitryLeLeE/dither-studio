@@ -1,0 +1,148 @@
+"""High-level rendering entry points used by the GUI, CLI and benchmarks.
+
+Previews are scaled for display only; ``export_image`` always renders the full
+resolution source and never reuses a preview buffer.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+from PIL import Image
+
+from .errors import ImageSaveError
+from .image import ImageData, resize_image, save_image
+from .pipeline import Pipeline
+from .effects.base import RenderContext
+
+ProgressCallback = Callable[[float, str], None]
+
+
+@dataclass
+class RenderResult:
+    image: ImageData
+    original: ImageData
+    scale: float
+    elapsed: float
+
+    @property
+    def width(self) -> int:
+        return self.image.width
+
+    @property
+    def height(self) -> int:
+        return self.image.height
+
+
+@dataclass
+class ExportResult:
+    path: Path
+    elapsed: float
+    render_elapsed: float
+    size: tuple[int, int]
+
+
+def new_cancel_flag() -> np.ndarray:
+    return np.zeros(1, dtype=np.int32)
+
+
+def preview_scale(width: int, height: int, max_dim: int) -> float:
+    if max_dim < 8:
+        raise ValueError("max_dim слишком мал")
+    longest = max(int(width), int(height))
+    if longest <= max_dim:
+        return 1.0
+    return float(max_dim) / float(longest)
+
+
+def _resize_for_preview(image: ImageData, max_dim: int) -> tuple[ImageData, float]:
+    scale = preview_scale(image.width, image.height, max_dim)
+    if scale >= 1.0:
+        return image, 1.0
+    width = max(1, int(round(image.width * scale)))
+    height = max(1, int(round(image.height * scale)))
+    return resize_image(image, (width, height), resample=Image.Resampling.LANCZOS), scale
+
+
+def render_preview(
+    image: ImageData,
+    pipeline: Pipeline,
+    *,
+    max_dim: int = 1600,
+    cancel: np.ndarray | None = None,
+    progress: ProgressCallback | None = None,
+    seed: int = 0,
+) -> RenderResult:
+    started = time.perf_counter()
+    working, scale = _resize_for_preview(image, max_dim)
+    original = working.copy()
+    ctx = RenderContext(scale=scale, seed=seed, cancel=cancel, progress=progress, stage="Превью")
+    result = pipeline.render(working, ctx)
+    return RenderResult(result, original, scale, time.perf_counter() - started)
+
+
+def render_full(
+    image: ImageData,
+    pipeline: Pipeline,
+    *,
+    cancel: np.ndarray | None = None,
+    progress: ProgressCallback | None = None,
+    seed: int = 0,
+) -> RenderResult:
+    started = time.perf_counter()
+    ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage="Экспорт")
+    result = pipeline.render(image, ctx)
+    return RenderResult(result, image, 1.0, time.perf_counter() - started)
+
+
+def export_image(
+    image: ImageData,
+    pipeline: Pipeline,
+    path: str | Path,
+    *,
+    quality: int = 95,
+    background: str = "#FFFFFF",
+    overwrite: bool = False,
+    cancel: np.ndarray | None = None,
+    progress: ProgressCallback | None = None,
+) -> ExportResult:
+    """Render at full resolution and write the result.
+
+    Overwriting is refused unless the caller explicitly allows it after a
+    confirmation; the GUI's Save dialog handles that confirmation.
+    """
+
+    started = time.perf_counter()
+
+    def _progress(frac: float, message: str) -> None:
+        if progress is not None:
+            progress(min(0.96, frac * 0.96), message)
+
+    rendered = render_full(image, pipeline, cancel=cancel, progress=_progress)
+    if progress is not None:
+        progress(0.98, "Запись файла")
+    save_image(
+        rendered.image,
+        path,
+        quality=quality,
+        background=background,
+        overwrite=overwrite,
+    )
+    if progress is not None:
+        progress(1.0, "Готово")
+    return ExportResult(
+        path=Path(path),
+        elapsed=time.perf_counter() - started,
+        render_elapsed=rendered.elapsed,
+        size=rendered.image.size,
+    )
+
+
+def convert_for_display(image: ImageData) -> tuple[np.ndarray, bool]:
+    """Return 8-bit RGBA/RGB data for a Qt/HTML preview."""
+
+    return image.to_uint8(background=None)

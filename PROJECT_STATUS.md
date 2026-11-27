@@ -1,0 +1,110 @@
+# PROJECT STATUS — Dither Studio 0.1.0
+
+Обновлено: 27.11.2026. Это честный срез: всё, что помечено **Implemented**,
+проверено тестом или реальным запуском. **Partially** означает работающую
+функцию с явно названным ограничением. **Planned** — отсутствует, а не
+замаскировано кнопкой.
+
+## Сводка
+
+| Показатель | Значение |
+|---|---|
+| Версия | 0.1.0 |
+| Эффектов | 26 |
+| Встроенных палитр | 13 |
+| Встроенных пресетов | 12 |
+| Автотестов | 462 passed, 0 failed, 0 skipped |
+| Время тестов | ~14 с (Windows 10, Python 3.11.9, 8 ядер) |
+| Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
+| Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
+| GUI | PySide6, фоновые задачи, отмена, undo/redo |
+| GPU | не требуется и не используется |
+
+## Функции
+
+| Feature | Status | Implementation | Tests | Result | Known Issues |
+|---|---|---|---|---|---|
+| Загрузка изображений (PNG/JPEG/TIFF/WebP/BMP, alpha, grayscale, 16-bit, ICC, EXIF) | Implemented | `core/image.py` | `test_image_io.py` (13) | OK | 16-bit читается, но выход 8-bit; ICC при записи не встраивается |
+| Сохранение/экспорт, атомарная запись, запрет перезаписи | Implemented | `core/image.py` | `test_image_io.py`, `test_renderer.py` | OK | Только 8-bit; DPI не сохраняется |
+| sRGB↔linear, Oklab, luminance | Implemented | `core/color.py` | `test_color.py` | round-trip ≤2e-3 | — |
+| 13 встроенных палитр + custom/adaptive | Implemented | `core/palettes.py`, `core/color.py` | `test_color.py` | OK | Adaptive — median cut + k-means, детерминирован по seed |
+| Диффузия ошибки, 8 ядер | Implemented | `core/accelerate.py`, `effects/dither.py` | 138 тестов эффектов, tone/палитра | OK, бит-в-бит с Python-эталоном | Последовательная; Oklab-поиск медленнее RGB |
+| Упорядоченный Байер 2/4/8/16 | Implemented | `effects/dither.py` | `test_bayer_matrices`, палитры | OK | Для цветных палитр — сдвиг перед nearest, не Yliluoma |
+| Blue-noise дизеринг | Implemented | `core/bluenoise.py`, `effects/dither.py` | спектр, tile, эффект | OK | Спектральная маска, не void-and-cluster |
+| Случайный и пороговый дизеринг | Implemented | `effects/dither.py` | эффекты, binary | OK | — |
+| AM-растр (6 форм, углы, dot gain, 1–3× AA) | Implemented | `effects/halftone.py` | тон-репродукция, формы, углы | 50% тон → 49.99% краски | Внутриячеечное слияние точек приближённое |
+| CMYK-растр (4 формы, углы, субтрактивный синтез) | Implemented | `effects/halftone.py` | цветность, детерминизм | OK | Наивная CMYK-модель, без ICC/GCR |
+| FM-растр | Implemented | `effects/halftone.py` | binary | OK | — |
+| Retro: скан-линии, CRT-маска, CRT-экран, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented | `effects/retro.py` | 138 тестов эффектов | OK | VHS — художественная модель, не эмуляция формата |
+| Glitch: slice, block displace, pixel sort, channel shift, noise, JPEG damage | Implemented | `effects/glitch.py` | 138 тестов эффектов | OK | При недекодируемом JPEG — чистая перекодировка (описано) |
+| Grayscale / tone / palette map | Implemented | `effects/colorops.py` | 138 тестов эффектов | OK | — |
+| Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` (12) | OK | — |
+| Строгая валидация параметров | Implemented | `core/params.py` | `test_params.py` (8), pipeline | OK | Неизвестный ключ — ошибка, отсутствующий — default |
+| JSON-сериализация pipeline | Implemented | `core/pipeline.py` | round-trip, bad docs | OK | Версия 1 |
+| Проект `.dstudio` (pipeline + ссылка) | Implemented | `core/project.py` | `test_project.py` (6) | OK | Изображение не встраивается |
+| 12 встроенных пресетов | Implemented | `core/presets.py` | `test_presets.py`, golden | OK | — |
+| Пользовательские пресеты | Implemented | `core/presets.py` | round-trip, delete | OK | Нет синхронизации между машинами |
+| GUI: библиотека, pipeline, параметры, превью, статус | Implemented | `gui/*` | `test_gui.py` | OK (offscreen) | Русский UI; 100% — превью |
+| Фоновый рендер превью, debounce, отмена, generation | Implemented | `gui/worker.py` | GUI smoke, ручной прогон | OK | При отмене ждём до 3 с при закрытии |
+| Полноразмерный экспорт из GUI | Implemented | `gui/main_window.py`, `core/renderer.py` | renderer + GUI | OK | Экспорт не использует превью |
+| Undo/redo | Implemented | `gui/main_window.py` | GUI test | OK | Коалесинг правок параметров 0.8 с |
+| Сравнение с оригиналом | Implemented | `gui/preview.py` | ручной прогон, screenshot | OK | Сравнивается превью, не 100% тайл |
+| Zoom/pan, fit, 100% | Partially | `gui/preview.py` | GUI test | OK | 100% для больших изображений — увеличенное превью |
+| Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
+| CLI `render/presets/effects` | Implemented | `cli.py` | `test_cli.py` (4) | OK | Русский вывод зависит от кодовой страницы консоли |
+| Unit/edge/regression tests | Implemented | `tests/` | 462 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
+| Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
+| Установщик `.exe` / PyInstaller | Planned | — | — | — | Нужен Python 3.11 и setup.ps1 |
+| Пакетная обработка папки | Planned | — | — | — | — |
+| Точный 100% тайловый просмотр | Planned | — | — | — | — |
+| 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
+| Riemersma / Yliluoma / void-and-cluster | Planned | — | — | — | — |
+| Английская локализация | Planned | — | — | — | — |
+| CI на remote | Planned | — | — | — | Локальный git без remote |
+| GPU-рендер | Not used | — | — | — | Сознательно вне области |
+| Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
+
+## Проверки текущего этапа
+
+Выполнено 27.11.2026:
+
+1. `pytest -q` → **462 passed**.
+2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
+3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
+4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
+   скриншот; экспорт через CLI.
+5. Проверка, что все 26 эффектов применяются к 1×1, чёрному, белому, серому,
+   прозрачному и нечётным размерам.
+
+## Известные проблемы
+
+1. **100% просмотр** больших изображений показывает увеличенное превью, а не
+   полноразмерные пиксели. Экспорт при этом полноразмерный; это не подмена
+   результата, но ограничение просмотра.
+2. **CMYK 4K** — 15.6 с и 788 МБ пика. Нет тайлинга и параллелизма.
+3. **8-битный экспорт**: 16-битные входы теряют глубину.
+4. **ICC** при сохранении не встраивается; дисплей считается sRGB.
+5. **JPEG damage**: если повреждённый поток не декодируется, эффект возвращает
+   чистую перекодировку. Это graceful degradation, а не «всегда глитч».
+6. **Blue-noise** — спектральная маска, не void-and-cluster.
+7. **Упорядоченный дизеринг цветных палитр** — не оптимальное смешение
+   Йлилуомы.
+8. **Нет установщика** и пакетной обработки; требуется Python 3.11.
+9. **Русский интерфейс** без переключения языка.
+10. **Нет CI/remote**; проверки локальные.
+11. **Ограничение 50 Мп** на вход; больше — отказ с сообщением.
+12. **DPI/метаданные** не сохраняются при экспорте.
+13. **Numba** обязателен для приемлемой скорости; без него включается медленный
+    Python-резерв (корректный, но непригодный для 4K).
+
+## Что не делалось и почему
+
+- Не создавались фиктивные пресеты и кнопки: все пункты меню и элементы
+  управления подключены к реальным действиям.
+- Не выдавались одинаковые алгоритмы за разные: ядра диффузии отличаются
+  весами; ordered/blue-noise/random/threshold — разные механизмы.
+- Не сохранялся уменьшенный preview как экспорт: `export_image` всегда вызывает
+  `render_full`.
+- Не устанавливались зависимости в системный Python: используется `.venv`.
+- GPU не обязателен: все вычисления на CPU.

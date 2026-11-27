@@ -1,0 +1,258 @@
+"""Optional Numba acceleration shared by the hot kernels.
+
+Numba is a declared dependency, but the module degrades to a pure-Python
+implementation so that the engine still imports on an unusual environment.
+The fallback is correct but far too slow for multi-megapixel images; the GUI
+shows which backend is active in the status bar.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+try:  # pragma: no cover - environment dependent
+    from numba import njit
+
+    HAS_NUMBA = True
+except Exception:  # pragma: no cover
+    HAS_NUMBA = False
+
+    def njit(*args, **kwargs):  # type: ignore[no-redef]
+        def decorate(func):
+            return func
+
+        if args and callable(args[0]):
+            return args[0]
+        return decorate
+
+
+def acceleration_label() -> str:
+    return "Numba JIT" if HAS_NUMBA else "Python (медленный резерв)"
+
+
+@njit(cache=True, fastmath=True, inline="always")
+def _srgb_to_linear_scalar(c):  # pragma: no cover - executed inside Numba
+    if c <= 0.04045:
+        return c / 12.92
+    return ((c + 0.055) / 1.055) ** 2.4
+
+
+@njit(cache=True, fastmath=True, inline="always")
+def _rgb_to_oklab_scalar(r, g, b):  # pragma: no cover
+    lr = _srgb_to_linear_scalar(r)
+    lg = _srgb_to_linear_scalar(g)
+    lb = _srgb_to_linear_scalar(b)
+    l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+    m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+    s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+    l_ = (l if l > 0.0 else 0.0) ** (1.0 / 3.0)
+    m_ = (m if m > 0.0 else 0.0) ** (1.0 / 3.0)
+    s_ = (s if s > 0.0 else 0.0) ** (1.0 / 3.0)
+    return (
+        0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+        1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+        0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_,
+    )
+
+
+if HAS_NUMBA:
+
+    @njit(cache=True, fastmath=True)
+    def error_diffuse_kernel(  # pragma: no cover - compiled
+        work: np.ndarray,
+        palette: np.ndarray,
+        palette_lab: np.ndarray,
+        offsets_x: np.ndarray,
+        offsets_y: np.ndarray,
+        weights: np.ndarray,
+        serpentine: bool,
+        use_lab: bool,
+        strength: float,
+        cancel: np.ndarray,
+    ) -> bool:
+        """In-place error diffusion.  Returns False when cancelled."""
+
+        height, width, _ = work.shape
+        count = palette.shape[0]
+        weight_count = weights.shape[0]
+        for y in range(height):
+            if (y & 31) == 0 and cancel[0]:
+                return False
+            right = True
+            if serpentine and (y & 1) == 1:
+                right = False
+            if right:
+                x_start, x_end, x_step = 0, width, 1
+            else:
+                x_start, x_end, x_step = width - 1, -1, -1
+            for x in range(x_start, x_end, x_step):
+                r = work[y, x, 0]
+                g = work[y, x, 1]
+                b = work[y, x, 2]
+                if r < 0.0:
+                    r = 0.0
+                elif r > 1.0:
+                    r = 1.0
+                if g < 0.0:
+                    g = 0.0
+                elif g > 1.0:
+                    g = 1.0
+                if b < 0.0:
+                    b = 0.0
+                elif b > 1.0:
+                    b = 1.0
+                best = 0
+                best_distance = 1e30
+                if use_lab:
+                    lr, lg, lb = _srgb_to_linear_scalar(r), _srgb_to_linear_scalar(g), _srgb_to_linear_scalar(b)
+                    l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+                    m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+                    s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+                    l_ = (l if l > 0.0 else 0.0) ** (1.0 / 3.0)
+                    m_ = (m if m > 0.0 else 0.0) ** (1.0 / 3.0)
+                    s_ = (s if s > 0.0 else 0.0) ** (1.0 / 3.0)
+                    q0 = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+                    q1 = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+                    q2 = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+                    for index in range(count):
+                        d0 = q0 - palette_lab[index, 0]
+                        d1 = q1 - palette_lab[index, 1]
+                        d2 = q2 - palette_lab[index, 2]
+                        distance = d0 * d0 + d1 * d1 + d2 * d2
+                        if distance < best_distance:
+                            best_distance = distance
+                            best = index
+                else:
+                    for index in range(count):
+                        d0 = r - palette[index, 0]
+                        d1 = g - palette[index, 1]
+                        d2 = b - palette[index, 2]
+                        distance = d0 * d0 + d1 * d1 + d2 * d2
+                        if distance < best_distance:
+                            best_distance = distance
+                            best = index
+                pr = palette[best, 0]
+                pg = palette[best, 1]
+                pb = palette[best, 2]
+                work[y, x, 0] = pr
+                work[y, x, 1] = pg
+                work[y, x, 2] = pb
+                er = (r - pr) * strength
+                eg = (g - pg) * strength
+                eb = (b - pb) * strength
+                for index in range(weight_count):
+                    dx = offsets_x[index]
+                    if not right:
+                        dx = -dx
+                    nx = x + dx
+                    ny = y + offsets_y[index]
+                    if nx >= 0 and nx < width and ny < height:
+                        w = weights[index]
+                        work[ny, nx, 0] += er * w
+                        work[ny, nx, 1] += eg * w
+                        work[ny, nx, 2] += eb * w
+        return True
+
+else:
+
+    def error_diffuse_kernel(*args, **kwargs):  # type: ignore[misc]
+        raise RuntimeError("Numba не установлен — диффузия ошибки недоступна")
+
+
+def error_diffuse(
+    rgb: np.ndarray,
+    palette: np.ndarray,
+    *,
+    offsets_x: np.ndarray,
+    offsets_y: np.ndarray,
+    weights: np.ndarray,
+    serpentine: bool = True,
+    use_lab: bool = False,
+    strength: float = 1.0,
+    cancel: np.ndarray | None = None,
+) -> tuple[np.ndarray, bool]:
+    """Apply error diffusion and return ``(rgb, completed)``.
+
+    The input array is copied; the caller keeps ownership of its image.
+    """
+
+    if not HAS_NUMBA:
+        return _error_diffuse_python(
+            rgb,
+            palette,
+            offsets_x=offsets_x,
+            offsets_y=offsets_y,
+            weights=weights,
+            serpentine=serpentine,
+            use_lab=use_lab,
+            strength=strength,
+            cancel=cancel,
+        )
+    work = np.ascontiguousarray(rgb, dtype=np.float32).copy()
+    pal = np.ascontiguousarray(palette, dtype=np.float32)
+    pal_lab = (
+        np.ascontiguousarray(_rgb_to_lab_array(pal), dtype=np.float32)
+        if use_lab
+        else np.zeros((1, 3), dtype=np.float32)
+    )
+    flag = cancel if cancel is not None else np.zeros(1, dtype=np.int32)
+    completed = error_diffuse_kernel(
+        work,
+        pal,
+        pal_lab,
+        np.ascontiguousarray(offsets_x, dtype=np.int32),
+        np.ascontiguousarray(offsets_y, dtype=np.int32),
+        np.ascontiguousarray(weights, dtype=np.float32),
+        bool(serpentine),
+        bool(use_lab),
+        float(strength),
+        flag,
+    )
+    return work, bool(completed)
+
+
+def _rgb_to_lab_array(rgb: np.ndarray) -> np.ndarray:
+    from .color import rgb_to_oklab
+
+    return rgb_to_oklab(rgb)
+
+
+def _error_diffuse_python(
+    rgb: np.ndarray,
+    palette: np.ndarray,
+    *,
+    offsets_x: np.ndarray,
+    offsets_y: np.ndarray,
+    weights: np.ndarray,
+    serpentine: bool,
+    use_lab: bool,
+    strength: float,
+    cancel: np.ndarray | None,
+) -> tuple[np.ndarray, bool]:
+    """Slow reference implementation used only when Numba is absent."""
+
+    from .color import rgb_to_oklab
+
+    work = np.array(rgb, dtype=np.float32, copy=True, order="C")
+    height, width, _ = work.shape
+    pal = np.asarray(palette, dtype=np.float32)
+    pal_lab = rgb_to_oklab(pal) if use_lab else pal
+    for y in range(height):
+        if cancel is not None and cancel[0]:
+            return work, False
+        right = not (serpentine and (y & 1) == 1)
+        xs = range(width) if right else range(width - 1, -1, -1)
+        for x in xs:
+            value = np.clip(work[y, x], 0.0, 1.0)
+            probe = rgb_to_oklab(value) if use_lab else value
+            distances = ((pal_lab - probe) ** 2).sum(axis=1)
+            best = int(np.argmin(distances))
+            chosen = pal[best]
+            work[y, x] = chosen
+            error = (value - chosen) * strength
+            for ox, oy, weight in zip(offsets_x, offsets_y, weights):
+                dx = -int(ox) if not right else int(ox)
+                nx, ny = x + dx, y + int(oy)
+                if 0 <= nx < width and ny < height:
+                    work[ny, nx] += error * float(weight)
+    return work, True

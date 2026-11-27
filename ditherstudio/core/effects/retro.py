@@ -1,0 +1,366 @@
+"""Retro display and print effects: scanlines, CRT mask/curvature, VHS,
+chromatic aberration, pixelation, posterisation, duotone and vignette."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+
+from ..color import luminance
+from ..errors import RenderCancelled
+from ..image import ImageData
+from ..params import Param
+from ._utils import (
+    box_blur_plane,
+    radial_fraction,
+    rgb_from_yiq,
+    sample_plane,
+    shift_plane,
+    shift_rows,
+    smoothstep,
+    yiq_from_rgb,
+)
+from .base import Effect, RenderContext, color_param_to_rgb
+
+
+class ScanlinesEffect(Effect):
+    type_id = "retro.scanlines"
+    name = "Скан-линии"
+    category = "Retro"
+    description = "Регулярные тёмные линии ЭЛТ-экрана с мягкими краями и фазой."
+    params = (
+        Param("spacing", "Период, px", "float", 4.0, 1.0, 64.0, 0.5),
+        Param("thickness", "Толщина линии", "float", 0.5, 0.02, 1.0, 0.02),
+        Param("opacity", "Непрозрачность", "float", 0.45, 0.0, 1.0, 0.05),
+        Param("softness", "Мягкость", "float", 0.25, 0.0, 1.0, 0.05),
+        Param("phase", "Фаза", "float", 0.0, 0.0, 1.0, 0.05),
+        Param("direction", "Направление", "choice", "horizontal", choices=(("horizontal", "Горизонтальные"), ("vertical", "Вертикальные"))),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        spacing = max(2, ctx.px(float(params["spacing"])))
+        axis_length = height if params["direction"] == "horizontal" else width
+        coords = np.arange(axis_length, dtype=np.float32) / spacing + float(params["phase"])
+        phase = coords % 1.0
+        thickness = float(params["thickness"])
+        softness = max(float(params["softness"]), 1e-4)
+        edge0 = max(0.0, thickness - softness)
+        profile = 1.0 - smoothstep(edge0, thickness, phase)
+        multiplier = 1.0 - float(params["opacity"]) * profile
+        if params["direction"] == "horizontal":
+            result = image.rgb * multiplier[:, None, None]
+        else:
+            result = image.rgb * multiplier[None, :, None]
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class CRTMaskEffect(Effect):
+    type_id = "retro.crt_mask"
+    name = "CRT-маска"
+    category = "Retro"
+    description = "Апертурная решётка RGB или слот-маска с компенсацией яркости."
+    params = (
+        Param("kind", "Тип", "choice", "aperture", choices=(("aperture", "Апертурная решётка"), ("slot", "Слот-маска"))),
+        Param("scale", "Масштаб, px", "float", 2.0, 1.0, 8.0, 0.5),
+        Param("strength", "Сила", "float", 0.45, 0.0, 1.0, 0.05),
+        Param("gain", "Компенсация яркости", "float", 0.35, 0.0, 1.0, 0.05),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        scale = max(1, ctx.px(float(params["scale"])))
+        xs = np.arange(width, dtype=np.float32) / scale
+        if params["kind"] == "slot":
+            rows = np.arange(height, dtype=np.float32)[:, None] / scale
+            xs = xs[None, :] + (np.floor(rows) % 2) * 1.5
+            xs = np.broadcast_to(xs, (height, width))
+        pos = xs % 3.0
+        factors = []
+        for channel in range(3):
+            center = channel + 0.5
+            distance = np.abs(pos - center)
+            distance = np.minimum(distance, 3.0 - distance)
+            mask = np.clip(1.0 - distance / 1.15, 0.0, 1.0)
+            factors.append(1.0 - float(params["strength"]) * (1.0 - mask))
+        masks = np.stack(factors, axis=-1).astype(np.float32)
+        compensation = 1.0 + float(params["gain"]) * float(params["strength"])
+        result = image.rgb * masks * compensation
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class ChromaticEffect(Effect):
+    type_id = "retro.chromatic"
+    name = "Хроматическая аберрация"
+    category = "Retro"
+    description = "Сдвиг или радиальное расхождение R/B-каналов, как у объектива или ЭЛТ."
+    params = (
+        Param("mode", "Режим", "choice", "shift", choices=(("shift", "Сдвиг"), ("radial", "Радиальное расхождение"))),
+        Param("offset", "Смещение, px", "float", 2.0, 0.0, 50.0, 0.5),
+        Param("angle", "Угол сдвига, °", "float", 0.0, 0.0, 360.0, 1.0),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        offset = ctx.px_float(float(params["offset"]))
+        if offset <= 0.0:
+            return image.copy()
+        height, width = image.height, image.width
+        if params["mode"] == "shift":
+            angle = np.deg2rad(float(params["angle"]))
+            dx = offset * float(np.cos(angle))
+            dy = offset * float(np.sin(angle))
+            result = image.rgb.copy()
+            result[:, :, 0] = shift_plane(image.rgb[:, :, 0], dx, dy)
+            result[:, :, 2] = shift_plane(image.rgb[:, :, 2], -dx, -dy)
+            ctx.report(1.0)
+            return self._result(image, result)
+
+        ys = np.arange(height, dtype=np.float32)[:, None]
+        xs = np.arange(width, dtype=np.float32)[None, :]
+        cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
+        factor = offset / max(1.0, max(width, height) / 2.0)
+        result = image.rgb.copy()
+        for channel, sign in ((0, 1.0), (2, -1.0)):
+            scale = 1.0 + sign * factor
+            sx = cx + (xs - cx) * scale
+            sy = cy + (ys - cy) * scale
+            sx2 = np.broadcast_to(sx, (height, width))
+            sy2 = np.broadcast_to(sy, (height, width))
+            result[:, :, channel] = sample_plane(image.rgb[:, :, channel], sx2, sy2)
+            ctx.check_cancel()
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class VignetteEffect(Effect):
+    type_id = "retro.vignette"
+    name = "Виньетка"
+    category = "Retro"
+    description = "Радиальное затемнение (или тонирование) от центра к краям."
+    params = (
+        Param("strength", "Сила", "float", 0.45, 0.0, 1.0, 0.05),
+        Param("radius", "Начало", "float", 0.55, 0.0, 1.0, 0.05),
+        Param("softness", "Мягкость", "float", 0.5, 0.02, 1.5, 0.05),
+        Param("color", "Цвет краёв", "color", "#000000"),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        radius = float(params["radius"])
+        softness = float(params["softness"])
+        distance = radial_fraction(image.height, image.width)
+        factor = 1.0 - float(params["strength"]) * smoothstep(radius, radius + softness, distance)
+        tint = color_param_to_rgb(params["color"])
+        result = image.rgb * factor[:, :, None] + tint[None, None, :] * (1.0 - factor[:, :, None])
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class PixelateEffect(Effect):
+    type_id = "retro.pixelate"
+    name = "Пикселизация"
+    category = "Retro"
+    description = "Блочное усреднение или выбор центра блока; размер в пикселях полного кадра."
+    params = (
+        Param("block", "Блок, px", "int", 4, 2, 128),
+        Param("mode", "Метод", "choice", "average", choices=(("average", "Среднее"), ("nearest", "Центр блока"))),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        block = max(2, ctx.px(int(params["block"])))
+        height, width = image.height, image.width
+        if block <= 1:
+            return image.copy()
+        if params["mode"] == "nearest":
+            ys = (np.arange(height) // block) * block + block // 2
+            xs = (np.arange(width) // block) * block + block // 2
+            result = image.rgb[np.clip(ys, 0, height - 1)[:, None], np.clip(xs, 0, width - 1)[None, :]]
+        else:
+            pad_y = (-height) % block
+            pad_x = (-width) % block
+            padded = np.pad(image.rgb, ((0, pad_y), (0, pad_x), (0, 0)), mode="edge")
+            ph, pw = padded.shape[:2]
+            reshaped = padded.reshape(ph // block, block, pw // block, block, 3)
+            means = reshaped.mean(axis=(1, 3), dtype=np.float32)
+            result = np.repeat(np.repeat(means, block, axis=0), block, axis=1)[:height, :width]
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class PosterizeEffect(Effect):
+    type_id = "retro.posterize"
+    name = "Постеризация"
+    category = "Retro"
+    description = "Ограничение числа уровней на канал — база для CGA/EGA-эстетики."
+    params = (
+        Param("levels", "Уровней на канал", "int", 4, 2, 32),
+        Param("dither", "Сглаживание порога", "float", 0.0, 0.0, 0.5, 0.01),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        levels = int(params["levels"])
+        small = 0.5 / max(1, levels - 1)
+        softness = float(params["dither"]) * small
+        scaled = image.rgb * (levels - 1)
+        if softness <= 0.0:
+            quantized = np.rint(scaled)
+        else:
+            base = np.floor(scaled)
+            fraction = scaled - base
+            edge = 0.5 - softness * (levels - 1)
+            quantized = base + smoothstep(edge, edge + 2 * softness * (levels - 1), fraction)
+        result = quantized / (levels - 1)
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class DuotoneEffect(Effect):
+    type_id = "retro.duotone"
+    name = "Дуотон"
+    category = "Retro"
+    description = "Двухцветный градиент по яркости: тени и света задаются отдельно."
+    params = (
+        Param("shadow", "Тени", "color", "#14121F"),
+        Param("highlight", "Света", "color", "#F2E6C9"),
+        Param("contrast", "Контраст", "float", 1.0, 0.2, 3.0, 0.05),
+        Param("gamma", "Гамма", "float", 1.0, 0.3, 3.0, 0.05),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        lum = luminance(image.rgb)
+        adjusted = np.clip((lum - 0.5) * float(params["contrast"]) + 0.5, 0.0, 1.0)
+        mapped = np.power(adjusted, float(params["gamma"]))
+        shadow = color_param_to_rgb(params["shadow"])
+        highlight = color_param_to_rgb(params["highlight"])
+        result = shadow[None, None, :] + (highlight - shadow)[None, None, :] * mapped[:, :, None]
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class VTHeffect(Effect):
+    type_id = "retro.vhs"
+    name = "VHS / видеомагнитофон"
+    category = "Retro"
+    description = "Дрожание строк, растекание цвета, полосы трекинга и шум ленты."
+    params = (
+        Param("jitter", "Дрожание, px", "float", 2.0, 0.0, 30.0, 0.5),
+        Param("chroma_bleed", "Растекание цвета", "float", 2.0, 0.0, 20.0, 0.5),
+        Param("tracking", "Трекинг", "float", 0.35, 0.0, 1.0, 0.05),
+        Param("noise", "Шум", "float", 0.08, 0.0, 0.5, 0.01),
+        Param("seed", "Зерно", "seed", 7, 0, 2_147_483_647),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        rng = np.random.default_rng(int(params["seed"]))
+        jitter = ctx.px_float(float(params["jitter"]))
+        offsets = np.zeros(height, dtype=np.float32)
+        if jitter > 0:
+            ys = np.arange(height, dtype=np.float32)
+            offsets += jitter * 0.35 * np.sin(ys * 0.11 + 0.7)
+            offsets += rng.normal(0.0, jitter * 0.18, height).astype(np.float32)
+        band_mask = np.zeros(height, dtype=np.float32)
+        if params["tracking"] > 0:
+            for _ in range(int(rng.integers(2, 6))):
+                center = int(rng.integers(0, max(1, height)))
+                thickness = int(max(2, rng.integers(2, max(3, height // 12))))
+                start = max(0, center - thickness // 2)
+                end = min(height, start + thickness)
+                band_mask[start:end] = np.maximum(band_mask[start:end], rng.random())
+                offsets[start:end] += float(params["tracking"]) * width * 0.08 * rng.normal()
+        shifted = np.empty_like(image.rgb)
+        for channel in range(3):
+            shifted[:, :, channel] = shift_rows(image.rgb[:, :, channel], offsets)
+            ctx.check_cancel()
+
+        y, i, q = yiq_from_rgb(shifted)
+        bleed = ctx.px_float(float(params["chroma_bleed"]))
+        if bleed >= 1.0:
+            radius = int(round(bleed))
+            i = box_blur_plane(i, radius, passes=2)
+            q = box_blur_plane(q, radius, passes=2)
+        result = rgb_from_yiq(y, i, q)
+        if band_mask.any():
+            result = result + (band_mask * float(params["tracking"]) * 0.12)[:, None, None]
+        noise_amount = float(params["noise"])
+        if noise_amount > 0:
+            noise = rng.normal(0.0, noise_amount, (height, width, 1)).astype(np.float32)
+            result = result + noise
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+class CRTScreenEffect(Effect):
+    type_id = "retro.crt"
+    name = "CRT-экран"
+    category = "Retro"
+    description = "Бочкообразная геометрия, свечение и затемнение краёв — как на трубке."
+    params = (
+        Param("curvature", "Изгиб", "float", 0.28, 0.0, 1.0, 0.05),
+        Param("bloom", "Свечение", "float", 0.25, 0.0, 1.0, 0.05),
+        Param("vignette", "Затемнение краёв", "float", 0.35, 0.0, 1.0, 0.05),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        curvature = float(params["curvature"]) * 0.35
+        if curvature > 0:
+            ys = np.arange(height, dtype=np.float32)[:, None]
+            xs = np.arange(width, dtype=np.float32)[None, :]
+            cx, cy = (width - 1) / 2.0, (height - 1) / 2.0
+            ny = (ys - cy) / max(1.0, height / 2.0)
+            nx = (xs - cx) / max(1.0, width / 2.0)
+            r2 = nx * nx + ny * ny
+            scale = 1.0 + curvature * r2
+            sx = cx + (xs - cx) * scale
+            sy = cy + (ys - cy) * scale
+            sx2 = np.broadcast_to(sx, (height, width))
+            sy2 = np.broadcast_to(sy, (height, width))
+            warped = np.empty_like(image.rgb)
+            for channel in range(3):
+                warped[:, :, channel] = sample_plane(image.rgb[:, :, channel], sx2, sy2, outside=0.0)
+                ctx.check_cancel()
+        else:
+            warped = image.rgb.copy()
+
+        result = warped
+        bloom = float(params["bloom"])
+        if bloom > 0:
+            bright = np.clip(warped - 0.65, 0.0, 1.0)
+            radius = max(1, ctx.px(6))
+            glow = np.empty_like(bright)
+            for channel in range(3):
+                glow[:, :, channel] = box_blur_plane(bright[:, :, channel], radius, passes=2)
+            result = result + glow * (bloom * 1.3)
+
+        vignette = float(params["vignette"])
+        if vignette > 0:
+            distance = radial_fraction(height, width)
+            factor = 1.0 - vignette * smoothstep(0.35, 1.15, distance)
+            result = result * factor[:, :, None]
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
+EFFECTS = (
+    ScanlinesEffect(),
+    CRTMaskEffect(),
+    ChromaticEffect(),
+    VignetteEffect(),
+    PixelateEffect(),
+    PosterizeEffect(),
+    DuotoneEffect(),
+    VTHeffect(),
+    CRTScreenEffect(),
+)

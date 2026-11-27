@@ -1,0 +1,88 @@
+{
+  "app_version": "0.1.0",
+  "timestamp": "2026-11-27T19:26:24",
+  "backend": "Numba JIT",
+  "numba": true,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "cpu_count": 8,
+  "ram_gb": 31.8,
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "numpy": "2.4.6",
+  "preview_max": 1600,
+  "rows": [
+    {
+      "width": 1280,
+      "height": 720,
+      "preset": "gameboy_camera",
+      "processing_s": 0.2735534000021289,
+      "preview_s": 0.25497940000059316,
+      "export_s": 0.39479169999685837,
+      "peak_mb": 43.19921875,
+      "preview_peak_mb": 54.08203125,
+      "output_bytes": 146325,
+      "preview_scale": 1.0
+    },
+    {
+      "width": 1280,
+      "height": 720,
+      "preset": "cmyk_press",
+      "processing_s": 1.7962665000013658,
+      "preview_s": 1.856388699998206,
+      "export_s": 2.036519799999951,
+      "peak_mb": 86.703125,
+      "preview_peak_mb": 95.73828125,
+      "output_bytes": 638184,
+      "preview_scale": 1.0
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "gameboy_camera",
+      "processing_s": 0.5383272999970359,
+      "preview_s": 0.6016461999970488,
+      "export_s": 0.7874377999978606,
+      "peak_mb": 99.765625,
+      "preview_peak_mb": 101.734375,
+      "output_bytes": 319620,
+      "preview_scale": 0.8333333333333334
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "cmyk_press",
+      "processing_s": 4.396432300003653,
+      "preview_s": 3.3337468999961857,
+      "export_s": 4.430469600003562,
+      "peak_mb": 189.875,
+      "preview_peak_mb": 165.95703125,
+      "output_bytes": 1417026,
+      "preview_scale": 0.8333333333333334
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "gameboy_camera",
+      "processing_s": 1.9523648000031244,
+      "preview_s": 0.8076657999990857,
+      "export_s": 2.816964300000109,
+      "peak_mb": 411.109375,
+      "preview_peak_mb": 105.19921875,
+      "output_bytes": 1231895,
+      "preview_scale": 0.4166666666666667
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "cmyk_press",
+      "processing_s": 15.606178300004103,
+      "preview_s": 3.410700899999938,
+      "export_s": 16.53981589999603,
+      "peak_mb": 787.6484375,
+      "preview_peak_mb": 168.81640625,
+      "output_bytes": 5552061,
+      "preview_scale": 0.4166666666666667
+    }
+  ],
+  "csv": "benchmark_2026-11-27_192518.csv"
+}

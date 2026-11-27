@@ -153,10 +153,137 @@ if HAS_NUMBA:
                         work[ny, nx, 2] += eb * w
         return True
 
+    @njit(cache=True, fastmath=True, inline="always")
+    def _hilbert_xy(n: int, distance: int):  # pragma: no cover
+        """Map a distance along a Hilbert curve to (x, y) in an n×n square."""
+
+        x = 0
+        y = 0
+        t = distance
+        s = 1
+        while s < n:
+            rx = 1 & (t // 2)
+            ry = 1 & (t ^ rx)
+            if ry == 0:
+                if rx == 1:
+                    x = s - 1 - x
+                    y = s - 1 - y
+                x, y = y, x
+            x += s * rx
+            y += s * ry
+            t //= 4
+            s *= 2
+        return x, y
+
+    @njit(cache=True, fastmath=True)
+    def riemersma_kernel(  # pragma: no cover - compiled
+        work: np.ndarray,
+        palette: np.ndarray,
+        palette_lab: np.ndarray,
+        weights: np.ndarray,
+        use_lab: bool,
+        strength: float,
+        cancel: np.ndarray,
+    ) -> bool:
+        """Riemersma dithering along a Hilbert curve.
+
+        The error of every quantized pixel is kept in a ring buffer and is
+        distributed over the next pixels of the curve with exponentially
+        decreasing weights.  Returns False when cancelled.
+        """
+
+        height, width, _ = work.shape
+        count = palette.shape[0]
+        queue = weights.shape[0]
+        side = 1
+        while side < max(height, width):
+            side *= 2
+        errors = np.zeros((queue, 3), dtype=np.float32)
+        head = 0
+        total = side * side
+        for step in range(total):
+            if (step & 4095) == 0 and cancel[0]:
+                return False
+            x, y = _hilbert_xy(side, step)
+            if x >= width or y >= height:
+                continue
+            er = 0.0
+            eg = 0.0
+            eb = 0.0
+            for index in range(queue):
+                slot = head - 1 - index
+                if slot < 0:
+                    slot += queue
+                weight = weights[index]
+                er += errors[slot, 0] * weight
+                eg += errors[slot, 1] * weight
+                eb += errors[slot, 2] * weight
+            r = work[y, x, 0] + er
+            g = work[y, x, 1] + eg
+            b = work[y, x, 2] + eb
+            if r < 0.0:
+                r = 0.0
+            elif r > 1.0:
+                r = 1.0
+            if g < 0.0:
+                g = 0.0
+            elif g > 1.0:
+                g = 1.0
+            if b < 0.0:
+                b = 0.0
+            elif b > 1.0:
+                b = 1.0
+            best = 0
+            best_distance = 1e30
+            if use_lab:
+                lr, lg, lb = _srgb_to_linear_scalar(r), _srgb_to_linear_scalar(g), _srgb_to_linear_scalar(b)
+                l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
+                m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
+                s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
+                l_ = (l if l > 0.0 else 0.0) ** (1.0 / 3.0)
+                m_ = (m if m > 0.0 else 0.0) ** (1.0 / 3.0)
+                s_ = (s if s > 0.0 else 0.0) ** (1.0 / 3.0)
+                q0 = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
+                q1 = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
+                q2 = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+                for index in range(count):
+                    d0 = q0 - palette_lab[index, 0]
+                    d1 = q1 - palette_lab[index, 1]
+                    d2 = q2 - palette_lab[index, 2]
+                    color_distance = d0 * d0 + d1 * d1 + d2 * d2
+                    if color_distance < best_distance:
+                        best_distance = color_distance
+                        best = index
+            else:
+                for index in range(count):
+                    d0 = r - palette[index, 0]
+                    d1 = g - palette[index, 1]
+                    d2 = b - palette[index, 2]
+                    color_distance = d0 * d0 + d1 * d1 + d2 * d2
+                    if color_distance < best_distance:
+                        best_distance = color_distance
+                        best = index
+            pr = palette[best, 0]
+            pg = palette[best, 1]
+            pb = palette[best, 2]
+            work[y, x, 0] = pr
+            work[y, x, 1] = pg
+            work[y, x, 2] = pb
+            errors[head, 0] = (r - pr) * strength
+            errors[head, 1] = (g - pg) * strength
+            errors[head, 2] = (b - pb) * strength
+            head += 1
+            if head >= queue:
+                head = 0
+        return True
+
 else:
 
     def error_diffuse_kernel(*args, **kwargs):  # type: ignore[misc]
         raise RuntimeError("Numba не установлен — диффузия ошибки недоступна")
+
+    def riemersma_kernel(*args, **kwargs):  # type: ignore[misc]
+        raise RuntimeError("Numba не установлен — Riemersma недоступен")
 
 
 def error_diffuse(
@@ -211,6 +338,52 @@ def error_diffuse(
     return work, bool(completed)
 
 
+def riemersma(
+    rgb: np.ndarray,
+    palette: np.ndarray,
+    *,
+    queue: int = 16,
+    use_lab: bool = False,
+    strength: float = 1.0,
+    cancel: np.ndarray | None = None,
+) -> tuple[np.ndarray, bool]:
+    """Riemersma dithering with a Hilbert curve and an error ring buffer."""
+
+    queue = int(queue)
+    if queue < 1:
+        raise ValueError("Очередь ошибки должна быть положительной")
+    if not HAS_NUMBA:
+        return _riemersma_python(
+            rgb,
+            palette,
+            queue=queue,
+            use_lab=use_lab,
+            strength=strength,
+            cancel=cancel,
+        )
+    work = np.ascontiguousarray(rgb, dtype=np.float32).copy()
+    pal = np.ascontiguousarray(palette, dtype=np.float32)
+    pal_lab = (
+        np.ascontiguousarray(_rgb_to_lab_array(pal), dtype=np.float32)
+        if use_lab
+        else np.zeros((1, 3), dtype=np.float32)
+    )
+    # Newest error gets the largest weight; older errors fade exponentially.
+    raw = np.array([2.0 ** (queue - 1 - index) for index in range(queue)], dtype=np.float32)
+    weights = np.ascontiguousarray(raw / raw.sum(), dtype=np.float32)
+    flag = cancel if cancel is not None else np.zeros(1, dtype=np.int32)
+    completed = riemersma_kernel(
+        work,
+        pal,
+        pal_lab,
+        weights,
+        bool(use_lab),
+        float(strength),
+        flag,
+    )
+    return work, bool(completed)
+
+
 def _rgb_to_lab_array(rgb: np.ndarray) -> np.ndarray:
     from .color import rgb_to_oklab
 
@@ -255,4 +428,73 @@ def _error_diffuse_python(
                 nx, ny = x + dx, y + int(oy)
                 if 0 <= nx < width and ny < height:
                     work[ny, nx] += error * float(weight)
+    return work, True
+
+
+def _hilbert_xy_python(n: int, distance: int) -> tuple[int, int]:
+    x = 0
+    y = 0
+    t = distance
+    s = 1
+    while s < n:
+        rx = 1 & (t // 2)
+        ry = 1 & (t ^ rx)
+        if ry == 0:
+            if rx == 1:
+                x = s - 1 - x
+                y = s - 1 - y
+            x, y = y, x
+        x += s * rx
+        y += s * ry
+        t //= 4
+        s *= 2
+    return x, y
+
+
+def _riemersma_python(
+    rgb: np.ndarray,
+    palette: np.ndarray,
+    *,
+    queue: int,
+    use_lab: bool,
+    strength: float,
+    cancel: np.ndarray | None,
+) -> tuple[np.ndarray, bool]:
+    """Slow reference Riemersma implementation used without Numba."""
+
+    from .color import rgb_to_oklab
+
+    work = np.array(rgb, dtype=np.float32, copy=True, order="C")
+    height, width, _ = work.shape
+    pal = np.asarray(palette, dtype=np.float32)
+    pal_lab = rgb_to_oklab(pal) if use_lab else pal
+    side = 1
+    while side < max(height, width):
+        side *= 2
+    raw = np.array([2.0 ** (queue - 1 - index) for index in range(queue)], dtype=np.float32)
+    weights = raw / raw.sum()
+    errors = np.zeros((queue, 3), dtype=np.float32)
+    head = 0
+    for step in range(side * side):
+        if cancel is not None and cancel[0]:
+            return work, False
+        x, y = _hilbert_xy_python(side, step)
+        if x >= width or y >= height:
+            continue
+        error_sum = np.zeros(3, dtype=np.float32)
+        for index in range(queue):
+            slot = head - 1 - index
+            if slot < 0:
+                slot += queue
+            error_sum += errors[slot] * weights[index]
+        value = np.clip(work[y, x] + error_sum, 0.0, 1.0)
+        probe = rgb_to_oklab(value) if use_lab else value
+        distances = ((pal_lab - probe) ** 2).sum(axis=1)
+        best = int(np.argmin(distances))
+        chosen = pal[best]
+        work[y, x] = chosen
+        errors[head] = (value - chosen) * strength
+        head += 1
+        if head >= queue:
+            head = 0
     return work, True

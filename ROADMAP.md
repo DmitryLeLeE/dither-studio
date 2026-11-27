@@ -10,12 +10,12 @@
 |---|---|---|
 | 0 | Среда, venv, структура, git, первый запускаемый компонент | Implemented |
 | 1 | ImageData, цвет, палитры, параметры, pipeline, сериализация | Implemented |
-| 2 | Dithering: 8 ядер, Bayer, blue-noise, random, threshold | Implemented |
+| 2 | Dithering: 8 ядер + Riemersma, Bayer, blue-noise, random, threshold | Implemented |
 | 3 | Halftone: AM, CMYK, FM | Implemented |
 | 4 | Retro: скан-линии, CRT, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented |
 | 5 | Glitch: slice, block, pixel sort, channel shift, noise, JPEG | Implemented |
 | 6 | GUI: превью, pipeline, параметры, пресеты, экспорт, undo/redo, фоновые задачи | Implemented |
-| 7 | Tests: unit, edge cases, regression, CLI, GUI, 475 теста | Implemented |
+| 7 | Tests: unit, edge cases, regression, CLI, GUI, 478 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
 
@@ -55,11 +55,11 @@
 - Soft proofing CMYK и выбор печатного профиля.
 - Критерий: 16-битный градиент не бандится, профиль читается exiftool.
 
-### Stage 14 — Новые алгоритмы (Planned)
-- Riemersma (кривая Гильберта) с честной реализацией.
-- Yliluoma ordered dithering для произвольных палитр.
-- Void-and-cluster blue-noise как альтернативная маска.
-- Настраиваемые формы растра и краски CMYK.
+### Stage 14 — Новые алгоритмы (Partially)
+- [x] Riemersma (кривая Гильберта) — реализован и проверен.
+- [ ] Yliluoma ordered dithering для произвольных палитр.
+- [ ] Void-and-cluster blue-noise как альтернативная маска.
+- [ ] Настраиваемые формы растра и краски CMYK.
 - Критерий: каждый алгоритм имеет unit-тест и отдельную запись в ALGORITHMS.md,
   ни один не является переименованием существующего.
 

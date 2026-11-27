@@ -6,7 +6,7 @@ from typing import Any
 
 import numpy as np
 
-from ..accelerate import error_diffuse
+from ..accelerate import error_diffuse, riemersma
 from ..bluenoise import load_blue_noise, tile_noise
 from ..color import luminance, nearest_palette_index
 from ..errors import RenderCancelled
@@ -111,6 +111,7 @@ _KERNEL_CHOICES = (
     ("sierra2", "Sierra (2 строки)"),
     ("sierra_lite", "Sierra Lite"),
     ("atkinson", "Atkinson"),
+    ("riemersma", "Riemersma (кривая Гильберта)"),
 )
 
 
@@ -157,35 +158,54 @@ class ErrorDiffusionEffect(Effect):
     category = "Dithering"
     description = (
         "Классическая диффузия ошибки квантования по соседним пикселям. "
-        "Восемь ядер, серпантин и перцептивный выбор цвета."
+        "Восемь растровых ядер и Riemersma по кривой Гильберта; серпантин "
+        "и перцептивный выбор цвета."
     )
     params = (
         Param("algorithm", "Алгоритм", "choice", "floyd_steinberg", choices=_KERNEL_CHOICES),
         *_PALETTE_PARAMS,
         _SPACE_PARAM,
         _STRENGTH_PARAM,
-        Param("serpentine", "Серпантин", "bool", True, help="Менять направление обхода строк"),
+        Param(
+            "serpentine",
+            "Серпантин",
+            "bool",
+            True,
+            help="Менять направление обхода строк; Riemersma всегда идёт по кривой",
+        ),
     )
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
         palette = _resolve(params, image.rgb)
-        offsets, raw_weights, divisor = _KERNELS[params["algorithm"]]
-        ox = np.array([item[0] for item in offsets], dtype=np.int32)
-        oy = np.array([item[1] for item in offsets], dtype=np.int32)
-        weights = np.array(raw_weights, dtype=np.float32) / float(divisor)
-        ctx.report(0.05)
-        result, completed = error_diffuse(
-            image.rgb,
-            palette,
-            offsets_x=ox,
-            offsets_y=oy,
-            weights=weights,
-            serpentine=bool(params["serpentine"]),
-            use_lab=params["space"] == "oklab",
-            strength=float(params["strength"]),
-            cancel=ctx.cancel,
-        )
+        algorithm = params["algorithm"]
+        if algorithm == "riemersma":
+            ctx.report(0.05)
+            result, completed = riemersma(
+                image.rgb,
+                palette,
+                queue=16,
+                use_lab=params["space"] == "oklab",
+                strength=float(params["strength"]),
+                cancel=ctx.cancel,
+            )
+        else:
+            offsets, raw_weights, divisor = _KERNELS[algorithm]
+            ox = np.array([item[0] for item in offsets], dtype=np.int32)
+            oy = np.array([item[1] for item in offsets], dtype=np.int32)
+            weights = np.array(raw_weights, dtype=np.float32) / float(divisor)
+            ctx.report(0.05)
+            result, completed = error_diffuse(
+                image.rgb,
+                palette,
+                offsets_x=ox,
+                offsets_y=oy,
+                weights=weights,
+                serpentine=bool(params["serpentine"]),
+                use_lab=params["space"] == "oklab",
+                strength=float(params["strength"]),
+                cancel=ctx.cancel,
+            )
         if not completed:
             raise RenderCancelled
         ctx.report(1.0)

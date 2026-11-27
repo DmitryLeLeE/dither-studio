@@ -45,8 +45,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **475 passed, 0 failed, 0 skipped** (~28 с).
-- 26 эффектов, 13 палитр, 12 пресетов.
+- `pytest -q` → **478 passed, 0 failed, 0 skipped** (~28 с).
+- 26 эффектов (8 ядер диффузии + Riemersma), 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
 - GUI offscreen: открытие 1200×800, пресет VHS, превью 535 мс, screenshot
@@ -59,6 +59,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Полный 100%: для изображений до 24 Мп `1:1` запускает `render_full` в фоне,
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
+- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 478 тестов.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)
@@ -70,9 +71,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
    фоновый рендер; нужен тайловый путь для большего размера, кэш и отмена при
    панорамировании.
 3. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
-4. **Stage 14 — новые алгоритмы.** Riemersma, Yliluoma, void-and-cluster.
-   Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не переименовывать
-   существующие.
+4. **Stage 14 — новые алгоритмы.** Yliluoma, void-and-cluster (Riemersma уже
+   готов). Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не
+   переименовывать существующие.
 5. **Stage 15 — локализация/доступность.**
 6. **Stage 16 — плагины эффектов.**
 7. **Параллельный batch** — опционально: сейчас очередь последовательная

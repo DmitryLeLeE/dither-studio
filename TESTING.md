@@ -14,7 +14,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest tests\test_gui.py -q
 ```
 
-На текущей машине: **475 passed, 0 failed, 0 skipped** за ~28 секунд
+На текущей машине: **478 passed, 0 failed, 0 skipped** за ~28 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -25,7 +25,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_color.py` | 11 | sRGB↔linear, Oklab round-trip, hex, палитры, nearest, median cut, blue-noise спектр |
 | `test_params.py` | 8 | типы, диапазоны, неизвестные ключи, bool vs int, цвет, палитра, defaults |
 | `test_pipeline.py` | 12 | редактирование, порядок, сериализация, ошибки формата/версии/uid, прогресс, отмена |
-| `test_effects.py` | 138 | все 26 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, формы, каналы, сортировка, JPEG |
+| `test_effects.py` | 141 | все 26 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, формы, каналы, сортировка, JPEG |
 | `test_edge_cases.py` | 241 | каждый эффект на 1×1, 1×17, 17×1, 2×3, 3×2, 37×29, чёрном, белом, сером; прозрачный PNG; цепочки |
 | `test_presets.py` | 6 | валидность и различимость 12 пресетов, пользовательские пресеты |
 | `test_project.py` | 6 | round-trip, относительные пути, версии, отказ перезаписи |
@@ -57,6 +57,15 @@ $env:QT_QPA_PLATFORM = "offscreen"
 scale 1.0 и считается полноразмерным — отдельный full-рендер не нужен.
 Скриншот ручного прогона: `docs/screenshot-100.png` (2400×1800, статус
 «полный 100%», 662 мс).
+
+### Riemersma
+
+В `test_effects.py`:
+- `test_error_diffusion_uses_only_palette[riemersma]` — результат только из
+  цветов палитры;
+- `test_riemersma_tiny_and_alpha` — 1×1, 17×1, 1×17, 2×3, 29×37 и альфа.
+Ручной замер 1280×720, 1-bit: 0.757 с; Numba и Python-эталон совпадают бит-в-бит. В golden-пресеты не входит, их хеши не
+меняются.
 
 ### Пакетная обработка
 

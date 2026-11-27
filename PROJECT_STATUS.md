@@ -13,7 +13,7 @@
 | Эффектов | 26 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 475 passed, 0 failed, 0 skipped |
+| Автотестов | 478 passed, 0 failed, 0 skipped |
 | Время тестов | ~28 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
@@ -29,7 +29,7 @@
 | Сохранение/экспорт, атомарная запись, запрет перезаписи | Implemented | `core/image.py` | `test_image_io.py`, `test_renderer.py` | OK | Только 8-bit; DPI не сохраняется |
 | sRGB↔linear, Oklab, luminance | Implemented | `core/color.py` | `test_color.py` | round-trip ≤2e-3 | — |
 | 13 встроенных палитр + custom/adaptive | Implemented | `core/palettes.py`, `core/color.py` | `test_color.py` | OK | Adaptive — median cut + k-means, детерминирован по seed |
-| Диффузия ошибки, 8 ядер | Implemented | `core/accelerate.py`, `effects/dither.py` | 138 тестов эффектов, tone/палитра | OK, бит-в-бит с Python-эталоном | Последовательная; Oklab-поиск медленнее RGB |
+| Диффузия ошибки, 8 ядер + Riemersma | Implemented | `core/accelerate.py`, `effects/dither.py` | 141 тест эффектов, tone/палитра | OK, бит-в-бит с Python-эталоном | Последовательная; Oklab-поиск медленнее RGB; Riemersma идёт по кривой, serpentine игнорируется |
 | Упорядоченный Байер 2/4/8/16 | Implemented | `effects/dither.py` | `test_bayer_matrices`, палитры | OK | Для цветных палитр — сдвиг перед nearest, не Yliluoma |
 | Blue-noise дизеринг | Implemented | `core/bluenoise.py`, `effects/dither.py` | спектр, tile, эффект | OK | Спектральная маска, не void-and-cluster |
 | Случайный и пороговый дизеринг | Implemented | `effects/dither.py` | эффекты, binary | OK | — |
@@ -53,7 +53,7 @@
 | Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
 | CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 475 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Unit/edge/regression tests | Implemented | `tests/` | 478 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
@@ -61,7 +61,7 @@
 | Пакетная обработка папки/файла | Implemented | `core/batch.py`, `gui/dialogs.py`, `gui/worker.py`, `cli.py` | `test_batch.py` (10) | OK: рекурсия, шаблон, skip/overwrite, CSV, отмена | Нет параллельной обработки; файлы идут последовательно |
 | Точный 100% тайловый просмотр | Planned | — | — | — | — |
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
-| Riemersma / Yliluoma / void-and-cluster | Planned | — | — | — | — |
+| Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
 | CI на remote | Planned | — | — | — | Локальный git без remote |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
@@ -71,7 +71,7 @@
 
 Выполнено 27.11.2026:
 
-1. `pytest -q` → **475 passed**.
+1. `pytest -q` → **478 passed**.
 2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
 3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
 4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
@@ -88,6 +88,8 @@
    `RenderResult.full=True`, QImage 2400×1800; тест
    `test_actual_size_requests_full_resolution_preview`, скриншот
    `docs/screenshot-100.png`.
+9. Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha;
+   результат содержит только цвета палитры.
 
 ## Известные проблемы
 

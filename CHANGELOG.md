@@ -16,8 +16,8 @@ SemVer. Даты — локальные.
 - Цвет: sRGB↔linear, Oklab, luminance, hex-цвета, 13 палитр, median cut +
   k-means, nearest-color в RGB/Oklab.
 - Диффузия ошибки: Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite,
-  Atkinson; серпантин, strength, adaptive/custom палитры, Oklab-выбор.
-  Numba-ядро + Python-эталон.
+  Atkinson + Riemersma по кривой Гильберта (очередь ошибок 16); серпантин,
+  strength, adaptive/custom палитры, Oklab-выбор. Numba-ядро + Python-эталон.
 - Упорядоченный дизеринг Байера 2/4/8/16; blue-noise; случайный; пороговый.
 - AM-растр: 6 форм, угол, ячейка, dot gain, 1–3× supersampling; точная
   тон-репродукция через таблицы покрытия.
@@ -41,7 +41,7 @@ SemVer. Даты — локальные.
   иконка, assets, Numba cache в LOCALAPPDATA); проверки `selftest` и `uismoke`.
 - Полный 100% просмотр: при zoom ≥ 100% для изображений до 24 Мп выполняется
   фоновый `render_full`, статус «полный 100%»; больше 24 Мп — превью.
-- 475 pytest-теста: unit, edge cases, regression, CLI, GUI smoke, batch.
+- 478 pytest-тестов: unit, edge cases, regression, CLI, GUI smoke, batch.
 - Golden-набор: контрольная карточка, 12 PNG и SHA-256.
 - Бенчмарк 720p/1080p/4K с CSV/JSON; реальные замеры 27.11.2026.
 - Документация: README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP,
@@ -60,7 +60,7 @@ SemVer. Даты — локальные.
 
 ### Verification
 
-- `pytest -q` → 475 passed.
+- `pytest -q` → 478 passed.
 - `tools/make_golden.py` → 12 golden, повторный прогон совпадает.
 - `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON.
 - Пакетный прогон: 3 файла + вложенная папка, повторный запуск skip, CSV,
@@ -73,4 +73,4 @@ SemVer. Даты — локальные.
 ## [Unreleased]
 
 Планируется: установщик Inno Setup/MSIX и подпись, тайловый просмотр 100%,
-16-битный экспорт и ICC, Riemersma/Yliluoma, английская локализация, CI.
+16-битный экспорт и ICC, Yliluoma, английская локализация, CI.

@@ -10,6 +10,7 @@ from ditherstudio.core.effects import get_effect, list_effects
 from ditherstudio.core.effects.base import RenderContext
 from ditherstudio.core.effects.dither import bayer_matrix
 from ditherstudio.core.image import ImageData
+from ditherstudio.core.palettes import resolve_palette
 from tests.conftest import assert_valid_image, make_alpha, make_gradient
 
 ALL_EFFECTS = list_effects()
@@ -51,7 +52,8 @@ def test_alpha_is_preserved(effect):
 
 
 @pytest.mark.parametrize("algorithm", [name for name in (
-    "floyd_steinberg", "jarvis", "stucki", "burkes", "sierra3", "sierra2", "sierra_lite", "atkinson"
+    "floyd_steinberg", "jarvis", "stucki", "burkes", "sierra3", "sierra2", "sierra_lite", "atkinson",
+    "riemersma",
 )])
 def test_error_diffusion_uses_only_palette(algorithm, gradient):
     effect = get_effect("dither.error_diffusion")
@@ -60,6 +62,40 @@ def test_error_diffusion_uses_only_palette(algorithm, gradient):
     unique = np.unique(out.rgb)
     assert set(np.round(unique, 5)).issubset({0.0, 1.0})
     assert len(unique) <= 2
+
+
+def test_riemersma_tiny_and_alpha():
+    effect = get_effect("dither.error_diffusion")
+    for height, width in ((1, 1), (17, 1), (1, 17), (2, 3), (29, 37)):
+        image = make_alpha(height, width)
+        out = effect.apply(
+            image,
+            effect.normalize({"algorithm": "riemersma", "palette": "1bit"}),
+            RenderContext(),
+        )
+        assert out.size == (width, height)
+        assert np.isfinite(out.rgb).all()
+        np.testing.assert_array_equal(out.alpha, image.alpha)
+
+
+def test_riemersma_python_reference_matches_numba():
+    from ditherstudio.core.accelerate import HAS_NUMBA, _riemersma_python, riemersma
+
+    if not HAS_NUMBA:
+        pytest.skip("Numba отсутствует")
+    image = make_gradient(24, 32)
+    palette = resolve_palette("gameboy", source_rgb=image.rgb)
+    fast, done_fast = riemersma(image.rgb, palette, queue=16)
+    slow, done_slow = _riemersma_python(
+        image.rgb,
+        palette,
+        queue=16,
+        use_lab=False,
+        strength=1.0,
+        cancel=None,
+    )
+    assert done_fast and done_slow
+    np.testing.assert_array_equal(fast, slow)
 
 
 def test_error_diffusion_serpentine_changes_result(gradient):

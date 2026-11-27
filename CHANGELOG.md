@@ -35,7 +35,7 @@ SemVer. Даты — локальные.
   параметры, zoom/pan, сравнение с оригиналом, undo/redo, drag & drop, экспорт
   с прогрессом, фоновые задачи, отмена, настройки превью.
 - CLI: `render`, `presets`, `effects`, `--overwrite`, коды возврата.
-- 462 pytest-теста: unit, edge cases, regression, CLI, GUI smoke.
+- 463 pytest-теста: unit, edge cases, regression, CLI, GUI smoke.
 - Golden-набор: контрольная карточка, 12 PNG и SHA-256.
 - Бенчмарк 720p/1080p/4K с CSV/JSON; реальные замеры 27.11.2026.
 - Документация: README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP,
@@ -53,7 +53,7 @@ SemVer. Даты — локальные.
 
 ### Verification
 
-- `pytest -q` → 462 passed.
+- `pytest -q` → 463 passed.
 - `tools/make_golden.py` → 12 golden, повторный прогон совпадает.
 - `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON.
 - Ручной offscreen-прогон GUI: открытие 900×600, три эффекта, превью 303 мс.

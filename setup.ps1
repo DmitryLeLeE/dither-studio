@@ -1,6 +1,5 @@
 param(
-    [string]$IndexUrl = "",
-    [string]$Python = "py -3.11"
+    [string]$IndexUrl = ""
 )
 
 $ErrorActionPreference = "Stop"

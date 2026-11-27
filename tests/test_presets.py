@@ -66,3 +66,13 @@ def test_user_preset_roundtrip(tmp_path, monkeypatch):
 def test_user_preset_rejects_empty_name():
     with pytest.raises(ValueError):
         save_user_preset("   ", Pipeline())
+
+
+def test_user_preset_rejects_silent_overwrite(tmp_path, monkeypatch):
+    monkeypatch.setenv("APPDATA", str(tmp_path / "appdata"))
+    pipeline = Pipeline()
+    pipeline.add("color.tone")
+    save_user_preset("Same", pipeline)
+    with pytest.raises(FileExistsError):
+        save_user_preset("Same", pipeline)
+    save_user_preset("Same", pipeline, overwrite=True)

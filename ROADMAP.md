@@ -15,7 +15,7 @@
 | 4 | Retro: скан-линии, CRT, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented |
 | 5 | Glitch: slice, block, pixel sort, channel shift, noise, JPEG | Implemented |
 | 6 | GUI: превью, pipeline, параметры, пресеты, экспорт, undo/redo, фоновые задачи | Implemented |
-| 7 | Tests: unit, edge cases, regression, CLI, GUI, 462 теста | Implemented |
+| 7 | Tests: unit, edge cases, regression, CLI, GUI, 463 теста | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
 

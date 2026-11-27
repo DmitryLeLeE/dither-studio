@@ -317,6 +317,10 @@ class MainWindow(QMainWindow):
         self.image = None
         self.image_path = None
         self._loading_project = project_clean
+        if not project_clean:
+            # Opening a different image starts a new unsaved project; this
+            # prevents Save from silently overwriting the previous .dstudio.
+            self.project_path = None
         self._status_image.setText(f"Загрузка {path.name}…")
         self._show_busy()
         self.load_manager.load(path)

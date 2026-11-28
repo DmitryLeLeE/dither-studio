@@ -36,6 +36,26 @@ def wait_for_server(port: int = PORT, timeout: float = 15.0) -> None:
     raise RuntimeError("local web server did not start")
 
 
+def canvas_signature(page) -> int:
+    """Colour checksum of the visible canvas (catches tint changes)."""
+
+    return int(
+        page.evaluate(
+            """() => {
+                const canvas = document.querySelector('#canvas');
+                const width = Math.min(96, canvas.width);
+                const height = Math.min(96, canvas.height);
+                const data = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+                let sum = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    sum = (sum + data[i] + data[i + 1] * 3 + data[i + 2] * 7) % 1000000007;
+                }
+                return sum;
+            }"""
+        )
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Browser smoke test for the web app")
     parser.add_argument(
@@ -99,6 +119,30 @@ def main() -> int:
             page.wait_for_timeout(250)
             assert page.is_visible("#canvasLabels")
             print("compare: visible")
+
+            page.uncheck("#compareChk")
+            page.wait_for_timeout(250)
+            before = canvas_signature(page)
+            page.check("#tintEnabled")
+            page.select_option("#tintMode", "multiply")
+            page.locator("#tintOpacity").fill("100")
+            page.wait_for_timeout(1200)
+            page.wait_for_function(
+                "() => document.querySelector('#statusText').textContent.includes('Web Worker')"
+                " && !document.querySelector('#statusText').textContent.includes('Рендер')",
+                timeout=30_000,
+            )
+            after = canvas_signature(page)
+            assert after != before, "tint did not change the canvas"
+            assert page.evaluate("() => document.querySelector('#tintHex').textContent") == "#00D5FF"
+            print("tint: canvas changed")
+            page.uncheck("#tintEnabled")
+            page.wait_for_timeout(1200)
+            page.wait_for_function(
+                "() => document.querySelector('#statusText').textContent.includes('Web Worker')"
+                " && !document.querySelector('#statusText').textContent.includes('Рендер')",
+                timeout=30_000,
+            )
 
             with tempfile.TemporaryDirectory() as tmp:
                 with page.expect_download(timeout=60_000) as download:

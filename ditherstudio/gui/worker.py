@@ -42,6 +42,7 @@ class _PreviewTask(QRunnable):
         pipeline: Pipeline,
         max_dim: int,
         full: bool = False,
+        tint=None,
     ) -> None:
         super().__init__()
         self.generation = generation
@@ -49,6 +50,7 @@ class _PreviewTask(QRunnable):
         self.pipeline = pipeline
         self.max_dim = max_dim
         self.full = full
+        self.tint = tint
         self.cancel = new_cancel_flag()
         self.signals = _PreviewSignals()
         self.setAutoDelete(True)
@@ -69,6 +71,7 @@ class _PreviewTask(QRunnable):
                     cancel=self.cancel,
                     progress=progress,
                     stage="Полный просмотр",
+                    tint=self.tint,
                 )
             else:
                 result = render_preview(
@@ -77,6 +80,7 @@ class _PreviewTask(QRunnable):
                     max_dim=self.max_dim,
                     cancel=self.cancel,
                     progress=progress,
+                    tint=self.tint,
                 )
             self.signals.finished.emit(self.generation, result)
         except RenderCancelled:
@@ -100,29 +104,37 @@ class PreviewManager(QObject):
         self._timer.setSingleShot(True)
         self._timer.setInterval(110)
         self._timer.timeout.connect(self._start)
-        self._pending: tuple[ImageData, Pipeline, int, bool] | None = None
+        self._pending: tuple[ImageData, Pipeline, int, bool, object] | None = None
         self._generation = 0
         self._active_generation = -1
         self._task: _PreviewTask | None = None
         self._tasks: dict[int, _PreviewTask] = {}
 
-    def request(self, image: ImageData, pipeline: Pipeline, max_dim: int, *, full: bool = False) -> None:
+    def request(
+        self,
+        image: ImageData,
+        pipeline: Pipeline,
+        max_dim: int,
+        *,
+        full: bool = False,
+        tint=None,
+    ) -> None:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._active_generation = -1
         self._generation += 1
-        self._pending = (image, pipeline, int(max_dim), bool(full))
+        self._pending = (image, pipeline, int(max_dim), bool(full), tint)
         self._timer.start()
 
     def _start(self) -> None:
         if self._pending is None:
             return
-        image, pipeline, max_dim, full = self._pending
+        image, pipeline, max_dim, full, tint = self._pending
         self._pending = None
         self._generation += 1
         generation = self._generation
         self._active_generation = generation
-        task = _PreviewTask(generation, image, pipeline, max_dim, full)
+        task = _PreviewTask(generation, image, pipeline, max_dim, full, tint)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self._on_progress)
@@ -180,6 +192,7 @@ class _ExportTask(QRunnable):
         quality: int,
         background: str,
         overwrite: bool,
+        tint=None,
     ) -> None:
         super().__init__()
         self.generation = generation
@@ -189,6 +202,7 @@ class _ExportTask(QRunnable):
         self.quality = quality
         self.background = background
         self.overwrite = overwrite
+        self.tint = tint
         self.cancel = new_cancel_flag()
         self.signals = _ExportSignals()
 
@@ -206,6 +220,7 @@ class _ExportTask(QRunnable):
                 overwrite=self.overwrite,
                 cancel=self.cancel,
                 progress=progress,
+                tint=self.tint,
             )
             self.signals.finished.emit(self.generation, result)
         except RenderCancelled:
@@ -237,12 +252,13 @@ class ExportManager(QObject):
         quality: int,
         background: str,
         overwrite: bool,
+        tint=None,
     ) -> int:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._generation += 1
         generation = self._generation
-        task = _ExportTask(generation, image, pipeline, path, quality, background, overwrite)
+        task = _ExportTask(generation, image, pipeline, path, quality, background, overwrite, tint)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self.progress.emit)
@@ -342,6 +358,7 @@ class _BatchTask(QRunnable):
         pipeline: Pipeline,
         options: BatchOptions,
         preset_name: str,
+        tint=None,
     ) -> None:
         super().__init__()
         self.generation = generation
@@ -349,6 +366,7 @@ class _BatchTask(QRunnable):
         self.pipeline = pipeline
         self.options = options
         self.preset_name = preset_name
+        self.tint = tint
         self.cancel = new_cancel_flag()
         self.signals = _BatchSignals()
 
@@ -364,6 +382,7 @@ class _BatchTask(QRunnable):
                 preset_name=self.preset_name,
                 progress=progress,
                 cancel=self.cancel,
+                tint=self.tint,
             )
             self.signals.finished.emit(self.generation, report)
         except DitherStudioError as exc:
@@ -391,12 +410,13 @@ class BatchManager(QObject):
         options: BatchOptions,
         *,
         preset_name: str = "",
+        tint=None,
     ) -> int:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._generation += 1
         generation = self._generation
-        task = _BatchTask(generation, source, pipeline, options, preset_name)
+        task = _BatchTask(generation, source, pipeline, options, preset_name, tint)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self.progress.emit)

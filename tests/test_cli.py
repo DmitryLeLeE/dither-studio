@@ -64,6 +64,25 @@ def test_cli_requires_input(tmp_path):
     assert "input" in result.stderr.lower() or "вход" in result.stderr.lower()
 
 
+def test_cli_render_honours_project_tint(tmp_path):
+    from ditherstudio.core.image import load_image
+    from ditherstudio.core.project import Project
+    from ditherstudio.core.tint import Tint
+
+    source = ROOT / "tests" / "fixtures" / "control_photo.png"
+    project = Project(
+        image_path=str(source),
+        tint=Tint(enabled=True, color="#FF0000", mode="multiply", opacity=1.0),
+    )
+    project_path = tmp_path / "tint.dstudio"
+    project.save(project_path)
+    target = tmp_path / "out.png"
+    result = _run("render", "--project", str(project_path), "-o", str(target))
+    assert result.returncode == 0, result.stderr
+    loaded = load_image(target)
+    assert float(loaded.rgb[..., 1].max()) < 0.02
+
+
 def test_cli_selftest(tmp_path):
     from ditherstudio.core.image import load_image
 

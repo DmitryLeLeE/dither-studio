@@ -530,6 +530,7 @@ kbd {
   border: 1px solid var(--line);
   background: var(--surface_3);
   transition: background .15s, border-color .15s;
+  pointer-events: none;
 }
 .switch-track::after {
   content: "";
@@ -665,6 +666,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 
 /* ------------------------------------------------------------------ пресеты */
 .preset-list { display: flex; flex-direction: column; gap: 2px; }
+.preset-list.compact { max-height: 300px; overflow-y: auto; padding-right: 2px; }
 .preset {
   position: relative;
   display: flex;
@@ -1003,6 +1005,21 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   letter-spacing: .14em;
   text-transform: uppercase;
 }
+.sb-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tint-row { display: flex; align-items: center; gap: 10px; }
+.tint-row input[type="color"] {
+  width: 40px;
+  height: 28px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface_2);
+  cursor: pointer;
+}
+.tint-hex { color: var(--muted); font: 10px var(--mono); letter-spacing: .04em; }
+.tint-value { min-width: 38px; text-align: right; color: var(--muted); font: 10px var(--mono); }
+#tintOpacity { flex: 1 1 auto; min-width: 60px; accent-color: var(--accent); }
+#tintColor:disabled, #tintMode:disabled, #tintOpacity:disabled { opacity: .45; cursor: not-allowed; }
 
 /* -------------------------------------------------------------- статус-бар */
 .statusbar {
@@ -1151,6 +1168,8 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   .preset { min-height: 48px; }
   .preset-list.compact .preset { min-height: 48px; }
   .theme-chip { min-height: 48px; }
+  .tint-row input[type="color"] { width: 44px; height: 44px; }
+  #tintOpacity { height: 44px; }
   .fmt-row select { min-height: 44px; }
   .check { min-height: 44px; padding: 0 12px 0 8px; font-size: 12px; }
   .check-box { width: 18px; height: 18px; }

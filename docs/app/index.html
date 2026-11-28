@@ -195,6 +195,34 @@
         <p class="sb-hint" id="sbFileInfo">Файл не выбран</p>
       </div>
       <div class="sb-block">
+        <div class="sb-title-row">
+          <div class="sb-title">Тон</div>
+          <label class="switch" aria-label="Включить тон">
+            <input type="checkbox" id="tintEnabled">
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="tint-row">
+          <input type="color" id="tintColor" value="#00d5ff" aria-label="Цвет тона">
+          <span class="tint-hex" id="tintHex">#00D5FF</span>
+        </div>
+        <div class="fmt-row">
+          <label class="fmt-label" for="tintMode">Режим</label>
+          <select id="tintMode" aria-label="Режим наложения тона">
+            <option value="multiply">Умножение</option>
+            <option value="screen">Экран</option>
+            <option value="overlay">Перекрытие</option>
+            <option value="soft">Мягкий свет</option>
+            <option value="color" selected>Цвет</option>
+          </select>
+        </div>
+        <div class="fmt-row">
+          <label class="fmt-label" for="tintOpacity">Непрозрачность</label>
+          <input type="range" id="tintOpacity" min="0" max="100" value="35" aria-label="Непрозрачность тона">
+          <span class="tint-value" id="tintOpacityValue">35%</span>
+        </div>
+      </div>
+      <div class="sb-block">
         <div class="sb-title">Пресеты</div>
         <div class="preset-list compact" id="presetListSide"></div>
       </div>
@@ -262,6 +290,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="algorithms.js"></script>
+  <script src="tint.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

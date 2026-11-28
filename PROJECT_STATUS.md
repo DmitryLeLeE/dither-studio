@@ -13,7 +13,7 @@
 | Эффектов | 26 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 484 passed, 0 failed, 0 skipped |
+| Автотестов | 508 passed, 0 failed, 0 skipped |
 | Время тестов | ~40 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
@@ -43,10 +43,11 @@
 | Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` (12) | OK | — |
 | Строгая валидация параметров | Implemented | `core/params.py` | `test_params.py` (8), pipeline | OK | Неизвестный ключ — ошибка, отсутствующий — default |
 | JSON-сериализация pipeline | Implemented | `core/pipeline.py` | round-trip, bad docs | OK | Версия 1 |
-| Проект `.dstudio` (pipeline + ссылка) | Implemented | `core/project.py` | `test_project.py` (6) | OK | Изображение не встраивается |
+| Проект `.dstudio` (pipeline + ссылка) | Implemented | `core/project.py` | `test_project.py` (7) | OK | Изображение не встраивается; тон хранится в проекте |
 | 12 встроенных пресетов | Implemented | `core/presets.py` | `test_presets.py`, golden | OK | — |
 | Пользовательские пресеты | Implemented | `core/presets.py` | round-trip, delete | OK | Нет синхронизации между машинами |
-| GUI: рельс страниц, инспектор-аккордеон, холст, правая колонка | Implemented | `gui/main_window.py`, `gui/widgets.py`, `gui/sidebar.py`, `gui/params_panel.py` | `test_gui.py` (10) | OK (offscreen, скриншоты трёх тем) | Русский UI; окно рассчитано на ширину от 1100 px |
+| GUI: рельс страниц, инспектор-аккордеон, холст, правая колонка | Implemented | `gui/main_window.py`, `gui/widgets.py`, `gui/sidebar.py`, `gui/params_panel.py` | `test_gui.py` (16) | OK (offscreen, скриншоты трёх тем) | Русский UI; окно рассчитано на ширину от 1100 px |
+| Глобальный тон (цвет, режим, непрозрачность) | Implemented | `core/tint.py`, `gui/sidebar.py`, `docs/app/tint.js` | `test_tint.py` (15), `tests/web/tint.test.cjs` (6), GUI test | OK | Пост-обработка; в вебе считается на главном потоке |
 | Темы: тёмная, кремовая, розовая + сброс | Implemented | `gui/theme.py` | GUI test | OK, выбор запоминается | Токены вручную, автоматической проверки контраста нет |
 | Режимы рендера FULL / LIVE / STILL | Implemented | `gui/main_window.py` | GUI test | OK | FULL ограничен 24 Мп, как и 100 % |
 | Фоновый рендер превью, debounce, отмена, generation | Implemented | `gui/worker.py` | GUI smoke, ручной прогон | OK | При отмене ждём до 3 с при закрытии |
@@ -56,7 +57,7 @@
 | Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
 | CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 484 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Unit/edge/regression tests | Implemented | `tests/` | 508 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
@@ -67,7 +68,7 @@
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
-| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 478 pytest; Linux: 6 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
+| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 508 pytest; Linux: 12 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
 | Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
 
@@ -75,7 +76,7 @@
 
 Выполнено 27.11.2026:
 
-1. `pytest -q` → **478 passed**.
+1. `pytest -q` → **508 passed**.
 2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
 3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
 4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,

@@ -190,3 +190,130 @@ def test_export_dialog_preselects_format(qapp):
     assert dialog._format.currentData()[1] == ".webp"
     assert dialog._path_edit.text().endswith(".webp")
     dialog.close()
+
+
+def test_tint_controls_update_state(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    assert window.tint.enabled is False
+    window.sidebar._tint_switch.setChecked(True)
+    window.sidebar._tint_color.set_value("#DE5A96")
+    window.sidebar._tint_color.colorChanged.emit("#DE5A96")
+    index = window.sidebar._tint_mode.findData("screen")
+    window.sidebar._tint_mode.setCurrentIndex(index)
+    window.sidebar._tint_opacity.setValue(55)
+    assert window.tint.enabled is True
+    assert window.tint.color == "#DE5A96"
+    assert window.tint.mode == "screen"
+    assert window.tint.opacity == pytest.approx(0.55)
+    assert window.sidebar.tint_values()["enabled"] is True
+    window._dirty = False
+    window.close()
+
+
+def test_gui_export_applies_tint(qapp, tmp_path, monkeypatch):
+    from ditherstudio.core.image import load_image
+    from ditherstudio.gui.dialogs import ExportDialog
+
+    source = tmp_path / "small.png"
+    save_image(make_photo(40, 60), source)
+    target = tmp_path / "tinted.png"
+    monkeypatch.setattr(ExportDialog, "exec", lambda self: ExportDialog.DialogCode.Accepted)
+    monkeypatch.setattr(
+        ExportDialog,
+        "settings",
+        lambda self: {
+            "path": target,
+            "format": "PNG",
+            "quality": 95,
+            "background": "#FFFFFF",
+            "overwrite": True,
+        },
+    )
+    window = MainWindow(_settings(tmp_path))
+    loop = QEventLoop()
+    window.preview_manager.finished.connect(lambda *_: loop.quit())
+    window.open_image_path(source)
+    QTimer.singleShot(30000, loop.quit)
+    loop.exec()
+    window.set_tint({"enabled": True, "color": "#FF0000", "mode": "multiply", "opacity": 1.0})
+    loop2 = QEventLoop()
+    window.export_manager.finished.connect(lambda *_: loop2.quit())
+    window.export_result()
+    QTimer.singleShot(30000, loop2.quit)
+    loop2.exec()
+    loaded = load_image(target)
+    assert loaded.rgb[0, 0, 1] == pytest.approx(0.0, abs=0.02)
+    window._dirty = False
+    window.close()
+
+
+def test_gui_project_roundtrip_keeps_tint(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    window.set_tint({"enabled": True, "color": "#DE5A96", "mode": "screen", "opacity": 0.4})
+    project_path = tmp_path / "gui.dstudio"
+    window.project_path = project_path
+    assert window.save_project() is True
+    window._dirty = False
+    window.close()
+
+    restored = MainWindow(_settings(tmp_path))
+    restored.open_project_path(project_path)
+    assert restored.tint.enabled is True
+    assert restored.tint.color == "#DE5A96"
+    assert restored.tint.mode == "screen"
+    assert restored.tint.opacity == pytest.approx(0.4)
+    assert len(restored.pipeline) == 1
+    restored._dirty = False
+    restored.close()
+
+
+def test_gui_preset_and_library_filter(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.apply_preset("vhs_1987")
+    assert len(window.pipeline) > 0
+    assert window.params_panel.step is not None
+    window.library._search.setText("vhs")
+    visible = []
+    tree = window.library._tree
+    for index in range(tree.topLevelItemCount()):
+        parent = tree.topLevelItem(index)
+        if parent.isHidden():
+            continue
+        for child_index in range(parent.childCount()):
+            child = parent.child(child_index)
+            if not child.isHidden():
+                visible.append(child.text(0).lower())
+    assert visible and all("vhs" in name for name in visible)
+    window._dirty = False
+    window.close()
+
+
+def test_gui_reset_all_resets_tint_and_params(qapp, tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    monkeypatch.setattr(QMessageBox, "question", lambda *args, **kwargs: QMessageBox.StandardButton.Yes)
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    window.params_changed({**window.pipeline[0].params, "strength": 0.75})
+    window.set_tint({"enabled": True, "color": "#FF0000", "mode": "multiply", "opacity": 1.0})
+    window.reset_all()
+    assert window.tint.enabled is False
+    assert window.pipeline[0].params["strength"] == pytest.approx(1.0)
+    assert window.sidebar.tint_values()["enabled"] is False
+    window._dirty = False
+    window.close()
+
+
+def test_theme_is_persisted_between_windows(qapp, tmp_path):
+    settings_path = tmp_path / "persist.ini"
+    first = MainWindow(QSettings(str(settings_path), QSettings.Format.IniFormat))
+    first.set_theme("cream")
+    first._dirty = False
+    first.close()
+    second = MainWindow(QSettings(str(settings_path), QSettings.Format.IniFormat))
+    assert second._theme == "cream"
+    assert second.sidebar.current_theme() == "cream"
+    second.set_theme("dark")
+    second._dirty = False
+    second.close()

@@ -14,6 +14,7 @@ from .core.image import load_image
 from .core.pipeline import Pipeline
 from .core.presets import BUILTIN_PRESETS, get_preset, load_user_presets
 from .core.project import Project
+from .core.tint import Tint
 from .core.renderer import export_image
 from .version import APP_NAME, __version__
 
@@ -90,16 +91,18 @@ def _print_effects() -> None:
 
 def _resolve_pipeline(args: argparse.Namespace, image_path: Path | None):
     pipeline = Pipeline()
+    tint = Tint()
     if args.project:
         project = Project.load(args.project)
         pipeline = project.pipeline
+        tint = project.tint
         if image_path is None and project.image_path:
             image_path = Path(project.image_path)
     elif args.pipeline:
         pipeline = Pipeline.load(args.pipeline)
     elif args.preset:
         pipeline = get_preset(args.preset).pipeline()
-    return pipeline, image_path
+    return pipeline, image_path, tint
 
 
 def _cmd_batch(args: argparse.Namespace) -> int:
@@ -110,7 +113,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
         )
         return 2
     try:
-        pipeline, _ = _resolve_pipeline(args, None)
+        pipeline, _, tint = _resolve_pipeline(args, None)
         options = BatchOptions(
             output_dir=args.output,
             fmt=args.format,
@@ -158,6 +161,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
             options,
             preset_name=preset_name,
             progress=progress,
+            tint=tint,
         )
         if args.report:
             report.write_csv(args.report, overwrite=args.overwrite)
@@ -247,7 +251,7 @@ def _cmd_selftest(args: argparse.Namespace) -> int:
 def _cmd_render(args: argparse.Namespace) -> int:
     image_path: Path | None = args.input
     try:
-        pipeline, image_path = _resolve_pipeline(args, image_path)
+        pipeline, image_path, tint = _resolve_pipeline(args, image_path)
     except (DitherStudioError, KeyError) as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
@@ -264,6 +268,7 @@ def _cmd_render(args: argparse.Namespace) -> int:
             quality=args.quality,
             background=args.background,
             overwrite=args.overwrite,
+            tint=tint,
         )
         print(f"Готово: {result.path} ({result.size[0]}x{result.size[1]})")
         print(f"Рендер: {result.render_elapsed:.3f} c, запись: {result.elapsed:.3f} c")

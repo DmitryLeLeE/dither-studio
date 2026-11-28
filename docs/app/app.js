@@ -118,6 +118,7 @@
     page: 'params',
     theme: DEFAULT_THEME,
     themeChoice: 'default',
+    tint: readTint(),
     collapsed: new Set(),
     history: [],
     historyIndex: -1,
@@ -285,6 +286,58 @@
       const button = $(selector);
       if (button) button.disabled = !enabled;
     });
+  }
+
+  /* ------------------------------------------------------------------- тон */
+  const TINT_KEY = 'dither.tint';
+
+  function readTint() {
+    try {
+      const raw = window.localStorage.getItem(TINT_KEY);
+      if (raw) return DS_TINT.normalize(JSON.parse(raw));
+    } catch (error) {
+      /* приватный режим или битые данные — остаётся значение по умолчанию */
+    }
+    return DS_TINT.normalize(DS_TINT.DEFAULT);
+  }
+
+  function persistTint() {
+    try {
+      window.localStorage.setItem(TINT_KEY, JSON.stringify(state.tint));
+    } catch (error) {
+      /* приватный режим */
+    }
+  }
+
+  function tintIsActive() {
+    return Boolean(state.tint.enabled && state.tint.opacity > 0);
+  }
+
+  function applyTintTo(result) {
+    if (!result || !window.DS_TINT) return result;
+    return DS_TINT.apply(result, state.tint);
+  }
+
+  function syncTintUi() {
+    const enabled = $('#tintEnabled');
+    if (!enabled) return;
+    enabled.checked = state.tint.enabled;
+    $('#tintColor').value = state.tint.color.toLowerCase();
+    $('#tintHex').textContent = state.tint.color.toUpperCase();
+    $('#tintMode').value = state.tint.mode;
+    const percent = Math.round(state.tint.opacity * 100);
+    $('#tintOpacity').value = String(percent);
+    $('#tintOpacityValue').textContent = `${percent}%`;
+    ['#tintColor', '#tintMode', '#tintOpacity'].forEach((selector) => {
+      $(selector).disabled = !state.tint.enabled;
+    });
+  }
+
+  function setTint(patch) {
+    state.tint = DS_TINT.normalize(Object.assign({}, state.tint, patch));
+    persistTint();
+    syncTintUi();
+    if (state.sourceCanvas) scheduleRender('commit');
   }
 
   /* ------------------------------------------------------------------- темы */
@@ -706,7 +759,7 @@
     if (generation !== state.generation) return;
     try {
       const result = renderDirect(state.preview, serializePipeline(), state.previewScale);
-      state.result = result;
+      state.result = applyTintTo(result);
       draw();
       setBusy(false);
       setSpeed(result.elapsed);
@@ -725,12 +778,12 @@
     stopWorker();
     const steps = serializePipeline();
     if (steps.length === 0) {
-      state.result = {
+      state.result = applyTintTo({
         width: state.preview.width,
         height: state.preview.height,
         data: new Uint8ClampedArray(state.preview.data),
         elapsed: 0
-      };
+      });
       draw();
       setBusy(false);
       setSpeed(0);
@@ -763,12 +816,12 @@
       if (message.type === 'result') {
         worker.terminate();
         state.worker = null;
-        state.result = {
+        state.result = applyTintTo({
           width: message.width,
           height: message.height,
           data: new Uint8ClampedArray(message.buffer),
           elapsed: message.elapsed
-        };
+        });
         draw();
         setBusy(false);
         setSpeed(message.elapsed);
@@ -815,12 +868,12 @@
     const sourceContext = state.sourceCanvas.getContext('2d', { willReadFrequently: true });
     const sourceData = sourceContext.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
     if (steps.length === 0) {
-      state.result = {
+      state.result = applyTintTo({
         width: sourceData.width,
         height: sourceData.height,
         data: new Uint8ClampedArray(sourceData.data),
         elapsed: 0
-      };
+      });
       draw();
       setBusy(false);
       setStatus(`Оригинал 1:1 · ${state.sourceWidth}×${state.sourceHeight}`);
@@ -831,7 +884,7 @@
     renderImageInWorker(sourceData, steps, 1)
       .then((result) => {
         if (generation !== state.generation) return;
-        state.result = result;
+        state.result = applyTintTo(result);
         state.zoom = 1;
         draw();
         setBusy(false);
@@ -843,7 +896,7 @@
         if (generation !== state.generation) return;
         try {
           const result = renderDirect(sourceData, steps, 1);
-          state.result = result;
+          state.result = applyTintTo(result);
           state.zoom = 1;
           draw();
           setBusy(false);
@@ -904,7 +957,8 @@
     const steps = serializePipeline();
     const context = state.sourceCanvas.getContext('2d', { willReadFrequently: true });
     const sourceData = context.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
-    const finish = (result) => {
+    const finish = (rawResult) => {
+      const result = applyTintTo(rawResult);
       const out = document.createElement('canvas');
       out.width = result.width;
       out.height = result.height;
@@ -1497,7 +1551,8 @@
       app: 'dither-studio-web',
       version: 1,
       image: state.sourceName || null,
-      pipeline: serializePipeline()
+      pipeline: serializePipeline(),
+      tint: state.tint
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     downloadBlob(blob, 'json');
@@ -1516,6 +1571,11 @@
       if (!pipeline.length) throw new Error('В проекте нет известных эффектов');
       state.pipeline = pipeline;
       state.selected = pipeline[0].uid;
+      if (payload.tint) {
+        state.tint = DS_TINT.normalize(payload.tint);
+        persistTint();
+        syncTintUi();
+      }
       pushHistory();
       refreshAfterPipeline();
       announce(`Загружено ${stepsLabel(pipeline.length)}.`);
@@ -1533,6 +1593,9 @@
     $('#compareRange').value = '50';
     state.zoom = null;
     state.mode = 'live';
+    state.tint = DS_TINT.normalize(DS_TINT.DEFAULT);
+    persistTint();
+    syncTintUi();
     updateModeUi();
     pushHistory();
     refreshAfterPipeline();
@@ -1566,6 +1629,10 @@
     $('#exportBtn').addEventListener('click', exportImage);
     const headerExport = $('#headerExport');
     if (headerExport) headerExport.addEventListener('click', exportImage);
+    $('#tintEnabled').addEventListener('change', (event) => setTint({ enabled: event.target.checked }));
+    $('#tintColor').addEventListener('input', (event) => setTint({ color: event.target.value.toUpperCase() }));
+    $('#tintMode').addEventListener('change', (event) => setTint({ mode: event.target.value }));
+    $('#tintOpacity').addEventListener('input', (event) => setTint({ opacity: Number(event.target.value) / 100 }));
     $('#formatSelect').addEventListener('change', () => {
       const info = formatInfo();
       setStatus(`Формат экспорта: ${info.ext.toUpperCase()}`);
@@ -1761,6 +1828,7 @@
     renderPresets();
     renderThemes();
     bind();
+    syncTintUi();
     setPage('library');
     updateActions();
     openSample();

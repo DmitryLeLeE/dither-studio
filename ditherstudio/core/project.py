@@ -16,6 +16,7 @@ from typing import Any, Mapping
 
 from .errors import ProjectError
 from .pipeline import Pipeline
+from .tint import Tint
 from ..version import PROJECT_FORMAT_VERSION
 
 PROJECT_FORMAT = "ditherstudio.project"
@@ -28,6 +29,7 @@ class Project:
     preview_max: int = 1600
     notes: str = ""
     path: str | None = None
+    tint: Tint = field(default_factory=Tint)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -38,6 +40,7 @@ class Project:
             "preview_max": int(self.preview_max),
             "notes": self.notes,
             "pipeline": self.pipeline.to_dict(),
+            "tint": self.tint.to_dict(),
         }
 
     @classmethod
@@ -67,7 +70,17 @@ class Project:
         notes = data.get("notes", "")
         if not isinstance(notes, str):
             raise ProjectError("notes должен быть строкой")
-        return cls(pipeline=pipeline, image_path=image_path, preview_max=preview_max, notes=notes)
+        try:
+            tint = Tint.from_dict(data.get("tint"))
+        except Exception as exc:
+            raise ProjectError(f"Ошибка в тоне проекта: {exc}") from exc
+        return cls(
+            pipeline=pipeline,
+            image_path=image_path,
+            preview_max=preview_max,
+            notes=notes,
+            tint=tint,
+        )
 
     def save(self, path: str | Path, *, overwrite: bool = False) -> Path:
         p = Path(path)

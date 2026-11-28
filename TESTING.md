@@ -18,7 +18,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
   --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
 
-На текущей машине: **484 passed, 0 failed, 0 skipped** за ~40 секунд
+На текущей машине: **508 passed, 0 failed, 0 skipped** за ~85 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -32,12 +32,13 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_effects.py` | 141 | все 26 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, формы, каналы, сортировка, JPEG |
 | `test_edge_cases.py` | 241 | каждый эффект на 1×1, 1×17, 17×1, 2×3, 3×2, 37×29, чёрном, белом, сером; прозрачный PNG; цепочки |
 | `test_presets.py` | 6 | валидность и различимость 12 пресетов, пользовательские пресеты |
-| `test_project.py` | 6 | round-trip, относительные пути, версии, отказ перезаписи |
+| `test_project.py` | 7 | round-trip, относительные пути, версии, отказ перезаписи, тон |
 | `test_renderer.py` | 8 | масштаб превью, полноразмерный экспорт, альфа, отмена, прогресс |
 | `test_regression.py` | 13 | 12 golden-пресетов + стабильность контрольного изображения |
-| `test_cli.py` | 5 | `--version`, списки, рендер, запрет перезаписи, код возврата, selftest |
+| `test_cli.py` | 6 | `--version`, списки, рендер, запрет перезаписи, код возврата, тон проекта, selftest |
 | `test_batch.py` | 10 | сбор файлов, рекурсия, шаблон имени, защита от коллизии, skip/overwrite, CSV, повреждённый файл, отмена, CLI batch |
-| `test_gui.py` | 10 | окно и undo/redo, параметры, QImage, фоновое превью, полный 100 %, темы, страницы рельса, режим STILL, числовое поле, сброс группы, формат экспорта |
+| `test_gui.py` | 16 | окно и undo/redo, параметры, QImage, фоновое превью, полный 100 %, темы, страницы рельса, режим STILL, числовое поле, сброс группы, формат экспорта, тон GUI, проект с тоном, пресеты и поиск, сброс всего, сохранение темы |
+| `test_tint.py` | 15 | валидация, пять режимов, альфа, превью/полный рендер, все форматы экспорта, партия, проект |
 
 ### Обязательные edge cases
 
@@ -91,7 +92,7 @@ scale 1.0 и считается полноразмерным — отдельн�
 
 ```powershell
 # 19 JS-алгоритмов, 1×1/alpha, Riemersma, палитры, pipeline
-node --test tests\web\algorithms.test.cjs
+node --test tests\web\algorithms.test.cjs tests\web\tint.test.cjs
 
 # локальный сервер с MIME для .js
 python tools\serve_web.py --port 8000
@@ -219,14 +220,15 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 
 - **Windows / Python 3.11** — `pip install -r requirements.txt`, `pytest -q`
   с `QT_QPA_PLATFORM=offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`;
-- **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs`;
+- **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs tests/web/tint.test.cjs`;
 - **Ubuntu / Chromium** — `tools/web_smoke.py`: local server, Web Worker,
-  добавление эффекта, compare и реальный экспорт PNG.
+  добавление эффекта, compare, включение тона (контрольная сумма холста) и
+  реальный экспорт PNG.
 
 Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
 (Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
-После редизайна интерфейса локально: 484 pytest; CI-прогон с новым числом
-тестов ещё не выполнялся.
+После редизайна интерфейса локально: 484 pytest; затем добавлен тон —
+508 pytest и 12 Node-тестов (прогон CI после коммита).
 
 ## 7. Скриншоты интерфейса
 

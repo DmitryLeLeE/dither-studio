@@ -17,6 +17,7 @@ from PIL import Image
 from .errors import ImageSaveError
 from .image import ImageData, resize_image, save_image
 from .pipeline import Pipeline
+from .tint import Tint, apply_tint
 from .effects.base import RenderContext
 
 ProgressCallback = Callable[[float, str], None]
@@ -77,12 +78,14 @@ def render_preview(
     cancel: np.ndarray | None = None,
     progress: ProgressCallback | None = None,
     seed: int = 0,
+    tint: Tint | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     working, scale = _resize_for_preview(image, max_dim)
     original = working.copy()
     ctx = RenderContext(scale=scale, seed=seed, cancel=cancel, progress=progress, stage="Превью")
     result = pipeline.render(working, ctx)
+    result = apply_tint(result, tint)
     return RenderResult(result, original, scale, time.perf_counter() - started)
 
 
@@ -94,10 +97,12 @@ def render_full(
     progress: ProgressCallback | None = None,
     seed: int = 0,
     stage: str = "Экспорт",
+    tint: Tint | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage=stage)
     result = pipeline.render(image, ctx)
+    result = apply_tint(result, tint)
     return RenderResult(result, image, 1.0, time.perf_counter() - started, full=True)
 
 
@@ -111,6 +116,7 @@ def export_image(
     overwrite: bool = False,
     cancel: np.ndarray | None = None,
     progress: ProgressCallback | None = None,
+    tint: Tint | None = None,
 ) -> ExportResult:
     """Render at full resolution and write the result.
 
@@ -124,7 +130,7 @@ def export_image(
         if progress is not None:
             progress(min(0.96, frac * 0.96), message)
 
-    rendered = render_full(image, pipeline, cancel=cancel, progress=_progress)
+    rendered = render_full(image, pipeline, cancel=cancel, progress=_progress, tint=tint)
     if progress is not None:
         progress(0.98, "Запись файла")
     save_image(

@@ -125,6 +125,9 @@ QWidget#Sidebar {
     background: $surface;
     border-left: 1px solid $line_soft;
 }
+QWidget#SidebarContent {
+    background: transparent;
+}
 QWidget#CanvasHost {
     background: $canvas;
 }
@@ -206,6 +209,11 @@ QPushButton#Accent {
 }
 QPushButton#Accent:hover {
     background: $accent_hover;
+}
+QPushButton#Accent:disabled {
+    background: $surface_3;
+    color: $faint;
+    border: 1px solid $line;
 }
 QPushButton#Ghost {
     background: transparent;
@@ -335,6 +343,9 @@ QComboBox::drop-down {
     border: none;
     width: 18px;
 }
+QComboBox:disabled {
+    color: $faint;
+}
 QComboBox QAbstractItemView {
     background: $surface;
     border: 1px solid $line;
@@ -402,6 +413,16 @@ QSlider::handle:horizontal {
 }
 QSlider::handle:horizontal:hover {
     background: $accent_hover;
+}
+QSlider::groove:horizontal:disabled {
+    background: $line_soft;
+}
+QSlider::sub-page:horizontal:disabled {
+    background: $faint;
+}
+QSlider::handle:horizontal:disabled {
+    background: $faint;
+    border-color: $surface;
 }
 QTreeWidget, QListWidget {
     background: transparent;

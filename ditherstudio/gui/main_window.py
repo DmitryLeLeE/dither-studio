@@ -31,6 +31,7 @@ from ..core.image import ImageData
 from ..core.pipeline import Pipeline
 from ..core.presets import get_preset, save_user_preset
 from ..core.project import Project
+from ..core.tint import Tint, tint_from_values
 from .dialogs import AboutDialog, BatchDialog, ExportDialog, SavePresetDialog
 from .icons import app_icon, make_icon
 from .library import LibraryWidget
@@ -77,6 +78,7 @@ class MainWindow(QMainWindow):
         self.image_path: Path | None = None
         self.project_path: Path | None = None
         self.pipeline = Pipeline()
+        self.tint = Tint()
         self.preview_max = int(self.settings.value("preview_max", 1600))
         if self.preview_max not in _PREVIEW_CHOICES:
             self.preview_max = 1600
@@ -272,6 +274,20 @@ class MainWindow(QMainWindow):
         self._apply_action_icons()
         self.update()
 
+    def set_tint(self, values: dict) -> None:
+        try:
+            tint = tint_from_values(values)
+        except (ParamError, ValueError) as exc:
+            self.status.showMessage(f"Тон: {exc}", 5000)
+            self.sidebar.set_tint(self.tint)
+            return
+        if tint == self.tint:
+            return
+        self.tint = tint
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+
     def set_render_mode(self, key: str) -> None:
         if key not in {"full", "live", "still"}:
             key = "live"
@@ -402,6 +418,7 @@ class MainWindow(QMainWindow):
         self.sidebar.themeChanged.connect(self.set_theme)
         self.sidebar.themeResetRequested.connect(lambda: self.set_theme(DEFAULT_THEME))
         self.sidebar.resetAllRequested.connect(self.reset_all)
+        self.sidebar.tintChanged.connect(self.set_tint)
         self.stage_bar.modeChanged.connect(self.set_render_mode)
         self.stage_bar.zoomInClicked.connect(self.preview.zoom_in)
         self.stage_bar.zoomOutClicked.connect(self.preview.zoom_out)
@@ -506,6 +523,9 @@ class MainWindow(QMainWindow):
         if not self._maybe_save():
             return
         self.pipeline = Pipeline()
+        self.tint = Tint()
+        if hasattr(self, "sidebar"):
+            self.sidebar.set_tint(self.tint)
         self._selected_uid = None
         self._undo.clear()
         self._redo.clear()
@@ -538,6 +558,8 @@ class MainWindow(QMainWindow):
             return
         self.pipeline = project.pipeline
         self.project_path = path
+        self.tint = project.tint
+        self.sidebar.set_tint(self.tint)
         self._selected_uid = self.pipeline[0].uid if len(self.pipeline) else None
         self._undo.clear()
         self._redo.clear()
@@ -577,6 +599,7 @@ class MainWindow(QMainWindow):
                 pipeline=self.pipeline,
                 image_path=str(self.image_path) if self.image_path else None,
                 preview_max=self.preview_max,
+                tint=self.tint,
             )
             project.save(self.project_path, overwrite=True)
         except (ProjectError, DitherStudioError) as exc:
@@ -820,6 +843,8 @@ class MainWindow(QMainWindow):
         if answer != QMessageBox.StandardButton.Yes:
             return
         self.set_theme(DEFAULT_THEME)
+        self.tint = Tint()
+        self.sidebar.set_tint(self.tint)
         from ..core.effects import get_effect
 
         changed = False
@@ -941,7 +966,13 @@ class MainWindow(QMainWindow):
             and self._full_preview_allowed()
         )
         self._full_requested = full
-        self.preview_manager.request(self.image, self.pipeline.copy(), self.preview_max, full=full)
+        self.preview_manager.request(
+            self.image,
+            self.pipeline.copy(),
+            self.preview_max,
+            full=full,
+            tint=self.tint,
+        )
 
     def _full_preview_allowed(self) -> bool:
         return bool(
@@ -963,7 +994,13 @@ class MainWindow(QMainWindow):
             return
         self._full_requested = True
         self._set_progress(-1, "Полный рендер 100%")
-        self.preview_manager.request(self.image, self.pipeline.copy(), self.preview_max, full=True)
+        self.preview_manager.request(
+            self.image,
+            self.pipeline.copy(),
+            self.preview_max,
+            full=True,
+            tint=self.tint,
+        )
 
     def _on_zoom_changed(self, zoom: float) -> None:
         self._update_zoom_label()
@@ -1083,6 +1120,7 @@ class MainWindow(QMainWindow):
             quality=settings["quality"],
             background=settings["background"],
             overwrite=settings["overwrite"],
+            tint=self.tint,
         )
 
     def _cancel_export(self) -> None:
@@ -1100,14 +1138,12 @@ class MainWindow(QMainWindow):
         self._exporting = False
         self._close_export_dialog()
         self._update_actions()
+        self._status_image.setText(
+            f"Экспорт: {result.path.name} · {result.size[0]}×{result.size[1]} px · "
+            f"{result.elapsed:.2f} c (рендер {result.render_elapsed:.2f} c)"
+        )
         self.status.showMessage(
             f"Экспорт завершён: {result.path.name} · {result.elapsed:.2f} c", 8000
-        )
-        QMessageBox.information(
-            self,
-            "Экспорт завершён",
-            f"Файл:\n{result.path}\n\nРазмер: {result.size[0]}×{result.size[1]} px\n"
-            f"Время: {result.elapsed:.2f} c (рендер {result.render_elapsed:.2f} c)",
         )
 
     def _export_failed(self, generation: int, message: str) -> None:
@@ -1162,6 +1198,7 @@ class MainWindow(QMainWindow):
             settings["pipeline"],
             options,
             preset_name=settings["preset_name"],
+            tint=self.tint,
         )
 
     def _batch_update_progress(self, generation: int, percent: int, message: str) -> None:

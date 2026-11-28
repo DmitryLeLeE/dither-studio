@@ -46,6 +46,7 @@ SemVer. Даты — локальные.
   фоновый `render_full`, статус «полный 100%»; больше 24 Мп — превью.
 - 478 pytest-тестов: unit, edge cases, regression, CLI, GUI smoke, batch.
 - 6 Node-тестов web-алгоритмов; Playwright smoke; `visual_check` 390/1440.
+- GitHub Actions CI: Windows/pytest и Ubuntu/Node; badge в README.
 - Golden-набор: контрольная карточка, 12 PNG и SHA-256.
 - Бенчмарк 720p/1080p/4K с CSV/JSON; реальные замеры 27.11.2026.
 - Документация: README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP,

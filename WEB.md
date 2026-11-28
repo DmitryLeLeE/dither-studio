@@ -111,8 +111,8 @@ gh api repos/DmitryLeLeE/dither-studio/pages/builds/latest
 
 ## Дальше
 
-- Довести tap-target до 44 px на мобильном.
+- Довести все tap-target до 44 px на мобильном (основные уже 44).
 - Добавить JPEG-corruption через Canvas/OffscreenCanvas.
 - WebAssembly-версию тяжёлых ядер для 4K в реальном времени.
 - Сохранять проект вместе с изображением (или ссылкой), а не только pipeline.
-- Добавить web-тесты в CI (Playwright).
+- Добавить Playwright-прогон в CI (Node-тесты там уже есть).

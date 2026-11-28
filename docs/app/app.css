@@ -540,9 +540,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .library-foot { margin: 6px 12px 14px; }
   .pipeline-list, .params { padding-left: 10px; padding-right: 10px; }
   .btn, .mini, .select-wrap select { min-height: 44px; }
+  .mini { min-width: 44px; }
   .search { min-height: 44px; }
   .effect-btn { min-height: 44px; }
-  .step-actions button { width: 36px; height: 36px; }
+  .check { min-height: 44px; }
+  .check input { width: 44px; height: 44px; }
+  .compare-range { height: 44px; }
+  .pipeline-item { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .pipeline-item .step-enable { width: 44px; height: 44px; }
+  .step-main { min-height: 44px; }
+  .step-actions button { width: 44px; height: 44px; }
+  .param select, .param input[type="number"] { min-height: 44px; }
+  .param input[type="range"] { height: 44px; }
+  .param .bool-wrap input { width: 44px; height: 44px; }
+  .project-actions .mini { min-height: 44px; }
+  .project-actions { gap: 8px; }
+  .appfoot a { min-width: 44px; justify-content: center; }
   .project-section { padding-bottom: 20px; }
   .appfoot { min-height: 32px; }
 }

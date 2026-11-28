@@ -1,5 +1,7 @@
 # Dither Studio
 
+[![CI](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml)
+
 **Dither Studio** — самостоятельное Windows-приложение для профессиональной обработки
 изображений: dithering, halftone, retro graphics и glitch art. Ядро на Python/NumPy с
 JIT-ускорением Numba, интерфейс на PySide6, GPU не требуется.

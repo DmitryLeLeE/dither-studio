@@ -79,9 +79,14 @@
 - [x] Web Worker для preview/экспорта; Canvas; сравнение, Fit/100%.
 - [x] Импорт PNG/JPEG/WebP/BMP, экспорт PNG/JPEG/WebP до 24 Мп.
 - [x] Node-тесты алгоритмов, Playwright-прогон, `visual_check` 390/1440.
-- [ ] Довести все tap-target до 44 px, добавить web-тесты в CI.
+- [x] Tap-target основных контролов 44 px на мобильном.
 - [ ] WebAssembly-ядра для 4K в реальном времени.
 - Критерий: приложение работает на Pages без сервера и не отправляет файлы.
+
+### Stage 18 — CI (Implemented)
+- [x] GitHub Actions: Windows/pytest и Linux/Node для web-алгоритмов.
+- [ ] Playwright-браузерный прогон в CI (нужен браузерный кэш).
+- [ ] Линтер/format-check.
 
 ## Сознательно вне области
 

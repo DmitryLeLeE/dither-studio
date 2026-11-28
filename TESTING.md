@@ -210,7 +210,12 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 
 ## 6. CI
 
-CI-конфигурация в репозитории не подключена (локальный проект без удалённого
-репозитория). Команды выше воспроизводимы вручную. При появлении remote:
-Windows-runner, `pip install -r requirements.txt`, `pytest -q`, загрузка
-`benchmarks/results` как артефакта.
+`.github/workflows/ci.yml` запускается на push/PR/manual и содержит два job:
+
+- **Windows / Python 3.11** — `pip install -r requirements.txt`, `pytest -q`
+  с `QT_QPA_PLATFORM=offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`;
+- **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs`.
+
+Playwright-браузерный прогон пока выполняется локально: в CI нужен кэш
+Chromium и отдельный job; это следующий шаг, а не выданное за готовое.
+Локальные команды и реальные результаты — в разделах выше.

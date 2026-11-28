@@ -92,8 +92,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
    переименовывать существующие.
 5. **Stage 15 — локализация/доступность.**
 6. **Stage 16 — плагины эффектов.**
-7. **Stage 17 — web:** довести tap-target до 44 px, добавить Playwright/Node
-   тесты в CI, WebAssembly-ядра для 4K; сейчас 19 эффектов и 24 Мп.
+7. **Stage 17 — web:** основные tap-target 44 px; Node-тесты в CI; добавить
+   Playwright в CI и WebAssembly-ядра для 4K; сейчас 19 эффектов и 24 Мп.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 
@@ -132,7 +132,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 8-битный экспорт, нет ICC при записи, 100% для >24 Мп — превью (до 24 Мп полный
 рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
-русский UI, нет CI workflow (remote/Pages есть), лимит 50 Мп, batch
+русский UI, CI workflow есть (Playwright в CI пока нет), лимит 50 Мп, batch
 последовательный; web — 19 эффектов, 24 Мп, нет TIFF/ICC/batch.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

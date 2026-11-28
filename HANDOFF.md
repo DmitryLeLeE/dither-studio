@@ -78,6 +78,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   horizontal overflow, console/network errors; основные tap-target 44 px
   (canvas-only `images` check skipped).
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
+- CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
+  прогон `46121395677` — все три job success.
 
 ## 4. Что дальше (по приоритету)
 

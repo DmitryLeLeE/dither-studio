@@ -219,6 +219,6 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 - **Ubuntu / Chromium** — `tools/web_smoke.py`: local server, Web Worker,
   добавление эффекта, compare и реальный экспорт PNG.
 
-Реальный прогон 28.11.2026: run `46121190492` — desktop и Node **success**;
-browser job добавлен после него и проверен локально (`tools/web_smoke.py`).
+Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
+(Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
 Локальные команды и реальные результаты — в разделах выше.

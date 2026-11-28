@@ -228,7 +228,8 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
 (Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
 После редизайна интерфейса локально: 484 pytest; затем добавлен тон —
-508 pytest и 12 Node-тестов (прогон CI после коммита).
+508 pytest и 12 Node-тестов. Прогон `46177796276` (коммит `f6a9ee9`) — все три
+job **success** (Windows 508 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
 
 ## 7. Скриншоты интерфейса
 

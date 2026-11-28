@@ -17,7 +17,7 @@ jobs:
     env:
       QT_QPA_PLATFORM: offscreen
       QT_QPA_FONTDIR: 'C:\Windows\Fonts'
-      NUMBA_CACHE_DIR: '${{ runner.temp }}\numba-cache'
+      NUMBA_CACHE_DIR: '${{ github.workspace }}\numba-cache'
     steps:
       - name: Check out
         uses: actions/checkout@v4

@@ -75,7 +75,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   Playwright: добавление эффекта, пресет, сравнение, экспорт PNG, загрузка,
   2000×1200 → preview 1400×840 и JPEG-экспорт 2000×1200; проект JSON;
   ошибок консоли нет. `node --test` — 6/6. `visual_check` 390/1440 — без
-  horizontal overflow, console/network errors; minor tap-target предупреждения.
+  horizontal overflow, console/network errors; основные tap-target 44 px
+  (canvas-only `images` check skipped).
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)

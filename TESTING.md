@@ -108,7 +108,8 @@ Playwright-прогон (Chromium, локальный сервер):
 - сохранение pipeline в JSON; ошибок консоли нет.
 
 `visual_check` на 390×844 и 1440×900: без horizontal overflow, console и
-network errors; остаются minor tap-target предупреждения 32–36 px.
+network errors; tap-target основных контролов — 44 px. Проверка `<img>`
+пропускается, потому что изображение выводится на Canvas.
 
 ## 3. Regression / golden
 
@@ -216,6 +217,8 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
   с `QT_QPA_PLATFORM=offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`;
 - **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs`.
 
-Playwright-браузерный прогон пока выполняется локально: в CI нужен кэш
-Chromium и отдельный job; это следующий шаг, а не выданное за готовое.
-Локальные команды и реальные результаты — в разделах выше.
+Реальный прогон 28.11.2026: run `46121190492` — оба job **success**
+(Windows 478 pytest, Ubuntu 6 Node). Playwright-браузерный прогон пока
+выполняется локально: в CI нужен кэш Chromium и отдельный job; это следующий
+шаг, а не выданное за готовое. Локальные команды и реальные результаты — в
+разделах выше.

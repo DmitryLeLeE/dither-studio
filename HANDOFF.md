@@ -93,8 +93,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
    переименовывать существующие.
 5. **Stage 15 — локализация/доступность.**
 6. **Stage 16 — плагины эффектов.**
-7. **Stage 17 — web:** основные tap-target 44 px; Node-тесты в CI; добавить
-   Playwright в CI и WebAssembly-ядра для 4K; сейчас 19 эффектов и 24 Мп.
+7. **Stage 17 — web:** основные tap-target 44 px; Node- и Chromium-smoke в CI;
+   добавить WebAssembly-ядра для 4K и визуальный regression screenshot.
+   Сейчас 19 эффектов и 24 Мп.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 

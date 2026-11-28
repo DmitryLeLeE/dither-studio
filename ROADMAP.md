@@ -84,8 +84,9 @@
 - Критерий: приложение работает на Pages без сервера и не отправляет файлы.
 
 ### Stage 18 — CI (Implemented)
-- [x] GitHub Actions: Windows/pytest и Linux/Node для web-алгоритмов.
-- [ ] Playwright-браузерный прогон в CI (нужен браузерный кэш).
+- [x] GitHub Actions: Windows/pytest, Linux/Node и Ubuntu/Chromium smoke.
+- [x] Browser smoke: Web Worker, эффект, compare, экспорт PNG.
+- [ ] Визуальный regression screenshot в CI.
 - [ ] Линтер/format-check.
 
 ## Сознательно вне области

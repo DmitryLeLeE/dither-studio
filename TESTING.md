@@ -215,10 +215,10 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 
 - **Windows / Python 3.11** — `pip install -r requirements.txt`, `pytest -q`
   с `QT_QPA_PLATFORM=offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`;
-- **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs`.
+- **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs`;
+- **Ubuntu / Chromium** — `tools/web_smoke.py`: local server, Web Worker,
+  добавление эффекта, compare и реальный экспорт PNG.
 
-Реальный прогон 28.11.2026: run `46121190492` — оба job **success**
-(Windows 478 pytest, Ubuntu 6 Node). Playwright-браузерный прогон пока
-выполняется локально: в CI нужен кэш Chromium и отдельный job; это следующий
-шаг, а не выданное за готовое. Локальные команды и реальные результаты — в
-разделах выше.
+Реальный прогон 28.11.2026: run `46121190492` — desktop и Node **success**;
+browser job добавлен после него и проверен локально (`tools/web_smoke.py`).
+Локальные команды и реальные результаты — в разделах выше.

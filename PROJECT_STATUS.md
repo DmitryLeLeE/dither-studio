@@ -65,7 +65,7 @@
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
-| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 478 pytest; Linux: 6 Node web-тестов | Установка Python-зависимостей в CI занимает минуты |
+| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 478 pytest; Linux: 6 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
 | Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
 

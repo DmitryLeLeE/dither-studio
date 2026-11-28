@@ -114,4 +114,4 @@ gh api repos/DmitryLeLeE/dither-studio/pages/builds/latest
 - Добавить JPEG-corruption через Canvas/OffscreenCanvas.
 - WebAssembly-версию тяжёлых ядер для 4K в реальном времени.
 - Сохранять проект вместе с изображением (или ссылкой), а не только pipeline.
-- Добавить Playwright-прогон в CI (Node-тесты там уже есть).
+- Добавить визуальный regression screenshot в CI (smoke уже есть).

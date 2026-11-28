@@ -10,15 +10,16 @@ from PySide6.QtCore import QSettings, QSize, Qt, QTimer, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
-    QDockWidget,
     QFileDialog,
+    QHBoxLayout,
     QLabel,
     QMainWindow,
     QMessageBox,
     QProgressBar,
     QProgressDialog,
-    QSplitter,
-    QToolBar,
+    QPushButton,
+    QStackedWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -36,7 +37,9 @@ from .library import LibraryWidget
 from .params_panel import ParamsPanel
 from .pipeline_panel import PipelinePanel
 from .preview import PreviewWidget, qimage_from_imagedata
-from .theme import COLORS
+from .sidebar import Sidebar
+from .theme import COLORS, DEFAULT_THEME, THEMES, apply_theme
+from .widgets import BrandMark, CanvasHost, IconRail, StageBar
 from .worker import BatchManager, ExportManager, LoadManager, PreviewManager
 
 _IMAGE_FILTER = "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)"
@@ -47,10 +50,29 @@ _PREVIEW_CHOICES = (1200, 1600, 2048)
 _FULL_PREVIEW_MAX_PIXELS = 24_000_000
 
 
+def _plural_steps(count: int) -> str:
+    if count % 10 == 1 and count % 100 != 11:
+        return "шаг"
+    if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
+        return "шага"
+    return "шагов"
+
+
 class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
         self.settings = settings or QSettings("Mitra", "DitherStudio")
+        self._theme = str(self.settings.value("theme", DEFAULT_THEME))
+        if self._theme not in THEMES:
+            self._theme = DEFAULT_THEME
+        self._page = str(self.settings.value("page", "params"))
+        self._render_mode = str(self.settings.value("render_mode", "live"))
+        if self._render_mode not in {"full", "live", "still"}:
+            self._render_mode = "live"
+        self._pending_preview = False
+        app = QApplication.instance()
+        if app is not None:
+            apply_theme(app, self._theme)
         self.image: ImageData | None = None
         self.image_path: Path | None = None
         self.project_path: Path | None = None
@@ -87,9 +109,12 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._build_actions()
         self._build_menus()
-        self._build_toolbar()
+        self._build_header()
         self._connect()
         self._restore_window()
+        self.set_page(self._page)
+        self.sidebar.set_theme(self._theme)
+        self.stage_bar.set_mode(self._render_mode)
         self._update_actions()
         self._update_title()
         self._update_zoom_label()
@@ -99,45 +124,48 @@ class MainWindow(QMainWindow):
     def _build_ui(self) -> None:
         self.setWindowTitle("Dither Studio")
         self.setWindowIcon(app_icon())
-        self.resize(1460, 900)
-        self.setDockNestingEnabled(False)
+        self.resize(1500, 940)
 
-        central = QWidget()
-        central.setObjectName("CentralHost")
-        layout = QVBoxLayout(central)
-        layout.setContentsMargins(0, 0, 0, 0)
-        self.preview = PreviewWidget()
-        layout.addWidget(self.preview)
-        self.setCentralWidget(central)
+        root = QWidget()
+        root.setObjectName("AppRoot")
+        self._outer = QVBoxLayout(root)
+        self._outer.setContentsMargins(0, 0, 0, 0)
+        self._outer.setSpacing(0)
 
-        self.library = LibraryWidget()
-        left = QDockWidget("Библиотека")
-        left.setObjectName("LibraryDock")
-        left.setWidget(self.library)
-        left.setMinimumWidth(320)
-        left.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable | QDockWidget.DockWidgetFeature.DockWidgetFloatable)
-        self.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, left)
+        body = QWidget()
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
 
-        self.pipeline_panel = PipelinePanel()
+        self.rail = IconRail()
+        self.rail.add_page("params", "sliders", "Параметры выбранного эффекта")
+        self.rail.add_page("library", "grid", "Библиотека эффектов")
+        self.rail.add_page("pipeline", "layers", "Pipeline: порядок эффектов")
+        self.rail.add_separator()
+        self.rail.pageChanged.connect(self.set_page)
+        body_layout.addWidget(self.rail)
+
         self.params_panel = ParamsPanel()
-        side = QWidget()
-        side.setObjectName("SidePanel")
-        side_layout = QVBoxLayout(side)
-        side_layout.setContentsMargins(0, 0, 0, 0)
-        side_layout.setSpacing(0)
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        splitter.addWidget(self.pipeline_panel)
-        splitter.addWidget(self.params_panel)
-        splitter.setSizes([260, 620])
-        splitter.setStretchFactor(0, 0)
-        splitter.setStretchFactor(1, 1)
-        side_layout.addWidget(splitter)
-        right = QDockWidget("Pipeline")
-        right.setObjectName("PipelineDock")
-        right.setWidget(side)
-        right.setMinimumWidth(380)
-        right.setFeatures(QDockWidget.DockWidgetFeature.DockWidgetMovable | QDockWidget.DockWidgetFeature.DockWidgetFloatable)
-        self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, right)
+        self.library = LibraryWidget()
+        self.pipeline_panel = PipelinePanel()
+        self._pages = {"params": 0, "library": 1, "pipeline": 2}
+        self._stack = QStackedWidget()
+        self._stack.setObjectName("Inspector")
+        self._stack.setFixedWidth(322)
+        for widget in (self.params_panel, self.library, self.pipeline_panel):
+            self._stack.addWidget(widget)
+        body_layout.addWidget(self._stack)
+
+        self.preview = PreviewWidget()
+        self.stage_bar = StageBar(self._render_mode)
+        self.canvas_host = CanvasHost(self.preview, self.stage_bar)
+        body_layout.addWidget(self.canvas_host, 1)
+
+        self.sidebar = Sidebar()
+        body_layout.addWidget(self.sidebar)
+
+        self._outer.addWidget(body, 1)
+        self.setCentralWidget(root)
 
         self.status = self.statusBar()
         self._status_image = QLabel("Нет изображения")
@@ -157,6 +185,113 @@ class MainWindow(QMainWindow):
         self.status.addPermanentWidget(self._status_zoom)
         self.status.addPermanentWidget(self._status_backend)
 
+    def _build_header(self) -> None:
+        header = QWidget()
+        header.setObjectName("Header")
+        header.setFixedHeight(54)
+        layout = QHBoxLayout(header)
+        layout.setContentsMargins(14, 0, 14, 0)
+        layout.setSpacing(10)
+
+        layout.addWidget(BrandMark(26))
+        word = QLabel("DITHER STUDIO")
+        word.setObjectName("BrandWord")
+        layout.addWidget(word)
+        layout.addSpacing(10)
+
+        doc = QVBoxLayout()
+        doc.setSpacing(0)
+        doc.setContentsMargins(0, 0, 0, 0)
+        self._doc_title = QLabel("без изображения")
+        self._doc_title.setStyleSheet("font-weight: 600;")
+        self._doc_dims = QLabel("откройте файл или перетащите его в окно")
+        self._doc_dims.setObjectName("Faint")
+        self._doc_dims.setStyleSheet("font-size: 8pt;")
+        doc.addWidget(self._doc_title)
+        doc.addWidget(self._doc_dims)
+        layout.addLayout(doc, 1)
+
+        for action, text in ((self.act_open, "Открыть"),):
+            button = QToolButton()
+            button.setDefaultAction(action)
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+            button.setIconSize(QSize(16, 16))
+            button.setFixedHeight(34)
+            button.setToolTip(action.toolTip())
+            if not text:
+                button.setText("")
+            layout.addWidget(button)
+
+        export = QPushButton("Экспорт")
+        export.setObjectName("Accent")
+        export.setIcon(make_icon("export", COLORS["on_accent"], 48))
+        export.setIconSize(QSize(15, 15))
+        export.setFixedHeight(34)
+        export.setMinimumWidth(124)
+        export.clicked.connect(self.act_export.trigger)
+        self._header_export = export
+        layout.addWidget(export)
+
+        batch = QToolButton()
+        batch.setDefaultAction(self.act_batch)
+        batch.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        batch.setIconSize(QSize(17, 17))
+        batch.setFixedSize(34, 34)
+        layout.addWidget(batch)
+
+        self._outer.insertWidget(0, header)
+
+    def set_page(self, key: str) -> None:
+        index = self._pages.get(key)
+        if index is None:
+            return
+        self._page = key
+        self.settings.setValue("page", key)
+        self._stack.setCurrentIndex(index)
+        self.rail.set_current(key)
+        if key == "library":
+            self.library.focus_effects()
+
+    def set_theme(self, name: str) -> None:
+        if name not in THEMES:
+            name = DEFAULT_THEME
+        self._theme = name
+        self.settings.setValue("theme", name)
+        app = QApplication.instance()
+        if app is not None:
+            apply_theme(app, name)
+        self.sidebar.set_theme(name)
+        self.rail.refresh_icons()
+        self.library.refresh_icons()
+        self.pipeline_panel.refresh_icons()
+        self.params_panel.refresh_theme()
+        self.stage_bar.refresh_icons()
+        self.sidebar.refresh_icons()
+        self.preview.refresh_theme()
+        self._header_export.setIcon(make_icon("export", COLORS["on_accent"], 48))
+        self._apply_action_icons()
+        self.update()
+
+    def set_render_mode(self, key: str) -> None:
+        if key not in {"full", "live", "still"}:
+            key = "live"
+        self._render_mode = key
+        self.settings.setValue("render_mode", key)
+        self.stage_bar.set_mode(key)
+        if key == "still":
+            self.status.showMessage("STILL: превью обновится по отпусканию слайдера", 5000)
+            return
+        self._pending_preview = False
+        if key == "full":
+            self.request_full_preview()
+        else:
+            self.request_preview()
+
+    def _apply_action_icons(self) -> None:
+        for action, name in self._action_icons.items():
+            action.setIcon(make_icon(name, COLORS["text"], 48))
+
+
     def _build_actions(self) -> None:
         self.act_open = self._action("Открыть…", "open", "Ctrl+O", self.open_image, "Открыть изображение")
         self.act_new = self._action("Новый проект", "add", "Ctrl+N", self.new_project)
@@ -171,7 +306,9 @@ class MainWindow(QMainWindow):
         self.act_redo = self._action("Повторить", "redo", "Ctrl+Y", self.redo)
         self.act_remove = self._action("Удалить шаг", "remove", "Delete", self.remove_selected)
         self.act_duplicate = self._action("Дублировать шаг", "duplicate", "Ctrl+D", self.duplicate_selected)
-        self.act_reset = self._action("Сбросить параметры", "reset", "", self.reset_params)
+        self.act_reset = self._action(
+            "Сбросить параметры", "reset", "", lambda: self.reset_params()
+        )
         self.act_fit = self._action("Вписать", "fit", "F", self.preview.fit)
         self.act_actual = self._action("1:1", "actual", "1", self.preview.actual_size)
         self.act_zoom_in = self._action("Увеличить", "add", "Ctrl++", self.preview.zoom_in)
@@ -232,31 +369,6 @@ class MainWindow(QMainWindow):
         help_menu.addAction(self.act_about)
         self._rebuild_recent_menu()
 
-    def _build_toolbar(self) -> None:
-        toolbar = QToolBar("Основное")
-        toolbar.setObjectName("MainToolBar")
-        toolbar.setMovable(False)
-        toolbar.setIconSize(QSize(20, 20))
-        toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.addToolBar(toolbar)
-        brand = QLabel("  DITHER STUDIO  ")
-        brand.setStyleSheet(
-            f"color: {COLORS['accent']}; font-weight: 700; letter-spacing: 2px; font-size: 10pt;"
-        )
-        toolbar.addWidget(brand)
-        toolbar.addSeparator()
-        toolbar.addAction(self.act_open)
-        toolbar.addAction(self.act_save)
-        toolbar.addAction(self.act_export)
-        toolbar.addAction(self.act_batch)
-        toolbar.addSeparator()
-        toolbar.addAction(self.act_undo)
-        toolbar.addAction(self.act_redo)
-        toolbar.addSeparator()
-        toolbar.addAction(self.act_fit)
-        toolbar.addAction(self.act_actual)
-        toolbar.addAction(self.act_compare)
-
     def _action(
         self,
         text: str,
@@ -268,6 +380,9 @@ class MainWindow(QMainWindow):
         checkable: bool = False,
     ) -> QAction:
         action = QAction(make_icon(icon_name, COLORS["text"], 48), text, self)
+        if not hasattr(self, "_action_icons"):
+            self._action_icons: dict[QAction, str] = {}
+        self._action_icons[action] = icon_name
         if shortcut:
             action.setShortcut(QKeySequence(shortcut))
         action.setCheckable(checkable)
@@ -279,7 +394,20 @@ class MainWindow(QMainWindow):
 
     def _connect(self) -> None:
         self.library.effectActivated.connect(self.add_effect)
-        self.library.presetActivated.connect(self.apply_preset)
+        self.sidebar.presets.presetActivated.connect(self.apply_preset)
+        self.sidebar.presets.saveRequested.connect(self.save_preset)
+        self.sidebar.importRequested.connect(self.open_image)
+        self.sidebar.exportRequested.connect(self.export_result)
+        self.sidebar.batchRequested.connect(self.batch_process)
+        self.sidebar.themeChanged.connect(self.set_theme)
+        self.sidebar.themeResetRequested.connect(lambda: self.set_theme(DEFAULT_THEME))
+        self.sidebar.resetAllRequested.connect(self.reset_all)
+        self.stage_bar.modeChanged.connect(self.set_render_mode)
+        self.stage_bar.zoomInClicked.connect(self.preview.zoom_in)
+        self.stage_bar.zoomOutClicked.connect(self.preview.zoom_out)
+        self.stage_bar.fitClicked.connect(self.preview.fit)
+        self.stage_bar.undoClicked.connect(self.undo)
+        self.stage_bar.redoClicked.connect(self.redo)
         self.pipeline_panel.stepSelected.connect(self.select_step)
         self.pipeline_panel.enabledChanged.connect(self.set_step_enabled)
         self.pipeline_panel.removeRequested.connect(self.remove_step)
@@ -289,6 +417,8 @@ class MainWindow(QMainWindow):
         self.pipeline_panel.orderChanged.connect(self.reorder_steps)
         self.params_panel.paramsChanged.connect(self.params_changed)
         self.params_panel.resetRequested.connect(self.reset_params)
+        self.params_panel.resetGroupRequested.connect(self.reset_param_group)
+        self.params_panel.committed.connect(self._preview_committed)
         self.preview.zoomChanged.connect(self._on_zoom_changed)
         self.preview_manager.finished.connect(self._preview_ready)
         self.preview_manager.failed.connect(self._preview_failed)
@@ -307,14 +437,13 @@ class MainWindow(QMainWindow):
         geometry = self.settings.value("geometry")
         if geometry is not None:
             self.restoreGeometry(geometry)
-        state = self.settings.value("window_state")
-        if state is not None:
-            self.restoreState(state)
 
     def _save_window(self) -> None:
         self.settings.setValue("geometry", self.saveGeometry())
-        self.settings.setValue("window_state", self.saveState())
         self.settings.setValue("preview_max", self.preview_max)
+        self.settings.setValue("theme", self._theme)
+        self.settings.setValue("page", self._page)
+        self.settings.setValue("render_mode", self._render_mode)
 
     # -------------------------------------------------------------- image
     def open_image(self) -> None:
@@ -626,9 +755,32 @@ class MainWindow(QMainWindow):
             return
         self._dirty = True
         self._update_title()
+        self._request_auto()
+
+    def _request_auto(self) -> None:
+        """Render according to FULL / LIVE / STILL."""
+
+        if self.image is None:
+            return
+        if self._render_mode == "still":
+            self._pending_preview = True
+            self.status.showMessage(
+                "STILL: отпустите слайдер или нажмите Enter, чтобы пересчитать", 6000
+            )
+            return
+        if self._render_mode == "full":
+            self.request_full_preview()
+            return
         self.request_preview()
 
-    def reset_params(self) -> None:
+    def _preview_committed(self) -> None:
+        if self._render_mode == "still" and self._pending_preview:
+            self._pending_preview = False
+            self.request_preview()
+        elif self._render_mode == "full":
+            self.request_full_preview()
+
+    def reset_params(self, keys: list[str] | None = None) -> None:
         uid = self._selected_uid
         if uid is None:
             return
@@ -638,12 +790,56 @@ class MainWindow(QMainWindow):
             return
         from ..core.effects import get_effect
 
+        effect = get_effect(step.effect)
+        defaults = effect.normalize(None)
+        if keys:
+            defaults = {key: defaults[key] for key in keys if key in defaults}
         self._snapshot()
-        self.pipeline.set_params(uid, get_effect(step.effect).normalize(None))
+        values = dict(step.params)
+        values.update(defaults)
+        try:
+            self.pipeline.set_params(uid, values)
+        except ParamError as exc:
+            self.status.showMessage(str(exc), 5000)
+            return
         self._dirty = True
         self.params_panel.refresh_values()
-        self.request_preview()
+        self._request_auto()
         self._update_title()
+
+    def reset_param_group(self, keys: list[str]) -> None:
+        self.reset_params(keys)
+
+    def reset_all(self) -> None:
+        answer = QMessageBox.question(
+            self,
+            "Сбросить всё",
+            "Вернуть оформление по умолчанию и сбросить параметры всех шагов pipeline?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            return
+        self.set_theme(DEFAULT_THEME)
+        from ..core.effects import get_effect
+
+        changed = False
+        for step in self.pipeline:
+            effect = get_effect(step.effect)
+            defaults = effect.normalize(None)
+            if dict(step.params) != defaults:
+                try:
+                    self.pipeline.set_params(step.uid, defaults)
+                except (PipelineError, ParamError) as exc:
+                    self.status.showMessage(str(exc), 5000)
+                    continue
+                changed = True
+        if changed:
+            self._snapshot()
+            self._dirty = True
+            self.preview_panel_refresh()
+            self._request_auto()
+            self._update_title()
+        self.status.showMessage("Оформление и параметры сброшены", 4000)
 
     def apply_preset(self, key: str) -> None:
         try:
@@ -684,7 +880,7 @@ class MainWindow(QMainWindow):
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Пресет", f"Не удалось сохранить пресет: {exc}")
             return
-        self.library.refresh_presets()
+        self.sidebar.presets.refresh()
         self.status.showMessage(f"Пресет «{name}» сохранён", 4000)
 
     # ------------------------------------------------------------- history
@@ -753,6 +949,22 @@ class MainWindow(QMainWindow):
             and self.image.width * self.image.height <= _FULL_PREVIEW_MAX_PIXELS
         )
 
+    def request_full_preview(self) -> None:
+        """FULL mode: render the image at 100 % instead of the preview size."""
+
+        if self.image is None:
+            return
+        if not self._full_preview_allowed():
+            self._preview_limited = True
+            self._status_image.setText(
+                "FULL: изображение больше 24 Мп — показано превью; экспорт полный"
+            )
+            self.request_preview()
+            return
+        self._full_requested = True
+        self._set_progress(-1, "Полный рендер 100%")
+        self.preview_manager.request(self.image, self.pipeline.copy(), self.preview_max, full=True)
+
     def _on_zoom_changed(self, zoom: float) -> None:
         self._update_zoom_label()
         if self.image is None or not self.preview.has_image:
@@ -772,7 +984,7 @@ class MainWindow(QMainWindow):
             self.preview_manager.cancel()
             self._full_requested = False
             self._hide_busy()
-        if need_full != self._preview_is_full:
+        if need_full != self._preview_is_full and need_full:
             self.request_preview()
 
     def _preview_ready(self, generation: int, result) -> None:
@@ -840,7 +1052,12 @@ class MainWindow(QMainWindow):
             return
         if self._exporting:
             return
-        dialog = ExportDialog(self.image.size, str(self.image_path) if self.image_path else None, self)
+        dialog = ExportDialog(
+            self.image.size,
+            str(self.image_path) if self.image_path else None,
+            self,
+            format_hint=self.sidebar.format_suffix(),
+        )
         if dialog.exec() != ExportDialog.DialogCode.Accepted:
             return
         settings = dialog.settings()
@@ -858,6 +1075,7 @@ class MainWindow(QMainWindow):
         self._exporting = True
         self.act_export.setEnabled(False)
         self.act_batch.setEnabled(False)
+        self._update_actions()
         self.export_manager.start(
             self.image,
             self.pipeline.copy(),
@@ -928,6 +1146,7 @@ class MainWindow(QMainWindow):
         self._batching = True
         self.act_batch.setEnabled(False)
         self.act_export.setEnabled(False)
+        self._update_actions()
         self._batch_progress = QProgressDialog(
             "Пакетная обработка…", "Отмена", 0, 100, self
         )
@@ -1024,6 +1243,7 @@ class MainWindow(QMainWindow):
             self._status_zoom.setText("—")
         else:
             self._status_zoom.setText(f"{self.preview.zoom * 100:.0f}%")
+        self.stage_bar.set_zoom(self.preview.zoom)
 
     def _update_actions(self) -> None:
         has_image = self.image is not None
@@ -1037,6 +1257,12 @@ class MainWindow(QMainWindow):
         self.act_compare.setEnabled(has_image)
         self.act_fit.setEnabled(has_image)
         self.act_actual.setEnabled(has_image)
+        if hasattr(self, "stage_bar"):
+            self.stage_bar.set_history(bool(self._undo), bool(self._redo))
+        if hasattr(self, "sidebar"):
+            self.sidebar.set_export_enabled(has_image and not self._exporting and not self._batching)
+        if hasattr(self, "_header_export"):
+            self._header_export.setEnabled(has_image and not self._exporting and not self._batching)
 
     def _update_title(self) -> None:
         if self.image_path:
@@ -1047,6 +1273,16 @@ class MainWindow(QMainWindow):
             name = "без изображения"
         marker = " *" if self._dirty else ""
         self.setWindowTitle(f"Dither Studio — {name}{marker}")
+        if hasattr(self, "_doc_title"):
+            self._doc_title.setText(f"{name}{marker}")
+        if hasattr(self, "_doc_dims"):
+            if self.image is not None:
+                self._doc_dims.setText(
+                    f"{self.image.width}×{self.image.height} px · {len(self.pipeline)} "
+                    f"{_plural_steps(len(self.pipeline))}"
+                )
+            else:
+                self._doc_dims.setText("откройте файл или перетащите его в окно")
 
     # ------------------------------------------------------------- recent
     def _recent_files(self) -> list[str]:

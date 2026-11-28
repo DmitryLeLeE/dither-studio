@@ -12,9 +12,13 @@
 # GUI (Qt offscreen, без окна)
 $env:QT_QPA_PLATFORM = "offscreen"
 .\.venv\Scripts\python.exe -m pytest tests\test_gui.py -q
+
+# браузерный smoke (нужен Chromium Playwright; офлайн — свой chrome.exe)
+.\.venv\Scripts\python.exe tools\web_smoke.py `
+  --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
 
-На текущей машине: **478 passed, 0 failed, 0 skipped** за ~28 секунд
+На текущей машине: **484 passed, 0 failed, 0 skipped** за ~40 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -33,7 +37,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_regression.py` | 13 | 12 golden-пресетов + стабильность контрольного изображения |
 | `test_cli.py` | 5 | `--version`, списки, рендер, запрет перезаписи, код возврата, selftest |
 | `test_batch.py` | 10 | сбор файлов, рекурсия, шаблон имени, защита от коллизии, skip/overwrite, CSV, повреждённый файл, отмена, CLI batch |
-| `test_gui.py` | 4 | конструктор окна, undo/redo, параметры, QImage, фоновое превью, полный 100% |
+| `test_gui.py` | 10 | окно и undo/redo, параметры, QImage, фоновое превью, полный 100 %, темы, страницы рельса, режим STILL, числовое поле, сброс группы, формат экспорта |
 
 ### Обязательные edge cases
 
@@ -221,4 +225,16 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 
 Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
 (Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
-Локальные команды и реальные результаты — в разделах выше.
+После редизайна интерфейса локально: 484 pytest; CI-прогон с новым числом
+тестов ещё не выполнялся.
+
+## 7. Скриншоты интерфейса
+
+Все страницы и три темы снимаются одной командой без окна:
+
+```powershell
+.\.venv\Scripts\python.exe tools\screenshot_ui.py
+```
+
+Результат — `docs/screenshot-dark.png`, `-cream.png`, `-pink.png`,
+`-library.png`, `-pipeline.png` и обновлённый `docs/screenshot-main.png`.

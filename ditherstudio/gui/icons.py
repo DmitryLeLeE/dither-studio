@@ -2,23 +2,39 @@
 
 from __future__ import annotations
 
+import math
 from functools import lru_cache
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPainterPath, QPen, QPixmap, QPolygonF
+from PySide6.QtGui import (
+    QColor,
+    QIcon,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPixmap,
+    QPolygonF,
+)
 from PySide6.QtWidgets import QApplication
 
 from .theme import COLORS
 
 
-@lru_cache(maxsize=128)
-def make_icon(name: str, color: str = COLORS["text"], size: int = 64) -> QIcon:
+@lru_cache(maxsize=256)
+def make_icon(name: str, color: str | None = None, size: int = 64) -> QIcon:
+    color = color or COLORS["text"]
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     painter.scale(size / 64.0, size / 64.0)
-    pen = QPen(QColor(color), 4.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    pen = QPen(
+        QColor(color),
+        4.2,
+        Qt.PenStyle.SolidLine,
+        Qt.PenCapStyle.RoundCap,
+        Qt.PenJoinStyle.RoundJoin,
+    )
     painter.setPen(pen)
     painter.setBrush(Qt.BrushStyle.NoBrush)
     _draw(painter, name, color)
@@ -65,7 +81,6 @@ def _draw(p: QPainter, name: str, color: str) -> None:
             p.drawLine(QPointF(x, y), QPointF(x, y + 10 * dy))
     elif name == "actual":
         p.drawRoundedRect(QRectF(10, 18, 44, 28), 4, 4)
-        p.setFont(p.font())
         p.drawText(QRectF(10, 18, 44, 28), Qt.AlignmentFlag.AlignCenter, "1:1")
     elif name == "compare":
         p.drawRoundedRect(QRectF(10, 14, 44, 36), 4, 4)
@@ -82,6 +97,8 @@ def _draw(p: QPainter, name: str, color: str) -> None:
         p.drawPolyline(QPolygonF([QPointF(16, 40), QPointF(32, 24), QPointF(48, 40)]))
     elif name == "down":
         p.drawPolyline(QPolygonF([QPointF(16, 24), QPointF(32, 40), QPointF(48, 24)]))
+    elif name == "chevron":
+        p.drawPolyline(QPolygonF([QPointF(16, 26), QPointF(32, 42), QPointF(48, 26)]))
     elif name == "duplicate":
         p.drawRoundedRect(QRectF(12, 20, 28, 32), 3, 3)
         p.drawRoundedRect(QRectF(24, 12, 28, 32), 3, 3)
@@ -101,15 +118,40 @@ def _draw(p: QPainter, name: str, color: str) -> None:
         p.drawEllipse(QPointF(32, 32), 7, 7)
     elif name == "settings":
         p.drawEllipse(QPointF(32, 32), 9, 9)
-        import math
-
         for index in range(8):
             angle = index * math.pi / 4
-            x1 = 32 + 15 * math.cos(angle)
-            y1 = 32 + 15 * math.sin(angle)
-            x2 = 32 + 23 * math.cos(angle)
-            y2 = 32 + 23 * math.sin(angle)
-            p.drawLine(QPointF(x1, y1), QPointF(x2, y2))
+            p.drawLine(
+                QPointF(32 + 15 * math.cos(angle), 32 + 15 * math.sin(angle)),
+                QPointF(32 + 23 * math.cos(angle), 32 + 23 * math.sin(angle)),
+            )
+    elif name == "sliders":
+        for x, knob in ((22, 26), (32, 42), (42, 20)):
+            p.drawLine(QPointF(x, 12), QPointF(x, 52))
+            p.setBrush(QColor(color))
+            p.drawEllipse(QPointF(x, knob), 4.5, 4.5)
+            p.setBrush(Qt.BrushStyle.NoBrush)
+    elif name == "grid":
+        for x, y in ((12, 12), (36, 12), (12, 36), (36, 36)):
+            p.drawRoundedRect(QRectF(x, y, 16, 16), 3, 3)
+    elif name == "layers":
+        p.drawPolygon(QPolygonF([QPointF(32, 12), QPointF(54, 24), QPointF(32, 36), QPointF(10, 24)]))
+        p.drawPolyline(QPolygonF([QPointF(10, 36), QPointF(32, 48), QPointF(54, 36)]))
+    elif name == "bookmark":
+        path = QPainterPath()
+        path.moveTo(20, 12)
+        path.lineTo(44, 12)
+        path.lineTo(44, 52)
+        path.lineTo(32, 42)
+        path.lineTo(20, 52)
+        path.closeSubpath()
+        p.drawPath(path)
+    elif name == "palette":
+        p.drawEllipse(QPointF(32, 32), 21, 21)
+        p.setBrush(QColor(color))
+        for x, y in ((24, 24), (40, 24), (22, 40)):
+            p.drawEllipse(QPointF(x, y), 3, 3)
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(QPointF(40, 40), 5, 5)
     elif name == "reset":
         path = QPainterPath()
         path.arcMoveTo(QRectF(14, 14, 36, 36), 60)
@@ -129,10 +171,79 @@ def _draw(p: QPainter, name: str, color: str) -> None:
         p.drawLine(QPointF(20, 22), QPointF(44, 22))
         p.drawLine(QPointF(20, 32), QPointF(44, 32))
         p.drawLine(QPointF(20, 42), QPointF(34, 42))
+    elif name == "folder-open":
+        path = QPainterPath()
+        path.moveTo(8, 20)
+        path.lineTo(26, 20)
+        path.lineTo(30, 26)
+        path.lineTo(56, 26)
+        path.lineTo(48, 50)
+        path.lineTo(10, 50)
+        path.closeSubpath()
+        p.drawPath(path)
+    elif name == "package":
+        p.drawRoundedRect(QRectF(12, 14, 40, 36), 4, 4)
+        p.drawLine(QPointF(12, 26), QPointF(52, 26))
+        p.drawLine(QPointF(30, 14), QPointF(30, 26))
     else:
         p.drawEllipse(QPointF(32, 32), 22, 22)
         p.drawLine(QPointF(32, 20), QPointF(32, 34))
         p.drawLine(QPointF(32, 42), QPointF(32, 44))
+
+
+def brand_pixmap(size: int, color: str | None = None, *, filled: bool = False) -> QPixmap:
+    """Our own mark: a dithered tile, drawn at any size.
+
+    The pattern is a 5×5 Bayer-like threshold grid, so the logo reads as a
+    halftone gradient — the same idea as the app icon, without copying the
+    reference brand.
+    """
+
+    color = color or COLORS["accent"]
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    if filled:
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(COLORS["surface"]))
+        painter.drawRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22)
+    cells = 5
+    gap = max(1.0, size * 0.055)
+    cell = (size - gap * 2) / cells
+    bayer = (
+        (0, 8, 2, 10, 5),
+        (12, 4, 14, 6, 9),
+        (3, 11, 1, 9, 7),
+        (15, 7, 13, 5, 11),
+        (6, 10, 4, 12, 8),
+    )
+    painter.setPen(Qt.PenStyle.NoPen)
+    for row in range(cells):
+        for col in range(cells):
+            value = (row + col) / (2.0 * (cells - 1)) if cells > 1 else 1.0
+            threshold = bayer[row][col] / 16.0
+            if value + 0.35 < threshold:
+                continue
+            tint = QColor(color)
+            tint.setAlphaF(min(1.0, 0.35 + value))
+            painter.setBrush(tint)
+            painter.drawRoundedRect(
+                QRectF(gap + col * cell, gap + row * cell, cell - gap * 0.55, cell - gap * 0.55),
+                cell * 0.18,
+                cell * 0.18,
+            )
+    painter.end()
+    return pixmap
+
+
+@lru_cache(maxsize=32)
+def _cached_brand(size: int, color: str) -> QPixmap:
+    return brand_pixmap(size, color)
+
+
+def brand_icon(size: int = 64) -> QIcon:
+    return QIcon(brand_pixmap(size, COLORS["accent"], filled=True))
 
 
 def app_icon() -> QIcon:
@@ -142,18 +253,15 @@ def app_icon() -> QIcon:
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
-    painter.fillRect(0, 0, size, size, QColor("#14161B"))
-    step = 16
-    for y in range(0, size, step):
-        for x in range(0, size, step):
-            value = (x + y) / (2.0 * size)
-            # Ordered 4x4 Bayer-ish threshold for a retro tile.
-            threshold = ((x // step) * 3 + (y // step) * 7) % 16 / 16.0
-            on = value + 0.18 > threshold
-            color = QColor("#F0A63C") if on else QColor("#2A2F3A")
-            painter.fillRect(x, y, step - 2, step - 2, color)
-    painter.setPen(QPen(QColor("#F0A63C"), 6))
-    painter.drawRect(6, 6, size - 12, size - 12)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor("#121418"))
+    painter.drawRoundedRect(QRectF(0, 0, size, size), 44, 44)
     painter.end()
-    return QIcon(pixmap)
+    tile = brand_pixmap(int(size * 0.84), COLORS["accent"])
+    composed = QPixmap(size, size)
+    composed.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(composed)
+    painter.drawPixmap(int(size * 0.08), int(size * 0.08), tile)
+    painter.end()
+    return QIcon(composed)

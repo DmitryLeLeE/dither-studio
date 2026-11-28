@@ -8,6 +8,7 @@ Requires the optional Playwright Python package and Chromium:
 
 from __future__ import annotations
 
+import argparse
 import sys
 import tempfile
 import time
@@ -23,11 +24,11 @@ PORT = 8768
 URL = f"http://127.0.0.1:{PORT}/app/"
 
 
-def wait_for_server(timeout: float = 15.0) -> None:
+def wait_for_server(port: int = PORT, timeout: float = 15.0) -> None:
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/app/", timeout=1) as response:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
                 if response.status == 200:
                     return
         except Exception:
@@ -36,18 +37,31 @@ def wait_for_server(timeout: float = 15.0) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Browser smoke test for the web app")
+    parser.add_argument(
+        "--chromium",
+        default="",
+        help="Путь к chrome.exe, если браузер Playwright не установлен (офлайн-сборка)",
+    )
+    parser.add_argument("--port", type=int, default=PORT)
+    args = parser.parse_args()
+    port = args.port
+    url = f"http://127.0.0.1:{port}/app/"
     sys.stdout.reconfigure(errors="replace")
     server = Popen(
-        [sys.executable, str(ROOT / "tools" / "serve_web.py"), "--port", str(PORT)],
+        [sys.executable, str(ROOT / "tools" / "serve_web.py"), "--port", str(port)],
         stdout=DEVNULL,
         stderr=DEVNULL,
         cwd=str(ROOT),
     )
     errors: list[str] = []
     try:
-        wait_for_server()
+        wait_for_server(port=port)
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            launch = {"headless": True}
+            if args.chromium:
+                launch["executable_path"] = args.chromium
+            browser = playwright.chromium.launch(**launch)
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
             page.on(
@@ -56,7 +70,7 @@ def main() -> int:
                 if message.type == "error"
                 else None,
             )
-            page.goto(URL, wait_until="networkidle")
+            page.goto(url, wait_until="networkidle")
             page.wait_for_function(
                 "() => !document.querySelector('#exportBtn').disabled",
                 timeout=30_000,

@@ -1,8 +1,9 @@
-"""Effect library and preset browser."""
+"""Effect library and the right-column preset browser."""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -11,7 +12,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
-    QTabWidget,
+    QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
     QVBoxLayout,
@@ -21,62 +22,99 @@ from PySide6.QtWidgets import (
 from ..core.effects import grouped_effects
 from ..core.presets import BUILTIN_PRESETS, delete_user_preset, load_user_presets
 from .icons import make_icon
-from .theme import COLORS
+from .theme import CATEGORY_COLORS, COLORS
+from .widgets import PageHeader, SwatchStrip
 
 
-class LibraryWidget(QTabWidget):
+def _dot_icon(color: str, size: int = 12):
+    from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+
+    pixmap = QPixmap(size * 3, size * 3)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setBrush(QColor(color))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawEllipse(3, 3, size * 3 - 6, size * 3 - 6)
+    painter.end()
+    return QIcon(pixmap)
+
+
+class LibraryWidget(QWidget):
+    """Searchable effect catalogue grouped by category."""
+
     effectActivated = Signal(str)
-    presetActivated = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setDocumentMode(True)
-        self.setTabPosition(QTabWidget.TabPosition.North)
-        self._build_effects_tab()
-        self._build_presets_tab()
-        self.refresh_presets()
+        self.setObjectName("PageHost")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
 
-    # -- effects ----------------------------------------------------------
-    def _build_effects_tab(self) -> None:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(8)
+        self._header = PageHeader("Библиотека", "")
+        layout.addWidget(self._header)
+
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(14, 0, 14, 8)
         self._search = QLineEdit()
         self._search.setPlaceholderText("Поиск эффекта…")
         self._search.setClearButtonEnabled(True)
         self._search.textChanged.connect(self._filter_effects)
-        layout.addWidget(self._search)
+        search_row.addWidget(self._search)
+        layout.addLayout(search_row)
 
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
-        self._tree.setIndentation(14)
-        self._tree.setIconSize(QSize(14, 14))
+        self._tree.setIndentation(12)
+        self._tree.setIconSize(QSize(12, 12))
+        self._tree.setRootIsDecorated(True)
+        self._tree.setAnimated(True)
         self._tree.itemDoubleClicked.connect(self._effect_double_clicked)
         self._tree.itemSelectionChanged.connect(self._effect_selection_changed)
-        for category, label, effects in grouped_effects():
-            parent = QTreeWidgetItem([label])
-            parent.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            font = parent.font(0)
-            font.setBold(True)
-            parent.setFont(0, font)
-            parent.setForeground(0, Qt.GlobalColor.gray)
-            for effect in effects:
-                child = QTreeWidgetItem([effect.name])
-                child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
-                child.setToolTip(0, effect.description)
-                parent.addChild(child)
-            self._tree.addTopLevelItem(parent)
-            parent.setExpanded(True)
         layout.addWidget(self._tree, 1)
 
+        foot = QHBoxLayout()
+        foot.setContentsMargins(14, 6, 14, 14)
         self._add_button = QPushButton("Добавить в pipeline")
         self._add_button.setObjectName("Accent")
         self._add_button.setEnabled(False)
         self._add_button.clicked.connect(self._add_selected)
-        layout.addWidget(self._add_button)
+        foot.addWidget(self._add_button)
+        layout.addLayout(foot)
 
-        self.addTab(page, "Эффекты")
+        self.rebuild()
+
+    def rebuild(self) -> None:
+        current = self._tree.currentItem()
+        current_type = current.data(0, Qt.ItemDataRole.UserRole) if current else None
+        self._tree.clear()
+        total = 0
+        for category, label, effects in grouped_effects():
+            color = CATEGORY_COLORS.get(category, COLORS["accent"])
+            parent = QTreeWidgetItem([label])
+            parent.setFlags(Qt.ItemFlag.ItemIsEnabled)
+            font = parent.font(0)
+            font.setBold(True)
+            font.setPointSizeF(8.0)
+            parent.setFont(0, font)
+            parent.setForeground(0, QColor(color))
+            for effect in effects:
+                child = QTreeWidgetItem([effect.name])
+                child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
+                child.setToolTip(0, effect.description)
+                child.setIcon(0, _dot_icon(color))
+                parent.addChild(child)
+                total += 1
+                if effect.type_id == current_type:
+                    self._tree.setCurrentItem(child)
+            self._tree.addTopLevelItem(parent)
+            parent.setExpanded(True)
+        self._header.set_hint(f"{total} эффектов")
+        self._effect_selection_changed()
+
+    def refresh_icons(self) -> None:
+        self.rebuild()
 
     def _filter_effects(self, text: str) -> None:
         query = text.strip().lower()
@@ -108,85 +146,141 @@ class LibraryWidget(QTabWidget):
             if type_id:
                 self.effectActivated.emit(type_id)
 
-    # -- presets ----------------------------------------------------------
-    def _build_presets_tab(self) -> None:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(10, 10, 10, 10)
-        layout.setSpacing(8)
-        self._preset_list = QListWidget()
-        self._preset_list.itemSelectionChanged.connect(self._preset_selection_changed)
-        self._preset_list.itemDoubleClicked.connect(lambda _item: self._apply_preset())
-        layout.addWidget(self._preset_list, 1)
-        self._preset_description = QLabel("")
-        self._preset_description.setObjectName("Muted")
-        self._preset_description.setWordWrap(True)
-        self._preset_description.setMinimumHeight(48)
-        layout.addWidget(self._preset_description)
+    def focus_effects(self) -> None:
+        self._search.setFocus()
+        self._search.selectAll()
 
-        apply_button = QPushButton("Применить пресет")
-        apply_button.setObjectName("Accent")
-        apply_button.clicked.connect(self._apply_preset)
-        layout.addWidget(apply_button)
 
-        row = QHBoxLayout()
-        refresh = QPushButton("Обновить")
-        refresh.setObjectName("Ghost")
-        refresh.clicked.connect(self.refresh_presets)
-        self._delete_button = QPushButton("Удалить свой")
-        self._delete_button.setObjectName("Ghost")
-        self._delete_button.setEnabled(False)
-        self._delete_button.clicked.connect(self._delete_preset)
-        row.addWidget(refresh)
-        row.addWidget(self._delete_button)
-        row.addStretch(1)
-        layout.addLayout(row)
-        self.addTab(page, "Пресеты")
+class _PresetRow(QWidget):
+    def __init__(self, name: str, category: str, colors: list[str], parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setMinimumHeight(40)
+        self.setToolTip(category)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 7, 10, 7)
+        layout.setSpacing(5)
+        title = QLabel(name)
+        title.setStyleSheet("font-size: 10pt;")
+        layout.addWidget(title)
+        if colors:
+            strip = SwatchStrip(colors)
+            strip.setFixedHeight(6)
+            layout.addWidget(strip)
 
-    def refresh_presets(self) -> None:
-        current_key = None
-        item = self._preset_list.currentItem()
-        if item:
-            current_key = item.data(Qt.ItemDataRole.UserRole)
-        self._preset_list.clear()
-        for preset in BUILTIN_PRESETS + tuple(load_user_presets()):
-            item = QListWidgetItem(f"{preset.name}   ·   {preset.category}")
+
+class PresetsPanel(QWidget):
+    presetActivated = Signal(str)
+    saveRequested = Signal()
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("PageHost")
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        header = QWidget()
+        header_layout = QHBoxLayout(header)
+        header_layout.setContentsMargins(16, 14, 12, 8)
+        title = QLabel("ПРЕСЕТЫ")
+        title.setObjectName("PageTitle")
+        header_layout.addWidget(title)
+        header_layout.addStretch(1)
+        self._add = QToolButton()
+        self._add.setToolTip("Сохранить текущий pipeline как пресет")
+        self._add.setIcon(make_icon("add", COLORS["muted"], 40))
+        self._add.setIconSize(QSize(16, 16))
+        self._add.setFixedSize(28, 28)
+        self._add.clicked.connect(self.saveRequested.emit)
+        header_layout.addWidget(self._add)
+        layout.addWidget(header)
+
+        self._list = QListWidget()
+        self._list.setObjectName("PresetList")
+        self._list.setSpacing(0)
+        self._list.itemClicked.connect(self._apply_item)
+        self._list.itemActivated.connect(self._apply_item)
+        self._list.itemSelectionChanged.connect(self._selection_changed)
+        layout.addWidget(self._list, 1)
+
+        self._description = QLabel("")
+        self._description.setObjectName("Faint")
+        self._description.setWordWrap(True)
+        self._description.setContentsMargins(16, 0, 16, 6)
+        self._description.setMinimumHeight(36)
+        layout.addWidget(self._description)
+
+        self._delete = QPushButton("Удалить свой пресет")
+        self._delete.setObjectName("Ghost")
+        self._delete.setEnabled(False)
+        self._delete.clicked.connect(self._delete_preset)
+        layout.addWidget(self._delete)
+        self._description.hide()
+        self._delete.hide()
+
+        self.refresh()
+
+    # -- data -------------------------------------------------------------
+    def _all_presets(self):
+        return BUILTIN_PRESETS + tuple(load_user_presets())
+
+    def refresh(self) -> None:
+        current_item = self._list.currentItem()
+        current_key = current_item.data(Qt.ItemDataRole.UserRole) if current_item else None
+        self._list.clear()
+        for preset in self._all_presets():
+            colors: list[str] = []
+            try:
+                pipeline = preset.pipeline()
+                if len(pipeline):
+                    from ..core.effects import get_effect
+                    from ..core.palettes import PALETTES
+
+                    step = pipeline[0]
+                    effect = get_effect(step.effect)
+                    for param in effect.params:
+                        if param.kind == "palette":
+                            info = PALETTES.get(str(step.params.get(param.key)))
+                            if info is not None:
+                                colors = list(info.colors)
+                            break
+            except Exception:  # a broken user preset must not break the panel
+                colors = []
+            item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, preset.key)
             item.setData(Qt.ItemDataRole.UserRole + 1, preset.builtin)
             item.setToolTip(preset.description)
-            if not preset.builtin:
-                item.setIcon(make_icon("preset", COLORS["accent2"], 32))
-            self._preset_list.addItem(item)
+            widget = _PresetRow(preset.name, preset.category, colors)
+            item.setSizeHint(widget.sizeHint())
+            self._list.addItem(item)
+            self._list.setItemWidget(item, widget)
             if preset.key == current_key:
-                self._preset_list.setCurrentItem(item)
-        self._preset_selection_changed()
+                self._list.setCurrentItem(item)
+        self._selection_changed()
 
-    def _current_preset(self):
-        item = self._preset_list.currentItem()
+    def _current(self):
+        item = self._list.currentItem()
         if item is None:
             return None
         key = item.data(Qt.ItemDataRole.UserRole)
-        for preset in BUILTIN_PRESETS + tuple(load_user_presets()):
+        for preset in self._all_presets():
             if preset.key == key:
                 return preset
         return None
 
-    def _preset_selection_changed(self) -> None:
-        preset = self._current_preset()
-        if preset is None:
-            self._preset_description.setText("")
-            self._delete_button.setEnabled(False)
-            return
-        self._preset_description.setText(preset.description)
-        self._delete_button.setEnabled(not preset.builtin)
+    def _selection_changed(self) -> None:
+        item = self._list.currentItem()
+        preset = self._current()
+        self._delete.setVisible(bool(item and preset and not preset.builtin))
 
-    def _apply_preset(self) -> None:
-        preset = self._current_preset()
-        if preset:
-            self.presetActivated.emit(preset.key)
+    def _apply_item(self, item: QListWidgetItem) -> None:
+        key = item.data(Qt.ItemDataRole.UserRole)
+        if key:
+            self.presetActivated.emit(key)
+            self._selection_changed()
 
     def _delete_preset(self) -> None:
-        preset = self._current_preset()
+        preset = self._current()
         if preset is None or preset.builtin:
             return
         answer = QMessageBox.question(
@@ -197,9 +291,7 @@ class LibraryWidget(QTabWidget):
         )
         if answer == QMessageBox.StandardButton.Yes:
             delete_user_preset(preset.key)
-            self.refresh_presets()
+            self.refresh()
 
-    def focus_effects(self) -> None:
-        self.setCurrentIndex(0)
-        self._search.setFocus()
-        self._search.selectAll()
+    def refresh_icons(self) -> None:
+        self._add.setIcon(make_icon("add", COLORS["muted"], 40))

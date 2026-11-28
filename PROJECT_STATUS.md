@@ -13,11 +13,11 @@
 | Эффектов | 26 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 478 passed, 0 failed, 0 skipped |
-| Время тестов | ~28 с (Windows 10, Python 3.11.9, 8 ядер) |
+| Автотестов | 484 passed, 0 failed, 0 skipped |
+| Время тестов | ~40 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
-| GUI | PySide6, фоновые задачи, отмена, undo/redo |
+| GUI | PySide6, рельс страниц, три темы, режимы LIVE/STILL/FULL, фоновые задачи, отмена, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ |
 | Веб-версия | `docs/app/`, 19 эффектов, 8 пресетов, Web Worker, экспорт |
 | GPU | не требуется и не используется |
@@ -46,7 +46,9 @@
 | Проект `.dstudio` (pipeline + ссылка) | Implemented | `core/project.py` | `test_project.py` (6) | OK | Изображение не встраивается |
 | 12 встроенных пресетов | Implemented | `core/presets.py` | `test_presets.py`, golden | OK | — |
 | Пользовательские пресеты | Implemented | `core/presets.py` | round-trip, delete | OK | Нет синхронизации между машинами |
-| GUI: библиотека, pipeline, параметры, превью, статус | Implemented | `gui/*` | `test_gui.py` | OK (offscreen) | Русский UI; 100% — превью |
+| GUI: рельс страниц, инспектор-аккордеон, холст, правая колонка | Implemented | `gui/main_window.py`, `gui/widgets.py`, `gui/sidebar.py`, `gui/params_panel.py` | `test_gui.py` (10) | OK (offscreen, скриншоты трёх тем) | Русский UI; окно рассчитано на ширину от 1100 px |
+| Темы: тёмная, кремовая, розовая + сброс | Implemented | `gui/theme.py` | GUI test | OK, выбор запоминается | Токены вручную, автоматической проверки контраста нет |
+| Режимы рендера FULL / LIVE / STILL | Implemented | `gui/main_window.py` | GUI test | OK | FULL ограничен 24 Мп, как и 100 % |
 | Фоновый рендер превью, debounce, отмена, generation | Implemented | `gui/worker.py` | GUI smoke, ручной прогон | OK | При отмене ждём до 3 с при закрытии |
 | Полноразмерный экспорт из GUI | Implemented | `gui/main_window.py`, `core/renderer.py` | renderer + GUI | OK | Экспорт не использует превью |
 | Undo/redo | Implemented | `gui/main_window.py` | GUI test | OK | Коалесинг правок параметров 0.8 с |
@@ -54,7 +56,7 @@
 | Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
 | CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 478 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Unit/edge/regression tests | Implemented | `tests/` | 484 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |

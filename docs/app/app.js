@@ -1,34 +1,42 @@
-/* Dither Studio Web — UI and orchestration. */
+/* Dither Studio Web — интерфейс и оркестрация рендера.
+   Алгоритмы живут в algorithms.js / worker.js / blue-noise.js и здесь не меняются. */
 (function () {
   'use strict';
 
   const A = window.DSA;
-  const $ = (selector) => document.querySelector(selector);
+  const $ = (selector, root) => (root || document).querySelector(selector);
+  const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
+
   const MAX_PREVIEW = 1400;
   const MAX_EXPORT_PIXELS = 24_000_000;
+  const THEME_KEY = 'dither.theme';
+  const DEFAULT_THEME = 'dark';
+  const MIN_ZOOM = 0.05;
+  const MAX_ZOOM = 8;
+  const MODE_DELAY = 110;
 
-  const state = {
-    sourceCanvas: null,
-    sourceName: '',
-    sourceWidth: 0,
-    sourceHeight: 0,
-    preview: null,
-    previewScale: 1,
-    originalCanvas: null,
-    result: null,
-    pipeline: [],
-    selected: null,
-    worker: null,
-    generation: 0,
-    busy: false,
-    exporting: false,
-    compare: false,
-    split: 50,
-    zoom: 'fit',
-    debounce: null,
-    toastTimer: null
+  const THEMES = [
+    { id: 'dark', label: 'Тёмная', dots: ['#121418', '#1D2027', '#E8B15C'] },
+    { id: 'cream', label: 'Кремовая', dots: ['#EDE4D2', '#E7DCC6', '#A9553C'] },
+    { id: 'pink', label: 'Розовая', dots: ['#F4DCE7', '#F2CFDF', '#DE5A96'] }
+  ];
+  const CAT_COLORS = {
+    'Дизеринг': '#E8B15C',
+    'Растр': '#55C7CE',
+    'Retro': '#C68CF0',
+    'Glitch': '#F06A8A',
+    'Цвет': '#8FD16A'
   };
-  let uid = 0;
+  const ICON_PATHS = {
+    up: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
+    down: '<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5v-1A1.5 1.5 0 0013.5 3h-8A1.5 1.5 0 004 4.5v8A1.5 1.5 0 005.5 14h1"/>',
+    trash: '<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/>',
+    eye: '<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.5"/>',
+    eyeOff: '<path d="M3 3l18 18"/><path d="M10.6 6.2A9.9 9.9 0 0112 6c6 0 9.5 6 9.5 6a16.6 16.6 0 01-2.7 3.4"/><path d="M6.2 7.4A16.4 16.4 0 002.5 12s3.5 6 9.5 6c1.3 0 2.4-.3 3.4-.7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    reset: '<path d="M4 10a8 8 0 1114.9 4"/><path d="M4 4.5V10h5.5"/>'
+  };
 
   const PRESETS = {
     gameboy_camera: {
@@ -86,6 +94,94 @@
     }
   };
 
+  const state = {
+    sourceCanvas: null,
+    sourceName: '',
+    sourceWidth: 0,
+    sourceHeight: 0,
+    preview: null,
+    previewScale: 1,
+    originalCanvas: null,
+    result: null,
+    pipeline: [],
+    selected: null,
+    worker: null,
+    generation: 0,
+    busy: false,
+    exporting: false,
+    compare: false,
+    split: 50,
+    mode: 'live',
+    dirty: false,
+    zoom: null,
+    effectiveScale: 1,
+    page: 'params',
+    theme: DEFAULT_THEME,
+    themeChoice: 'default',
+    collapsed: new Set(),
+    history: [],
+    historyIndex: -1,
+    debounce: null,
+    toastTimer: null
+  };
+  let uid = 0;
+  let drag = null;
+
+  /* -------------------------------------------------------------- утилиты */
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function svgIcon(name, size) {
+    const box = size || 14;
+    return `<svg viewBox="0 0 24 24" width="${box}" height="${box}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+  }
+
+  function formatNumber(value, step) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return String(value);
+    if (Number(step) >= 1) return String(Math.round(number * 100) / 100);
+    return String(Math.round(number * 1000) / 1000);
+  }
+
+  function formatPixels(count) {
+    if (!count) return '0';
+    if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(2)} Мп`;
+    if (count >= 1000) return `${(count / 1000).toFixed(0)} Кп`;
+    return String(count);
+  }
+
+  function plural(count, forms) {
+    const value = Math.abs(count) % 100;
+    const last = value % 10;
+    if (value > 10 && value < 20) return forms[2];
+    if (last > 1 && last < 5) return forms[1];
+    if (last === 1) return forms[0];
+    return forms[2];
+  }
+
+  function stepsLabel(count) {
+    return `${count} ${plural(count, ['шаг', 'шага', 'шагов'])}`;
+  }
+
+  function categoryColor(category) {
+    return CAT_COLORS[category] || '#E8B15C';
+  }
+
+  function setRangeFill(input) {
+    const min = Number(input.min) || 0;
+    const max = Number(input.max) || 100;
+    const value = Number(input.value) || 0;
+    const percent = max === min ? 0 : ((value - min) / (max - min)) * 100;
+    input.style.setProperty('--p', `${clamp(percent, 0, 100).toFixed(2)}%`);
+  }
+
   function makeStep(effect, params) {
     uid += 1;
     return {
@@ -96,8 +192,8 @@
     };
   }
 
-  function clonePipeline(pipeline) {
-    return pipeline.map((step) => makeStep(step.effect, Object.assign({}, step.params)));
+  function currentStep() {
+    return state.pipeline.find((step) => step.uid === state.selected) || null;
   }
 
   function serializePipeline() {
@@ -108,10 +204,7 @@
     }));
   }
 
-  function currentStep() {
-    return state.pipeline.find((step) => step.uid === state.selected) || null;
-  }
-
+  /* -------------------------------------------------------------- сообщения */
   function announce(message, error) {
     const toast = $('#toast');
     toast.textContent = message;
@@ -119,36 +212,263 @@
     toast.hidden = false;
     clearTimeout(state.toastTimer);
     state.toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+    const dot = $('#statusDot');
+    dot.classList.toggle('error', Boolean(error));
+    if (error) setStatus(message);
   }
 
   function setStatus(text) {
     $('#statusText').textContent = text;
   }
 
-  function setBusy(value, label) {
+  function setEngine(label) {
+    $('#engineStatus').textContent = label;
+  }
+
+  function setSpeed(milliseconds) {
+    $('#speedStatus').textContent = milliseconds == null ? '— мс' : `${Math.round(milliseconds)} мс`;
+  }
+
+  function setBusy(value, label, done, total) {
     state.busy = value;
     const badge = $('#renderBadge');
     badge.hidden = !value;
     if (value) badge.textContent = label || 'Рендер…';
+    const progress = $('#progress');
+    if (value && total) {
+      progress.hidden = false;
+      $('#progressBar').style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
+    } else if (!value) {
+      progress.hidden = true;
+      $('#progressBar').style.width = '0%';
+    }
+    $('#statusDot').classList.toggle('busy', Boolean(value));
     updateActions();
   }
 
+  /* --------------------------------------------------------------- действия */
   function updateActions() {
     const hasImage = Boolean(state.sourceCanvas);
-    $('#exportBtn').disabled = !hasImage || state.busy || state.exporting;
+    const busy = state.busy || state.exporting;
+    setExportEnabled(hasImage && !busy);
     $('#clearBtn').disabled = state.pipeline.length === 0;
     $('#saveProjectBtn').disabled = state.pipeline.length === 0;
     $('#resetParamsBtn').disabled = !currentStep();
     $('#compareRange').disabled = !state.compare || !hasImage;
+    $('#fitBtn').disabled = !hasImage;
+    $('#zoomInBtn').disabled = !hasImage;
+    $('#zoomOutBtn').disabled = !hasImage;
     $('#docName').textContent = hasImage ? state.sourceName : 'Нет изображения';
-    $('#docDims').textContent = hasImage ? `${state.sourceWidth}×${state.sourceHeight} · локально` : 'загрузите файл или откройте пример';
-    $('#stageName').textContent = hasImage ? state.sourceName : 'Изображение';
-    $('#stageInfo').textContent = hasImage ? `${state.sourceWidth}×${state.sourceHeight}` : '—';
-    $('#pipelineCount').textContent = `${state.pipeline.length} ${state.pipeline.length === 1 ? 'шаг' : 'шагов'}`;
-    $('#zoomStatus').textContent = state.zoom === 'fit' ? 'Fit' : '100%';
+    $('#docDims').textContent = hasImage
+      ? `${state.sourceWidth}×${state.sourceHeight} px · ${formatPixels(state.sourceWidth * state.sourceHeight)}`
+      : 'загрузите файл или откройте пример';
+    const stageName = $('#stageName');
+    if (stageName) stageName.textContent = hasImage ? state.sourceName : 'Изображение';
+    const stageInfo = $('#stageInfo');
+    if (stageInfo) stageInfo.textContent = hasImage ? `${state.sourceWidth}×${state.sourceHeight}` : '—';
+    $('#sbFileInfo').textContent = hasImage
+      ? `${state.sourceName} · ${state.sourceWidth}×${state.sourceHeight}`
+      : 'Файл не выбран';
+    const count = state.pipeline.length;
+    $('#pipelineCount').textContent = stepsLabel(count);
+    $('#updateBtn').hidden = state.mode === 'live';
+    $('#updateBtn').disabled = !hasImage;
+    const undo = $('#undoBtn');
+    const redo = $('#redoBtn');
+    undo.disabled = state.historyIndex <= 0;
+    redo.disabled = state.historyIndex < 0 || state.historyIndex >= state.history.length - 1;
+    updateZoomLabel();
   }
 
-  /* ------------------------------------------------------------------ image */
+  function setExportEnabled(enabled) {
+    ['#exportBtn', '#headerExport'].forEach((selector) => {
+      const button = $(selector);
+      if (button) button.disabled = !enabled;
+    });
+  }
+
+  /* ------------------------------------------------------------------- темы */
+  function readTheme() {
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(THEME_KEY);
+    } catch (error) {
+      stored = null;
+    }
+    if (stored && THEMES.some((theme) => theme.id === stored)) {
+      state.themeChoice = stored;
+      state.theme = stored;
+    } else {
+      state.themeChoice = 'default';
+      state.theme = DEFAULT_THEME;
+    }
+    applyTheme();
+  }
+
+  function applyTheme() {
+    document.documentElement.dataset.theme = state.theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      const value = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
+      if (value) meta.setAttribute('content', value);
+    }
+    renderTokenPreview();
+  }
+
+  function setTheme(choice) {
+    if (choice === 'default') {
+      state.themeChoice = 'default';
+      state.theme = DEFAULT_THEME;
+      try { window.localStorage.removeItem(THEME_KEY); } catch (error) { /* приватный режим */ }
+    } else if (THEMES.some((theme) => theme.id === choice)) {
+      state.themeChoice = choice;
+      state.theme = choice;
+      try { window.localStorage.setItem(THEME_KEY, choice); } catch (error) { /* приватный режим */ }
+    }
+    applyTheme();
+    renderThemes();
+  }
+
+  function renderThemes() {
+    ['#themeGrid', '#themeGridSide'].forEach((selector) => {
+      const host = $(selector);
+      if (!host) return;
+      host.innerHTML = '';
+      THEMES.forEach((theme) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'theme-chip';
+        chip.dataset.themeChoice = theme.id;
+        chip.setAttribute('aria-pressed', String(state.themeChoice === theme.id));
+        chip.innerHTML = `<span class="dots">${theme.dots.map((color) => `<i style="background:${color}"></i>`).join('')}</span><span>${escapeHtml(theme.label)}</span>`;
+        host.appendChild(chip);
+      });
+      const plain = document.createElement('button');
+      plain.type = 'button';
+      plain.className = 'theme-chip plain';
+      plain.dataset.themeChoice = 'default';
+      plain.setAttribute('aria-pressed', String(state.themeChoice === 'default'));
+      plain.textContent = 'По умолчанию';
+      host.appendChild(plain);
+    });
+  }
+
+  function renderTokenPreview() {
+    const host = $('#tokenPreview');
+    if (!host) return;
+    const tokens = ['--bg', '--surface', '--surface_2', '--line', '--text', '--accent', '--canvas', '--check_b'];
+    const styles = getComputedStyle(document.documentElement);
+    host.innerHTML = tokens
+      .map((token) => `<i style="background:${styles.getPropertyValue(token).trim() || 'transparent'}" title="${escapeHtml(token.replace('--', ''))}"></i>`)
+      .join('');
+  }
+
+  /* --------------------------------------------------------------- страницы */
+  function setPage(name) {
+    const pages = $$('.page');
+    if (!pages.some((page) => page.dataset.page === name)) return;
+    state.page = name;
+    pages.forEach((page) => {
+      if (page.dataset.page === name) page.dataset.active = '1';
+      else delete page.dataset.active;
+    });
+    $$('.rail-btn[data-page]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.page === name));
+    });
+    if (name === 'theme') renderTokenPreview();
+  }
+
+  /* ------------------------------------------------------------------ холст */
+  function applyZoom() {
+    const canvas = $('#canvas');
+    const result = state.result;
+    if (!result || !canvas.dataset.ready) return;
+    const stage = $('.canvas-stage');
+    if (!stage) return;
+    const styles = getComputedStyle(stage);
+    const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
+    const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+    const availWidth = Math.max(48, stage.clientWidth - padX);
+    const availHeight = Math.max(48, stage.clientHeight - padY);
+    const fitScale = Math.min(availWidth / result.width, availHeight / result.height, 1);
+    const scale = state.zoom == null ? Math.max(fitScale, MIN_ZOOM) : state.zoom;
+    state.effectiveScale = scale;
+    canvas.style.width = `${Math.max(1, Math.round(result.width * scale))}px`;
+    canvas.style.height = `${Math.max(1, Math.round(result.height * scale))}px`;
+    canvas.classList.toggle('pixelated', scale >= 1.2);
+    updateZoomLabel();
+  }
+
+  function updateZoomLabel() {
+    const label = `${Math.round((state.effectiveScale || 1) * 100)}%`;
+    const chip = $('#zoomStatus');
+    if (chip) chip.textContent = label;
+    const bar = $('#zoomStatusBar');
+    if (bar) bar.textContent = label;
+  }
+
+  function zoomBy(factor, clientX, clientY) {
+    const canvas = $('#canvas');
+    if (!canvas.dataset.ready) return;
+    const shell = $('#canvasScroll');
+    const before = canvas.getBoundingClientRect();
+    if (!before.width || !before.height) return;
+    const anchorX = clientX == null ? 0.5 : clamp((clientX - before.left) / before.width, 0, 1);
+    const anchorY = clientY == null ? 0.5 : clamp((clientY - before.top) / before.height, 0, 1);
+    const next = clamp((state.effectiveScale || 1) * factor, MIN_ZOOM, MAX_ZOOM);
+    if (Math.abs(next - (state.effectiveScale || 1)) < 0.0005) return;
+    state.zoom = next;
+    applyZoom();
+    const after = canvas.getBoundingClientRect();
+    const dx = (after.left + anchorX * after.width) - (before.left + anchorX * before.width);
+    const dy = (after.top + anchorY * after.height) - (before.top + anchorY * before.height);
+    shell.scrollLeft += dx;
+    shell.scrollTop += dy;
+  }
+
+  function resetZoom() {
+    state.zoom = null;
+    applyZoom();
+  }
+
+  function compareSource(result) {
+    if (!state.originalCanvas) return null;
+    if (result.width === state.sourceWidth && result.height === state.sourceHeight && state.sourceCanvas) {
+      return state.sourceCanvas;
+    }
+    return state.originalCanvas;
+  }
+
+  function draw() {
+    const canvas = $('#canvas');
+    const result = state.result;
+    if (!result) return;
+    canvas.width = result.width;
+    canvas.height = result.height;
+    const context = canvas.getContext('2d');
+    context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+    if (state.compare) {
+      const original = compareSource(result);
+      if (original) {
+        const split = Math.max(1, Math.min(result.width - 1, Math.round((result.width * state.split) / 100)));
+        context.drawImage(original, 0, 0, original.width, original.height, 0, 0, split, result.height);
+        context.fillStyle = 'rgba(232, 177, 92, .92)';
+        context.fillRect(split - 1, 0, 2, result.height);
+      }
+    }
+    canvas.dataset.ready = '1';
+    $('#canvasLabels').hidden = !state.compare;
+    $('#emptyState').hidden = true;
+    applyZoom();
+    if (state.zoom == null && window.requestAnimationFrame) {
+      window.requestAnimationFrame(() => {
+        if (state.zoom == null) applyZoom();
+      });
+    }
+    updateActions();
+  }
+
+  /* -------------------------------------------------------------- источник */
   function canvasFromImage(image) {
     const canvas = document.createElement('canvas');
     canvas.width = image.width;
@@ -180,18 +500,16 @@
     state.originalCanvas.height = ph;
     state.originalCanvas.getContext('2d').putImageData(state.preview, 0, 0);
     state.result = {
-      width: state.preview.width,
-      height: state.preview.height,
+      width: pw,
+      height: ph,
       data: new Uint8ClampedArray(state.preview.data),
       elapsed: 0
     };
-    state.zoom = 'fit';
-    $('#canvas').classList.remove('actual');
+    state.zoom = null;
     $('#emptyState').hidden = true;
-    $('#canvas').style.display = 'block';
     draw();
     updateActions();
-    renderPreview();
+    scheduleRender('commit');
   }
 
   function sampleCanvas() {
@@ -294,9 +612,7 @@
 
   function openSample() {
     setSource(sampleCanvas(), 'demo · test card');
-    const preset = 'vhs_1987';
-    $('#presetSelect').value = preset;
-    applyPreset(preset, true);
+    applyPreset('vhs_1987', true);
   }
 
   /* ----------------------------------------------------------------- worker */
@@ -310,107 +626,8 @@
   function renderDirect(image, steps, scale) {
     return A.applyPipeline(image, steps, {
       scale: scale || 1,
-      onProgress: (done, total) => setBusy(true, `Рендер… ${done}/${total}`)
+      onProgress: (done, total) => setBusy(true, `Рендер… ${done}/${total}`, done, total)
     });
-  }
-
-  function fallbackPreview(generation) {
-    if (generation !== state.generation) return;
-    try {
-      const result = renderDirect(state.preview, serializePipeline(), state.previewScale);
-      state.result = result;
-      draw();
-      setBusy(false);
-      setStatus(`${state.pipeline.length} шагов · ${Math.round(result.elapsed || 0)} мс · JS fallback`);
-      $('#workerStatus').textContent = 'JS fallback';
-    } catch (error) {
-      setBusy(false);
-      announce(`Ошибка рендера: ${error.message}`, true);
-      setStatus('Ошибка рендера.');
-    }
-  }
-
-  function renderPreview() {
-    if (!state.sourceCanvas || !state.preview) return;
-    clearTimeout(state.debounce);
-    state.debounce = setTimeout(doPreview, 80);
-  }
-
-  function doPreview() {
-    if (!state.sourceCanvas || !state.preview) return;
-    const generation = ++state.generation;
-    stopWorker();
-    const steps = serializePipeline();
-    if (steps.length === 0) {
-      state.result = {
-        width: state.preview.width,
-        height: state.preview.height,
-        data: new Uint8ClampedArray(state.preview.data),
-        elapsed: 0
-      };
-      draw();
-      setBusy(false);
-      setStatus(`Оригинал · ${state.sourceWidth}×${state.sourceHeight}`);
-      return;
-    }
-    setBusy(true, 'Рендер…');
-    let worker;
-    try {
-      worker = new Worker('worker.js');
-    } catch (error) {
-      fallbackPreview(generation);
-      return;
-    }
-    state.worker = worker;
-    worker.onmessage = (event) => {
-      const message = event.data || {};
-      if (message.id !== generation) return;
-      if (message.type === 'progress') {
-        setBusy(true, `Рендер… ${message.done}/${message.total}`);
-        return;
-      }
-      if (message.type === 'error') {
-        worker.terminate();
-        state.worker = null;
-        fallbackPreview(generation);
-        return;
-      }
-      if (message.type === 'result') {
-        worker.terminate();
-        state.worker = null;
-        state.result = {
-          width: message.width,
-          height: message.height,
-          data: new Uint8ClampedArray(message.buffer),
-          elapsed: message.elapsed
-        };
-        draw();
-        setBusy(false);
-        setStatus(`${steps.length} шагов · ${Math.round(message.elapsed)} мс · Web Worker`);
-        $('#workerStatus').textContent = 'Web Worker';
-      }
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      state.worker = null;
-      fallbackPreview(generation);
-    };
-    const copy = new Uint8ClampedArray(state.preview.data);
-    try {
-      worker.postMessage({
-        type: 'render',
-        id: generation,
-        width: state.preview.width,
-        height: state.preview.height,
-        buffer: copy.buffer,
-        steps,
-        scale: state.previewScale
-      }, [copy.buffer]);
-    } catch (error) {
-      worker.terminate();
-      state.worker = null;
-      fallbackPreview(generation);
-    }
   }
 
   function renderImageInWorker(imageData, steps, scale) {
@@ -426,6 +643,10 @@
       worker.onmessage = (event) => {
         const message = event.data || {};
         if (message.id !== id) return;
+        if (message.type === 'progress') {
+          setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
+          return;
+        }
         if (message.type === 'error') {
           worker.terminate();
           reject(new Error(message.message));
@@ -457,28 +678,201 @@
     });
   }
 
-  /* ------------------------------------------------------------------- draw */
-  function draw() {
-    const canvas = $('#canvas');
-    const result = state.result;
-    if (!result) return;
-    canvas.width = result.width;
-    canvas.height = result.height;
-    const context = canvas.getContext('2d');
-    context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
-    if (state.compare && state.originalCanvas) {
-      const split = Math.max(1, Math.min(result.width - 1, Math.round(result.width * state.split / 100)));
-      context.drawImage(state.originalCanvas, 0, 0, split, result.height, 0, 0, split, result.height);
-      context.fillStyle = 'rgba(240, 166, 60, .9)';
-      context.fillRect(split - 1, 0, 2, result.height);
+  /* --------------------------------------------------------------- превью */
+  function scheduleRender(kind) {
+    if (!state.sourceCanvas) return;
+    clearTimeout(state.debounce);
+    if (state.mode === 'live') {
+      state.debounce = setTimeout(renderNow, MODE_DELAY);
+      return;
     }
-    $('#canvasLabels').hidden = !state.compare;
-    $('#emptyState').hidden = true;
-    canvas.style.display = 'block';
+    if (kind === 'commit') {
+      renderNow();
+      return;
+    }
+    state.dirty = true;
     updateActions();
   }
 
-  /* ---------------------------------------------------------------- export */
+  function renderNow() {
+    state.dirty = false;
+    updateActions();
+    if (!state.sourceCanvas) return;
+    if (state.mode === 'full') renderFullNow();
+    else renderPreviewNow();
+  }
+
+  function fallbackPreview(generation) {
+    if (generation !== state.generation) return;
+    try {
+      const result = renderDirect(state.preview, serializePipeline(), state.previewScale);
+      state.result = result;
+      draw();
+      setBusy(false);
+      setSpeed(result.elapsed);
+      setStatus(`${stepsLabel(state.pipeline.length)} · ${Math.round(result.elapsed || 0)} мс · JS fallback`);
+      setEngine('JS fallback');
+    } catch (error) {
+      setBusy(false);
+      announce(`Ошибка рендера: ${error.message}`, true);
+      setStatus('Ошибка рендера.');
+    }
+  }
+
+  function renderPreviewNow() {
+    if (!state.sourceCanvas || !state.preview) return;
+    const generation = ++state.generation;
+    stopWorker();
+    const steps = serializePipeline();
+    if (steps.length === 0) {
+      state.result = {
+        width: state.preview.width,
+        height: state.preview.height,
+        data: new Uint8ClampedArray(state.preview.data),
+        elapsed: 0
+      };
+      draw();
+      setBusy(false);
+      setSpeed(0);
+      setStatus(`Оригинал · ${state.sourceWidth}×${state.sourceHeight}`);
+      return;
+    }
+    setBusy(true, 'Рендер…');
+    setStatus(`Превью · ${stepsLabel(steps.length)}…`);
+    let worker;
+    try {
+      worker = new Worker('worker.js');
+    } catch (error) {
+      fallbackPreview(generation);
+      return;
+    }
+    state.worker = worker;
+    worker.onmessage = (event) => {
+      const message = event.data || {};
+      if (message.id !== generation) return;
+      if (message.type === 'progress') {
+        setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
+        return;
+      }
+      if (message.type === 'error') {
+        worker.terminate();
+        state.worker = null;
+        fallbackPreview(generation);
+        return;
+      }
+      if (message.type === 'result') {
+        worker.terminate();
+        state.worker = null;
+        state.result = {
+          width: message.width,
+          height: message.height,
+          data: new Uint8ClampedArray(message.buffer),
+          elapsed: message.elapsed
+        };
+        draw();
+        setBusy(false);
+        setSpeed(message.elapsed);
+        setStatus(`${stepsLabel(steps.length)} · ${Math.round(message.elapsed)} мс · Web Worker`);
+        setEngine('Web Worker');
+      }
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      state.worker = null;
+      fallbackPreview(generation);
+    };
+    const copy = new Uint8ClampedArray(state.preview.data);
+    try {
+      worker.postMessage({
+        type: 'render',
+        id: generation,
+        width: state.preview.width,
+        height: state.preview.height,
+        buffer: copy.buffer,
+        steps,
+        scale: state.previewScale
+      }, [copy.buffer]);
+    } catch (error) {
+      worker.terminate();
+      state.worker = null;
+      fallbackPreview(generation);
+    }
+  }
+
+  function renderFullNow() {
+    if (!state.sourceCanvas) return;
+    const steps = serializePipeline();
+    const pixels = state.sourceWidth * state.sourceHeight;
+    if (pixels > MAX_EXPORT_PIXELS) {
+      announce('Полный рендер ограничен 24 Мп. Для больших файлов используйте Windows-версию.', true);
+      state.mode = 'live';
+      updateModeUi();
+      renderPreviewNow();
+      return;
+    }
+    const generation = ++state.generation;
+    stopWorker();
+    const sourceContext = state.sourceCanvas.getContext('2d', { willReadFrequently: true });
+    const sourceData = sourceContext.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
+    if (steps.length === 0) {
+      state.result = {
+        width: sourceData.width,
+        height: sourceData.height,
+        data: new Uint8ClampedArray(sourceData.data),
+        elapsed: 0
+      };
+      draw();
+      setBusy(false);
+      setStatus(`Оригинал 1:1 · ${state.sourceWidth}×${state.sourceHeight}`);
+      return;
+    }
+    setBusy(true, 'Полный рендер…', 0, steps.length);
+    setStatus(`Полный рендер 1:1 · ${stepsLabel(steps.length)}…`);
+    renderImageInWorker(sourceData, steps, 1)
+      .then((result) => {
+        if (generation !== state.generation) return;
+        state.result = result;
+        state.zoom = 1;
+        draw();
+        setBusy(false);
+        setSpeed(result.elapsed);
+        setStatus(`${stepsLabel(steps.length)} · ${Math.round(result.elapsed)} мс · Web Worker · 1:1`);
+        setEngine('Web Worker');
+      })
+      .catch(() => {
+        if (generation !== state.generation) return;
+        try {
+          const result = renderDirect(sourceData, steps, 1);
+          state.result = result;
+          state.zoom = 1;
+          draw();
+          setBusy(false);
+          setSpeed(result.elapsed);
+          setStatus(`${stepsLabel(steps.length)} · ${Math.round(result.elapsed)} мс · JS fallback · 1:1`);
+          setEngine('JS fallback');
+        } catch (error) {
+          setBusy(false);
+          announce(`Полный рендер не удался: ${error.message}`, true);
+        }
+      });
+  }
+
+  function updateModeUi() {
+    $$('#modeSeg .seg-btn').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
+    });
+    updateActions();
+  }
+
+  function setMode(mode) {
+    if (!['live', 'still', 'full'].includes(mode) || state.mode === mode) return;
+    state.mode = mode;
+    updateModeUi();
+    if (!state.sourceCanvas) return;
+    renderNow();
+  }
+
+  /* --------------------------------------------------------------- экспорт */
   function formatInfo() {
     const format = $('#formatSelect').value;
     if (format === 'jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
@@ -530,7 +924,7 @@
         }
         downloadBlob(blob, info.ext);
         announce(`Экспорт: ${out.width}×${out.height}, ${Math.round(result.elapsed || 0)} мс`);
-        setStatus(`Экспорт готов · ${out.width}×${out.height}`);
+        setStatus(`Экспорт готов · ${out.width}×${out.height} · ${info.ext.toUpperCase()}`);
       }, info.mime, 0.92);
     };
     const fail = (error) => {
@@ -552,22 +946,68 @@
     });
   }
 
-  /* ------------------------------------------------------------------- UI */
+  /* -------------------------------------------------------------- история */
+  function historySnapshot() {
+    const index = state.pipeline.findIndex((step) => step.uid === state.selected);
+    return { pipeline: serializePipeline(), selectedIndex: index };
+  }
+
+  function pushHistory() {
+    const snapshot = historySnapshot();
+    const signature = JSON.stringify(snapshot);
+    const current = state.history[state.historyIndex];
+    if (current && JSON.stringify(current) === signature) return;
+    state.history = state.history.slice(0, state.historyIndex + 1);
+    state.history.push(snapshot);
+    if (state.history.length > 60) state.history.shift();
+    state.historyIndex = state.history.length - 1;
+    updateActions();
+  }
+
+  function restoreHistory(index) {
+    const snapshot = state.history[index];
+    if (!snapshot) return;
+    state.historyIndex = index;
+    state.pipeline = snapshot.pipeline.map((step) => {
+      const created = makeStep(step.effect, Object.assign({}, step.params));
+      created.enabled = step.enabled !== false;
+      return created;
+    });
+    const selected = state.pipeline[snapshot.selectedIndex];
+    state.selected = selected ? selected.uid : null;
+    refreshAfterPipeline();
+  }
+
+  function undo() {
+    if (state.historyIndex <= 0) return;
+    restoreHistory(state.historyIndex - 1);
+    announce('Отменено');
+  }
+
+  function redo() {
+    if (state.historyIndex >= state.history.length - 1) return;
+    restoreHistory(state.historyIndex + 1);
+    announce('Повторено');
+  }
+
+  /* ------------------------------------------------------------ библиотека */
   function renderLibrary(filter) {
     const query = String(filter || '').toLowerCase().trim();
     const list = $('#libraryList');
+    if (!list) return;
     list.innerHTML = '';
     let count = 0;
     A.categories.forEach((category) => {
       const entries = A.effectIds
         .map((id) => [id, A.effects[id]])
-        .filter(([id, effect]) => effect.category === category)
-        .filter(([id, effect]) => !query || effect.name.toLowerCase().includes(query) || effect.description.toLowerCase().includes(query));
+        .filter(([, effect]) => effect.category === category)
+        .filter(([, effect]) => !query || effect.name.toLowerCase().includes(query) || effect.description.toLowerCase().includes(query));
       if (!entries.length) return;
       const group = document.createElement('div');
       group.className = 'library-group';
       const title = document.createElement('h3');
-      title.textContent = category;
+      title.style.setProperty('--cat', categoryColor(category));
+      title.innerHTML = `<i></i>${escapeHtml(category)}`;
       group.appendChild(title);
       entries.forEach(([id, effect]) => {
         const button = document.createElement('button');
@@ -575,7 +1015,7 @@
         button.className = 'effect-btn';
         button.dataset.effect = id;
         button.title = effect.description;
-        button.innerHTML = `<span>${effect.name}</span><span>${id.split('.').pop()}</span>`;
+        button.innerHTML = `<span>${escapeHtml(effect.name)}</span><span class="fx-add">+</span>`;
         group.appendChild(button);
         count += 1;
       });
@@ -587,17 +1027,51 @@
       hint.textContent = 'Ничего не найдено.';
       list.appendChild(hint);
     }
-    $('#effectCount').textContent = `${A.effectIds.length} алгоритмов`;
+    const counter = $('#effectCount');
+    if (counter) counter.textContent = `${A.effectIds.length}`;
   }
 
-  function renderPresets() {
-    const select = $('#presetSelect');
-    Object.entries(PRESETS).forEach(([key, preset]) => {
-      const option = document.createElement('option');
-      option.value = key;
-      option.textContent = preset.label;
-      select.appendChild(option);
+  /* -------------------------------------------------------------- pipeline */
+  function renderPipelineList() {
+    const list = $('#pipelineList');
+    if (!list) return;
+    list.innerHTML = '';
+    if (!state.pipeline.length) {
+      list.innerHTML = '<p class="hint">Pipeline пуст. Добавьте эффект в библиотеке — шаги применяются сверху вниз.</p>';
+      return;
+    }
+    state.pipeline.forEach((step, index) => {
+      const effect = A.effects[step.effect];
+      const item = document.createElement('div');
+      item.className = 'pitem';
+      item.dataset.uid = String(step.uid);
+      item.setAttribute('aria-current', String(step.uid === state.selected));
+      if (step.enabled === false) item.style.opacity = '.55';
+      const enabled = step.enabled !== false;
+      item.innerHTML = `
+        <div class="pitem-top">
+          <button class="pitem-main" type="button" data-action="select" title="Настроить шаг">
+            <span class="pitem-idx">${index + 1}</span>
+            <span class="pitem-text"><b>${escapeHtml(effect ? effect.name : step.effect)}</b><span>${escapeHtml(step.effect)}</span></span>
+          </button>
+          <div class="pitem-acts">
+            <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
+            <button class="icon-btn" type="button" data-action="up" title="Выше" ${index === 0 ? 'disabled' : ''}>${svgIcon('up')}</button>
+            <button class="icon-btn" type="button" data-action="down" title="Ниже" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>${svgIcon('down')}</button>
+            <button class="icon-btn" type="button" data-action="duplicate" title="Дублировать">${svgIcon('copy')}</button>
+            <button class="icon-btn danger" type="button" data-action="remove" title="Удалить">${svgIcon('trash')}</button>
+          </div>
+        </div>`;
+      list.appendChild(item);
     });
+  }
+
+  function refreshAfterPipeline() {
+    renderPipelineList();
+    renderParams();
+    updateActions();
+    refreshPresetState();
+    scheduleRender('commit');
   }
 
   function selectStep(uidValue) {
@@ -607,178 +1081,23 @@
     updateActions();
   }
 
-  function renderPipelineList() {
-    const list = $('#pipelineList');
-    list.innerHTML = '';
-    if (!state.pipeline.length) {
-      const hint = document.createElement('p');
-      hint.className = 'hint';
-      hint.textContent = 'Добавьте эффект слева. Шаги применяются сверху вниз.';
-      list.appendChild(hint);
-      return;
-    }
-    state.pipeline.forEach((step, index) => {
-      const effect = A.effects[step.effect];
-      const item = document.createElement('div');
-      item.className = 'pipeline-item' + (step.uid === state.selected ? ' selected' : '');
-      item.dataset.uid = step.uid;
-      const enable = document.createElement('input');
-      enable.type = 'checkbox';
-      enable.className = 'step-enable';
-      enable.checked = step.enabled !== false;
-      enable.title = 'Включить шаг';
-      enable.dataset.action = 'toggle';
-      const main = document.createElement('button');
-      main.type = 'button';
-      main.className = 'step-main';
-      main.dataset.action = 'select';
-      main.innerHTML = `<span class="step-name">${effect ? effect.name : step.effect}</span><span class="step-type">${step.effect}</span>`;
-      const actions = document.createElement('div');
-      actions.className = 'step-actions';
-      actions.innerHTML = [
-        `<button type="button" data-action="up" title="Выше" ${index === 0 ? 'disabled' : ''}>↑</button>`,
-        `<button type="button" data-action="down" title="Ниже" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>↓</button>`,
-        '<button type="button" data-action="duplicate" title="Дублировать">⧉</button>',
-        '<button type="button" data-action="remove" class="remove" title="Удалить">×</button>'
-      ].join('');
-      item.append(enable, main, actions);
-      list.appendChild(item);
-    });
-  }
-
-  function formatValue(value, step) {
-    if (typeof value === 'number') {
-      if (Number(step) >= 1) return String(Math.round(value * 100) / 100);
-      return String(Math.round(value * 1000) / 1000);
-    }
-    return String(value);
-  }
-
-  function renderParams() {
-    const panel = $('#paramsPanel');
-    const step = currentStep();
-    panel.innerHTML = '';
-    if (!step) {
-      $('#paramsTitle').textContent = 'Параметры';
-      $('#paramsSubtitle').textContent = 'Выберите шаг pipeline';
-      panel.innerHTML = '<p class="hint">Параметры появятся, когда вы добавите эффект.</p>';
-      return;
-    }
-    const effect = A.effects[step.effect];
-    $('#paramsTitle').textContent = effect.name;
-    $('#paramsSubtitle').textContent = effect.description;
-    effect.params.forEach((param) => {
-      const row = document.createElement('div');
-      row.className = 'param';
-      const label = document.createElement('label');
-      label.htmlFor = `param-${step.uid}-${param.key}`;
-      label.textContent = param.label;
-      const value = document.createElement('span');
-      value.className = 'value';
-      row.append(label, value);
-      let input;
-      if (param.type === 'choice') {
-        input = document.createElement('select');
-        input.id = `param-${step.uid}-${param.key}`;
-        param.options.forEach(([optionValue, optionLabel]) => {
-          const option = document.createElement('option');
-          option.value = String(optionValue);
-          option.textContent = optionLabel;
-          input.appendChild(option);
-        });
-        input.value = String(step.params[param.key]);
-        value.textContent = '';
-        row.classList.add('param-choice');
-        input.addEventListener('change', () => {
-          step.params[param.key] = /^\d+$/.test(input.value) && typeof param.default === 'number' ? Number(input.value) : input.value;
-          manualChange();
-        });
-      } else if (param.type === 'bool') {
-        input = document.createElement('input');
-        input.type = 'checkbox';
-        input.id = `param-${step.uid}-${param.key}`;
-        input.checked = Boolean(step.params[param.key]);
-        const wrap = document.createElement('span');
-        wrap.className = 'bool-wrap';
-        wrap.appendChild(input);
-        const text = document.createElement('span');
-        text.textContent = 'вкл';
-        wrap.appendChild(text);
-        value.textContent = '';
-        row.appendChild(wrap);
-        input.addEventListener('change', () => {
-          step.params[param.key] = input.checked;
-          text.textContent = input.checked ? 'вкл' : 'выкл';
-          manualChange();
-        });
-        panel.appendChild(row);
-        return;
-      } else if (param.type === 'color') {
-        input = document.createElement('input');
-        input.type = 'color';
-        input.id = `param-${step.uid}-${param.key}`;
-        input.value = step.params[param.key];
-        value.textContent = '';
-        row.appendChild(input);
-        input.addEventListener('input', () => {
-          step.params[param.key] = input.value;
-          manualChange();
-        });
-        panel.appendChild(row);
-        return;
-      } else if (param.type === 'int') {
-        input = document.createElement('input');
-        input.type = 'number';
-        input.id = `param-${step.uid}-${param.key}`;
-        input.value = String(step.params[param.key]);
-        input.min = String(param.min);
-        input.max = String(param.max);
-        input.step = String(param.step || 1);
-        value.textContent = '';
-        row.appendChild(input);
-        input.addEventListener('change', () => {
-          const next = Number(input.value);
-          step.params[param.key] = Number.isFinite(next) ? Math.max(param.min, Math.min(param.max, Math.round(next))) : param.default;
-          input.value = String(step.params[param.key]);
-          manualChange();
-        });
-        panel.appendChild(row);
-        return;
-      } else {
-        input = document.createElement('input');
-        input.type = 'range';
-        input.id = `param-${step.uid}-${param.key}`;
-        input.min = String(param.min);
-        input.max = String(param.max);
-        input.step = String(param.step || 0.01);
-        input.value = String(step.params[param.key]);
-        value.textContent = formatValue(step.params[param.key], param.step);
-        input.addEventListener('input', () => {
-          step.params[param.key] = Number(input.value);
-          value.textContent = formatValue(step.params[param.key], param.step);
-          manualChange();
-        });
-      }
-      row.appendChild(input);
-      panel.appendChild(row);
-    });
-  }
-
-  function manualChange() {
-    const select = $('#presetSelect');
-    if (select.value !== 'custom') select.value = 'custom';
-    renderPreview();
-  }
-
   function addEffect(id) {
     if (!A.effects[id]) return;
     const step = makeStep(id, null);
     state.pipeline.push(step);
     state.selected = step.uid;
-    renderPipelineList();
-    renderParams();
-    updateActions();
-    renderPreview();
+    pushHistory();
+    refreshAfterPipeline();
+    setPage('params');
+    announce(`Добавлен шаг: ${A.effects[id].name}`);
+  }
+
+  function clearPipeline(silent) {
+    state.pipeline = [];
+    state.selected = null;
+    pushHistory();
+    refreshAfterPipeline();
+    if (!silent) announce('Pipeline очищен');
   }
 
   function applyPreset(key, silent) {
@@ -786,11 +1105,380 @@
     if (!preset) return;
     state.pipeline = preset.steps.map(([effect, params]) => makeStep(effect, params));
     state.selected = state.pipeline.length ? state.pipeline[0].uid : null;
-    $('#presetSelect').value = key;
-    renderPipelineList();
+    pushHistory();
+    refreshAfterPipeline();
+    if (!silent) {
+      setPage('params');
+      announce(`Пресет: ${preset.label}`);
+    }
+  }
+
+  /* ---------------------------------------------------------------- пресеты */
+  function presetSignature(preset) {
+    return JSON.stringify(preset.steps.map(([effect, params]) => [effect, A.normalizeParams(effect, params), true]));
+  }
+
+  function pipelineSignature() {
+    return JSON.stringify(state.pipeline.map((step) => [
+      step.effect,
+      A.normalizeParams(step.effect, step.params),
+      step.enabled !== false
+    ]));
+  }
+
+  function activePresetKey() {
+    const signature = pipelineSignature();
+    if (!state.pipeline.length) return null;
+    return Object.keys(PRESETS).find((key) => presetSignature(PRESETS[key]) === signature) || null;
+  }
+
+  function presetColors(preset) {
+    const steps = preset.steps.map(([effect, params]) => ({
+      effect,
+      params: A.normalizeParams(effect, params)
+    }));
+    const paletteStep = steps.find((entry) => entry.params.palette && A.palettes[entry.params.palette]);
+    if (paletteStep) return A.palettes[paletteStep.params.palette].slice(0, 6);
+    const colorStep = steps.find((entry) => A.effects[entry.effect].params.some((param) => param.type === 'color'));
+    if (colorStep) {
+      const colors = A.effects[colorStep.effect].params
+        .filter((param) => param.type === 'color')
+        .map((param) => colorStep.params[param.key]);
+      if (colors.length) return colors.slice(0, 6);
+    }
+    return [categoryColor(A.effects[preset.steps[0][0]].category)];
+  }
+
+  function renderPresets() {
+    const active = activePresetKey();
+    ['#presetList', '#presetListSide'].forEach((selector) => {
+      const host = $(selector);
+      if (!host) return;
+      const compact = host.classList.contains('compact');
+      host.innerHTML = '';
+      Object.entries(PRESETS).forEach(([key, preset]) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'preset';
+        button.dataset.preset = key;
+        button.setAttribute('aria-pressed', String(key === active));
+        const colors = presetColors(preset).map((color) => `<i style="background:${color}"></i>`).join('');
+        const steps = preset.steps.length;
+        button.innerHTML = `
+          <span class="preset-text">
+            <span class="preset-name">${escapeHtml(preset.label)}</span>
+            ${compact ? '' : `<span class="preset-steps">${stepsLabel(steps)}</span>`}
+          </span>
+          <span class="swatches">${colors}</span>`;
+        host.appendChild(button);
+      });
+      const counter = $('#presetCount');
+      if (counter) counter.textContent = String(Object.keys(PRESETS).length);
+    });
+  }
+
+  function refreshPresetState() {
+    const active = activePresetKey();
+    $$('[data-preset]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.preset === active));
+    });
+  }
+
+  /* ---------------------------------------------------------------- параметры */
+  function paramGroup(param) {
+    if (param.key === 'seed' || param.type === 'int') return { id: 'random', title: 'Случайность' };
+    if (param.type === 'color' || param.key === 'palette') return { id: 'color', title: 'Цвет и палитра' };
+    return { id: 'main', title: 'Основные' };
+  }
+
+  function rowShell(labelText) {
+    const row = document.createElement('div');
+    row.className = 'prow';
+    const head = document.createElement('div');
+    head.className = 'prow-head';
+    const label = document.createElement('span');
+    label.className = 'prow-label';
+    label.textContent = labelText;
+    head.appendChild(label);
+    row.appendChild(head);
+    return { row, head };
+  }
+
+  function onParamInput() {
+    scheduleRender('auto');
+  }
+
+  function commitParam() {
+    pushHistory();
+    refreshPresetState();
+    scheduleRender('commit');
+  }
+
+  function renderParamRow(step, param) {
+    const value = step.params[param.key];
+    if (param.type === 'bool') {
+      const { row, head } = rowShell(param.label);
+      const wrap = document.createElement('label');
+      wrap.className = 'switch';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = Boolean(value);
+      input.setAttribute('aria-label', param.label);
+      const track = document.createElement('span');
+      track.className = 'switch-track';
+      wrap.append(input, track);
+      head.appendChild(wrap);
+      input.addEventListener('change', () => {
+        step.params[param.key] = input.checked;
+        onParamInput();
+        commitParam();
+      });
+      row.appendChild(head);
+      return row;
+    }
+
+    if (param.type === 'color') {
+      const { row, head } = rowShell(param.label);
+      const box = document.createElement('label');
+      box.className = 'colorbox';
+      const swatch = document.createElement('span');
+      swatch.className = 'colorswatch';
+      const paint = document.createElement('i');
+      paint.style.background = value;
+      const picker = document.createElement('input');
+      picker.type = 'color';
+      picker.value = String(value).toLowerCase();
+      picker.setAttribute('aria-label', param.label);
+      swatch.append(paint, picker);
+      const hex = document.createElement('span');
+      hex.className = 'pval';
+      hex.textContent = String(value).toUpperCase();
+      box.append(swatch, hex);
+      head.appendChild(box);
+      picker.addEventListener('input', () => {
+        step.params[param.key] = picker.value;
+        paint.style.background = picker.value;
+        hex.textContent = picker.value.toUpperCase();
+        onParamInput();
+      });
+      picker.addEventListener('change', () => commitParam());
+      return row;
+    }
+
+    if (param.key === 'seed' || param.type === 'int') {
+      const { row, head } = rowShell(param.label);
+      const wrap = document.createElement('span');
+      wrap.className = 'seed-row';
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = String(param.min != null ? param.min : 0);
+      input.max = String(param.max != null ? param.max : 99999);
+      input.step = String(param.step || 1);
+      input.value = String(value);
+      input.setAttribute('aria-label', param.label);
+      const dice = document.createElement('button');
+      dice.type = 'button';
+      dice.className = 'btn tiny';
+      dice.textContent = 'новый';
+      dice.title = 'Случайное зерно';
+      wrap.append(input, dice);
+      head.appendChild(wrap);
+      const commitNumber = () => {
+        const next = Number(input.value);
+        const min = param.min != null ? param.min : 0;
+        const max = param.max != null ? param.max : 99999;
+        step.params[param.key] = Number.isFinite(next) ? clamp(Math.round(next), min, max) : param.default;
+        input.value = String(step.params[param.key]);
+        onParamInput();
+        commitParam();
+      };
+      input.addEventListener('change', commitNumber);
+      dice.addEventListener('click', () => {
+        const max = param.max != null ? param.max : 99999;
+        input.value = String(Math.floor(Math.random() * (max + 1)));
+        commitNumber();
+      });
+      return row;
+    }
+
+    if (param.type === 'palette' || (param.type === 'choice' && param.key === 'palette')) {
+      const { row, head } = rowShell(param.label);
+      const strip = document.createElement('div');
+      strip.className = 'palstrip';
+      const paintStrip = (key) => {
+        strip.innerHTML = '';
+        (A.palettes[key] || []).slice(0, 12).forEach((color) => {
+          const chip = document.createElement('i');
+          chip.style.background = color;
+          strip.appendChild(chip);
+        });
+      };
+      const select = document.createElement('select');
+      select.className = 'pselect';
+      select.setAttribute('aria-label', param.label);
+      A.paletteOptions.forEach(([optionValue, optionLabel]) => {
+        const option = document.createElement('option');
+        option.value = optionValue;
+        option.textContent = optionLabel;
+        select.appendChild(option);
+      });
+      select.value = String(value);
+      paintStrip(String(value));
+      const name = document.createElement('span');
+      name.className = 'pval';
+      name.textContent = A.paletteLabels[value] || String(value);
+      head.appendChild(name);
+      select.addEventListener('change', () => {
+        step.params[param.key] = select.value;
+        name.textContent = A.paletteLabels[select.value] || select.value;
+        paintStrip(select.value);
+        onParamInput();
+        commitParam();
+      });
+      row.append(strip, select);
+      return row;
+    }
+
+    if (param.type === 'choice') {
+      const { row } = rowShell(param.label);
+      const select = document.createElement('select');
+      select.className = 'pselect';
+      select.setAttribute('aria-label', param.label);
+      param.options.forEach(([optionValue, optionLabel]) => {
+        const option = document.createElement('option');
+        option.value = String(optionValue);
+        option.textContent = optionLabel;
+        select.appendChild(option);
+      });
+      select.value = String(value);
+      select.addEventListener('change', () => {
+        const raw = select.value;
+        const numeric = typeof param.default === 'number' && /^-?\d+(\.\d+)?$/.test(raw);
+        step.params[param.key] = numeric ? Number(raw) : raw;
+        onParamInput();
+        commitParam();
+      });
+      row.appendChild(select);
+      return row;
+    }
+
+    const { row, head } = rowShell(param.label);
+    const min = param.min != null ? param.min : 0;
+    const max = param.max != null ? param.max : 1;
+    const stepSize = param.step || 0.01;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = String(min);
+    input.max = String(max);
+    input.step = String(stepSize);
+    input.value = String(value);
+    input.setAttribute('aria-label', param.label);
+    const box = document.createElement('span');
+    box.className = 'pval';
+    const sync = () => {
+      box.textContent = formatNumber(step.params[param.key], stepSize);
+      setRangeFill(input);
+    };
+    sync();
+    head.appendChild(box);
+    input.addEventListener('input', () => {
+      step.params[param.key] = Number(input.value);
+      sync();
+      onParamInput();
+    });
+    input.addEventListener('change', () => commitParam());
+    input.addEventListener('dblclick', () => {
+      step.params[param.key] = param.default;
+      input.value = String(param.default);
+      sync();
+      onParamInput();
+      commitParam();
+    });
+    row.appendChild(input);
+    return row;
+  }
+
+  function resetGroup(step, params) {
+    params.forEach((param) => { step.params[param.key] = param.default; });
     renderParams();
+    pushHistory();
+    scheduleRender('commit');
+    announce('Группа сброшена');
+  }
+
+  function renderParams() {
+    const panel = $('#paramsPanel');
+    if (!panel) return;
+    const step = currentStep();
+    panel.innerHTML = '';
+    if (!step) {
+      panel.innerHTML = state.pipeline.length
+        ? '<div class="params-empty"><p>Выберите шаг в Pipeline, чтобы настроить параметры.</p><button class="btn tiny" type="button" data-goto="pipeline">Открыть Pipeline</button></div>'
+        : '<div class="params-empty"><p>Pipeline пуст. Добавьте эффект — параметры появятся здесь.</p><button class="btn tiny" type="button" data-goto="library">Открыть библиотеку</button></div>';
+      updateActions();
+      return;
+    }
+    const effect = A.effects[step.effect];
+    if (!effect) return;
+    const color = categoryColor(effect.category);
+
+    const head = document.createElement('div');
+    head.className = 'fx-head';
+    head.style.setProperty('--cat', color);
+    head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(effect.name)}</h2><p>${escapeHtml(effect.category)} · ${escapeHtml(step.effect)}</p></div>`;
+    panel.appendChild(head);
+
+    const description = document.createElement('p');
+    description.className = 'fx-desc';
+    description.textContent = effect.description;
+    panel.appendChild(description);
+
+    const groups = new Map();
+    effect.params.forEach((param) => {
+      const group = paramGroup(param);
+      if (!groups.has(group.id)) groups.set(group.id, { ...group, params: [] });
+      groups.get(group.id).params.push(param);
+    });
+
+    groups.forEach((group) => {
+      const key = `${step.effect}:${group.id}`;
+      const section = document.createElement('section');
+      section.className = 'pgroup';
+      section.dataset.open = state.collapsed.has(key) ? '0' : '1';
+      section.style.setProperty('--gcat', color);
+      section.style.setProperty('--gbg', `${color}1f`);
+
+      const header = document.createElement('div');
+      header.className = 'pgroup-head';
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'pgroup-toggle';
+      toggle.setAttribute('aria-expanded', String(!state.collapsed.has(key)));
+      toggle.innerHTML = `<span class="pgroup-chev">▾</span><span>${escapeHtml(group.title)}</span>`;
+      toggle.addEventListener('click', () => {
+        if (state.collapsed.has(key)) state.collapsed.delete(key);
+        else state.collapsed.add(key);
+        section.dataset.open = state.collapsed.has(key) ? '0' : '1';
+        toggle.setAttribute('aria-expanded', String(!state.collapsed.has(key)));
+      });
+      const reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'pgroup-reset';
+      reset.title = `Сбросить группу «${group.title}»`;
+      reset.setAttribute('aria-label', `Сбросить группу ${group.title}`);
+      reset.innerHTML = svgIcon('reset', 12);
+      reset.addEventListener('click', () => resetGroup(step, group.params));
+      header.append(toggle, reset);
+
+      const body = document.createElement('div');
+      body.className = 'pgroup-body';
+      group.params.forEach((param) => body.appendChild(renderParamRow(step, param)));
+
+      section.append(header, body);
+      panel.appendChild(section);
+    });
+
     updateActions();
-    if (!silent) renderPreview();
   }
 
   function resetParams() {
@@ -798,9 +1486,12 @@
     if (!step) return;
     step.params = A.defaults(step.effect);
     renderParams();
-    manualChange();
+    pushHistory();
+    scheduleRender('commit');
+    announce('Параметры сброшены');
   }
 
+  /* ------------------------------------------------------------- проект/сброс */
   function saveProject() {
     const payload = {
       app: 'dither-studio-web',
@@ -825,29 +1516,60 @@
       if (!pipeline.length) throw new Error('В проекте нет известных эффектов');
       state.pipeline = pipeline;
       state.selected = pipeline[0].uid;
-      $('#presetSelect').value = 'custom';
-      renderPipelineList();
-      renderParams();
-      updateActions();
-      if (state.sourceCanvas) renderPreview();
-      announce(`Загружено ${pipeline.length} шагов.`);
+      pushHistory();
+      refreshAfterPipeline();
+      announce(`Загружено ${stepsLabel(pipeline.length)}.`);
     } catch (error) {
       announce(`Не удалось загрузить проект: ${error.message}`, true);
     }
   }
 
+  function resetAll() {
+    state.pipeline = [];
+    state.selected = null;
+    state.compare = false;
+    $('#compareChk').checked = false;
+    state.split = 50;
+    $('#compareRange').value = '50';
+    state.zoom = null;
+    state.mode = 'live';
+    updateModeUi();
+    pushHistory();
+    refreshAfterPipeline();
+    draw();
+    announce('Состояние сброшено');
+  }
+
+  /* ------------------------------------------------------------------- bind */
   function bind() {
-    $('#openBtn').addEventListener('click', () => $('#fileInput').click());
-    $('#emptyOpenBtn').addEventListener('click', () => $('#fileInput').click());
-    $('#sampleBtn').addEventListener('click', openSample);
-    $('#emptySampleBtn').addEventListener('click', openSample);
+    $$('.rail-btn[data-page]').forEach((button) => {
+      button.addEventListener('click', () => setPage(button.dataset.page));
+    });
+
+    $('#helpBtn').addEventListener('click', () => {
+      const dialog = $('#helpDialog');
+      if (typeof dialog.showModal === 'function') dialog.showModal();
+      else dialog.setAttribute('open', '');
+    });
+
+    ['#openBtn', '#importBtn', '#emptyOpenBtn'].forEach((selector) => {
+      const node = $(selector);
+      if (node) node.addEventListener('click', () => $('#fileInput').click());
+    });
     $('#fileInput').addEventListener('change', (event) => {
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
       loadFile(file);
     });
+    $('#emptySampleBtn').addEventListener('click', openSample);
+
     $('#exportBtn').addEventListener('click', exportImage);
-    $('#formatSelect').addEventListener('change', () => setStatus('Формат экспорта изменён.'));
+    const headerExport = $('#headerExport');
+    if (headerExport) headerExport.addEventListener('click', exportImage);
+    $('#formatSelect').addEventListener('change', () => {
+      const info = formatInfo();
+      setStatus(`Формат экспорта: ${info.ext.toUpperCase()}`);
+    });
 
     $('#searchInput').addEventListener('input', (event) => renderLibrary(event.target.value));
     $('#libraryList').addEventListener('click', (event) => {
@@ -855,26 +1577,28 @@
       if (button) addEffect(button.dataset.effect);
     });
 
-    $('#clearBtn').addEventListener('click', () => {
-      state.pipeline = [];
-      state.selected = null;
-      $('#presetSelect').value = 'custom';
-      renderPipelineList();
-      renderParams();
-      updateActions();
-      renderPreview();
+    document.addEventListener('click', (event) => {
+      const goto = event.target.closest('[data-goto]');
+      if (goto) setPage(goto.dataset.goto);
+      const preset = event.target.closest('[data-preset]');
+      if (preset) applyPreset(preset.dataset.preset);
+      const theme = event.target.closest('[data-theme-choice]');
+      if (theme) setTheme(theme.dataset.themeChoice);
     });
 
-    $('#pipelineList').addEventListener('change', (event) => {
-      if (event.target.matches('[data-action="toggle"]')) {
-        const item = event.target.closest('[data-uid]');
-        const step = state.pipeline.find((entry) => entry.uid === Number(item.dataset.uid));
-        if (step) {
-          step.enabled = event.target.checked;
-          manualChange();
-        }
-      }
+    $('#clearBtn').addEventListener('click', () => clearPipeline(false));
+    $('#resetParamsBtn').addEventListener('click', resetParams);
+    $('#saveProjectBtn').addEventListener('click', saveProject);
+    $('#loadProjectBtn').addEventListener('click', () => $('#projectInput').click());
+    $('#projectInput').addEventListener('change', (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      loadProject(file);
     });
+    $('#resetAllBtn').addEventListener('click', resetAll);
+    const resetPageBtn = $('#resetAllBtnPage');
+    if (resetPageBtn) resetPageBtn.addEventListener('click', resetAll);
+
     $('#pipelineList').addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]');
       if (!action) return;
@@ -888,11 +1612,18 @@
         selectStep(uidValue);
         return;
       }
-      if (name === 'remove') {
+      if (name === 'toggle') {
+        state.pipeline[index].enabled = state.pipeline[index].enabled === false;
+      } else if (name === 'remove') {
         state.pipeline.splice(index, 1);
-        if (state.selected === uidValue) state.selected = state.pipeline.length ? state.pipeline[Math.min(index, state.pipeline.length - 1)].uid : null;
+        if (state.selected === uidValue) {
+          const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
+          state.selected = next ? next.uid : null;
+        }
       } else if (name === 'duplicate') {
-        const copy = makeStep(state.pipeline[index].effect, Object.assign({}, state.pipeline[index].params));
+        const source = state.pipeline[index];
+        const copy = makeStep(source.effect, Object.assign({}, source.params));
+        copy.enabled = source.enabled !== false;
         state.pipeline.splice(index + 1, 0, copy);
         state.selected = copy.uid;
       } else if (name === 'up' && index > 0) {
@@ -901,25 +1632,11 @@
       } else if (name === 'down' && index < state.pipeline.length - 1) {
         const [moved] = state.pipeline.splice(index, 1);
         state.pipeline.splice(index + 1, 0, moved);
+      } else {
+        return;
       }
-      $('#presetSelect').value = 'custom';
-      renderPipelineList();
-      renderParams();
-      updateActions();
-      renderPreview();
-    });
-
-    $('#resetParamsBtn').addEventListener('click', resetParams);
-    $('#saveProjectBtn').addEventListener('click', saveProject);
-    $('#loadProjectBtn').addEventListener('click', () => $('#projectInput').click());
-    $('#projectInput').addEventListener('change', (event) => {
-      const file = event.target.files && event.target.files[0];
-      event.target.value = '';
-      loadProject(file);
-    });
-
-    $('#presetSelect').addEventListener('change', (event) => {
-      if (event.target.value !== 'custom') applyPreset(event.target.value);
+      pushHistory();
+      refreshAfterPipeline();
     });
 
     $('#compareChk').addEventListener('change', (event) => {
@@ -929,57 +1646,126 @@
     });
     $('#compareRange').addEventListener('input', (event) => {
       state.split = Number(event.target.value);
+      setRangeFill(event.target);
       draw();
     });
-    $('#fitBtn').addEventListener('click', () => {
-      state.zoom = 'fit';
-      $('#canvas').classList.remove('actual');
-      updateActions();
-    });
-    $('#actualBtn').addEventListener('click', () => {
-      state.zoom = 'actual';
-      $('#canvas').classList.add('actual');
-      updateActions();
-    });
+    setRangeFill($('#compareRange'));
 
-    $('#canvasShell').addEventListener('dragover', (event) => {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'copy';
+    $('#zoomInBtn').addEventListener('click', () => zoomBy(1.25));
+    $('#zoomOutBtn').addEventListener('click', () => zoomBy(1 / 1.25));
+    $('#fitBtn').addEventListener('click', resetZoom);
+    $('#zoomStatus').addEventListener('click', resetZoom);
+
+    $$('#modeSeg .seg-btn').forEach((button) => {
+      button.addEventListener('click', () => setMode(button.dataset.mode));
     });
-    $('#canvasShell').addEventListener('drop', (event) => {
+    $('#updateBtn').addEventListener('click', () => renderNow());
+    $('#undoBtn').addEventListener('click', undo);
+    $('#redoBtn').addEventListener('click', redo);
+
+    const canvas = $('#canvas');
+    const shell = $('#canvasScroll');
+    shell.addEventListener('wheel', (event) => {
+      if (!state.sourceCanvas || !canvas.dataset.ready) return;
       event.preventDefault();
-      const file = event.dataTransfer.files && event.dataTransfer.files[0];
-      loadFile(file);
+      const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
+      zoomBy(Math.exp(-delta * 0.0016), event.clientX, event.clientY);
+    }, { passive: false });
+
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || event.pointerType === 'touch') return;
+      drag = { x: event.clientX, y: event.clientY, left: shell.scrollLeft, top: shell.scrollTop };
+      canvas.classList.add('dragging');
+      try {
+        if (canvas.setPointerCapture) canvas.setPointerCapture(event.pointerId);
+      } catch (error) {
+        /* синтетические события без pointerId */
+      }
+      event.preventDefault();
+    });
+    canvas.addEventListener('pointermove', (event) => {
+      if (!drag) return;
+      shell.scrollLeft = drag.left - (event.clientX - drag.x);
+      shell.scrollTop = drag.top - (event.clientY - drag.y);
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      canvas.classList.remove('dragging');
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('pointerleave', () => { if (!drag) canvas.classList.remove('dragging'); });
+
+    ['#canvasShell', '#emptyState'].forEach((selector) => {
+      const node = $(selector);
+      node.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+      });
+      node.addEventListener('drop', (event) => {
+        event.preventDefault();
+        const file = event.dataTransfer.files && event.dataTransfer.files[0];
+        loadFile(file);
+      });
     });
 
     document.addEventListener('keydown', (event) => {
       const target = event.target;
       if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') {
+      const meta = event.ctrlKey || event.metaKey;
+      if (meta && event.key.toLowerCase() === 'o') {
         event.preventDefault();
         $('#fileInput').click();
-      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      } else if (meta && event.key.toLowerCase() === 's') {
         event.preventDefault();
         if (state.pipeline.length) saveProject();
-      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'e') {
+      } else if (meta && event.key.toLowerCase() === 'e') {
         event.preventDefault();
         if (state.sourceCanvas) exportImage();
+      } else if (meta && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (meta && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redo();
+      } else if (meta && event.key === '0') {
+        event.preventDefault();
+        resetZoom();
+      } else if (meta && event.key === '1') {
+        event.preventDefault();
+        state.zoom = 1;
+        applyZoom();
       }
     });
 
-    window.addEventListener('beforeunload', stopWorker);
-    $('#workerStatus').textContent = 'Web Worker';
-    if (!window.Worker) {
-      $('#workerStatus').textContent = 'JS fallback';
+    window.addEventListener('resize', () => {
+      applyZoom();
+    });
+    if (window.ResizeObserver) {
+      const shellNode = $('#canvasShell');
+      const observer = new ResizeObserver(() => {
+        if (state.zoom == null) applyZoom();
+      });
+      observer.observe(shellNode);
     }
+    window.addEventListener('beforeunload', stopWorker);
+    setEngine(window.Worker ? 'Web Worker' : 'JS fallback');
   }
 
+  /* ------------------------------------------------------------------- boot */
   function boot() {
+    readTheme();
     renderLibrary('');
     renderPresets();
+    renderThemes();
     bind();
+    setPage('library');
     updateActions();
     openSample();
+    updateModeUi();
+    pushHistory();
   }
 
   boot();

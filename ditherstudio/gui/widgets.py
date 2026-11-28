@@ -1,0 +1,315 @@
+"""Reusable studio widgets: brand mark, icon rail, segmented control, stage bar."""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QColor, QPainter, QPainterPath
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QSizePolicy,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .icons import brand_pixmap, make_icon
+from .theme import COLORS
+
+
+class BrandMark(QWidget):
+    """The application mark painted from :func:`brand_pixmap`."""
+
+    def __init__(self, size: int = 44, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._size = size
+        self.setFixedSize(size, size)
+
+    def set_mark_size(self, size: int) -> None:
+        self._size = size
+        self.setFixedSize(size, size)
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        pixmap = brand_pixmap(self._size, COLORS["accent"])
+        painter.drawPixmap(0, 0, pixmap)
+        painter.end()
+
+
+class IconRail(QWidget):
+    """Narrow vertical page switcher, one checkable button per page."""
+
+    pageChanged = Signal(str)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("Rail")
+        self.setFixedWidth(54)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(7, 10, 7, 10)
+        layout.setSpacing(6)
+        self._buttons: dict[str, QToolButton] = {}
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        layout.addStretch(1)
+        self._layout = layout
+
+    def add_page(self, key: str, icon_name: str, tooltip: str) -> QToolButton:
+        button = QToolButton()
+        button.setObjectName("RailButton")
+        button.setCheckable(True)
+        button.setAutoRaise(True)
+        button.setToolTip(tooltip)
+        button.setIcon(make_icon(icon_name, COLORS["muted"], 48))
+        button.setIconSize(QSize(21, 21))
+        button.setFixedSize(40, 40)
+        button.setProperty("iconName", icon_name)
+        button.clicked.connect(lambda _checked=False, page=key: self.pageChanged.emit(page))
+        self._group.addButton(button)
+        self._layout.insertWidget(self._layout.count() - 1, button)
+        self._buttons[key] = button
+        return button
+
+    def add_separator(self) -> None:
+        line = QFrame()
+        line.setObjectName("Divider")
+        line.setFixedHeight(1)
+        self._layout.insertWidget(self._layout.count() - 1, line)
+
+    def set_current(self, key: str) -> None:
+        button = self._buttons.get(key)
+        if button is not None and not button.isChecked():
+            button.setChecked(True)
+
+    def refresh_icons(self) -> None:
+        for key, button in self._buttons.items():
+            icon_name = button.property("iconName") or "sliders"
+            button.setIcon(make_icon(icon_name, COLORS["muted"], 48))
+
+
+class Segmented(QWidget):
+    """Rounded segmented control used for FULL / LIVE / STILL."""
+
+    changed = Signal(str)
+
+    def __init__(self, options: list[tuple[str, str]], value: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(2, 2, 2, 2)
+        layout.setSpacing(2)
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+        self._buttons: dict[str, QToolButton] = {}
+        for key, label in options:
+            button = QToolButton()
+            button.setObjectName("SegBtn")
+            button.setText(label)
+            button.setCheckable(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _checked=False, name=key: self.changed.emit(name))
+            self._group.addButton(button)
+            layout.addWidget(button)
+            self._buttons[key] = button
+        self.set_value(value)
+
+    def set_value(self, key: str) -> None:
+        button = self._buttons.get(key)
+        if button is not None:
+            button.setChecked(True)
+
+    def value(self) -> str:
+        for key, button in self._buttons.items():
+            if button.isChecked():
+                return key
+        return ""
+
+
+class StageBar(QFrame):
+    """Overlay strip under the canvas: zoom, render mode, history."""
+
+    zoomOutClicked = Signal()
+    zoomInClicked = Signal()
+    fitClicked = Signal()
+    modeChanged = Signal(str)
+    undoClicked = Signal()
+    redoClicked = Signal()
+
+    def __init__(self, mode: str = "live", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("StageBar")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(8, 4, 8, 4)
+        layout.setSpacing(6)
+
+        self._zoom_out = self._stage_button("remove", "Уменьшить (Ctrl+-)", self.zoomOutClicked)
+        self._zoom_label = QLabel("100%")
+        self._zoom_label.setObjectName("StageZoom")
+        self._zoom_label.setMinimumWidth(48)
+        self._zoom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._zoom_in = self._stage_button("add", "Увеличить (Ctrl++)", self.zoomInClicked)
+        self._fit = self._stage_button("fit", "Вписать (F)", self.fitClicked)
+        for widget in (self._zoom_out, self._zoom_label, self._zoom_in, self._fit):
+            layout.addWidget(widget)
+
+        layout.addStretch(1)
+        self.modes = Segmented(
+            [("full", "FULL"), ("live", "LIVE"), ("still", "STILL")], mode
+        )
+        self.modes.changed.connect(self.modeChanged.emit)
+        layout.addWidget(self.modes)
+        layout.addStretch(1)
+
+        self._undo = self._stage_button("undo", "Отменить (Ctrl+Z)", self.undoClicked)
+        self._redo = self._stage_button("redo", "Повторить (Ctrl+Y)", self.redoClicked)
+        layout.addWidget(self._undo)
+        layout.addWidget(self._redo)
+
+    def _stage_button(self, icon_name: str, tooltip: str, signal) -> QToolButton:
+        button = QToolButton()
+        button.setObjectName("StageButton")
+        button.setToolTip(tooltip)
+        button.setIcon(make_icon(icon_name, COLORS["muted"], 40))
+        button.setIconSize(QSize(16, 16))
+        button.setFixedSize(28, 26)
+        button.clicked.connect(signal.emit)
+        return button
+
+    def set_zoom(self, value: float) -> None:
+        self._zoom_label.setText(f"{value * 100:.0f}%")
+
+    def set_mode(self, key: str) -> None:
+        self.modes.set_value(key)
+
+    def mode(self) -> str:
+        return self.modes.value()
+
+    def set_history(self, can_undo: bool, can_redo: bool) -> None:
+        self._undo.setEnabled(can_undo)
+        self._redo.setEnabled(can_redo)
+
+    def refresh_icons(self) -> None:
+        for button, name in (
+            (self._zoom_out, "remove"),
+            (self._zoom_in, "add"),
+            (self._fit, "fit"),
+            (self._undo, "undo"),
+            (self._redo, "redo"),
+        ):
+            button.setIcon(make_icon(name, COLORS["muted"], 40))
+
+
+class ToggleSwitch(QAbstractButton):
+    """Small painted switch used for boolean parameters."""
+
+    def __init__(self, checked: bool = False, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setCheckable(True)
+        self.setChecked(bool(checked))
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedSize(38, 20)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        on = self.isChecked()
+        track = QColor(COLORS["accent"] if on else COLORS["line"])
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(track)
+        painter.drawRoundedRect(QRectF(0, 2, 38, 16), 8, 8)
+        painter.setBrush(QColor(COLORS["surface"] if on else COLORS["muted"]))
+        x = 22.0 if on else 4.0
+        painter.drawEllipse(QRectF(x, 4, 12, 12))
+        painter.end()
+
+
+class SwatchStrip(QWidget):
+    """Tiny palette preview: equal-width colour chips."""
+
+    def __init__(self, colors: list[str] | None = None, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._colors: list[str] = list(colors or [])
+        self.setFixedHeight(8)
+        self.setMinimumWidth(36)
+
+    def set_colors(self, colors: list[str]) -> None:
+        self._colors = list(colors)
+        self.update()
+
+    def paintEvent(self, event) -> None:  # noqa: N802
+        if not self._colors:
+            return
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        width = self.width() / len(self._colors)
+        path = QPainterPath()
+        path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), 3, 3)
+        painter.setClipPath(path)
+        for index, color in enumerate(self._colors):
+            painter.setBrush(QColor(color))
+            painter.drawRect(QRectF(index * width, 0, width + 1, self.height()))
+        painter.end()
+
+
+class Divider(QFrame):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("Divider")
+        self.setFixedHeight(1)
+
+
+class CanvasHost(QWidget):
+    """Canvas plus a stage bar floating over its bottom edge."""
+
+    def __init__(self, canvas: QWidget, bar: StageBar, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("CanvasHost")
+        self._bar = bar
+        bar.setParent(self)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(canvas)
+        bar.adjustSize()
+        bar.raise_()
+
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._place_bar()
+
+    def _place_bar(self) -> None:
+        self._bar.adjustSize()
+        hint = self._bar.sizeHint()
+        width = min(max(hint.width(), 360), max(320, self.width() - 40))
+        height = max(hint.height(), 40)
+        x = (self.width() - width) // 2
+        y = self.height() - height - 16
+        self._bar.setGeometry(x, y, width, height)
+        self._bar.raise_()
+
+
+class PageHeader(QWidget):
+    """Small caps page title with an optional hint on the right."""
+
+    def __init__(self, title: str, hint: str = "", parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(16, 14, 16, 8)
+        layout.setSpacing(8)
+        label = QLabel(title.upper())
+        label.setObjectName("PageTitle")
+        layout.addWidget(label)
+        layout.addStretch(1)
+        self._hint = QLabel(hint)
+        self._hint.setObjectName("Faint")
+        layout.addWidget(self._hint)
+
+    def set_hint(self, text: str) -> None:
+        self._hint.setText(text)

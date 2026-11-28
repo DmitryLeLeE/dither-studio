@@ -15,9 +15,10 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from ditherstudio.core.image import ImageData, save_image  # noqa: E402
 from ditherstudio.core.pipeline import Pipeline  # noqa: E402
+from ditherstudio.gui.dialogs import ExportDialog  # noqa: E402
 from ditherstudio.gui.main_window import MainWindow  # noqa: E402
 from ditherstudio.gui.preview import qimage_from_imagedata  # noqa: E402
-from ditherstudio.gui.theme import apply_theme  # noqa: E402
+from ditherstudio.gui.theme import COLORS, THEMES, apply_theme  # noqa: E402
 from tests.conftest import make_photo  # noqa: E402
 
 
@@ -112,3 +113,80 @@ def test_actual_size_requests_full_resolution_preview(qapp, tmp_path):
     assert window.preview._result.height() == 1800
     window._dirty = False
     window.close()
+
+
+def test_theme_switch_updates_tokens_and_settings(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.set_theme("pink")
+    assert COLORS["bg"] == THEMES["pink"]["bg"]
+    assert window.sidebar.current_theme() == "pink"
+    assert window.settings.value("theme") == "pink"
+    window.set_theme("dark")
+    assert COLORS["bg"] == THEMES["dark"]["bg"]
+    window._dirty = False
+    window.close()
+
+
+def test_rail_switches_inspector_pages(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    for key, index in (("library", 1), ("pipeline", 2), ("params", 0)):
+        window.set_page(key)
+        assert window._stack.currentIndex() == index
+        assert window._stack.currentWidget() is {
+            0: window.params_panel,
+            1: window.library,
+            2: window.pipeline_panel,
+        }[index]
+    window._dirty = False
+    window.close()
+
+
+def test_still_mode_defers_render_until_commit(qapp, tmp_path, monkeypatch):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    calls = {"preview": 0}
+    monkeypatch.setattr(window, "request_preview", lambda: calls.__setitem__("preview", calls["preview"] + 1))
+    window.set_render_mode("still")
+    calls["preview"] = 0
+    window.image = make_photo(12, 12)
+    window.params_changed({**window.pipeline[0].params, "strength": 0.7})
+    assert calls["preview"] == 0
+    assert window._pending_preview is True
+    window._preview_committed()
+    assert calls["preview"] == 1
+    assert window._pending_preview is False
+    window.set_render_mode("live")
+    window._dirty = False
+    window.close()
+
+
+def test_numeric_field_accepts_typed_value(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    row = window.params_panel._rows["strength"]
+    row._number_edited("0.35")
+    assert row.value() == pytest.approx(0.35)
+    row._number_edited("9.99")  # clamped to the parameter maximum
+    assert row.value() == pytest.approx(float(row.param.maximum))
+    row._number_edited("abc")  # invalid text keeps the last valid value
+    assert row.value() == pytest.approx(float(row.param.maximum))
+    window._dirty = False
+    window.close()
+
+
+def test_group_reset_restores_defaults(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    window.params_changed({**window.pipeline[0].params, "strength": 0.75})
+    assert window.pipeline[0].params["strength"] == pytest.approx(0.75)
+    window.reset_param_group(["strength"])
+    assert window.pipeline[0].params["strength"] == pytest.approx(1.0)
+    window._dirty = False
+    window.close()
+
+
+def test_export_dialog_preselects_format(qapp):
+    dialog = ExportDialog((100, 80), None, format_hint=".webp")
+    assert dialog._format.currentData()[1] == ".webp"
+    assert dialog._path_edit.text().endswith(".webp")
+    dialog.close()

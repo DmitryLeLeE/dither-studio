@@ -1,33 +1,56 @@
-"""Parameter editor generated from an effect's Param declarations."""
+"""Parameter inspector generated from an effect's Param declarations.
+
+The reference UI groups sliders into coloured collapsible bands with a reset
+per band.  We derive the bands from parameter kinds, so every existing and
+future effect gets the same treatment without hand-written UI code.
+"""
 
 from __future__ import annotations
 
 from typing import Any, Callable
 
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox,
-    QColorDialog,
     QComboBox,
-    QDoubleSpinBox,
-    QFormLayout,
+    QColorDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QSpinBox,
+    QSlider,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from ..core.effects import CATEGORY_LABELS, get_effect
-from ..core.palettes import PALETTE_CHOICES
+from ..core.palettes import PALETTE_CHOICES, PALETTES
 from ..core.params import Param
 from ..core.pipeline import Step
-from .theme import COLORS
+from .icons import make_icon
+from .theme import CATEGORY_COLORS, COLORS
+from .widgets import SwatchStrip, ToggleSwitch
+
+_GROUP_ORDER = ("Основные", "Цвет и палитра", "Переключатели", "Случайность")
+_GROUP_COLORS = {
+    "Основные": None,
+    "Цвет и палитра": "#8FD16A",
+    "Переключатели": "#C68CF0",
+    "Случайность": "#F06A8A",
+}
+
+
+def _group_of(param: Param) -> str:
+    if param.kind in {"palette", "color"}:
+        return "Цвет и палитра"
+    if param.kind == "seed":
+        return "Случайность"
+    if param.kind == "bool":
+        return "Переключатели"
+    return "Основные"
 
 
 class ColorButton(QPushButton):
@@ -35,7 +58,7 @@ class ColorButton(QPushButton):
 
     def __init__(self, value: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self._value = value.upper()
+        self._value = str(value).upper()
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setMinimumHeight(28)
         self.clicked.connect(self._choose)
@@ -50,9 +73,10 @@ class ColorButton(QPushButton):
         self._refresh()
 
     def _refresh(self) -> None:
-        pixmap = QPixmap(14, 14)
+        pixmap = QPixmap(16, 16)
         pixmap.fill(QColor(self._value))
         self.setIcon(QIcon(pixmap))
+        self.setIconSize(QSize(16, 16))
         self.setText(self._value)
 
     def _choose(self) -> None:
@@ -62,30 +86,375 @@ class ColorButton(QPushButton):
             self.colorChanged.emit(self._value)
 
 
+class SectionBand(QFrame):
+    """Colour band with a collapse arrow and a per-group reset."""
+
+    toggled = Signal(bool)
+    resetRequested = Signal()
+
+    def __init__(self, title: str, color: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("SectionHeader")
+        self._color = color
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        dark = _is_dark_theme()
+        band_bg = _mix(COLORS["surface"], color, 0.22 if dark else 0.30)
+        band_text = color if dark else _mix(color, "#000000", 0.35)
+        self.setStyleSheet(
+            f"QFrame#SectionHeader {{ background: {band_bg}; "
+            f"border-left: 2px solid {color}; border-radius: 7px; }}"
+        )
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(6, 4, 6, 4)
+        layout.setSpacing(4)
+        self._arrow = QToolButton()
+        self._arrow.setArrowType(Qt.ArrowType.DownArrow)
+        self._arrow.setAutoRaise(True)
+        self._arrow.setFixedSize(18, 18)
+        self._arrow.setStyleSheet(f"QToolButton {{ color: {band_text}; border: none; }}")
+        layout.addWidget(self._arrow)
+        label = QLabel(title.upper())
+        label.setObjectName("SectionTitle")
+        label.setStyleSheet(f"color: {band_text};")
+        layout.addWidget(label)
+        layout.addStretch(1)
+        self._reset = QToolButton()
+        self._reset.setToolTip("Сбросить группу")
+        self._reset.setAutoRaise(True)
+        self._reset.setFixedSize(20, 20)
+        self._reset.setIcon(make_icon("reset", band_text, 40))
+        self._reset.setIconSize(QSize(13, 13))
+        self._reset.clicked.connect(self.resetRequested.emit)
+        layout.addWidget(self._reset)
+        self._reset.hide()
+
+    def set_collapsed(self, collapsed: bool) -> None:
+        self._arrow.setArrowType(Qt.ArrowType.RightArrow if collapsed else Qt.ArrowType.DownArrow)
+        self.toggled.emit(collapsed)
+
+    def set_resettable(self, value: bool) -> None:
+        self._reset.setVisible(value)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.button() == Qt.MouseButton.LeftButton:
+            collapsed = self._arrow.arrowType() == Qt.ArrowType.DownArrow
+            self.set_collapsed(collapsed)
+        super().mouseReleaseEvent(event)
+
+
+def _tint(color: str, alpha: float) -> str:
+    rgb = QColor(color)
+    return f"rgba({rgb.red()}, {rgb.green()}, {rgb.blue()}, {alpha:.2f})"
+
+
+def _mix(first: str, second: str, amount: float) -> str:
+    a, b = QColor(first), QColor(second)
+    value = 255 * amount
+    return QColor(
+        int(round(a.red() + (b.red() - a.red()) * value / 255)),
+        int(round(a.green() + (b.green() - a.green()) * value / 255)),
+        int(round(a.blue() + (b.blue() - a.blue()) * value / 255)),
+    ).name()
+
+
+def _is_dark_theme() -> bool:
+    bg = QColor(COLORS["bg"])
+    return (bg.red() * 0.299 + bg.green() * 0.587 + bg.blue() * 0.114) < 128
+
+
+def _palette_colors(key: object) -> list[str]:
+    info = PALETTES.get(str(key))
+    return list(info.colors) if info is not None else []
+
+
+class ParamRow(QWidget):
+    """One parameter: label + compact value control, slider underneath."""
+
+    changed = Signal()
+    committed = Signal()
+
+    def __init__(self, param: Param, value: Any, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.param = param
+        self._getter: Callable[[], Any] = lambda: value
+        self._loading = True
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(4)
+
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(8)
+        title = param.label or param.key
+        if param.suffix:
+            title = f"{title}, {param.suffix}"
+        self.label = QLabel(title)
+        self.label.setObjectName("Muted")
+        self.label.setWordWrap(True)
+        top.addWidget(self.label, 1)
+        self.control = self._build_control(param, value)
+        if self.control is not None:
+            top.addWidget(self.control)
+        layout.addLayout(top)
+        self.slider = self._build_slider(param, value)
+        if self.slider is not None:
+            layout.addWidget(self.slider)
+        if param.help:
+            self.setToolTip(param.help)
+        self._loading = False
+
+    # -- construction -----------------------------------------------------
+    def _build_control(self, param: Param, value: Any) -> QWidget | None:
+        if param.kind in {"int", "seed", "float"}:
+            return self._build_number(param, value)
+        if param.kind == "bool":
+            switch = ToggleSwitch(bool(value))
+            switch.toggled.connect(self._emit)
+            self._switch = switch
+            self._getter = switch.isChecked
+            return switch
+        if param.kind == "choice":
+            combo = QComboBox()
+            for choice_value, label in param.choices:
+                combo.addItem(label, choice_value)
+            combo.setCurrentIndex(max(0, combo.findData(value)))
+            combo.currentIndexChanged.connect(self._emit)
+            combo.activated.connect(lambda _index: self.committed.emit())
+            self._combo = combo
+            self._getter = combo.currentData
+            combo.setMinimumWidth(150)
+            return combo
+        if param.kind == "palette":
+            wrapper = QWidget()
+            box = QVBoxLayout(wrapper)
+            box.setContentsMargins(0, 0, 0, 0)
+            box.setSpacing(4)
+            combo = QComboBox()
+            for choice_value, label in PALETTE_CHOICES:
+                combo.addItem(label, choice_value)
+            combo.setCurrentIndex(max(0, combo.findData(value)))
+            combo.setMinimumWidth(150)
+            strip = SwatchStrip(_palette_colors(value))
+            combo.currentIndexChanged.connect(lambda _i: (strip.set_colors(_palette_colors(combo.currentData())), self._emit()))
+            combo.activated.connect(lambda _index: self.committed.emit())
+            box.addWidget(combo)
+            box.addWidget(strip)
+            wrapper.setMinimumWidth(170)
+            self._combo = combo
+            self._getter = combo.currentData
+            return wrapper
+        if param.kind == "color":
+            button = ColorButton(str(value))
+            button.colorChanged.connect(self._emit)
+            self._color = button
+            self._getter = lambda: button.value
+            return button
+        edit = QLineEdit(str(value))
+        edit.textChanged.connect(self._emit)
+        self._line = edit
+        self._getter = edit.text
+        return edit
+
+    def _build_number(self, param: Param, value: Any) -> QLineEdit:
+        """Numeric value box.
+
+        A QLineEdit instead of QSpinBox: with a stylesheet and hidden spin
+        buttons Qt shrinks the inner line edit to 1 px, so the value would be
+        invisible.  The box keeps the reference look and stays editable.
+        """
+
+        self._decimals = 0
+        if param.kind == "float":
+            step = float(param.step or 0.01)
+            text = f"{step:.6f}".rstrip("0")
+            self._decimals = min(4, max(2, len(text.split(".")[1]) if "." in text else 2))
+        self._number = int(value) if param.kind in {"int", "seed"} else float(value)
+        edit = QLineEdit()
+        edit.setFixedWidth(96)
+        edit.setAlignment(Qt.AlignmentFlag.AlignRight)
+        edit.setText(self._format_number())
+        edit.textEdited.connect(self._number_edited)
+        edit.editingFinished.connect(self._number_committed)
+        self._spin = edit
+        self._number_edit = edit
+        self._getter = lambda: self._number
+        return edit
+
+    def _format_number(self) -> str:
+        if self.param.kind in {"int", "seed"}:
+            return f"{int(self._number)}"
+        return f"{float(self._number):.{self._decimals}f}"
+
+    def _parse_number(self, text: str) -> float | int | None:
+        cleaned = text.strip().replace(",", ".")
+        if not cleaned:
+            return None
+        try:
+            value = float(cleaned)
+        except ValueError:
+            return None
+        minimum = self.param.minimum
+        maximum = self.param.maximum
+        if minimum is not None:
+            value = max(float(minimum), value)
+        if maximum is not None:
+            value = min(float(maximum), value)
+        if self.param.kind in {"int", "seed"}:
+            return int(round(value))
+        return round(value, 4)
+
+    def _number_edited(self, text: str) -> None:
+        if self._loading:
+            return
+        value = self._parse_number(text)
+        if value is None:
+            return
+        self._number = value
+        if self.slider is not None:
+            self._loading = True
+            self.slider.setValue(self._to_slider(self.param, float(value), self._slider_steps))
+            self._loading = False
+        self._emit()
+
+    def _number_committed(self) -> None:
+        self._set_number(self._number)
+        self.committed.emit()
+
+    def _set_number(self, value: Any, *, update_slider: bool = True) -> None:
+        self._loading = True
+        self._number = int(value) if self.param.kind in {"int", "seed"} else float(value)
+        if hasattr(self, "_number_edit"):
+            self._number_edit.setText(self._format_number())
+        if update_slider and self.slider is not None:
+            self.slider.setValue(self._to_slider(self.param, float(self._number), self._slider_steps))
+        self._loading = False
+
+    def _build_slider(self, param: Param, value: Any) -> QSlider | None:
+        if param.kind not in {"int", "float"} or param.key == "seed":
+            return None
+        if param.minimum is None or param.maximum is None:
+            return None
+        step = float(param.step or 1.0) if param.kind == "int" else float(param.step or 0.01)
+        if step <= 0:
+            step = 1.0
+        span = float(param.maximum) - float(param.minimum)
+        if span <= 0:
+            return None
+        steps = int(round(span / step))
+        if steps > 100_000:
+            steps = 100_000
+        slider = QSlider(Qt.Orientation.Horizontal)
+        slider.setRange(0, max(1, steps))
+        slider.setPageStep(max(1, steps // 20))
+        slider.setValue(self._to_slider(param, float(value), steps))
+        slider.valueChanged.connect(self._slider_changed)
+        slider.sliderReleased.connect(self.committed.emit)
+        self._slider_steps = steps
+        self._slider_step = step
+        return slider
+
+    # -- value plumbing ---------------------------------------------------
+    def _to_slider(self, param: Param, value: float, steps: int) -> int:
+        minimum = float(param.minimum or 0)
+        step = (float(param.maximum) - minimum) / steps if steps else 1.0
+        return int(round((value - minimum) / step)) if step else 0
+
+    def _from_slider(self, param: Param, position: int) -> float:
+        minimum = float(param.minimum or 0)
+        step = (float(param.maximum) - minimum) / self._slider_steps
+        value = minimum + position * step
+        if param.kind == "int":
+            return int(round(value))
+        return round(value, 4)
+
+    def _slider_changed(self, position: int) -> None:
+        if self._loading:
+            return
+        value = self._from_slider(self.param, position)
+        self._set_number(value, update_slider=False)
+        self._emit()
+
+    def _emit(self, *_args) -> None:
+        if self._loading:
+            return
+        self.changed.emit()
+
+    def value(self) -> Any:
+        return self._getter()
+
+    def set_value(self, value: Any) -> None:
+        self._loading = True
+        if self.param.kind in {"int", "seed", "float"} and hasattr(self, "_number_edit"):
+            self._set_number(value)
+        elif self.param.kind == "bool" and hasattr(self, "_switch"):
+            self._switch.setChecked(bool(value))
+        elif hasattr(self, "_combo"):
+            self._combo.setCurrentIndex(max(0, self._combo.findData(value)))
+        elif hasattr(self, "_color"):
+            self._color.set_value(str(value))
+        elif hasattr(self, "_line"):
+            self._line.setText(str(value))
+        self._loading = False
+
+
+class ParamGroup(QWidget):
+    resetRequested = Signal(list)
+
+    def __init__(self, title: str, color: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(8)
+        self.band = SectionBand(title, color)
+        layout.addWidget(self.band)
+        self.body = QWidget()
+        self.body_layout = QVBoxLayout(self.body)
+        self.body_layout.setContentsMargins(6, 2, 2, 8)
+        self.body_layout.setSpacing(12)
+        layout.addWidget(self.body)
+        self.band.toggled.connect(lambda collapsed: self.body.setVisible(not collapsed))
+        self.band.resetRequested.connect(self._reset)
+        self._rows: list[ParamRow] = []
+
+    def add_row(self, row: ParamRow) -> None:
+        self._rows.append(row)
+        self.body_layout.addWidget(row)
+
+    def _reset(self) -> None:
+        self.resetRequested.emit([row.param.key for row in self._rows])
+
+    def rows(self) -> list[ParamRow]:
+        return self._rows
+
+
 class ParamsPanel(QWidget):
     paramsChanged = Signal(dict)
     resetRequested = Signal()
+    resetGroupRequested = Signal(list)
+    committed = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName("PageHost")
         self._step: Step | None = None
-        self._getters: dict[str, Callable[[], Any]] = {}
-        self._rows: dict[str, tuple[QWidget, QWidget]] = {}
+        self._rows: dict[str, ParamRow] = {}
+        self._groups: list[ParamGroup] = []
         self._visibility: list[tuple[Param, Callable[[], Any]]] = []
+        self._collapsed: set[str] = set()
         self._loading = False
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
-        header = QFrame()
-        header.setObjectName("Card")
+        header = QWidget()
         header_layout = QVBoxLayout(header)
-        header_layout.setContentsMargins(14, 12, 14, 12)
-        header_layout.setSpacing(5)
-        badge_row = QHBoxLayout()
+        header_layout.setContentsMargins(16, 14, 16, 8)
+        header_layout.setSpacing(6)
         self._badge = QLabel("")
-        self._badge.setObjectName("Badge")
+        self._badge.setObjectName("Chip")
+        badge_row = QHBoxLayout()
+        badge_row.setContentsMargins(0, 0, 0, 0)
         badge_row.addWidget(self._badge)
         badge_row.addStretch(1)
         header_layout.addLayout(badge_row)
@@ -103,25 +472,26 @@ class ParamsPanel(QWidget):
         self._scroll.setWidgetResizable(True)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._content = QWidget()
-        self._form = QFormLayout(self._content)
-        self._form.setContentsMargins(14, 12, 14, 12)
-        self._form.setSpacing(10)
-        self._form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
-        self._form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.ExpandingFieldsGrow)
+        self._content_layout = QVBoxLayout(self._content)
+        self._content_layout.setContentsMargins(14, 4, 12, 18)
+        self._content_layout.setSpacing(10)
+        self._content_layout.addStretch(1)
         self._scroll.setWidget(self._content)
         outer.addWidget(self._scroll, 1)
 
-        footer = QHBoxLayout()
-        footer.setContentsMargins(14, 10, 14, 12)
-        self._reset_button = QPushButton("Сбросить параметры")
-        self._reset_button.setObjectName("Ghost")
-        self._reset_button.clicked.connect(self.resetRequested.emit)
-        footer.addWidget(self._reset_button)
-        footer.addStretch(1)
-        outer.addLayout(footer)
+        self._empty = QLabel(
+            "Добавьте эффект в pipeline — параметры появятся здесь.\n"
+            "Эффекты открываются на вкладке «Библиотека» слева."
+        )
+        self._empty.setObjectName("Faint")
+        self._empty.setWordWrap(True)
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        outer.addWidget(self._empty)
+        self._empty.hide()
 
-        self._clear()
+        self._build()
 
+    # -- public API -------------------------------------------------------
     @property
     def step(self) -> Step | None:
         return self._step
@@ -131,15 +501,54 @@ class ParamsPanel(QWidget):
         self._build()
 
     def refresh_values(self) -> None:
+        if self._step is None:
+            return
+        effect = get_effect(self._step.effect)
+        for param in effect.params:
+            row = self._rows.get(param.key)
+            if row is not None:
+                row.set_value(self._step.params.get(param.key, param.default))
+        self._sync_visibility()
+        self._refresh_reset_state()
+
+    def _refresh_reset_state(self) -> None:
+        if self._step is None:
+            return
+        effect = get_effect(self._step.effect)
+        defaults = effect.normalize(None)
+        for group in self._groups:
+            changed = False
+            for row in group.rows():
+                key = row.param.key
+                if key in defaults and self._step.params.get(key, row.param.default) != defaults[key]:
+                    changed = True
+                    break
+            group.band.set_resettable(changed)
+
+    def current_values(self) -> dict[str, Any]:
+        return {key: row.value() for key, row in self._rows.items()}
+
+    def refresh_theme(self) -> None:
+        """Rebuild inline-styled parts (band tints, badge) after a theme swap."""
+
         if self._step is not None:
             self._build()
 
+    # -- construction -----------------------------------------------------
     def _clear(self) -> None:
-        while self._form.rowCount():
-            self._form.removeRow(0)
-        self._getters.clear()
+        for group in self._groups:
+            group.setParent(None)
+            group.deleteLater()
+        self._groups.clear()
         self._rows.clear()
         self._visibility.clear()
+        while self._content_layout.count():
+            item = self._content_layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.setParent(None)
+                widget.deleteLater()
+        self._content_layout.addStretch(1)
 
     def _build(self) -> None:
         self._loading = True
@@ -149,113 +558,87 @@ class ParamsPanel(QWidget):
             self._badge.hide()
             self._title.setText("Параметры")
             self._description.setText("Выберите шаг pipeline, чтобы настроить его.")
-            self._reset_button.setEnabled(False)
+            self._scroll.hide()
+            self._empty.show()
             self._loading = False
             return
+        self._scroll.show()
+        self._empty.hide()
         effect = get_effect(step.effect)
+        category_color = CATEGORY_COLORS.get(effect.category, COLORS["accent"])
         self._badge.show()
         self._badge.setText(CATEGORY_LABELS.get(effect.category, effect.category).upper())
+        self._badge.setStyleSheet(
+            f"color: {category_color}; background: {_tint(category_color, 0.16)};"
+            "border-radius: 7px; padding: 2px 8px; font-size: 8pt; font-weight: 600;"
+        )
         self._title.setText(effect.name)
         self._description.setText(effect.description)
-        self._reset_button.setEnabled(True)
+        self._fit_wrapped_labels()
+
+        groups: dict[str, list] = {}
         for param in effect.params:
-            value = step.params.get(param.key, param.default)
-            field = self._make_field(param, value)
-            label_text = param.label
-            if param.suffix:
-                label_text = f"{label_text}, {param.suffix}"
-            label = QLabel(label_text)
-            label.setObjectName("Muted")
-            label.setWordWrap(True)
-            if param.help:
-                label.setToolTip(param.help)
-                field.setToolTip(param.help)
-            self._form.addRow(label, field)
-            self._rows[param.key] = (label, field)
-            if param.visible_if is not None:
-                self._visibility.append(
-                    (param, lambda key=param.visible_if[0], expected=param.visible_if[1]: self._current_value(key) == expected)
-                )
+            groups.setdefault(_group_of(param), []).append(param)
+        ordered = [name for name in _GROUP_ORDER if name in groups]
+        ordered += [name for name in groups if name not in _GROUP_ORDER]
+        for name in ordered:
+            color = _GROUP_COLORS.get(name) or category_color
+            group = ParamGroup(name, color)
+            group.resetRequested.connect(self._reset_group)
+            for param in groups[name]:
+                value = step.params.get(param.key, param.default)
+                row = ParamRow(param, value)
+                row.changed.connect(self._emit)
+                row.committed.connect(self.committed.emit)
+                group.add_row(row)
+                self._rows[param.key] = row
+                if param.visible_if is not None:
+                    self._visibility.append(
+                        (
+                            param,
+                            lambda key=param.visible_if[0], expected=param.visible_if[1]: self._value(key) == expected,
+                        )
+                    )
+            self._groups.append(group)
+            self._content_layout.insertWidget(self._content_layout.count() - 1, group)
+            if name in self._collapsed:
+                group.band.set_collapsed(True)
+                group.body.setVisible(False)
         self._sync_visibility()
+        self._refresh_reset_state()
         self._loading = False
 
-    def _make_field(self, param: Param, value: Any) -> QWidget:
-        if param.kind in {"int", "seed"}:
-            widget = QSpinBox()
-            widget.setRange(int(param.minimum or 0), int(param.maximum or 2_147_483_647))
-            if param.step:
-                widget.setSingleStep(int(param.step))
-            widget.setValue(int(value))
-            widget.valueChanged.connect(self._emit)
-            self._getters[param.key] = widget.value
-            return widget
-        if param.kind == "float":
-            widget = QDoubleSpinBox()
-            widget.setRange(float(param.minimum if param.minimum is not None else -1e9), float(param.maximum if param.maximum is not None else 1e9))
-            step = float(param.step or 0.01)
-            widget.setSingleStep(step)
-            decimals = 0
-            probe = step
-            while probe < 1 and decimals < 4:
-                probe *= 10
-                decimals += 1
-            widget.setDecimals(max(2, decimals) if step < 1 else max(1, decimals))
-            widget.setValue(float(value))
-            widget.setKeyboardTracking(False)
-            widget.valueChanged.connect(self._emit)
-            self._getters[param.key] = widget.value
-            return widget
-        if param.kind == "bool":
-            widget = QCheckBox()
-            widget.setChecked(bool(value))
-            widget.toggled.connect(self._emit)
-            self._getters[param.key] = widget.isChecked
-            return widget
-        if param.kind == "choice":
-            widget = QComboBox()
-            for choice_value, label in param.choices:
-                widget.addItem(label, choice_value)
-            index = widget.findData(value)
-            widget.setCurrentIndex(max(0, index))
-            widget.currentIndexChanged.connect(self._emit)
-            self._getters[param.key] = widget.currentData
-            return widget
-        if param.kind == "palette":
-            widget = QComboBox()
-            for choice_value, label in PALETTE_CHOICES:
-                widget.addItem(label, choice_value)
-            index = widget.findData(value)
-            widget.setCurrentIndex(max(0, index))
-            widget.currentIndexChanged.connect(self._emit)
-            self._getters[param.key] = widget.currentData
-            return widget
-        if param.kind == "color":
-            widget = ColorButton(str(value))
-            widget.colorChanged.connect(self._emit)
-            self._getters[param.key] = lambda: widget.value
-            return widget
-        widget = QLineEdit(str(value))
-        widget.textChanged.connect(self._emit)
-        self._getters[param.key] = widget.text
-        return widget
+    def _fit_wrapped_labels(self) -> None:
+        """QLabel with word wrap does not grow in a VBox by itself."""
 
-    def _current_value(self, key: str) -> Any:
-        getter = self._getters.get(key)
-        return getter() if getter is not None else None
+        width = self.width() - 32
+        if width <= 0:
+            return
+        for label in (self._title, self._description):
+            needed = label.heightForWidth(width)
+            if needed > 0 and label.minimumHeight() != needed:
+                label.setMinimumHeight(needed)
 
-    def current_values(self) -> dict[str, Any]:
-        return {key: getter() for key, getter in self._getters.items()}
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._fit_wrapped_labels()
+
+    def _reset_group(self, keys: list[str]) -> None:
+        self.resetGroupRequested.emit(list(keys))
+
+    def _value(self, key: str) -> Any:
+        row = self._rows.get(key)
+        return row.value() if row is not None else None
 
     def _sync_visibility(self) -> None:
         for param, condition in self._visibility:
-            visible = bool(condition())
             row = self._rows.get(param.key)
-            if row:
-                row[0].setVisible(visible)
-                row[1].setVisible(visible)
+            if row is not None:
+                row.setVisible(bool(condition()))
 
-    def _emit(self, *_args) -> None:
+    def _emit(self) -> None:
         if self._loading:
             return
         self._sync_visibility()
         self.paramsChanged.emit(self.current_values())
+

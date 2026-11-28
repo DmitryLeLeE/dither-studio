@@ -35,10 +35,10 @@ def qimage_from_imagedata(image: ImageData) -> QImage:
 def _checker_brush() -> QBrush:
     size = 16
     pixmap = QPixmap(size * 2, size * 2)
-    pixmap.fill(QColor("#1A1D24"))
+    pixmap.fill(QColor(COLORS["check_a"]))
     painter = QPainter(pixmap)
-    painter.fillRect(0, 0, size, size, QColor("#262B35"))
-    painter.fillRect(size, size, size, size, QColor("#262B35"))
+    painter.fillRect(0, 0, size, size, QColor(COLORS["check_b"]))
+    painter.fillRect(size, size, size, size, QColor(COLORS["check_b"]))
     painter.end()
     return QBrush(pixmap)
 
@@ -67,6 +67,17 @@ class PreviewWidget(QWidget):
         self._dragging_split = False
         self._last_mouse = QPointF()
         self._checker = _checker_brush()
+        self._checker_key = (COLORS["check_a"], COLORS["check_b"])
+
+    def _ensure_checker(self) -> None:
+        key = (COLORS["check_a"], COLORS["check_b"])
+        if key != self._checker_key:
+            self._checker = _checker_brush()
+            self._checker_key = key
+
+    def refresh_theme(self) -> None:
+        self._ensure_checker()
+        self.update()
 
     # -- public API -------------------------------------------------------
     def set_images(self, result: QImage, original: QImage, full_size: tuple[int, int]) -> None:
@@ -166,6 +177,7 @@ class PreviewWidget(QWidget):
 
     # -- painting ---------------------------------------------------------
     def paintEvent(self, event) -> None:  # noqa: N802
+        self._ensure_checker()
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(COLORS["canvas"]))
         if self._result is None:
@@ -174,6 +186,10 @@ class PreviewWidget(QWidget):
             return
         rect = self._image_rect()
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        shadow = QColor(COLORS["shadow"])
+        for step, alpha in ((18, 26), (10, 34), (4, 48)):
+            shadow.setAlpha(alpha)
+            painter.fillRect(rect.adjusted(-step, -step + 6, step, step + 6), shadow)
         painter.fillRect(rect, self._checker)
         if self._compare and self._original is not None:
             painter.drawImage(rect, self._original)
@@ -187,14 +203,14 @@ class PreviewWidget(QWidget):
             painter.setBrush(QColor(COLORS["accent"]))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.drawEllipse(QPointF(split_x, rect.center().y()), 10.0, 10.0)
-            painter.setPen(QPen(QColor("#17130B"), 2))
+            painter.setPen(QPen(QColor(COLORS["on_accent"]), 2))
             painter.drawLine(QPointF(split_x - 4, rect.center().y()), QPointF(split_x - 1, rect.center().y()))
             painter.drawLine(QPointF(split_x + 1, rect.center().y()), QPointF(split_x + 4, rect.center().y()))
         else:
             painter.drawImage(rect, self._result)
 
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor("#3A414F"), 1))
+        painter.setPen(QPen(QColor(COLORS["line"]), 1))
         painter.drawRect(rect.adjusted(-0.5, -0.5, 0.5, 0.5))
         painter.end()
 

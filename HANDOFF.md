@@ -1,8 +1,10 @@
 # Handoff — состояние проекта на 28.11.2026
 
-**Статус:** Windows-приложение и веб-версия собраны и проверены. 478 pytest,
+**Статус:** Windows-приложение и веб-версия собраны и проверены. 484 pytest,
 6 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
-portable `.exe` и GitHub Pages. Ниже — точное состояние и направления развития
+portable `.exe` и GitHub Pages. Интерфейс перестроен по референсу Dither Boy
+(рельс страниц, аккордеон параметров, три темы, режимы FULL/LIVE/STILL).
+Ниже — точное состояние и направления развития
 **сверх текущего объёма** (установщик, тайловый 100% для >24 Мп, 16-bit/ICC,
 Yliluoma, локализация, 4K WebAssembly); они не блокируют текущую версию.
 
@@ -56,7 +58,15 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **478 passed, 0 failed, 0 skipped** (~28 с).
+- `pytest -q` → **484 passed, 0 failed, 0 skipped** (~40 с).
+- Интерфейс: рельс страниц (Параметры/Библиотека/Pipeline), аккордеон параметров
+  со сбросом группы, три темы (тёмная/кремовая/розовая) с мгновенным
+  переключением, режимы FULL/LIVE/STILL, панель зума и undo/redo на холсте,
+  правая колонка с импортом/экспортом и пресетами со свотчами.
+  Скриншоты — `docs/screenshot-{dark,cream,pink,library,pipeline}.png`,
+  генератор — `tools\screenshot_ui.py`.
+- Формат экспорта из правой колонки подставляется в диалог (тест
+  `test_export_dialog_preselects_format`).
 - 26 эффектов (8 ядер диффузии + Riemersma), 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
@@ -70,13 +80,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Полный 100%: для изображений до 24 Мп `1:1` запускает `render_full` в фоне,
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
-- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 478 тестов.
-- Web-версия: 19 эффектов, 8 пресетов; стартовый VHS+scanlines 1200×800,
-  Playwright: добавление эффекта, пресет, сравнение, экспорт PNG, загрузка,
-  2000×1200 → preview 1400×840 и JPEG-экспорт 2000×1200; проект JSON;
-  ошибок консоли нет. `node --test` — 6/6. `visual_check` 390/1440 — без
-  horizontal overflow, console/network errors; основные tap-target 44 px
-  (canvas-only `images` check skipped).
+- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 484 теста.
+- Web-версия: 19 эффектов, 8 пресетов; новый макет (рельс, аккордеон, три темы,
+  FULL/LIVE/STILL, правая колонка). Playwright smoke 28.11.2026: стартовый
+  VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение, экспорт PNG
+  126 891 байт, ошибок консоли нет; `node --test` — 6/6; `visual_check`
+  390/1440 — PASS, вылет 0 px, tap-target ≥44 px.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 - CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
   прогон `46121395677` — все три job success.
@@ -123,6 +132,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 | Pipeline/проект | `core/pipeline.py`, `core/project.py` |
 | Batch | `core/batch.py`, `gui/worker.py` (`BatchManager`), `gui/dialogs.py` (`BatchDialog`) |
 | Web UI | `docs/app/index.html`, `docs/app/app.css`, `docs/app/app.js` |
+| Виджеты студии | `gui/widgets.py` (рельс, segmented, stage bar, тумблер, свотчи) |
+| Правая колонка | `gui/sidebar.py` |
+| Темы | `gui/theme.py` (токены + stylesheet), `tools/screenshot_ui.py` |
 | Web-алгоритмы | `docs/app/algorithms.js`, `docs/app/worker.js`, `docs/app/blue-noise.js` |
 | Web-тесты | `tests/web/algorithms.test.cjs`, `tools/serve_web.py`, `WEB.md` |
 | Сборка `.exe` | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py`, `PACKAGING.md` |

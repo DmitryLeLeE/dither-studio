@@ -46,6 +46,8 @@ class ExportDialog(QDialog):
         image_size: tuple[int, int],
         source_path: str | None,
         parent: QWidget | None = None,
+        *,
+        format_hint: str | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Экспорт")
@@ -86,6 +88,11 @@ class ExportDialog(QDialog):
         self._format = QComboBox()
         for fmt, suffix, label in _FORMATS:
             self._format.addItem(label, (fmt, suffix))
+        if format_hint:
+            for index, (_fmt, fmt_suffix, _label) in enumerate(_FORMATS):
+                if fmt_suffix == format_hint:
+                    self._format.setCurrentIndex(index)
+                    break
         self._format.currentIndexChanged.connect(self._format_changed)
         form.addRow("Формат", self._format)
 

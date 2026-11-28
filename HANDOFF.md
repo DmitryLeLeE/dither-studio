@@ -36,6 +36,11 @@ node --test tests\web\algorithms.test.cjs
 python tools\serve_web.py --port 8000
 # http://127.0.0.1:8000/app/
 
+# браузерный smoke (офлайн — указать локальный Chromium)
+.\.venv\Scripts\python.exe tools\web_smoke.py `
+  --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
+# либо: node tests\web\algorithms.test.cjs (обход запрета spawn в песочнице)
+
 # приложение
 .\run.bat
 .\run-debug.bat          # с консолью, для traceback
@@ -88,7 +93,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   390/1440 — PASS, вылет 0 px, tap-target ≥44 px.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 - CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
-  прогон `46121395677` — все три job success.
+  прогон `46174496354` (коммит `b7c92df`) — все три job **success**,
+  Pages собран из `b7c92df`.
 
 ## 4. Что дальше (по приоритету)
 

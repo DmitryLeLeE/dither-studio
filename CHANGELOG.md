@@ -39,9 +39,13 @@ SemVer. Даты — локальные.
   CSV-отчёт, отмена, GUI-диалог и фоновый менеджер.
 - Портативная one-folder сборка `dist\DitherStudio\DitherStudio.exe` (PyInstaller,
   иконка, assets, Numba cache в LOCALAPPDATA); проверки `selftest` и `uismoke`.
+- Web-версия на GitHub Pages (`docs/app/`): 19 JS-эффектов, 13 палитр,
+  8 пресетов, pipeline, сравнение, экспорт PNG/JPEG/WebP до 24 Мп; Web Worker,
+  локальная обработка, Node-тесты алгоритмов и Playwright-прогон.
 - Полный 100% просмотр: при zoom ≥ 100% для изображений до 24 Мп выполняется
   фоновый `render_full`, статус «полный 100%»; больше 24 Мп — превью.
 - 478 pytest-тестов: unit, edge cases, regression, CLI, GUI smoke, batch.
+- 6 Node-тестов web-алгоритмов; Playwright smoke; `visual_check` 390/1440.
 - Golden-набор: контрольная карточка, 12 PNG и SHA-256.
 - Бенчмарк 720p/1080p/4K с CSV/JSON; реальные замеры 27.11.2026.
 - Документация: README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, ROADMAP,

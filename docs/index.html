@@ -6,6 +6,7 @@
   <title>Dither Studio — dithering, halftone, retro и glitch</title>
   <meta name="description" content="Dither Studio — Windows-приложение для дизеринга, растров, retro graphics и glitch art. 26 эффектов, 13 палитр, 12 пресетов, pipeline, пакетная обработка, 478 тестов.">
   <meta name="theme-color" content="#0F1115">
+  <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/">
   <meta property="og:title" content="Dither Studio">
   <meta property="og:description" content="Рабочее Windows-приложение для dithering, halftone, retro graphics и glitch art.">
   <meta property="og:type" content="website">
@@ -24,6 +25,7 @@
       <a href="#gallery">Экраны</a>
       <a href="#run">Запуск</a>
       <a href="#status">Статус</a>
+      <a href="app/">Веб-версия</a>
       <a class="nav-cta" href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
     </nav>
   </header>
@@ -40,11 +42,11 @@
           полноразмерный экспорт.
         </p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать .exe · 124 МБ</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio">Исходники</a>
+          <a class="button primary" href="app/">Открыть веб-версию</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать .exe · 124 МБ</a>
           <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a>
         </div>
-        <p class="fineprint">ZIP 124 МБ · распакованная папка 298 МБ · Python не нужен.</p>
+        <p class="fineprint">19 эффектов работают прямо в браузере. Windows-сборка — 298 МБ, без Python.</p>
       </div>
       <figure class="hero-shot">
         <img src="screenshot-main.png" width="1460" height="900" alt="Главное окно Dither Studio: VHS-пресет, сравнение с оригиналом, pipeline и параметры">
@@ -53,11 +55,27 @@
     </section>
 
     <section class="stats" aria-label="Ключевые показатели">
-      <div><strong>26</strong><span>эффектов</span></div>
-      <div><strong>13</strong><span>палитр</span></div>
+      <div><strong>26</strong><span>эффектов в Windows</span></div>
+      <div><strong>19</strong><span>эффектов в браузере</span></div>
       <div><strong>12</strong><span>пресетов</span></div>
       <div><strong>478</strong><span>тестов</span></div>
       <div><strong>4K</strong><span>полный экспорт</span></div>
+    </section>
+
+    <section class="section web-strip">
+      <div>
+        <p class="eyebrow">Теперь в браузере</p>
+        <h2>Веб-версия без установки</h2>
+        <p class="muted">Загрузите изображение, соберите pipeline, сравните с оригиналом и скачайте результат. Рендер идёт в Web Worker, файл не уходит на сервер.</p>
+        <div class="actions">
+          <a class="button primary" href="app/">Открыть Dither Studio Web</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/WEB.md">Как это устроено</a>
+        </div>
+      </div>
+      <figure class="web-shot">
+        <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: canvas, сравнение с оригиналом, pipeline и параметры в браузере">
+        <figcaption>19 эффектов · Web Worker · экспорт в полном разрешении</figcaption>
+      </figure>
     </section>
 
     <section id="features" class="section">

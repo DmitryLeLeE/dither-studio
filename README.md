@@ -6,9 +6,23 @@ JIT-ускорением Numba, интерфейс на PySide6, GPU не тре
 
 - Репозиторий: <https://github.com/DmitryLeLeE/dither-studio>
 - Страница проекта: <https://dmitrylelee.github.io/dither-studio/>
+- **Веб-версия:** <https://dmitrylelee.github.io/dither-studio/app/>
 - Готовая сборка: <https://github.com/DmitryLeLeE/dither-studio/releases/latest>
 
 ![Главное окно Dither Studio](docs/screenshot-main.png)
+
+## Веб-версия
+
+В браузере доступны **19 эффектов** и **8 пресетов**: дизеринг, AM/CMYK,
+retro, glitch и цвет. Pipeline, сравнение с оригиналом, Fit/100% и экспорт
+PNG/JPEG/WebP в полном разрешении. Preview и экспорт считаются в Web Worker,
+изображение не покидает компьютер.
+
+Открыть: <https://dmitrylelee.github.io/dither-studio/app/>.
+Архитектура и ограничения — в [WEB.md](WEB.md). Локальный запуск:
+`python tools\serve_web.py --port 8000`.
+
+![Веб-версия Dither Studio](docs/screenshot-web.png)
 
 ## Что уже работает
 
@@ -156,6 +170,7 @@ docs/                   скриншоты и руководство
 - [USER_GUIDE.md](USER_GUIDE.md) — как пользоваться программой.
 - [TESTING.md](TESTING.md) — тесты, edge cases, regression, бенчмарки.
 - [PACKAGING.md](PACKAGING.md) — сборка и проверка `.exe`.
+- [WEB.md](WEB.md) — браузерная версия: архитектура, ограничения, тесты.
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — честный статус каждой функции.
 - [HANDOFF.md](HANDOFF.md) — точное состояние и инструкция для продолжения.
 - [ROADMAP.md](ROADMAP.md) — что сделано и что дальше.

@@ -1,6 +1,6 @@
 # PROJECT STATUS — Dither Studio 0.1.0
 
-Обновлено: 27.11.2026. Это честный срез: всё, что помечено **Implemented**,
+Обновлено: 28.11.2026. Это честный срез: всё, что помечено **Implemented**,
 проверено тестом или реальным запуском. **Partially** означает работающую
 функцию с явно названным ограничением. **Planned** — отсутствует, а не
 замаскировано кнопкой.
@@ -19,6 +19,7 @@
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
 | GUI | PySide6, фоновые задачи, отмена, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ |
+| Веб-версия | `docs/app/`, 19 эффектов, 8 пресетов, Web Worker, экспорт |
 | GPU | не требуется и не используется |
 
 ## Функции
@@ -57,13 +58,14 @@
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
+| Веб-версия на GitHub Pages | Implemented | `docs/app/*`, `docs/index.html` | Playwright + `visual_check` | 19 эффектов, 8 пресетов, Web Worker, PNG/JPEG/WebP | 24 Мп; нет batch/TIFF/ICC; tap-target местами 32–36 px |
 | Установщик Inno Setup/MSIX + деинсталлятор | Planned | — | — | — | Портативная папка уже работает |
 | Пакетная обработка папки/файла | Implemented | `core/batch.py`, `gui/dialogs.py`, `gui/worker.py`, `cli.py` | `test_batch.py` (10) | OK: рекурсия, шаблон, skip/overwrite, CSV, отмена | Нет параллельной обработки; файлы идут последовательно |
 | Точный 100% тайловый просмотр | Planned | — | — | — | — |
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
-| CI на remote | Planned | — | — | — | Локальный git без remote |
+| CI на remote | Planned | — | — | — | Remote уже есть; workflow не добавлен |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
 | Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
 
@@ -90,6 +92,12 @@
    `docs/screenshot-100.png`.
 9. Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha;
    результат содержит только цвета палитры.
+10. Веб-версия: Playwright — стартовый пример 1200×800, VHS+скан-линии,
+    добавление эффекта, пресет, сравнение, экспорт PNG 1200×800; большое
+    изображение 2000×1200 → preview 1400×840, экспорт JPEG 2000×1200;
+    загрузка PNG 256×192; сохранение pipeline JSON; ошибок консоли нет.
+    `visual_check` 390×844 и 1440×900 — без horizontal overflow, console
+    и network errors; остаются minor tap-target предупреждения.
 
 ## Известные проблемы
 
@@ -108,11 +116,14 @@
 8. **Нет установщика/деинсталлятора и подписи кода**; портативная папка
    `dist\DitherStudio` работает без Python, но SmartScreen может предупредить.
 9. **Русский интерфейс** без переключения языка.
-10. **Нет CI/remote**; проверки локальные.
+10. **CI workflow отсутствует**; GitHub remote и Pages настроены, но workflow
+    не добавлен.
 11. **Ограничение 50 Мп** на вход; больше — отказ с сообщением.
 12. **DPI/метаданные** не сохраняются при экспорте.
 13. **Numba** обязателен для приемлемой скорости; без него включается медленный
     Python-резерв (корректный, но непригодный для 4K).
+14. **Web-версия** — 19 эффектов из 26, лимит 24 Мп, нет batch/TIFF/ICC и
+    JPEG-corruption; часть кнопок на мобильном имеет tap-target 32–36 px.
 
 ## Что не делалось и почему
 

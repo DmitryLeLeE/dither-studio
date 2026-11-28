@@ -83,6 +83,33 @@ scale 1.0 и считается полноразмерным — отдельн�
 Пакетная обработка идёт последовательно, по одному изображению: это осознанно
 ограничивает пик RAM, но не использует все ядра. Параллельный batch — в ROADMAP.
 
+### Web-версия
+
+```powershell
+# 19 JS-алгоритмов, 1×1/alpha, Riemersma, палитры, pipeline
+node --test tests\web\algorithms.test.cjs
+
+# локальный сервер с MIME для .js
+python tools\serve_web.py --port 8000
+```
+
+Node-тесты: **6/6** — размеры/конечные байты всех 19 эффектов, 1×1 и
+прозрачный пиксель, детерминизм Riemersma и палитра, ordered только из
+палитры, порядок/disable pipeline без мутации входа, 13 палитр и отсутствие
+алиасов.
+
+Playwright-прогон (Chromium, локальный сервер):
+
+- стартовый пример 1200×800, VHS + скан-линии, Web Worker, ~156 мс;
+- добавление Байера, пресет Game Boy, сравнение, Fit/100%;
+- экспорт PNG 1200×800;
+- загрузка `control_photo.png` 256×192;
+- 2000×1200: preview 1400×840, экспорт JPEG 2000×1200;
+- сохранение pipeline в JSON; ошибок консоли нет.
+
+`visual_check` на 390×844 и 1440×900: без horizontal overflow, console и
+network errors; остаются minor tap-target предупреждения 32–36 px.
+
 ## 3. Regression / golden
 
 `tests/fixtures/control_photo.png` — детерминированная контрольная карточка

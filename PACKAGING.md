@@ -11,6 +11,19 @@
 - распакованная папка — 298 МБ, Python не требуется;
 - распаковывать **весь архив**, а не только `.exe`.
 
+## Web-версия
+
+Отдельная статическая сборка в `docs/app/`; GitHub Pages берёт её из
+`main /docs` без шага сборки. Проверка локально:
+
+```powershell
+python tools\serve_web.py --port 8000
+# http://127.0.0.1:8000/app/
+```
+
+`serve_web.py` нужен из-за Windows MIME для `.js`; Pages выставляет
+`application/javascript` сам. Подробности — `WEB.md`.
+
 ## Что собирается
 
 PyInstaller **one-folder**:

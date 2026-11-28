@@ -18,6 +18,7 @@
 | 7 | Tests: unit, edge cases, regression, CLI, GUI, 478 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
+| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 19 эффектов, pipeline, экспорт | Implemented |
 
 ## Ближайшие этапы
 
@@ -71,6 +72,16 @@
 ### Stage 16 — Расширяемость (Planned)
 - Пользовательские эффекты через Python-плагины с явным API.
 - Критерий: сторонний эффект появляется в библиотеке без правки GUI.
+
+### Stage 17 — Web-версия (Implemented)
+- [x] Статическое приложение `docs/app/` на GitHub Pages.
+- [x] 19 JS-алгоритмов, 13 палитр, 8 пресетов; pipeline и JSON.
+- [x] Web Worker для preview/экспорта; Canvas; сравнение, Fit/100%.
+- [x] Импорт PNG/JPEG/WebP/BMP, экспорт PNG/JPEG/WebP до 24 Мп.
+- [x] Node-тесты алгоритмов, Playwright-прогон, `visual_check` 390/1440.
+- [ ] Довести все tap-target до 44 px, добавить web-тесты в CI.
+- [ ] WebAssembly-ядра для 4K в реальном времени.
+- Критерий: приложение работает на Pages без сервера и не отправляет файлы.
 
 ## Сознательно вне области
 

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dither Studio Web — дизеринг и глитч в браузере</title>
+  <meta name="description" content="Браузерная версия Dither Studio: 19 реальных эффектов, pipeline, пресеты, загрузка и полноразмерный экспорт. Работает локально, без сервера и загрузки файлов.">
+  <meta name="theme-color" content="#0B0D10">
+  <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/app/">
+  <meta property="og:title" content="Dither Studio Web">
+  <meta property="og:description" content="19 эффектов дизеринга, растра, retro и glitch в браузере. Изображение не покидает ваш компьютер.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="../screenshot-main.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314161B'/%3E%3Cg fill='%23F0A63C'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="appbar">
+    <a class="brand" href="../" aria-label="Dither Studio — на главную">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">DITHER<br>STUDIO</span>
+      <span class="web-badge">WEB</span>
+    </a>
+    <div class="doc-title">
+      <span id="docName">Нет изображения</span>
+      <span id="docDims">загрузите файл или откройте пример</span>
+    </div>
+    <div class="appbar-actions">
+      <button class="btn" id="openBtn" type="button">Открыть</button>
+      <button class="btn" id="sampleBtn" type="button">Пример</button>
+      <label class="select-wrap" aria-label="Пресет">
+        <span>Пресет</span>
+        <select id="presetSelect">
+          <option value="custom">Свой набор</option>
+        </select>
+      </label>
+      <label class="select-wrap format-wrap" aria-label="Формат экспорта">
+        <span>Формат</span>
+        <select id="formatSelect">
+          <option value="png">PNG</option>
+          <option value="jpeg">JPEG</option>
+          <option value="webp">WebP</option>
+        </select>
+      </label>
+      <button class="btn primary" id="exportBtn" type="button" disabled>Экспорт</button>
+      <a class="site-link" href="../">На сайт</a>
+    </div>
+  </header>
+
+  <div class="privacy-note">
+    <span class="dot" aria-hidden="true"></span>
+    Всё считается локально в вашем браузере. Файлы не уходят на сервер.
+    <span class="privacy-links"><a href="https://github.com/DmitryLeLeE/dither-studio">Исходники</a><a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Windows-версия</a></span>
+  </div>
+
+  <main class="workbench">
+    <aside class="panel library-panel" aria-label="Библиотека эффектов">
+      <div class="panel-head">
+        <div>
+          <h1>Эффекты</h1>
+          <p id="effectCount">19 алгоритмов</p>
+        </div>
+        <input class="search" id="searchInput" type="search" placeholder="Поиск" aria-label="Поиск эффекта">
+      </div>
+      <div class="library-list" id="libraryList"></div>
+      <div class="library-foot">
+        <strong>19 эффектов</strong>
+        <span>Дизеринг, растр, retro, glitch и цвет. Все — реальные JS-алгоритмы.</span>
+      </div>
+    </aside>
+
+    <section class="stage" aria-label="Холст">
+      <div class="stage-top">
+        <div class="stage-meta">
+          <span id="stageName">Изображение</span>
+          <span id="stageInfo">—</span>
+        </div>
+        <div class="stage-tools">
+          <label class="check"><input id="compareChk" type="checkbox"> Сравнить</label>
+          <input id="compareRange" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Граница сравнения" disabled>
+          <button class="mini" id="fitBtn" type="button">Fit</button>
+          <button class="mini" id="actualBtn" type="button">100%</button>
+        </div>
+      </div>
+
+      <div class="canvas-shell" id="canvasShell">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-mark" aria-hidden="true"></div>
+          <h2>Перетащите изображение</h2>
+          <p>PNG, JPEG, WebP или TIFF. Файл остаётся на вашем компьютере.</p>
+          <div class="empty-actions">
+            <button class="btn primary" id="emptyOpenBtn" type="button">Выбрать файл</button>
+            <button class="btn" id="emptySampleBtn" type="button">Посмотреть пример</button>
+          </div>
+        </div>
+        <canvas id="canvas" aria-label="Результат обработки"></canvas>
+        <div class="render-badge" id="renderBadge" hidden>Рендер…</div>
+        <div class="canvas-labels" id="canvasLabels" hidden>
+          <span>Оригинал</span>
+          <span>Результат</span>
+        </div>
+      </div>
+
+      <div class="stage-bottom">
+        <span id="statusText">Загрузите изображение или откройте пример.</span>
+        <span class="stage-bottom-right"><span id="workerStatus">Web Worker</span><span id="zoomStatus">Fit</span></span>
+      </div>
+    </section>
+
+    <aside class="panel inspector" aria-label="Pipeline и параметры">
+      <section class="inspector-section">
+        <div class="panel-head">
+          <div>
+            <h2>Pipeline</h2>
+            <p id="pipelineCount">0 шагов</p>
+          </div>
+          <button class="mini" id="clearBtn" type="button" disabled>Очистить</button>
+        </div>
+        <div class="pipeline-list" id="pipelineList">
+          <p class="hint">Добавьте эффект слева. Шаги применяются сверху вниз.</p>
+        </div>
+      </section>
+
+      <section class="inspector-section params-section">
+        <div class="panel-head">
+          <div>
+            <h2 id="paramsTitle">Параметры</h2>
+            <p id="paramsSubtitle">Выберите шаг pipeline</p>
+          </div>
+          <button class="mini" id="resetParamsBtn" type="button" disabled>Сброс</button>
+        </div>
+        <div class="params" id="paramsPanel">
+          <p class="hint">Параметры появятся, когда вы добавите эффект.</p>
+        </div>
+      </section>
+
+      <section class="inspector-section project-section">
+        <div class="project-actions">
+          <button class="mini" id="saveProjectBtn" type="button" disabled>Сохранить .json</button>
+          <button class="mini" id="loadProjectBtn" type="button">Загрузить .json</button>
+          <input type="file" id="projectInput" accept=".json,application/json" hidden>
+        </div>
+        <p class="hint">Проект хранит только pipeline. Изображение выбирается заново.</p>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="appfoot">
+    <span>Dither Studio Web · 19 эффектов · 8 пресетов</span>
+    <span><a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a> · <a href="../">О проекте</a></span>
+  </footer>
+
+  <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/*" hidden>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="algorithms.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

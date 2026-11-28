@@ -1,17 +1,20 @@
-# Handoff — состояние проекта на 27.11.2026
+# Handoff — состояние проекта на 28.11.2026
 
-**Статус цели:** достигнута в объёме ТЗ. Приложение собрано, проверено,
-задокументировано; 478 тестов, реальные бенчмарки, portable `.exe`.
-Ниже — точное состояние и направления развития **сверх ТЗ** (установщик,
-тайловый 100% для >24 Мп, 16-bit/ICC, Yliluoma, локализация); они не блокируют
-приёмку текущей версии.
+**Статус:** Windows-приложение и веб-версия собраны и проверены. 478 pytest,
+6 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
+portable `.exe` и GitHub Pages. Ниже — точное состояние и направления развития
+**сверх текущего объёма** (установщик, тайловый 100% для >24 Мп, 16-bit/ICC,
+Yliluoma, локализация, 4K WebAssembly); они не блокируют текущую версию.
 
 ## 1. Где что лежит
 
 - Рабочая папка: `E:\WORK\Studio`
-- Git: ветка `main`; контрольные точки — `git log --oneline`
-  (`a335245` — релиз 0.1.0, `793ac60` — polish, далее handoff-коммит).
-- Рабочее дерево: чистое (`git status --short` пусто).
+- Git: ветка `main`, remote `origin` — `git@github.com:DmitryLeLeE/dither-studio.git`.
+- GitHub: <https://github.com/DmitryLeLeE/dither-studio>
+- Pages: <https://dmitrylelee.github.io/dither-studio/>
+- Web app: <https://dmitrylelee.github.io/dither-studio/app/>
+- Release: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v0.1.0>
+- Рабочее дерево: чистое (`git status --short` пусто) после коммита web-версии.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -21,8 +24,15 @@
 ```powershell
 cd E:\WORK\Studio
 
-# тесты
+# тесты desktop
 .\.venv\Scripts\python.exe -m pytest -q
+
+# тесты web-алгоритмов (Node, без npm)
+node --test tests\web\algorithms.test.cjs
+
+# локальная web-версия с правильным MIME для .js
+python tools\serve_web.py --port 8000
+# http://127.0.0.1:8000/app/
 
 # приложение
 .\run.bat
@@ -61,6 +71,11 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
 - Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 478 тестов.
+- Web-версия: 19 эффектов, 8 пресетов; стартовый VHS+scanlines 1200×800,
+  Playwright: добавление эффекта, пресет, сравнение, экспорт PNG, загрузка,
+  2000×1200 → preview 1400×840 и JPEG-экспорт 2000×1200; проект JSON;
+  ошибок консоли нет. `node --test` — 6/6. `visual_check` 390/1440 — без
+  horizontal overflow, console/network errors; minor tap-target предупреждения.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 
 ## 4. Что дальше (по приоритету)
@@ -77,7 +92,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
    переименовывать существующие.
 5. **Stage 15 — локализация/доступность.**
 6. **Stage 16 — плагины эффектов.**
-7. **Параллельный batch** — опционально: сейчас очередь последовательная
+7. **Stage 17 — web:** довести tap-target до 44 px, добавить Playwright/Node
+   тесты в CI, WebAssembly-ядра для 4K; сейчас 19 эффектов и 24 Мп.
+8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 
 ## 5. Правила, которые нельзя нарушать
@@ -101,6 +118,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 | Параметры/валидация | `core/params.py`, объявление `Param` в эффекте |
 | Pipeline/проект | `core/pipeline.py`, `core/project.py` |
 | Batch | `core/batch.py`, `gui/worker.py` (`BatchManager`), `gui/dialogs.py` (`BatchDialog`) |
+| Web UI | `docs/app/index.html`, `docs/app/app.css`, `docs/app/app.js` |
+| Web-алгоритмы | `docs/app/algorithms.js`, `docs/app/worker.js`, `docs/app/blue-noise.js` |
+| Web-тесты | `tests/web/algorithms.test.cjs`, `tools/serve_web.py`, `WEB.md` |
 | Сборка `.exe` | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py`, `PACKAGING.md` |
 | Превью/потоки | `core/renderer.py`, `gui/worker.py`, `gui/main_window.py` |
 | Интерфейс | `gui/*.py`, `gui/theme.py` |
@@ -112,6 +132,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 8-битный экспорт, нет ICC при записи, 100% для >24 Мп — превью (до 24 Мп полный
 рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
-русский UI, нет CI/remote, лимит 50 Мп, batch последовательный.
+русский UI, нет CI workflow (remote/Pages есть), лимит 50 Мп, batch
+последовательный; web — 19 эффектов, 24 Мп, нет TIFF/ICC/batch.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

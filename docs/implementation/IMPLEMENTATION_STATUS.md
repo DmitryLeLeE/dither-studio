@@ -15,7 +15,7 @@
 | 6. Pipeline: opacity/blend | DONE | `Step.opacity`, `Step.blend` (6 режимов), панель шага; `tests/test_layers.py`; маски — DEFERRED |
 | 7. Новые алгоритмы | DEFERRED | вне 1.0, см. аудит §13 |
 | 8. Desktop/Web parity | PARTIAL | таблица различий в `WEB.md`; 30/30 эффектов и 20/20 пресетов, но web без 16-bit/ICC/проектов/слоёв |
-| 9. Установщик и release | PARTIAL / BLOCKED | `.iss`, `build_installer.ps1`, `build_release.ps1`, `sign.ps1`, release workflow; Inno Setup 6 не установлен → установщик не собран |
+| 9. Установщик и release | PARTIAL | `.iss`, `build_installer.ps1`, `build_release.ps1`, `sign.ps1`; setup 1.0.0 собран и опубликован; установка на чистую Windows не проверена |
 | 10. QA | DONE | 614 pytest / 189,30 с; 19 Node; offscreen GUI; `visual_check` PASS 390/1440; бенчмарки — `FINAL_RELEASE_READINESS_REPORT.md` |
 | 11. Документация | DONE | README, PROJECT_STATUS, TESTING, WEB, PACKAGING, USER_GUIDE, CHANGELOG, отчёт |
 
@@ -37,7 +37,7 @@
 - `pytest tests/test_layers.py tests/test_pipeline.py tests/test_presets.py -q` → 27 passed.
 - `tests/test_theme.py` — контраст всех пар, токены, QSS-плейсхолдеры, PNG-ассеты.
 - `tools/check_version.py` → версии в `version.py`, `pyproject.toml`, `CHANGELOG.md` совпадают.
-- `tools/build_installer.ps1 -SkipBuild` → честный BLOCKED (exit 2), установщик не подменён заглушкой.
+- `tools/build_installer.ps1 -SkipBuild` → setup 82,8 МБ, SHA-256; установка не проверена из-за блокировки setup средой.
 - `visual_check docs/index.html` → PASS на 390×844 и 1440×900; мобильное меню открыто — тоже PASS.
 
 ## Изменённые области
@@ -66,7 +66,7 @@
 
 ## Что не сделано (честно)
 
-1. Установщик не собран — нет Inno Setup 6.
+1. Установщик собран (`release\DitherStudio-1.0.0-setup.exe`), но установка не проверена: среда блокирует запуск setup.
 2. Подписи кода нет.
 3. Установка ZIP/установщика на чистую Windows не проверялась; `selftest`/
    `uismoke` упакованного exe прошли на этой машине.

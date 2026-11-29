@@ -22,7 +22,7 @@
 | Кэш превью | повторный preview 0,016 с вместо 0,46 с; правка хвоста 4,36× |
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
-| Установщик | **BLOCKED**: скрипт и `.iss` есть, Inno Setup 6 не установлен |
+| Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
 | Веб-версия | 30 эффектов, 20 пресетов, Web Worker, экспорт PNG/JPEG/WebP |
 | GPU | не требуется и не используется |
 
@@ -56,7 +56,7 @@
 | CLI `render/batch/presets/effects/selftest/uismoke/gui` | Implemented | `cli.py` | `test_cli.py` | Русский вывод зависит от кодовой страницы |
 | Портативная сборка PyInstaller | Implemented | `tools/build_exe.ps1` | `selftest`, `uismoke` на текущей сборке | `dist` пересобран 29.11.2026 |
 | ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.0.0, SHA256 | Опубликован в Release v1.0.0 |
-| Установщик Inno Setup + `.dstudio` | BLOCKED | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | скрипт вернул exit 2 с инструкцией | Inno Setup 6 не установлен |
+| Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.0.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
 | Веб-версия | Implemented | `docs/app/*` | Node 19, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/gallery/` | `visual_check` PASS 390/1440 | 12 карточек, исходник синтетический |
@@ -82,8 +82,9 @@
 
 ## Известные проблемы
 
-1. **Установщик не собран** — нет Inno Setup 6. Это единственный пункт,
-   который нельзя закрыть в этой среде; скрипт и `.iss` готовы.
+1. **Установщик собран, но не проверен установкой.** Inno Setup 6 установлен,
+   `DitherStudio-1.0.0-setup.exe` скомпилирован; хост не запускает setup-файлы
+   (даже минимальный probe), поэтому чистая установка остаётся непроверенной.
 2. **Подписи кода нет**; SmartScreen может предупреждать. Не заявляется как
    исправленное.
 3. **4K CMYK** — 18 с и 1,02 ГБ peak; тайлинга и параллелизма нет.

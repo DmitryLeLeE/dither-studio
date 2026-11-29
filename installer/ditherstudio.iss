@@ -28,7 +28,10 @@ SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-PrivilegesRequired=admin
+; Per-user install by default (no admin prompt, works for portable users).
+; At the wizard or with /ALLUSERS the user can request a machine-wide install.
+PrivilegesRequired=lowest
+PrivilegesRequiredOverridesAllowed=dialog commandline
 ChangesAssociations=yes
 UninstallDisplayIcon={app}\{#MyAppExeName}
 VersionInfoVersion={#MyAppVersion}
@@ -61,7 +64,7 @@ Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]
-; .dstudio association (per-machine; installer runs elevated).
+; .dstudio association (HKCU for per-user, HKLM when installed for all users).
 Root: HKA; Subkey: "Software\Classes\.dstudio"; ValueType: string; ValueName: ""; ValueData: "DitherStudio.Project"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\DitherStudio.Project"; ValueType: string; ValueName: ""; ValueData: "Проект Dither Studio"; Flags: uninsdeletekey
 Root: HKA; Subkey: "Software\Classes\DitherStudio.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"

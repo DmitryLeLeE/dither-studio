@@ -36,7 +36,8 @@
 - [x] `tools/build_release.ps1` — ZIP + SHA256; release workflow (artifact).
 - [x] `installer/ditherstudio.iss` и `tools/build_installer.ps1`; ассоциация
   `.dstudio`, удаление не трогает пользовательские проекты.
-- [ ] Установщик собран: **Blocked** — Inno Setup 6 не установлен.
+- [x] Установщик собран: Inno Setup 6.7.3, setup 1.0.0 опубликован.
+- [ ] Установка/удаление и ассоциация `.dstudio` проверены на чистой Windows.
 - [ ] Подпись кода (SmartScreen): нет сертификата, не заявляется исправленной.
 - Критерий: приложение запускается двойным кликом на чистой Windows без Python —
   для портативной папки выполнено; установщик ждёт установки Inno Setup.

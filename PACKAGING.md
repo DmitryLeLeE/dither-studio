@@ -7,7 +7,10 @@
 <https://github.com/DmitryLeLeE/dither-studio/releases/latest>
 
 - `DitherStudio-1.0.0-win64.zip` — 123 675 579 байт (≈118 МБ), Windows 10/11 x64;
-- SHA-256: `854fe9ac12d98980c7d53fe51198f5aaaa514169602a6f21a10253513ce0544a`;
+- `DitherStudio-1.0.0-setup.exe` — 86 769 869 байт (≈83 МБ), установщик Inno Setup;
+- SHA-256 ZIP: `854fe9ac12d98980c7d53fe51198f5aaaa514169602a6f21a10253513ce0544a`;
+- SHA-256 setup: `522d68e90ff864cf66aebcacda0d05ec14894aca8a64dddedb644c6a0f34cd89`;
+- оба файла перечислены в `SHA256SUMS.txt`;
 - распакованная папка — 298 МБ, Python не требуется;
 - распаковывать **весь архив**, а не только `.exe`.
 
@@ -104,8 +107,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_installer.ps1
 - использует `PrivilegesRequired=admin` и `ChangesAssociations=yes`.
 
 Если Inno Setup не установлен, скрипт печатает `BLOCKED`, инструкцию и
-завершается с кодом 2. Фиктивный установщик не создаётся. На машине сборки
-29.11.2026 Inno Setup 6 отсутствует, поэтому `.exe` установщика нет.
+завершается с кодом 2, не создавая фиктивный файл. На машине сборки 29.11.2026
+Inno Setup 6.7.3 установлен, установщик собран и приложен к релизу. Установка
+на чистую Windows не проверялась: среда блокирует запуск setup-файлов.
 
 ### Подпись
 
@@ -173,8 +177,11 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Ограничения
 
-- Установщик не собран: Inno Setup 6 на машине нет (BLOCKED). Подписи кода нет;
-  Windows SmartScreen может показать предупреждение для неподписанного `.exe`.
+- Установщик `DitherStudio-1.0.0-setup.exe` (82,8 МБ, SHA-256
+  `522D68E9...CD89`) опубликован. Проверить установку в этой среде не удалось:
+  хост не запускает ни один Inno Setup, включая минимальный probe-инсталлятор;
+  это ограничение среды, а не ошибка компиляции.
+- Подписи кода нет; Windows SmartScreen может показать предупреждение.
 - 298 МБ — цена llvmlite и Qt; one-file был бы ещё больше и медленнее стартовал.
 - Нет автоматического обновления.
 - Сборка не коммитится в Git: `dist/` и `build/` в `.gitignore`;
@@ -189,8 +196,9 @@ $env:QT_QPA_PLATFORM = "offscreen"
 - [x] `tools\check_version.py` — версии совпадают.
 - [x] `tools\build_exe.ps1` пересобрал `dist`; `selftest` и `uismoke` прошли.
 - [x] `tools\build_release.ps1` и `release.yml` написаны; ZIP 1.0.0 опубликован в Release.
-- [x] `tools\build_installer.ps1 -SkipBuild` возвращает BLOCKED без фиктивного файла.
-- [ ] Inno Setup 6 установлен, установщик собран и проверен на чистой машине.
+- [x] `tools\build_installer.ps1 -SkipBuild` собрал setup 82,8 МБ без фиктивного файла.
+- [x] Inno Setup 6 установлен, `DitherStudio-1.0.0-setup.exe` собран.
+- [ ] Установка/удаление и ассоциация проверены на чистой машине (среда блокирует запуск setup).
 - [ ] Сертификат и подпись `.exe`/установщика.
 - [x] `dist` пересобран после правок 29.11, `selftest`/`uismoke` прошли.
 - [x] В `PROJECT_STATUS.md` и `TESTING.md` обновлён статус.

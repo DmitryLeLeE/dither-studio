@@ -9,8 +9,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const $ = (selector, root) => (root || document).querySelector(selector);
   const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
-  const MAX_PREVIEW = 1400;
-  const MAX_EXPORT_PIXELS = 24_000_000;
+  const MAX_PREVIEW = 1600;
+  const MAX_SOURCE_PIXELS = 50_000_000;
+  const MAX_FULL_PIXELS = 24_000_000;
+  // Старое имя оставлено для совместимости с сохранёнными настройками.
+  const MAX_EXPORT_PIXELS = MAX_SOURCE_PIXELS;
   const THEME_KEY = 'dither.theme';
   const DEFAULT_THEME = 'pink';
   const MIN_ZOOM = 0.05;
@@ -26,7 +29,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     'Растр': '#3F6E6B',
     'Retro': '#6B5477',
     'Glitch': '#8A3F4E',
-    'Цвет': '#8FD16A'
+    'Цвет': '#8FD16A',
+    'Distort': '#B06A38'
   };
   const ICON_PATHS = {
     up: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
@@ -41,157 +45,84 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   const PRESETS = {
     onebit_ink: {
-      label: '1-Bit Ink',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.28 }],
-        ['dither.error_diffusion', { algorithm: 'atkinson', palette: '1bit', strength: 1, serpentine: true, pixel: 2 }]
-      ]
+      label: "1-Bit Ink",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.28}],["dither.error_diffusion",{"algorithm":"atkinson","palette":"1bit","serpentine":true,"strength":1,"pixel":2}]]
     },
     gameboy_camera: {
-      label: 'Game Boy · камера',
-      steps: [['retro.lcd', { block: 5, grid: 0.45, ghost: 0.2, glow: 0.25 }]]
+      label: "Game Boy Camera",
+      steps: [["retro.lcd",{"block":5,"grid":0.45,"ghost":0.2,"glow":0.25}]]
     },
     newsprint: {
-      label: 'Газетный растр',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.18 }],
-        ['halftone.am', { cell: 8, angle: 45, shape: 'circle', gain: 1.15, ink: '#141414', paper: '#F3EEE2' }]
-      ]
+      label: "Newsprint 45°",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.18}],["halftone.am",{"cell":8,"angle":45,"shape":"round","dot_gain":0.14,"samples":2,"ink":"#141414","paper":"#F3EEE2"}]]
     },
     cmyk_press: {
-      label: 'CMYK-печать',
-      steps: [
-        ['color.tone', { contrast: 0.08, saturation: 0.9 }],
-        ['halftone.cmyk', { cell: 12, black: 0.75, ink_limit: 300 }]
-      ]
+      label: "CMYK Press",
+      steps: [["color.tone",{"contrast":0.08,"saturation":0.9}],["halftone.cmyk",{"cell":12,"black":0.75,"ink_limit":300,"dot_gain":0.08,"samples":2,"paper":"#FBFAF5"}]]
     },
     cga_title: {
-      label: 'CGA Title',
-      steps: [
-        ['color.palette_map', { palette: 'cga' }],
-        ['dither.ordered', { matrix: 4, palette: 'cga', strength: 0.6, pixel: 2 }]
-      ]
+      label: "CGA Title Screen",
+      steps: [["color.palette",{"palette":"cga"}],["dither.ordered",{"matrix":4,"palette":"cga","strength":0.6,"pixel":2}]]
     },
     vhs_1987: {
-      label: 'VHS · 1987',
-      steps: [
-        ['retro.vhs', { jitter: 2.5, chroma: 3.5, noise: 0.1, tracking: 0.5, dropout: 0.55, seed: 7 }],
-        ['retro.scanlines', { spacing: 3, thickness: 0.45, opacity: 0.3 }]
-      ]
+      label: "VHS 1987",
+      steps: [["retro.vhs",{"jitter":2.5,"chroma_bleed":3.5,"tracking":0.5,"dropout":0.55,"noise":0.1,"seed":7}],["retro.chromatic",{"mode":"shift","offset":1.5,"angle":0}],["retro.scanlines",{"spacing":3,"thickness":0.45,"opacity":0.3,"softness":0.3}]]
     },
     datamosh: {
-      label: 'Datamosh',
-      steps: [
-        ['glitch.datamosh', { block: 48, intensity: 0.9, smear: 0.9, seed: 21 }],
-        ['glitch.channel_shift', { dx: 3, dy: 0 }],
-        ['glitch.noise', { amount: 0.015, mono: true, seed: 3 }]
-      ]
+      label: "Datamosh",
+      steps: [["glitch.datamosh",{"block":48,"intensity":0.9,"smear":0.9,"seed":21}],["glitch.channel_shift",{"offset":3,"angle":0}],["glitch.noise",{"amount":0.015,"monochrome":true,"seed":3}]]
     },
     blue_etch: {
-      label: 'Blue Noise Etching',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.3 }],
-        ['dither.blue_noise', { palette: '1bit', strength: 1, pixel: 2 }]
-      ]
+      label: "Blue Noise Etching",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.3}],["dither.blue_noise",{"palette":"1bit","strength":1,"pixel":2}]]
     },
     riso_two_ink: {
-      label: 'Riso · две краски',
-      steps: [
-        ['color.tone', { contrast: 0.1, saturation: 0.2 }],
-        ['halftone.riso', {
-          cell: 9, angle1: 15, angle2: 75, dot_gain: 0.12, second_density: 0.4,
-          misregistration: 2, grain: 0.18, ink1: '#E2452F', ink2: '#1F4E8C', paper: '#F3EDE1'
-        }]
-      ]
+      label: "Riso Two Ink",
+      steps: [["color.tone",{"contrast":0.1,"saturation":0.2}],["halftone.riso",{"cell":9,"angle1":15,"angle2":75,"dot_gain":0.12,"second_density":0.4,"misregistration":2,"grain":0.18,"ink1":"#E2452F","ink2":"#1F4E8C","paper":"#F3EDE1"}]]
     },
     crt_arcade: {
-      label: 'CRT Arcade',
-      steps: [
-        ['retro.crt', { scanlines: 3, vignette: 0.4, mask: 0.35 }],
-        ['retro.scanlines', { spacing: 3, thickness: 0.5, opacity: 0.32 }]
-      ]
+      label: "CRT Arcade",
+      steps: [["retro.crt",{"curvature":0.3,"bloom":0.3,"vignette":0.4}],["retro.scanlines",{"spacing":3,"thickness":0.5,"opacity":0.32,"softness":0.25}],["retro.crt_mask",{"kind":"aperture","scale":2,"strength":0.3,"gain":0.4}],["retro.chromatic",{"mode":"radial","offset":1.2}]]
     },
     amber_terminal: {
-      label: 'Amber-терминал',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.2 }],
-        ['dither.ordered', { matrix: 4, palette: 'amber', strength: 1, pixel: 2 }]
-      ]
+      label: "Amber Terminal",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.2}],["dither.ordered",{"matrix":4,"palette":"amber","strength":1,"pixel":2}]]
     },
     jpeg_damage: {
-      label: 'JPEG Damage',
-      steps: [
-        ['glitch.jpeg', { quality: 30, corruption: 0.01, seed: 12 }],
-        ['glitch.channel_shift', { dx: 2, dy: -2 }]
-      ]
+      label: "JPEG Damage",
+      steps: [["glitch.jpeg",{"quality":30,"corruption":0.06,"seed":12}],["glitch.channel_shift",{"offset":1.5,"angle":90}]]
     },
     portra_film: {
-      label: 'Portra 400',
-      steps: [
-        ['color.tone', { exposure: 0.03, contrast: 0.06, saturation: 0.85 }],
-        ['retro.film', { grain: 0.08, halation: 0.35, weave: 0.7, dust: 0.2, scratches: 0.08, fade: 0.12, warmth: 0.18, seed: 41 }],
-        ['retro.vignette', { strength: 0.18, radius: 0.62, softness: 0.6 }]
-      ]
+      label: "Portra 400",
+      steps: [["color.tone",{"exposure":0.03,"contrast":0.06,"saturation":0.85}],["retro.film",{"grain":0.12,"halation":0.35,"weave":0.7,"dust":0.2,"scratches":0.08,"fade":0.12,"warmth":0.18,"seed":41}],["retro.vignette",{"strength":0.18,"radius":0.62,"softness":0.6}]]
     },
     super8: {
-      label: 'Super 8',
-      steps: [
-        ['color.tone', { exposure: 0.02, contrast: 0.12, saturation: 1.05 }],
-        ['retro.film', { grain: 0.22, halation: 0.55, weave: 2.4, dust: 0.5, scratches: 0.5, fade: 0.28, warmth: 0.3, seed: 8 }],
-        ['retro.vignette', { strength: 0.42, radius: 0.5, softness: 0.7 }]
-      ]
+      label: "Super 8",
+      steps: [["color.tone",{"exposure":0.02,"contrast":0.12,"saturation":1.05}],["retro.film",{"grain":0.3,"halation":0.55,"weave":2.4,"dust":0.5,"scratches":0.5,"fade":0.28,"warmth":0.3,"seed":8}],["retro.vignette",{"strength":0.42,"radius":0.5,"softness":0.7}]]
     },
     neon_noir: {
-      label: 'Neon Noir',
-      steps: [
-        ['color.tone', { contrast: 0.22, saturation: 1.25 }],
-        ['retro.film', { grain: 0.16, halation: 0.65, weave: 0.4, dust: 0.15, scratches: 0.05, fade: 0.05, warmth: 0.05, seed: 23 }],
-        ['retro.duotone', { dark: '#140A20', light: '#FF5C9E' }]
-      ]
+      label: "Neon Noir",
+      steps: [["color.tone",{"contrast":0.22,"saturation":1.25}],["retro.film",{"grain":0.16,"halation":0.65,"weave":0.4,"dust":0.15,"scratches":0.05,"fade":0.05,"warmth":0.05,"seed":23}],["retro.duotone",{"shadow":"#140A20","highlight":"#FF5C9E","contrast":1.15,"gamma":1}]]
     },
     photocopy: {
-      label: 'Photocopy',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.35 }],
-        ['glitch.noise', { amount: 0.018, mono: true, seed: 5 }],
-        ['dither.threshold', { threshold: 0.48, softness: 0.04, ink: '#171717', paper: '#F7F1EA' }]
-      ]
+      label: "Photocopy",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.35}],["glitch.noise",{"amount":0.018,"monochrome":true,"seed":5}],["dither.threshold",{"threshold":0.48,"softness":0.04,"ink":"#171717","paper":"#F7F1EA"}]]
     },
     riso_pink: {
-      label: 'Riso Pink',
-      steps: [
-        ['color.tone', { contrast: 0.08, saturation: 0.15 }],
-        ['halftone.riso', { cell: 7, angle1: 15, angle2: 75, dot_gain: 0.12, second_density: 0.5, misregistration: 1.8, grain: 0.16, ink1: '#D94A78', ink2: '#3A1D32', paper: '#FBE9EF' }]
-      ]
+      label: "Riso Pink",
+      steps: [["color.tone",{"contrast":0.08,"saturation":0.15}],["halftone.riso",{"cell":7,"angle1":15,"angle2":75,"dot_gain":0.12,"second_density":0.5,"misregistration":1.8,"grain":0.16,"ink1":"#D94A78","ink2":"#3A1D32","paper":"#FBE9EF"}]]
     },
     thermal_cam: {
-      label: 'Thermal Camera',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.25, gamma: 0.9 }],
-        ['retro.duotone', { dark: '#160A2A', light: '#FF8A3D' }],
-        ['glitch.noise', { amount: 0.012, mono: true, seed: 9 }]
-      ]
+      label: "Thermal Camera",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.25,"gamma":0.9}],["retro.duotone",{"shadow":"#160A2A","highlight":"#FF8A3D","contrast":1.2,"gamma":1}],["glitch.noise",{"amount":0.012,"monochrome":true,"seed":9}]]
     },
     blueprint: {
-      label: 'Blueprint',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['color.tone', { contrast: 0.15, gamma: 1.05 }],
-        ['retro.duotone', { dark: '#071A33', light: '#9BD8FF' }]
-      ]
+      label: "Blueprint",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.15,"gamma":1.05}],["retro.duotone",{"shadow":"#071A33","highlight":"#9BD8FF","contrast":1.1,"gamma":1}]]
     },
     c64: {
-      label: 'Commodore 64',
-      steps: [
-        ['color.palette_map', { palette: 'c64' }],
-        ['dither.ordered', { matrix: 8, palette: 'c64', strength: 0.8, pixel: 1 }]
-      ]
+      label: "Commodore 64",
+      steps: [["color.palette",{"palette":"c64"}],["dither.ordered",{"matrix":8,"palette":"c64","strength":0.8,"pixel":1}]]
     }
   };
 
@@ -200,6 +131,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     sourceName: '',
     sourceWidth: 0,
     sourceHeight: 0,
+    sourceBytes: null,
+    sourceMime: '',
+    sourceType: '',
+    sourceDpi: null,
+    projectId: null,
+    projectName: '',
+    projectCreated: '',
+    savedAt: 0,
     preview: null,
     previewScale: 1,
     originalCanvas: null,
@@ -224,7 +163,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     history: [],
     historyIndex: -1,
     debounce: null,
-    toastTimer: null
+    toastTimer: null,
+    libraryFilter: 'all',
+    libraryQuery: '',
+    favorites: [],
+    recentEffects: [],
+    customPresets: {},
+    autosaveTimer: null,
+    exportSettings: null
   };
   let uid = 0;
   let drag = null;
@@ -293,7 +239,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       uid,
       effect,
       params: Object.assign(A.defaults(effect), params || {}),
-      enabled: true
+      enabled: true,
+      opacity: 1,
+      blend: 'normal',
+      mask: null
     };
   }
 
@@ -303,9 +252,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function serializePipeline() {
     return state.pipeline.map((step) => ({
+      uid: step.uid,
       effect: step.effect,
       params: Object.assign({}, step.params),
-      enabled: step.enabled !== false
+      enabled: step.enabled !== false,
+      opacity: step.opacity == null ? 1 : step.opacity,
+      blend: step.blend || 'normal',
+      mask: step.mask ? Object.assign({}, step.mask) : null
     }));
   }
 
@@ -382,6 +335,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const redo = $('#redoBtn');
     undo.disabled = state.historyIndex <= 0;
     redo.disabled = state.historyIndex < 0 || state.historyIndex >= state.history.length - 1;
+    const projectLabel = $('#projectNameLabel');
+    if (projectLabel) projectLabel.textContent = state.projectName || 'Без проекта';
+    const savedLabel = $('#projectSavedLabel');
+    if (savedLabel) {
+      savedLabel.textContent = state.savedAt
+        ? T(`Сохранён ${new Date(state.savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`)
+        : 'Не сохранён на диск';
+    }
+    const step = currentStep();
+    const maskBadge = $('#maskBadge');
+    if (maskBadge) maskBadge.hidden = !(step && step.mask);
     updateZoomLabel();
   }
 
@@ -533,6 +497,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.setAttribute('aria-pressed', String(button.dataset.page === name));
     });
     if (name === 'theme') renderTokenPreview();
+    document.dispatchEvent(new CustomEvent('ds-page', { detail: { page: name } }));
   }
 
   /* ------------------------------------------------------------------ холст */
@@ -553,6 +518,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     canvas.style.width = `${Math.max(1, Math.round(result.width * scale))}px`;
     canvas.style.height = `${Math.max(1, Math.round(result.height * scale))}px`;
     canvas.classList.toggle('pixelated', scale >= 1.2);
+    if (window.DSMASK && window.DSMASK.drawOverlay) window.DSMASK.drawOverlay();
     updateZoomLabel();
   }
 
@@ -617,6 +583,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#canvasLabels').hidden = !state.compare;
     $('#emptyState').hidden = true;
     applyZoom();
+    if (window.DSMASK && window.DSMASK.drawOverlay) window.DSMASK.drawOverlay();
     if (state.zoom == null && window.requestAnimationFrame) {
       window.requestAnimationFrame(() => {
         if (state.zoom == null) applyZoom();
@@ -635,12 +602,23 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return canvas;
   }
 
-  function setSource(canvas, name) {
+  function setSource(canvas, name, bytes, options) {
     if (!canvas || !canvas.width || !canvas.height) return;
+    const opts = options || {};
     state.sourceCanvas = canvas;
     state.sourceName = name || 'image';
     state.sourceWidth = canvas.width;
     state.sourceHeight = canvas.height;
+    state.sourceBytes = bytes || null;
+    state.sourceMime = opts.mime || '';
+    state.sourceType = opts.type || '';
+    state.sourceDpi = opts.dpi || null;
+    if (!opts.keepProject) {
+      state.projectId = null;
+      state.projectName = String(name || 'image').replace(/\.[^.]+$/, '');
+      state.projectCreated = new Date().toISOString().slice(0, 19);
+      state.savedAt = 0;
+    }
     const factor = Math.min(1, MAX_PREVIEW / Math.max(canvas.width, canvas.height));
     const pw = Math.max(1, Math.round(canvas.width * factor));
     const ph = Math.max(1, Math.round(canvas.height * factor));
@@ -667,6 +645,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     draw();
     updateActions();
     scheduleRender('commit');
+    if (window.DSPRO && window.DSPRO.sourceChanged) window.DSPRO.sourceChanged();
   }
 
   function sampleCanvas() {
@@ -737,15 +716,30 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   async function loadFile(file) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      announce('Это не изображение. Выберите PNG, JPEG, WebP или TIFF.', true);
+    const name = file.name || 'image';
+    const extension = (name.split('.').pop() || '').toLowerCase();
+    const isTiff = extension === 'tif' || extension === 'tiff' || file.type === 'image/tiff';
+    const isBmp = extension === 'bmp' || file.type === 'image/bmp' || file.type === 'image/x-ms-bmp';
+    if (!file.type.startsWith('image/') && !isTiff && !isBmp) {
+      announce('Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP.', true);
       return;
     }
     setStatus('Чтение файла…');
     try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
       let source;
-      if ('createImageBitmap' in window) {
-        source = await createImageBitmap(file);
+      let decoded = null;
+      if ((isTiff || isBmp) && window.DSCODEC) {
+        decoded = isTiff ? await DSCODEC.decodeTIFF(bytes) : DSCODEC.decodeBMP(bytes);
+        const canvas = document.createElement('canvas');
+        canvas.width = decoded.width;
+        canvas.height = decoded.height;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.putImageData(new ImageData(new Uint8ClampedArray(decoded.data), decoded.width, decoded.height), 0, 0);
+        canvas.dpi = decoded.dpi || null;
+        source = canvas;
+      } else if ('createImageBitmap' in window) {
+        source = await createImageBitmap(new Blob([bytes], { type: file.type || 'application/octet-stream' }));
       } else {
         source = await new Promise((resolve, reject) => {
           const image = new Image();
@@ -755,12 +749,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           image.src = url;
         });
       }
-      if (source.width * source.height > MAX_EXPORT_PIXELS) {
-        announce('Web-версия ограничена 24 Мп. Для больших файлов используйте Windows-версию.', true);
+      if (source.width * source.height > MAX_SOURCE_PIXELS) {
+        announce(`Файл больше 50 Мп (${formatPixels(source.width * source.height)}). Уменьшите его или используйте Windows-версию.`, true);
         return;
       }
-      setSource(canvasFromImage(source), file.name);
-      announce(`Открыто: ${file.name}`);
+      const canvas = source instanceof HTMLCanvasElement ? source : canvasFromImage(source);
+      const type = decoded ? decoded.format : (extension || 'image');
+      setSource(canvas, name, bytes, { mime: file.type || '', type, dpi: canvas.dpi || null });
+      announce(`Открыто: ${name}`);
     } catch (error) {
       announce(`Не удалось открыть изображение: ${error.message}`, true);
       setStatus('Ошибка чтения файла.');
@@ -768,8 +764,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function openSample() {
-    setSource(sampleCanvas(), 'demo · test card');
+    const canvas = sampleCanvas();
+    setSource(canvas, 'demo · test card');
     applyPreset('vhs_1987', true);
+    // Байты нужны, чтобы демо-проект тоже сохранялся со встроенным изображением.
+    canvas.toBlob((blob) => {
+      if (!blob || state.sourceName !== 'demo · test card') return;
+      blob.arrayBuffer().then((buffer) => {
+        state.sourceBytes = new Uint8Array(buffer);
+        state.sourceMime = 'image/png';
+        state.sourceType = 'png';
+        if (window.DSPRO && window.DSPRO.sourceChanged) window.DSPRO.sourceChanged();
+      });
+    }, 'image/png');
   }
 
   /* ----------------------------------------------------------------- worker */
@@ -960,8 +967,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!state.sourceCanvas) return;
     const steps = serializePipeline();
     const pixels = state.sourceWidth * state.sourceHeight;
-    if (pixels > MAX_EXPORT_PIXELS) {
-      announce('Полный рендер ограничен 24 Мп. Для больших файлов используйте Windows-версию.', true);
+    if (pixels > MAX_FULL_PIXELS) {
+      announce('Полный рендер 1:1 ограничен 24 Мп: для больших файлов показывается превью. Экспорт при этом идёт в полном разрешении.', true);
       state.mode = 'live';
       updateModeUi();
       renderPreviewNow();
@@ -1030,8 +1037,30 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* --------------------------------------------------------------- экспорт */
+  async function renderFullResult() {
+    if (!state.sourceCanvas) throw new Error('Нет изображения');
+    const context = state.sourceCanvas.getContext('2d', { willReadFrequently: true });
+    const sourceData = context.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
+    const steps = serializePipeline();
+    if (!steps.length) {
+      return applyTintTo({
+        width: sourceData.width,
+        height: sourceData.height,
+        data: new Uint8ClampedArray(sourceData.data),
+        elapsed: 0
+      });
+    }
+    try {
+      const result = await renderImageInWorker(sourceData, steps, 1);
+      return applyTintTo(result);
+    } catch (error) {
+      return applyTintTo(renderDirect(sourceData, steps, 1));
+    }
+  }
+
   function formatInfo() {
-    const format = $('#formatSelect').value;
+    const select = $('#formatSelect');
+    const format = select ? select.value : 'png';
     if (format === 'jpeg') return { mime: 'image/jpeg', ext: 'jpg' };
     if (format === 'webp') return { mime: 'image/webp', ext: 'webp' };
     return { mime: 'image/png', ext: 'png' };
@@ -1051,8 +1080,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function exportImage() {
     if (!state.sourceCanvas || state.exporting) return;
-    if (state.sourceWidth * state.sourceHeight > MAX_EXPORT_PIXELS) {
-      announce('Web-версия ограничена 24 Мп. Для больших файлов используйте Windows-версию.', true);
+    if (window.DSEXPORT && window.DSEXPORT.open) {
+      window.DSEXPORT.open();
+      return;
+    }
+    if (state.sourceWidth * state.sourceHeight > MAX_SOURCE_PIXELS) {
+      announce('Web-версия ограничена 50 Мп. Для больших файлов используйте Windows-версию.', true);
       return;
     }
     state.exporting = true;
@@ -1067,7 +1100,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       out.width = result.width;
       out.height = result.height;
       const outContext = out.getContext('2d');
-      if ($('#formatSelect').value === 'jpeg') {
+      const legacyFormat = $('#formatSelect');
+      if (legacyFormat && legacyFormat.value === 'jpeg') {
         outContext.fillStyle = '#FFFFFF';
         outContext.fillRect(0, 0, out.width, out.height);
       }
@@ -1129,6 +1163,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.pipeline = snapshot.pipeline.map((step) => {
       const created = makeStep(step.effect, Object.assign({}, step.params));
       created.enabled = step.enabled !== false;
+      created.opacity = step.opacity == null ? 1 : step.opacity;
+      created.blend = step.blend || 'normal';
+      created.mask = step.mask ? Object.assign({}, step.mask) : null;
       return created;
     });
     const selected = state.pipeline[snapshot.selectedIndex];
@@ -1150,43 +1187,75 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   /* ------------------------------------------------------------ библиотека */
   function renderLibrary(filter) {
-    const query = String(filter || '').toLowerCase().trim();
+    if (filter != null) state.libraryQuery = String(filter);
+    const query = String(state.libraryQuery || '').toLowerCase().trim();
     const list = $('#libraryList');
     if (!list) return;
     list.innerHTML = '';
     let count = 0;
-    A.categories.forEach((category) => {
-      const entries = A.effectIds
-        .map((id) => [id, A.effects[id]])
-        .filter(([, effect]) => effect.category === category)
-        .filter(([, effect]) => !query || T(effect.name).toLowerCase().includes(query) || T(effect.description).toLowerCase().includes(query));
-      if (!entries.length) return;
+    const favorites = new Set(state.favorites || []);
+    const recent = new Set(state.recentEffects || []);
+    const matches = ([id, effect]) => !query
+      || T(effect.name).toLowerCase().includes(query)
+      || T(effect.description).toLowerCase().includes(query)
+      || effect.category.toLowerCase().includes(query)
+      || id.toLowerCase().includes(query);
+    const renderGroup = (title, category, entries, order) => {
       const group = document.createElement('div');
       group.className = 'library-group';
-      const title = document.createElement('h3');
-      title.style.setProperty('--cat', categoryColor(category));
-      title.innerHTML = `<i></i>${escapeHtml(category)}`;
-      group.appendChild(title);
+      const heading = document.createElement('h3');
+      heading.style.setProperty('--cat', categoryColor(category));
+      heading.innerHTML = `<i></i>${escapeHtml(title)}`;
+      group.appendChild(heading);
       entries.forEach(([id, effect]) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'effect-btn';
         button.dataset.effect = id;
         button.title = effect.description;
-        button.innerHTML = `<span>${escapeHtml(effect.name)}</span><span class="fx-add">+</span>`;
+        const starred = favorites.has(id);
+        button.innerHTML = `
+          <span class="fx-glyph" aria-hidden="true">${svgIcon('plus', 12)}</span>
+          <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}</span></span>
+          <span class="fx-star" role="button" tabindex="0" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</span>`;
         group.appendChild(button);
         count += 1;
       });
       list.appendChild(group);
-    });
+    };
+
+    if (state.libraryFilter === 'recent') {
+      const entries = (state.recentEffects || [])
+        .map((id) => [id, A.effects[id]])
+        .filter((entry) => entry[1] && matches(entry));
+      if (entries.length) renderGroup('Недавние', 'Цвет', entries);
+    } else if (state.libraryFilter === 'favorites') {
+      const entries = A.effectIds.map((id) => [id, A.effects[id]]).filter(([id, effect]) => favorites.has(id) && matches([id, effect]));
+      if (entries.length) renderGroup('Избранное', 'Цвет', entries);
+    } else {
+      A.categories.forEach((category) => {
+        const entries = A.effectIds
+          .map((id) => [id, A.effects[id]])
+          .filter(([, effect]) => effect.category === category)
+          .filter(matches);
+        if (entries.length) renderGroup(category, category, entries);
+      });
+    }
     if (!count) {
       const hint = document.createElement('p');
       hint.className = 'hint';
-      hint.textContent = 'Ничего не найдено.';
+      hint.textContent = state.libraryFilter === 'favorites'
+        ? 'В избранном пока пусто: нажмите ☆ у эффекта.'
+        : state.libraryFilter === 'recent'
+          ? 'Недавних эффектов нет: добавьте шаг в pipeline.'
+          : 'Ничего не найдено.';
       list.appendChild(hint);
     }
     const counter = $('#effectCount');
-    if (counter) counter.textContent = `${A.effectIds.length}`;
+    if (counter) counter.textContent = String(A.effectIds.length);
+    $$('#libraryFilters [data-filter]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.filter === state.libraryFilter));
+    });
   }
 
   /* -------------------------------------------------------------- pipeline */
@@ -1206,11 +1275,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       item.setAttribute('aria-current', String(step.uid === state.selected));
       if (step.enabled === false) item.style.opacity = '.55';
       const enabled = step.enabled !== false;
+      const badges = [];
+      if (step.mask) badges.push(`<span class="pitem-badge" title="Маска шага">маска</span>`);
+      if (step.opacity != null && step.opacity < 0.999) badges.push(`<span class="pitem-badge">${Math.round(step.opacity * 100)}%</span>`);
+      if (step.blend && step.blend !== 'normal') {
+        const mode = (A.blendModes || []).find(([key]) => key === step.blend);
+        badges.push(`<span class="pitem-badge">${escapeHtml(mode ? mode[1] : step.blend)}</span>`);
+      }
       item.innerHTML = `
         <div class="pitem-top">
           <button class="pitem-main" type="button" data-action="select" title="Настроить шаг">
             <span class="pitem-idx">${index + 1}</span>
             <span class="pitem-text"><b>${escapeHtml(effect ? effect.name : step.effect)}</b><span>${escapeHtml(step.effect)}</span></span>
+            <span class="pitem-badges">${badges.join('')}</span>
           </button>
           <div class="pitem-acts">
             <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
@@ -1247,6 +1324,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     pushHistory();
     refreshAfterPipeline();
     setPage('params');
+    if (window.DSPRO && window.DSPRO.addRecentEffect) window.DSPRO.addRecentEffect(id);
     announce(`Добавлен шаг: ${A.effects[id].name}`);
   }
 
@@ -1261,7 +1339,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function applyPreset(key, silent) {
     const preset = PRESETS[key];
     if (!preset) return;
-    state.pipeline = preset.steps.map(([effect, params]) => makeStep(effect, params));
+    if (Array.isArray(preset.raw) && preset.raw.length) {
+      state.pipeline = preset.raw.map((entry) => {
+        const created = makeStep(entry.effect, Object.assign({}, entry.params));
+        created.enabled = entry.enabled !== false;
+        created.opacity = entry.opacity == null ? 1 : entry.opacity;
+        created.blend = entry.blend || 'normal';
+        created.mask = entry.mask ? Object.assign({}, entry.mask) : null;
+        return created;
+      });
+    } else {
+      state.pipeline = preset.steps.map(([effect, params]) => makeStep(effect, params));
+    }
     state.selected = state.pipeline.length ? state.pipeline[0].uid : null;
     pushHistory();
     refreshAfterPipeline();
@@ -1273,14 +1362,27 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   /* ---------------------------------------------------------------- пресеты */
   function presetSignature(preset) {
-    return JSON.stringify(preset.steps.map(([effect, params]) => [effect, A.normalizeParams(effect, params), true]));
+    if (Array.isArray(preset.raw)) {
+      return JSON.stringify(preset.raw.map((step) => [
+        step.effect,
+        A.normalizeParams(step.effect, step.params),
+        step.enabled !== false,
+        step.opacity == null ? 1 : step.opacity,
+        step.blend || 'normal',
+        step.mask || null
+      ]));
+    }
+    return JSON.stringify(preset.steps.map(([effect, params]) => [effect, A.normalizeParams(effect, params), true, 1, 'normal', null]));
   }
 
   function pipelineSignature() {
     return JSON.stringify(state.pipeline.map((step) => [
       step.effect,
       A.normalizeParams(step.effect, step.params),
-      step.enabled !== false
+      step.enabled !== false,
+      step.opacity == null ? 1 : step.opacity,
+      step.blend || 'normal',
+      step.mask || null
     ]));
   }
 
@@ -1314,7 +1416,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (!host) return;
       const compact = host.classList.contains('compact');
       host.innerHTML = '';
+      const query = String(state.presetQuery || '').toLowerCase().trim();
       Object.entries(PRESETS).forEach(([key, preset]) => {
+        if (query && !String(preset.label).toLowerCase().includes(query)) return;
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'preset';
@@ -1459,6 +1563,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       return row;
     }
 
+    if (param.type === 'text') {
+      const { row } = rowShell(param.label);
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'ptext';
+      input.value = String(value == null ? '' : value);
+      input.setAttribute('aria-label', param.label);
+      input.addEventListener('input', () => {
+        step.params[param.key] = input.value;
+        onParamInput();
+      });
+      input.addEventListener('change', () => commitParam());
+      row.appendChild(input);
+      return row;
+    }
+
     if (param.type === 'palette' || (param.type === 'choice' && param.key === 'palette')) {
       const { row, head } = rowShell(param.label);
       const strip = document.createElement('div');
@@ -1484,11 +1604,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       paintStrip(String(value));
       const name = document.createElement('span');
       name.className = 'pval';
-      name.textContent = A.paletteLabels[value] || String(value);
+      const paletteLabel = (key) => A.paletteLabels[key]
+        || (key === 'adaptive' ? 'Адаптивная' : key === 'custom' ? 'Своя палитра' : String(key));
+      name.textContent = paletteLabel(value);
       head.appendChild(name);
       select.addEventListener('change', () => {
         step.params[param.key] = select.value;
-        name.textContent = A.paletteLabels[select.value] || select.value;
+        name.textContent = paletteLabel(select.value);
         paintStrip(select.value);
         onParamInput();
         commitParam();
@@ -1591,6 +1713,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     description.textContent = effect.description;
     panel.appendChild(description);
 
+    if (window.DSPRO && window.DSPRO.renderStepOptions) {
+      window.DSPRO.renderStepOptions(panel, step);
+    }
+
     const groups = new Map();
     effect.params.forEach((param) => {
       const group = paramGroup(param);
@@ -1669,8 +1795,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const payload = JSON.parse(text);
       if (!payload || !Array.isArray(payload.pipeline)) throw new Error('Нет поля pipeline');
       const pipeline = payload.pipeline
-        .filter((step) => step && A.effects[step.effect])
-        .map((step) => makeStep(step.effect, step.params));
+        .filter((step) => step && A.hasEffect(step.effect))
+        .map((step) => makeStep(A.resolveEffect(step.effect), step.params));
       if (!pipeline.length) throw new Error('В проекте нет известных эффектов');
       state.pipeline = pipeline;
       state.selected = pipeline[0].uid;
@@ -1736,13 +1862,31 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#tintColor').addEventListener('input', (event) => setTint({ color: event.target.value.toUpperCase() }));
     $('#tintMode').addEventListener('change', (event) => setTint({ mode: event.target.value }));
     $('#tintOpacity').addEventListener('input', (event) => setTint({ opacity: Number(event.target.value) / 100 }));
-    $('#formatSelect').addEventListener('change', () => {
-      const info = formatInfo();
-      setStatus(`Формат экспорта: ${info.ext.toUpperCase()}`);
-    });
+    const formatSelect = $('#formatSelect');
+    if (formatSelect) {
+      formatSelect.addEventListener('change', () => {
+        const info = formatInfo();
+        setStatus(`Формат экспорта: ${info.ext.toUpperCase()}`);
+      });
+    }
 
     $('#searchInput').addEventListener('input', (event) => renderLibrary(event.target.value));
+    const libraryFilters = $('#libraryFilters');
+    if (libraryFilters) {
+      libraryFilters.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-filter]');
+        if (!button) return;
+        state.libraryFilter = button.dataset.filter;
+        renderLibrary();
+      });
+    }
     $('#libraryList').addEventListener('click', (event) => {
+      const star = event.target.closest('[data-star]');
+      if (star) {
+        event.stopPropagation();
+        if (window.DSPRO && window.DSPRO.toggleFavorite) window.DSPRO.toggleFavorite(star.dataset.star);
+        return;
+      }
       const button = event.target.closest('[data-effect]');
       if (button) addEffect(button.dataset.effect);
     });
@@ -1758,12 +1902,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
     $('#clearBtn').addEventListener('click', () => clearPipeline(false));
     $('#resetParamsBtn').addEventListener('click', resetParams);
-    $('#saveProjectBtn').addEventListener('click', saveProject);
+    $('#saveProjectBtn').addEventListener('click', () => saveProject());
     $('#loadProjectBtn').addEventListener('click', () => $('#projectInput').click());
     $('#projectInput').addEventListener('change', (event) => {
       const file = event.target.files && event.target.files[0];
       event.target.value = '';
-      loadProject(file);
+      if (window.DSPRO && window.DSPRO.loadProjectFile) window.DSPRO.loadProjectFile(file);
+      else loadProject(file);
     });
     $('#resetAllBtn').addEventListener('click', resetAll);
     const resetPageBtn = $('#resetAllBtnPage');
@@ -1794,6 +1939,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const source = state.pipeline[index];
         const copy = makeStep(source.effect, Object.assign({}, source.params));
         copy.enabled = source.enabled !== false;
+        copy.opacity = source.opacity == null ? 1 : source.opacity;
+        copy.blend = source.blend || 'normal';
+        copy.mask = source.mask ? Object.assign({}, source.mask) : null;
         state.pipeline.splice(index + 1, 0, copy);
         state.selected = copy.uid;
       } else if (name === 'up' && index > 0) {
@@ -1883,23 +2031,49 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     document.addEventListener('keydown', (event) => {
       const target = event.target;
       if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      const pro = window.DSPRO || {};
       const meta = event.ctrlKey || event.metaKey;
-      if (meta && event.key.toLowerCase() === 'o') {
+      const key = event.key.toLowerCase();
+      if (meta && key === 'o' && event.shiftKey) {
+        event.preventDefault();
+        if (pro.openProjectDialog) pro.openProjectDialog();
+      } else if (meta && key === 'o') {
         event.preventDefault();
         $('#fileInput').click();
-      } else if (meta && event.key.toLowerCase() === 's') {
+      } else if (meta && key === 'n') {
         event.preventDefault();
-        if (state.pipeline.length) saveProject();
-      } else if (meta && event.key.toLowerCase() === 'e') {
+        if (pro.newProject) pro.newProject();
+      } else if (meta && key === 's') {
+        event.preventDefault();
+        if (pro.saveProjectDialog) pro.saveProjectDialog({ saveAs: event.shiftKey });
+        else if (state.pipeline.length) saveProject();
+      } else if (meta && key === 'e') {
         event.preventDefault();
         if (state.sourceCanvas) exportImage();
-      } else if (meta && event.key.toLowerCase() === 'z') {
+      } else if (meta && key === 'b') {
+        event.preventDefault();
+        if (pro.openBatch) pro.openBatch();
+      } else if (meta && key === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo();
         else undo();
-      } else if (meta && event.key.toLowerCase() === 'y') {
+      } else if (meta && key === 'y') {
         event.preventDefault();
         redo();
+      } else if (meta && key === 'd') {
+        event.preventDefault();
+        const step = currentStep();
+        if (step) {
+          const index = state.pipeline.findIndex((entry) => entry.uid === step.uid);
+          const copy = makeStep(step.effect, Object.assign({}, step.params));
+          copy.opacity = step.opacity;
+          copy.blend = step.blend;
+          copy.mask = step.mask ? Object.assign({}, step.mask) : null;
+          state.pipeline.splice(index + 1, 0, copy);
+          state.selected = copy.uid;
+          pushHistory();
+          refreshAfterPipeline();
+        }
       } else if (meta && event.key === '0') {
         event.preventDefault();
         resetZoom();
@@ -1907,6 +2081,41 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         event.preventDefault();
         state.zoom = 1;
         applyZoom();
+      } else if (meta && (event.key === '+' || event.key === '=')) {
+        event.preventDefault();
+        zoomBy(1.25);
+      } else if (meta && event.key === '-') {
+        event.preventDefault();
+        zoomBy(1 / 1.25);
+      } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        const step = currentStep();
+        if (!step || state.pipeline.length === 0) return;
+        event.preventDefault();
+        const index = state.pipeline.findIndex((entry) => entry.uid === step.uid);
+        state.pipeline.splice(index, 1);
+        const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
+        state.selected = next ? next.uid : null;
+        pushHistory();
+        refreshAfterPipeline();
+      } else if (key === 'c' && !meta) {
+        state.compare = !state.compare;
+        $('#compareChk').checked = state.compare;
+        updateActions();
+        draw();
+      } else if (key === 'f' && !meta) {
+        resetZoom();
+      } else if (event.key === '1' && !meta) {
+        state.zoom = 1;
+        applyZoom();
+      } else if (event.key === 'F11') {
+        event.preventDefault();
+        if (pro.toggleFocus) pro.toggleFocus();
+      } else if (event.key === 'F1') {
+        event.preventDefault();
+        const dialog = $('#helpDialog');
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+      } else if (event.key === 'Escape' && pro.escape) {
+        pro.escape();
       }
     });
 
@@ -1925,6 +2134,64 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* ------------------------------------------------------------------- boot */
+  window.DSAPP = {
+    state,
+    A,
+    T,
+    $,
+    $$,
+    clamp,
+    escapeHtml,
+    svgIcon,
+    formatNumber,
+    formatPixels,
+    stepsLabel,
+    announce,
+    setStatus,
+    setBusy,
+    setEngine,
+    setSpeed,
+    updateActions,
+    scheduleRender,
+    renderNow,
+    renderPreviewNow,
+    serializePipeline,
+    makeStep,
+    currentStep,
+    applyPreset,
+    refreshAfterPipeline,
+    renderLibrary,
+    renderPresets,
+    renderParams,
+    setPage,
+    draw,
+    applyZoom,
+    zoomBy,
+    resetZoom,
+    downloadBlob,
+    loadFile,
+    setSource,
+    openSample,
+    saveProject,
+    loadProject,
+    resetAll,
+    pushHistory,
+    restoreHistory,
+    updateModeUi,
+    setTint,
+    syncTintUi,
+    setRangeFill,
+    renderFullResult,
+    renderImageInWorker,
+    renderDirect,
+    applyTintTo,
+    CAT_COLORS,
+    PRESETS,
+    MAX_SOURCE_PIXELS,
+    MAX_FULL_PIXELS,
+    MAX_PREVIEW
+  };
+
   function boot() {
     readTheme();
     renderLibrary('');
@@ -1937,6 +2204,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     openSample();
     updateModeUi();
     pushHistory();
+    if (window.DSPRO && window.DSPRO.init) window.DSPRO.init();
   }
 
   boot();

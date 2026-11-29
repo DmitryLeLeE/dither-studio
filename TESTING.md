@@ -99,30 +99,35 @@ scale 1.0 и считается полноразмерным — отдельн�
 ### Web-версия
 
 ```powershell
-# 19 JS-алгоритмов, 1×1/alpha, Riemersma, палитры, pipeline
-node --test tests\web\algorithms.test.cjs tests\web\tint.test.cjs
+# алгоритмы, слои/маски, кодеки, проекты, паритет с desktop, тон
+node --test tests\web\*.cjs
 
 # локальный сервер с MIME для .js
 python tools\serve_web.py --port 8000
 ```
 
-Node-тесты: **19/19** — размеры/конечные байты всех 30 веб-эффектов, 1×1 и
-прозрачный пиксель, детерминизм Riemersma и палитра, ordered только из
-палитры, порядок/disable pipeline без мутации входа, 13 палитр и отсутствие
-алиасов.
+Node-тесты: algorithms **19**, layers **18**, codec **20**, project **9**,
+parity и tint **6**. Покрыто: размеры/конечные байты всех 31 эффекта, 1×1 и
+прозрачный пиксель, детерминизм Riemersma и палитр, адаптивная/своя палитры,
+Oklab, слои и шесть blend-режимов, маски, PNG/TIFF/BMP 8/16, ICC/DPI/EXIF,
+ZIP и `.dstudio`, открытие web-проекта через Python `Project.load`, совпадение
+ключей параметров и 20 пресетов с desktop.
 
 Playwright-прогон (Chromium, локальный сервер):
 
-- стартовый пример 1200×800, VHS + скан-линии, Web Worker, ~156 мс;
-- добавление Байера, пресет Game Boy, сравнение, Fit/100%;
-- экспорт PNG 1200×800;
-- загрузка `control_photo.png` 256×192;
-- 2000×1200: preview 1400×840, экспорт JPEG 2000×1200;
-- сохранение pipeline в JSON; ошибок консоли нет.
+- стартовый пример 1200×800, VHS + хроматическая аберрация + скан-линии;
+- добавление эффекта, слои, маска, все 31 эффект рендерятся без ошибок;
+- сравнение, Fit/100%, двойной тап и sheet-панели на 390×844;
+- экспорт через диалог: PNG 8/16, TIFF 8/16, BMP, JPEG, WebP; DPI 150–300,
+  ICC 588 Б, TIFF BitsPerSample 16 — проверено Pillow;
+- проект `.dstudio` сохраняется и открывается в Python; desktop-проект
+  открывается в web;
+- автосейв/восстановление, избранное и свои пресеты после перезагрузки;
+- batch: файлы или папка, 2 файла, ZIP + `report.csv`, 0 ошибок; ошибок консоли нет.
 
-`visual_check` на 390×844 и 1440×900: без horizontal overflow, console и
-network errors; tap-target основных контролов — 44 px. Проверка `<img>`
-пропускается, потому что изображение выводится на Canvas.
+`visual_check` на 390×844 и 1440×900, RU и EN: без horizontal overflow,
+console и network errors; tap-target ≥44 px. Проверка `<img>` пропускается,
+потому что изображение выводится на Canvas.
 
 ## 3. Regression / golden
 
@@ -274,7 +279,7 @@ CI 1.1 (`46262058565`, коммит `de8d26c`) прогнал **640 passed за 
 прошли 235 тестов (wave/mask 8, effects 171, GUI 20,
 layers/pipeline/project 31, i18n 5). Веб-версия и лендинг проверены
 Playwright на `?lang=en`: 0 русских текстовых узлов и 0 русских
-title/aria-label/placeholder/alt на всех 30 эффектах.
+title/aria-label/placeholder/alt на всех 31 эффекте.
 
 ## 7. Скриншоты интерфейса
 

@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dither Studio — дизеринг, растры и глитч на Windows и в браузере</title>
-  <meta name="description" content="Dither Studio — дизеринг, растры, плёночные эффекты и глитч. Windows и браузер: 31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт 16-bit PNG/TIFF с ICC и DPI.">
+  <meta name="description" content="Dither Studio — дизеринг, растры, плёночные эффекты и глитч. Windows и браузер: 31 эффект в Windows и в браузере, 20 пресетов, слои и маски, экспорт 16-bit PNG/TIFF с ICC и DPI.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/">
   <meta property="og:title" content="Dither Studio">
-  <meta property="og:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и версия для браузера. 31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт 16 бит.">
+  <meta property="og:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и версия для браузера. 31 эффект в Windows и в браузере, 20 пресетов, слои, маски и проекты, экспорт 16 бит.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="screenshot-main.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
@@ -63,7 +63,7 @@
           <a class="button primary" href="app/">Открыть веб-версию</a>
           <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать ZIP · 118 МБ</a>
         </div>
-        <p class="fineprint">31 эффект в Windows, 30 в браузере, 20 пресетов. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
+        <p class="fineprint">31 эффект в Windows и в браузере, 20 пресетов, слои и маски. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
         <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a></p>
       </div>
       <figure class="hero-shot">
@@ -83,7 +83,7 @@
     <section class="section web-strip">
       <div>
         <h2>Веб-версия</h2>
-        <p class="muted">Загрузите изображение, соберите pipeline, сравните с оригиналом и скачайте результат. Рендер идёт в Web Worker, файл не уходит на сервер.</p>
+        <p class="muted">Загрузите изображение, соберите pipeline со слоями и масками, сохраните проект .dstudio и скачайте результат. Рендер идёт в Web Worker, файл не уходит на сервер.</p>
         <div class="actions">
           <a class="button primary" href="app/">Открыть в браузере</a>
           <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/WEB.md">Архитектура</a>
@@ -91,14 +91,14 @@
       </div>
       <figure class="web-shot">
         <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: холст, сравнение с оригиналом, pipeline и параметры в браузере">
-        <figcaption>30 эффектов · 20 пресетов · Web Worker · полный экспорт</figcaption>
+        <figcaption>31 эффект · слои и маски · проекты · batch · 16-bit экспорт</figcaption>
       </figure>
     </section>
 
     <section id="features" class="section">
       <div class="section-head">
         <h2>Эффекты и инструменты</h2>
-        <p>31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт до 16 бит.</p>
+        <p>31 эффект в Windows и в браузере, 20 пресетов, слои, маски и проекты, экспорт до 16 бит.</p>
       </div>
       <div class="grid">
         <article class="card">
@@ -375,7 +375,7 @@
         <div class="status-box ok">
           <h3>Работает</h3>
           <ul>
-            <li>31 эффект в Windows, 30 в браузере, 13 палитр, 20 пресетов</li>
+            <li>31 эффект в Windows и в браузере, 13 палитр, 20 пресетов</li>
             <li>Проекты <code>.dstudio</code> со встроенным изображением</li>
             <li>Автосохранение и восстановление</li>
             <li>16-bit PNG/TIFF, ICC sRGB, DPI, EXIF</li>
@@ -390,7 +390,6 @@
           <ul>
             <li>Подпись кода</li>
             <li>Тайловый 100% для изображений &gt; 24 Мп</li>
-            <li>Маски для отдельных шагов</li>
             <li>Yliluoma и void-and-cluster</li>
           </ul>
         </div>

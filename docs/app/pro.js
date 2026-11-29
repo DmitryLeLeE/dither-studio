@@ -1,0 +1,1766 @@
+/* Dither Studio Web — проекты, экспорт, пачки, маски и мобильные шторки.
+ *
+ * app.js отвечает за движок и базовый интерфейс; этот слой добавляет то, что
+ * было только в Windows-версии: .dstudio со встроенным изображением,
+ * автосейв и восстановление, 16-битный PNG/TIFF, ICC/DPI/EXIF, BMP,
+ * пакетную обработку, избранное, пользовательские пресеты и маски шага.
+ */
+(function () {
+  'use strict';
+
+  if (!window.DSAPP) return;
+  const APP = window.DSAPP;
+  const { state, A, T, $, $$, announce, setStatus, setBusy, formatPixels, stepsLabel, clamp } = APP;
+  const store = window.DSSTORE;
+  const codec = window.DSCODEC;
+  const ZIP = window.DSZIP;
+  const PROJECT = window.DSPROJECT;
+  const TINT = window.DS_TINT;
+  const VERSION = '1.1.0';
+  const AUTOSAVE_MS = 30000;
+  const MAX_BATCH = 200;
+
+  const DEFAULT_EXPORT = {
+    format: 'png',
+    depth: 8,
+    quality: 92,
+    alpha: 'keep',
+    background: '#ffffff',
+    dpi: 72,
+    dpiSource: true,
+    icc: true,
+    exif: true,
+    keepAspect: true
+  };
+
+  let maskEditUid = null;
+  let overlayDrag = null;
+  let exportBusy = false;
+  let batchBusy = false;
+  let batchFiles = [];
+  let batchCancel = false;
+  let autosaveBusy = false;
+  let openSheetName = null;
+  let currentExportSettings = Object.assign({}, DEFAULT_EXPORT);
+  let recentUrls = [];
+  let lastAutosaveAt = 0;
+
+  /* ------------------------------------------------------------- настройки */
+  function loadSettings() {
+    state.favorites = store.readJson('favorites.effects', []);
+    state.recentEffects = store.readJson('recent.effects', []);
+    state.customPresets = store.readJson('presets.custom', {});
+    currentExportSettings = Object.assign({}, DEFAULT_EXPORT, store.readJson('export.settings', {}));
+    state.exportSettings = currentExportSettings;
+    Object.entries(state.customPresets).forEach(([id, preset]) => {
+      if (!preset || !Array.isArray(preset.raw) || !preset.raw.length) return;
+      APP.PRESETS['custom:' + id] = {
+        label: preset.label || 'Мой пресет',
+        steps: preset.raw.map((step) => [step.effect, step.params]),
+        raw: preset.raw
+      };
+    });
+  }
+
+  function persistFavorites() {
+    store.writeJson('favorites.effects', state.favorites);
+  }
+
+  function persistRecent() {
+    store.writeJson('recent.effects', state.recentEffects);
+  }
+
+  function persistPresets() {
+    store.writeJson('presets.custom', state.customPresets);
+  }
+
+  function toggleFavorite(id) {
+    if (!A.effects[id]) return;
+    const index = state.favorites.indexOf(id);
+    if (index >= 0) state.favorites.splice(index, 1);
+    else state.favorites.unshift(id);
+    persistFavorites();
+    APP.renderLibrary();
+    announce(index >= 0 ? 'Убрано из избранного' : 'Добавлено в избранное');
+  }
+
+  function addRecentEffect(id) {
+    state.recentEffects = [id].concat(state.recentEffects.filter((entry) => entry !== id)).slice(0, 12);
+    persistRecent();
+    APP.renderLibrary();
+  }
+
+  /* --------------------------------------------------------- слой и маска */
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function maskDefaults() {
+    return { shape: 'rect', x: 0.1, y: 0.1, w: 0.8, h: 0.8, feather: 0, invert: false };
+  }
+
+  function clampMask(mask) {
+    const next = Object.assign({}, mask);
+    next.shape = next.shape === 'ellipse' ? 'ellipse' : 'rect';
+    next.x = clamp(Number(next.x) || 0, 0, 0.999);
+    next.y = clamp(Number(next.y) || 0, 0, 0.999);
+    next.w = clamp(Number(next.w) || 0.001, 0.001, 1 - next.x);
+    next.h = clamp(Number(next.h) || 0.001, 0.001, 1 - next.y);
+    next.feather = clamp(Number(next.feather) || 0, 0, 1);
+    next.invert = Boolean(next.invert);
+    return next;
+  }
+
+  function renderStepOptions(panel, step) {
+    const wrap = el('div', 'step-options');
+
+    /* --- слой: непрозрачность и режим смешивания ------------------------ */
+    const layer = el('section', 'step-card');
+    layer.appendChild(el('h3', '', 'Шаг pipeline'));
+    const opacityRow = el('div', 'opt-row');
+    opacityRow.appendChild(el('span', 'opt-label', 'Непрозрачность'));
+    const opacityWrap = el('div');
+    const opacity = document.createElement('input');
+    opacity.type = 'range';
+    opacity.min = '0';
+    opacity.max = '100';
+    opacity.step = '1';
+    opacity.value = String(Math.round((step.opacity == null ? 1 : step.opacity) * 100));
+    opacity.setAttribute('aria-label', 'Непрозрачность шага');
+    const opacityValue = el('span', 'opt-value', opacity.value + '%');
+    opacityWrap.append(opacity, opacityValue);
+    opacityRow.appendChild(opacityWrap);
+    opacity.addEventListener('input', () => {
+      step.opacity = Number(opacity.value) / 100;
+      opacityValue.textContent = opacity.value + '%';
+      APP.scheduleRender('auto');
+    });
+    opacity.addEventListener('change', () => {
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+    });
+    layer.appendChild(opacityRow);
+
+    const blendRow = el('div', 'opt-row');
+    blendRow.appendChild(el('span', 'opt-label', 'Смешивание'));
+    const blend = document.createElement('select');
+    blend.setAttribute('aria-label', 'Режим смешивания шага');
+    (A.blendModes || []).forEach(([key, label]) => {
+      const option = document.createElement('option');
+      option.value = key;
+      option.textContent = label;
+      blend.appendChild(option);
+    });
+    blend.value = step.blend || 'normal';
+    blend.addEventListener('change', () => {
+      step.blend = blend.value;
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+    });
+    blendRow.appendChild(blend);
+    layer.appendChild(blendRow);
+    wrap.appendChild(layer);
+
+    /* --- маска ---------------------------------------------------------- */
+    const maskCard = el('section', 'step-card');
+    maskCard.appendChild(el('h3', '', 'Маска'));
+    const enableRow = el('div', 'opt-row');
+    enableRow.appendChild(el('span', 'opt-label', 'Только в маске'));
+    const enableWrap = el('label', 'switch');
+    const enable = document.createElement('input');
+    enable.type = 'checkbox';
+    enable.checked = Boolean(step.mask);
+    enable.setAttribute('aria-label', 'Применять шаг только в маске');
+    enableWrap.append(enable, el('span', 'switch-track'));
+    enableRow.appendChild(enableWrap);
+    maskCard.appendChild(enableRow);
+
+    if (step.mask) {
+      const shapeRow = el('div', 'opt-row');
+      shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
+      const shape = document.createElement('select');
+      [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс']].forEach(([value, label]) => {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = label;
+        shape.appendChild(option);
+      });
+      shape.value = step.mask.shape;
+      shape.addEventListener('change', () => {
+        step.mask = clampMask(Object.assign({}, step.mask, { shape: shape.value }));
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+        drawOverlay();
+      });
+      shapeRow.appendChild(shape);
+      maskCard.appendChild(shapeRow);
+
+      const featherRow = el('div', 'opt-row');
+      featherRow.appendChild(el('span', 'opt-label', 'Край'));
+      const featherWrap = el('div');
+      const feather = document.createElement('input');
+      feather.type = 'range';
+      feather.min = '0';
+      feather.max = '100';
+      feather.step = '1';
+      feather.value = String(Math.round((step.mask.feather || 0) * 100));
+      feather.setAttribute('aria-label', 'Мягкость края маски');
+      const featherValue = el('span', 'opt-value', feather.value + '%');
+      featherWrap.append(feather, featherValue);
+      featherRow.appendChild(featherWrap);
+      feather.addEventListener('input', () => {
+        step.mask = clampMask(Object.assign({}, step.mask, { feather: Number(feather.value) / 100 }));
+        featherValue.textContent = feather.value + '%';
+        APP.scheduleRender('auto');
+      });
+      feather.addEventListener('change', () => {
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+      });
+      maskCard.appendChild(featherRow);
+
+      const actions = el('div', 'mask-actions');
+      const half = el('button', 'btn tiny', 'Половина');
+      half.type = 'button';
+      half.addEventListener('click', () => {
+        step.mask = clampMask({ shape: step.mask.shape, x: 0, y: 0, w: 0.5, h: 1, feather: step.mask.feather, invert: step.mask.invert });
+        APP.pushHistory();
+        APP.refreshAfterPipeline();
+      });
+      const invert = el('label', 'check');
+      const invertInput = document.createElement('input');
+      invertInput.type = 'checkbox';
+      invertInput.checked = Boolean(step.mask.invert);
+      invert.append(invertInput, el('span', 'check-box'), el('span', 'check-text', 'Инверсия'));
+      invertInput.addEventListener('change', () => {
+        step.mask = clampMask(Object.assign({}, step.mask, { invert: invertInput.checked }));
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+      });
+      const show = el('button', 'btn tiny', maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку');
+      show.type = 'button';
+      show.addEventListener('click', () => {
+        maskEditUid = maskEditUid === step.uid ? null : step.uid;
+        show.textContent = maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку';
+        drawOverlay();
+      });
+      const clear = el('button', 'btn tiny', 'Убрать');
+      clear.type = 'button';
+      clear.addEventListener('click', () => {
+        step.mask = null;
+        maskEditUid = null;
+        APP.pushHistory();
+        APP.refreshAfterPipeline();
+        drawOverlay();
+      });
+      actions.append(half, invert, show, clear);
+      maskCard.appendChild(actions);
+      maskCard.appendChild(el('p', 'dlg-note', 'Тяните рамку на холсте: внутри — центр, правый нижний угол — размер.'));
+    }
+
+    enable.addEventListener('change', () => {
+      step.mask = enable.checked ? clampMask(maskDefaults()) : null;
+      maskEditUid = enable.checked ? step.uid : null;
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+      drawOverlay();
+    });
+
+    wrap.appendChild(maskCard);
+    panel.appendChild(wrap);
+    if (step.mask && maskEditUid == null) maskEditUid = step.uid;
+    if (!step.mask && maskEditUid === step.uid) maskEditUid = null;
+    window.setTimeout(drawOverlay, 0);
+  }
+
+  /* ------------------------------------------------------- оверлей холста */
+  function overlayGeometry() {
+    const canvas = $('#canvas');
+    const overlay = $('#overlay');
+    const stage = $('#canvasStage');
+    if (!canvas || !overlay || !stage || !state.result || !canvas.dataset.ready) return null;
+    const cssWidth = canvas.clientWidth;
+    const cssHeight = canvas.clientHeight;
+    if (!cssWidth || !cssHeight) return null;
+    if (overlay.width !== state.result.width || overlay.height !== state.result.height) {
+      overlay.width = state.result.width;
+      overlay.height = state.result.height;
+    }
+    overlay.style.left = canvas.offsetLeft + 'px';
+    overlay.style.top = canvas.offsetTop + 'px';
+    overlay.style.width = cssWidth + 'px';
+    overlay.style.height = cssHeight + 'px';
+    return {
+      overlay,
+      ctx: overlay.getContext('2d'),
+      width: state.result.width,
+      height: state.result.height,
+      cssWidth,
+      cssHeight,
+      scale: state.result.width / cssWidth
+    };
+  }
+
+  function maskPath(ctx, mask, width, height, newPath) {
+    if (newPath !== false) ctx.beginPath();
+    if (mask.shape === 'ellipse') {
+      ctx.ellipse(
+        (mask.x + mask.w / 2) * width,
+        (mask.y + mask.h / 2) * height,
+        Math.max(1, (mask.w * width) / 2),
+        Math.max(1, (mask.h * height) / 2),
+        0, 0, Math.PI * 2
+      );
+    } else {
+      ctx.rect(mask.x * width, mask.y * height, Math.max(1, mask.w * width), Math.max(1, mask.h * height));
+    }
+  }
+
+  function drawOverlay() {
+    const overlay = $('#overlay');
+    if (!overlay) return;
+    const step = APP.currentStep();
+    const showMask = Boolean(step && step.mask && maskEditUid === step.uid);
+    const showWave = Boolean(step && step.effect === 'distort.wave');
+    if (!showMask && !showWave) {
+      overlay.removeAttribute('data-active');
+      overlay.removeAttribute('data-cursor');
+      return;
+    }
+    const geom = overlayGeometry();
+    if (!geom) {
+      overlay.removeAttribute('data-active');
+      return;
+    }
+    const { ctx, width, height, scale } = geom;
+    ctx.clearRect(0, 0, width, height);
+    overlay.setAttribute('data-active', '1');
+
+    if (showMask) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      maskPath(ctx, step.mask, width, height, false);
+      ctx.fill('evenodd');
+      ctx.restore();
+      maskPath(ctx, step.mask, width, height, true);
+      ctx.strokeStyle = '#A62B58';
+      ctx.lineWidth = Math.max(1, 2 * scale);
+      ctx.stroke();
+      const hx = (step.mask.x + step.mask.w) * width;
+      const hy = (step.mask.y + step.mask.h) * height;
+      const size = 9 * scale;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#A62B58';
+      ctx.lineWidth = 2 * scale;
+      ctx.beginPath();
+      ctx.rect(hx - size / 2, hy - size / 2, size, size);
+      ctx.fill();
+      ctx.stroke();
+      overlay.setAttribute('data-cursor', 'move');
+    }
+
+    if (showWave) {
+      const wave = step.params;
+      const vertical = wave.axis !== 'horizontal';
+      const lineWidth = Math.max(1, 1.5 * scale);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(166, 43, 88, 0.95)';
+      ctx.lineWidth = lineWidth;
+      ctx.setLineDash([8 * scale, 5 * scale]);
+      ctx.beginPath();
+      if (vertical) {
+        const x = clamp(Number(wave.position) || 0.5, 0, 1) * width;
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+      } else {
+        const y = clamp(Number(wave.position) || 0.5, 0, 1) * height;
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#A62B58';
+      ctx.beginPath();
+      const cx = vertical ? clamp(Number(wave.position) || 0.5, 0, 1) * width : width / 2;
+      const cy = vertical ? height / 2 : clamp(Number(wave.position) || 0.5, 0, 1) * height;
+      ctx.arc(cx, cy, 6 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      overlay.setAttribute('data-cursor', vertical ? 'ew-resize' : 'ns-resize');
+    }
+  }
+
+  function overlayPoint(event) {
+    const geom = overlayGeometry();
+    if (!geom) return null;
+    const rect = geom.overlay.getBoundingClientRect();
+    return {
+      x: clamp((event.clientX - rect.left) / Math.max(1, rect.width), 0, 1),
+      y: clamp((event.clientY - rect.top) / Math.max(1, rect.height), 0, 1),
+      cssX: event.clientX - rect.left,
+      cssY: event.clientY - rect.top,
+      rect,
+      scale: geom.scale
+    };
+  }
+
+  function overlayDown(event) {
+    const step = APP.currentStep();
+    if (!step) return;
+    const point = overlayPoint(event);
+    if (!point) return;
+    if (step.mask && maskEditUid === step.uid) {
+      const mask = step.mask;
+      const cornerX = (mask.x + mask.w) * point.rect.width;
+      const cornerY = (mask.y + mask.h) * point.rect.height;
+      const nearCorner = Math.abs(point.cssX - cornerX) < 22 && Math.abs(point.cssY - cornerY) < 22;
+      overlayDrag = {
+        kind: nearCorner ? 'mask-size' : 'mask-move',
+        startX: point.x,
+        startY: point.y,
+        mask: Object.assign({}, mask)
+      };
+    } else if (step.effect === 'distort.wave') {
+      overlayDrag = {
+        kind: 'wave',
+        axis: step.params.axis === 'horizontal' ? 'horizontal' : 'vertical'
+      };
+    } else {
+      return;
+    }
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (error) { /* synthetic */ }
+    event.preventDefault();
+  }
+
+  function overlayMove(event) {
+    if (!overlayDrag) return;
+    const step = APP.currentStep();
+    if (!step) return;
+    const point = overlayPoint(event);
+    if (!point) return;
+    if (overlayDrag.kind === 'wave') {
+      step.params.position = clamp(overlayDrag.axis === 'vertical' ? point.x : point.y, 0, 1);
+      APP.scheduleRender('auto');
+      drawOverlay();
+      return;
+    }
+    const start = overlayDrag.mask;
+    if (overlayDrag.kind === 'mask-move') {
+      const dx = point.x - overlayDrag.startX;
+      const dy = point.y - overlayDrag.startY;
+      step.mask = clampMask({
+        shape: start.shape,
+        x: clamp(start.x + dx, 0, 1 - start.w),
+        y: clamp(start.y + dy, 0, 1 - start.h),
+        w: start.w,
+        h: start.h,
+        feather: start.feather,
+        invert: start.invert
+      });
+    } else {
+      step.mask = clampMask({
+        shape: start.shape,
+        x: start.x,
+        y: start.y,
+        w: clamp(point.x - start.x, 0.002, 1 - start.x),
+        h: clamp(point.y - start.y, 0.002, 1 - start.y),
+        feather: start.feather,
+        invert: start.invert
+      });
+    }
+    APP.scheduleRender('auto');
+    drawOverlay();
+  }
+
+  function overlayUp() {
+    if (!overlayDrag) return;
+    overlayDrag = null;
+    APP.pushHistory();
+    APP.scheduleRender('commit');
+    APP.renderParams();
+    drawOverlay();
+  }
+
+  /* ------------------------------------------------------------- экспорт */
+  function formatBytes(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return '—';
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} КБ`;
+    return `${bytes} Б`;
+  }
+
+  function extensionFor(format) {
+    if (format === 'jpeg') return 'jpg';
+    if (format === 'tiff') return 'tif';
+    return format;
+  }
+
+  function mimeFor(format) {
+    if (format === 'jpeg') return 'image/jpeg';
+    if (format === 'tiff') return 'image/tiff';
+    if (format === 'bmp') return 'image/bmp';
+    if (format === 'webp') return 'image/webp';
+    return 'image/png';
+  }
+
+  function sourceMime(bytes, name) {
+    const kind = codec && codec.sniff ? codec.sniff(bytes) : null;
+    if (kind) return kind === 'jpeg' ? 'image/jpeg' : `image/${kind}`;
+    const ext = String(name || '').split('.').pop().toLowerCase();
+    return ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+  }
+
+  function downloadBytes(bytes, filename, mime) {
+    const part = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const blob = new Blob([part], { type: mime || 'application/octet-stream' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+    return blob;
+  }
+
+  function baseName() {
+    return String(state.projectName || state.sourceName || 'image')
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^\w\- ]+/g, '-')
+      .replace(/\s+/g, '-')
+      .slice(0, 60) || 'image';
+  }
+
+  function currentTargetSize() {
+    const widthInput = Number($('#exportWidth').value) || state.sourceWidth;
+    const heightInput = Number($('#exportHeight').value) || state.sourceHeight;
+    return {
+      width: clamp(Math.round(widthInput), 1, 20000),
+      height: clamp(Math.round(heightInput), 1, 20000)
+    };
+  }
+
+  function readExportSettings() {
+    const format = $('#exportFormat').value;
+    const depth = Number($('#exportDepth').value) || 8;
+    const size = currentTargetSize();
+    return {
+      format,
+      depth,
+      quality: Number($('#exportQuality').value) || 92,
+      alpha: $('#exportAlpha').value,
+      background: $('#exportBackground').value,
+      dpi: Number($('#exportDpi').value) || 72,
+      dpiSource: $('#exportDpiSource').checked,
+      icc: $('#exportIcc').checked,
+      exif: $('#exportExif').checked,
+      keepAspect: $('#exportKeepAspect').checked,
+      width: size.width,
+      height: size.height
+    };
+  }
+
+  function updateExportFields() {
+    const format = $('#exportFormat').value;
+    const depth = Number($('#exportDepth').value) || 8;
+    const quality = ['jpeg', 'webp'].includes(format);
+    const supportsDepth = ['png', 'tiff'].includes(format);
+    const supportsAlpha = format === 'png' || format === 'webp' || (format === 'tiff' && depth === 8);
+    $('#qualityField').hidden = !quality;
+    $('#depthField').hidden = !supportsDepth;
+    if (!supportsDepth) $('#exportDepth').value = '8';
+    $('#alphaField').hidden = !supportsAlpha;
+    if (!supportsAlpha) $('#exportAlpha').value = 'background';
+    $('#backgroundField').hidden = $('#exportAlpha').value === 'keep' && supportsAlpha;
+    const dpiCapable = format !== 'webp';
+    $('#exportDpi').disabled = !dpiCapable;
+    $('#exportDpiSource').disabled = !dpiCapable;
+    const iccLabel = $('#exportIcc').closest('.check');
+    const exifLabel = $('#exportExif').closest('.check');
+    if (iccLabel) iccLabel.hidden = !['png', 'tiff', 'jpeg'].includes(format);
+    if (exifLabel) exifLabel.hidden = !['png', 'jpeg'].includes(format);
+    const size = currentTargetSize();
+    const pixels = size.width * size.height;
+    $('#exportInfo').textContent = `${size.width}×${size.height} · ${formatPixels(pixels)}`;
+    let estimate = null;
+    if (codec && codec.estimateBytes) {
+      try {
+        estimate = codec.estimateBytes({
+          format, width: size.width, height: size.height, bitDepth: depth,
+          alpha: $('#exportAlpha').value === 'keep' && supportsAlpha, quality: Number($('#exportQuality').value) || 92
+        });
+      } catch (error) {
+        estimate = null;
+      }
+    }
+    $('#exportEstimate').textContent = estimate ? `≈ ${formatBytes(estimate)}` : '—';
+    const note = format === 'webp'
+      ? 'WebP не хранит ICC/DPI: профиль и разрешение к нему не применяются.'
+      : $('#' + 'exportAlpha').value === 'keep' && supportsAlpha
+        ? 'Альфа сохраняется; фон не подмешивается.'
+        : 'Прозрачные пиксели будут подмешаны к выбранному фону.';
+    $('#exportNote').textContent = note;
+    $('#exportQualityValue').textContent = String(Number($('#exportQuality').value) || 92);
+    currentExportSettings = readExportSettings();
+  }
+
+  function openExport() {
+    if (!state.sourceCanvas) return;
+    $('#exportFormat').value = currentExportSettings.format || 'png';
+    $('#exportDepth').value = String(currentExportSettings.depth || 8);
+    $('#exportQuality').value = String(currentExportSettings.quality || 92);
+    $('#exportAlpha').value = currentExportSettings.alpha || 'keep';
+    $('#exportBackground').value = currentExportSettings.background || '#ffffff';
+    $('#exportDpi').value = String(Math.round(state.sourceDpi || currentExportSettings.dpi || 72));
+    $('#exportDpiSource').checked = currentExportSettings.dpiSource !== false;
+    $('#exportIcc').checked = currentExportSettings.icc !== false;
+    $('#exportExif').checked = currentExportSettings.exif !== false;
+    $('#exportKeepAspect').checked = currentExportSettings.keepAspect !== false;
+    $('#exportWidth').value = String(state.sourceWidth);
+    $('#exportHeight').value = String(state.sourceHeight);
+    updateExportFields();
+    const dialog = $('#exportDialog');
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  function compositeOver(data, width, height, color) {
+    const rgb = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(color || '#ffffff');
+    const r = rgb ? parseInt(rgb[1], 16) : 255;
+    const g = rgb ? parseInt(rgb[2], 16) : 255;
+    const b = rgb ? parseInt(rgb[3], 16) : 255;
+    const out = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3] / 255;
+      out[i] = data[i] * a + r * (1 - a);
+      out[i + 1] = data[i + 1] * a + g * (1 - a);
+      out[i + 2] = data[i + 2] * a + b * (1 - a);
+      out[i + 3] = 255;
+    }
+    return out;
+  }
+
+  function prepareResult(result, settings) {
+    const width = clamp(Math.round(settings.width), 1, 20000);
+    const height = clamp(Math.round(settings.height), 1, 20000);
+    let canvas = document.createElement('canvas');
+    canvas.width = result.width;
+    canvas.height = result.height;
+    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+    if (width !== result.width || height !== result.height) {
+      const scaled = document.createElement('canvas');
+      scaled.width = width;
+      scaled.height = height;
+      const ctx = scaled.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(canvas, 0, 0, width, height);
+      canvas = scaled;
+    }
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    let image = context.getImageData(0, 0, width, height);
+    const keepAlpha = settings.alpha === 'keep' && (settings.format === 'png' || settings.format === 'webp' || (settings.format === 'tiff' && settings.depth === 8));
+    if (!keepAlpha) {
+      image = { width, height, data: compositeOver(image.data, width, height, settings.background) };
+    }
+    return { width, height, data: image.data, hasAlpha: keepAlpha };
+  }
+
+  function canvasFromResult(prepared) {
+    const canvas = document.createElement('canvas');
+    canvas.width = prepared.width;
+    canvas.height = prepared.height;
+    canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(prepared.data), prepared.width, prepared.height), 0, 0);
+    return canvas;
+  }
+
+  function jpegMetadata(bytes, options) {
+    const segments = [];
+    if (options.exif && codec && codec.exifOrientation1) {
+      const exif = codec.exifOrientation1();
+      segments.push(concatBytes([[0xFF, 0xE1], u16Big(exif.length + 8), ascii('Exif\u0000\u0000'), exif]));
+    }
+    if (options.icc && codec && codec.srgbICC) {
+      const profile = codec.srgbICC();
+      const chunkSize = 65519;
+      const count = Math.ceil(profile.length / chunkSize);
+      for (let index = 0; index < count; index += 1) {
+        const chunk = profile.subarray(index * chunkSize, Math.min(profile.length, (index + 1) * chunkSize));
+        segments.push(concatBytes([[0xFF, 0xE2], u16Big(chunk.length + 16), ascii('ICC_PROFILE\u0000'), new Uint8Array([index + 1, count]), chunk]));
+      }
+    }
+    if (options.dpi) {
+      const density = clamp(Math.round(options.dpi), 1, 2400);
+      segments.push(concatBytes([[0xFF, 0xE0], u16Big(16), ascii('JFIF\u0000'), new Uint8Array([1, 1, 1, density >> 8, density & 0xFF, density >> 8, density & 0xFF, 0, 0])]));
+    }
+    // Убираем старые APP0 (JFIF), Exif и ICC, чтобы не дублировать метаданные.
+    const kept = [];
+    let index = 2;
+    while (index + 4 <= bytes.length) {
+      if (bytes[index] !== 0xFF) break;
+      const marker = bytes[index + 1];
+      if (marker === 0xDA || marker === 0xD9) break;
+      const length = (bytes[index + 2] << 8) | bytes[index + 3];
+      const end = index + 2 + length;
+      const body = bytes.subarray(index + 4, end);
+      const isJfif = marker === 0xE0 && ascii('JFIF\u0000').every((value, i) => body[i] === value);
+      const isExif = marker === 0xE1 && ascii('Exif\u0000\u0000').every((value, i) => body[i] === value);
+      const isIcc = marker === 0xE2 && ascii('ICC_PROFILE\u0000').every((value, i) => body[i] === value);
+      if (!isJfif && !isExif && !isIcc) kept.push(bytes.subarray(index, end));
+      index = end;
+    }
+    return concatBytes([[0xFF, 0xD8], ...segments, ...kept, bytes.subarray(index)]);
+  }
+
+  function ascii(text) {
+    const out = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i += 1) out[i] = text.charCodeAt(i) & 0xFF;
+    return out;
+  }
+
+  function u16Big(value) {
+    return new Uint8Array([(value >> 8) & 0xFF, value & 0xFF]);
+  }
+
+  function concatBytes(parts) {
+    let length = 0;
+    parts.forEach((part) => { length += part.length; });
+    const out = new Uint8Array(length);
+    let offset = 0;
+    parts.forEach((part) => {
+      out.set(part, offset);
+      offset += part.length;
+    });
+    return out;
+  }
+
+  function effectiveDpi(settings) {
+    if (settings.dpiSource) return Number(state.sourceDpi) || Number(settings.dpi) || 72;
+    return Number(settings.dpi) || 72;
+  }
+
+  function encodePrepared(prepared, settings) {
+    const { width, height, data, hasAlpha } = prepared;
+    const dpi = effectiveDpi(settings);
+    if (settings.format === 'png') {
+      return codec.encodePNG({
+        width, height, data, alpha: hasAlpha, bitDepth: settings.depth,
+        dpi,
+        icc: settings.icc,
+        exif: settings.exif
+      }).then((bytes) => ({ bytes, mime: 'image/png', ext: 'png' }));
+    }
+    if (settings.format === 'tiff') {
+      const bytes = codec.encodeTIFF({
+        width, height, data, alpha: hasAlpha && settings.depth === 8, bitDepth: settings.depth,
+        dpi, icc: settings.icc
+      });
+      return Promise.resolve({ bytes, mime: 'image/tiff', ext: 'tif' });
+    }
+    if (settings.format === 'bmp') {
+      const bytes = codec.encodeBMP({ width, height, data, dpi });
+      return Promise.resolve({ bytes, mime: 'image/bmp', ext: 'bmp' });
+    }
+    const canvas = canvasFromResult(prepared);
+    const mime = mimeFor(settings.format);
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('Браузер не смог собрать файл'));
+          return;
+        }
+        blob.arrayBuffer().then((buffer) => {
+          let bytes = new Uint8Array(buffer);
+          if (settings.format === 'jpeg') {
+            bytes = jpegMetadata(bytes, {
+              dpi: effectiveDpi(settings),
+              icc: settings.icc,
+              exif: settings.exif
+            });
+          }
+          resolve({ bytes, mime, ext: extensionFor(settings.format) });
+        }).catch(reject);
+      }, mime, clamp(settings.quality / 100, 0.3, 1));
+    });
+  }
+
+  async function runExport() {
+    if (exportBusy || !state.sourceCanvas) return;
+    const settings = readExportSettings();
+    if (settings.width * settings.height > APP.MAX_SOURCE_PIXELS) {
+      announce('Итоговый размер больше 50 Мп. Уменьшите ширину или высоту.', true);
+      return;
+    }
+    exportBusy = true;
+    state.exporting = true;
+    APP.setBusy(true, 'Экспорт…');
+    setStatus('Экспорт в полном разрешении…');
+    APP.updateActions();
+    try {
+      const result = await APP.renderFullResult();
+      const prepared = prepareResult(result, settings);
+      const encoded = await encodePrepared(prepared, settings);
+      const filename = `${baseName()}-${settings.width}x${settings.height}.${encoded.ext}`;
+      downloadBytes(encoded.bytes, filename, encoded.mime);
+      currentExportSettings = settings;
+      state.exportSettings = settings;
+      store.writeJson('export.settings', settings);
+      announce(`Экспорт: ${settings.width}×${settings.height}, ${formatBytes(encoded.bytes.length)}`);
+      setStatus(`Экспорт готов · ${settings.width}×${settings.height} · ${encoded.ext.toUpperCase()}`);
+      const dialog = $('#exportDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Экспорт не удался: ${error.message}`, true);
+      setStatus('Ошибка экспорта.');
+    } finally {
+      exportBusy = false;
+      state.exporting = false;
+      APP.setBusy(false);
+      APP.updateActions();
+    }
+  }
+
+  /* ------------------------------------------------------------- проекты */
+  function nowIso() {
+    return new Date().toISOString().slice(0, 19);
+  }
+
+  function safeName(value) {
+    return String(value || 'project').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
+  }
+
+  function thumbnailBytes() {
+    return new Promise((resolve) => {
+      if (!state.result) {
+        resolve(null);
+        return;
+      }
+      const scale = Math.min(1, 320 / Math.max(state.result.width, state.result.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(state.result.width * scale));
+      canvas.height = Math.max(1, Math.round(state.result.height * scale));
+      const source = document.createElement('canvas');
+      source.width = state.result.width;
+      source.height = state.result.height;
+      source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(state.result.data), state.result.width, state.result.height), 0, 0);
+      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          resolve(null);
+          return;
+        }
+        blob.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer))).catch(() => resolve(null));
+      }, 'image/png');
+    });
+  }
+
+  async function buildProjectBytes() {
+    if (!state.sourceBytes) throw new Error('У проекта нет встроенного изображения');
+    const thumbnail = await thumbnailBytes();
+    const built = await PROJECT.build({
+      pipeline: APP.serializePipeline(),
+      tint: state.tint,
+      sourceBytes: state.sourceBytes,
+      sourceName: state.sourceName,
+      thumbnailPng: thumbnail,
+      imagePath: null,
+      created: state.projectCreated || nowIso(),
+      notes: '',
+      previewMax: 1600,
+      appName: 'Dither Studio Web',
+      appVersion: VERSION
+    });
+    return { built, thumbnail };
+  }
+
+  async function decodeToCanvas(bytes, name, type) {
+    const kind = codec && codec.sniff ? codec.sniff(bytes) : null;
+    let decoded = null;
+    if (kind === 'tiff') decoded = await codec.decodeTIFF(bytes);
+    else if (kind === 'bmp') decoded = codec.decodeBMP(bytes);
+    else if (kind === 'png' && bytes.length > 25 && bytes[24] === 16) decoded = await codec.decodePNG(bytes);
+    if (decoded) {
+      const canvas = document.createElement('canvas');
+      canvas.width = decoded.width;
+      canvas.height = decoded.height;
+      canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(decoded.data), decoded.width, decoded.height), 0, 0);
+      canvas.dpi = decoded.dpi || null;
+      return canvas;
+    }
+    const mime = type || sourceMime(bytes, name);
+    if ('createImageBitmap' in window) {
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: mime }));
+      const canvas = document.createElement('canvas');
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext('2d').drawImage(bitmap, 0, 0);
+      return canvas;
+    }
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      image.onload = () => {
+        URL.revokeObjectURL(url);
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        resolve(canvas);
+      };
+      image.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Браузер не смог прочитать изображение'));
+      };
+      image.src = url;
+    });
+  }
+
+  function applyProjectSteps(parsed) {
+    const raw = Array.isArray(parsed.pipeline) ? parsed.pipeline : [];
+    const steps = [];
+    raw.forEach((entry) => {
+      if (!entry) return;
+      const effectId = A.resolveEffect ? A.resolveEffect(entry.effect) : entry.effect;
+      if (!A.effects[effectId]) return;
+      const step = APP.makeStep(effectId, Object.assign({}, entry.params || {}));
+      step.enabled = entry.enabled !== false;
+      step.opacity = entry.opacity == null ? 1 : clamp(Number(entry.opacity), 0, 1);
+      step.blend = entry.blend || 'normal';
+      step.mask = entry.mask ? clampMask(entry.mask) : null;
+      steps.push(step);
+    });
+    return steps;
+  }
+
+  async function applyProject(parsed, options) {
+    const opts = options || {};
+    let canvas = null;
+    if (parsed.sourceBytes && parsed.sourceBytes.length) {
+      canvas = await decodeToCanvas(parsed.sourceBytes, parsed.sourceName);
+      if (canvas.width * canvas.height > APP.MAX_SOURCE_PIXELS) throw new Error('Изображение проекта больше 50 Мп');
+    }
+    if (canvas) {
+      APP.setSource(canvas, parsed.sourceName || 'project', parsed.sourceBytes, {
+        keepProject: true,
+        mime: sourceMime(parsed.sourceBytes, parsed.sourceName),
+        type: codec && codec.sniff ? codec.sniff(parsed.sourceBytes) : 'image',
+        dpi: canvas.dpi || (parsed.metadata && parsed.metadata.dpi) || null
+      });
+    }
+    const steps = applyProjectSteps(parsed);
+    state.pipeline = steps;
+    state.selected = steps.length ? steps[0].uid : null;
+    if (parsed.tint) APP.setTint(parsed.tint);
+    state.projectName = opts.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
+    state.projectCreated = parsed.created || nowIso();
+    state.projectId = opts.id || state.projectId || ('p' + Date.now().toString(36));
+    state.savedAt = opts.savedAt === undefined ? Date.now() : opts.savedAt;
+    APP.pushHistory();
+    APP.refreshAfterPipeline();
+    APP.updateActions();
+    drawOverlay();
+    renderRecent();
+    announce(opts.message || 'Проект открыт');
+  }
+
+  async function saveProjectNow() {
+    if (!state.sourceCanvas || !state.sourceBytes) {
+      announce('Сначала откройте изображение: проект хранит его внутри.', true);
+      return;
+    }
+    const nameInput = $('#projectNameInput');
+    const name = safeName(nameInput && nameInput.value ? nameInput.value : (state.projectName || baseName()));
+    setBusy(true, 'Сохранение проекта…');
+    setStatus('Сборка .dstudio…');
+    try {
+      const { built, thumbnail } = await buildProjectBytes();
+      downloadBytes(built.bytes, `${name}.dstudio`, 'application/zip');
+      const id = state.projectId || ('p' + Date.now().toString(36));
+      const thumbBuffer = thumbnail ? thumbnail.buffer.slice(thumbnail.byteOffset, thumbnail.byteOffset + thumbnail.byteLength) : null;
+      await store.putProject({
+        id,
+        name,
+        created: state.projectCreated || nowIso(),
+        sourceName: state.sourceName,
+        width: state.sourceWidth,
+        height: state.sourceHeight,
+        steps: state.pipeline.length,
+        bytes: built.bytes,
+        thumbnail: thumbBuffer
+      });
+      state.projectId = id;
+      state.projectName = name;
+      state.savedAt = Date.now();
+      APP.updateActions();
+      renderRecent();
+      announce(`Проект сохранён: ${name}.dstudio`);
+      setStatus(`Проект · ${state.sourceWidth}×${state.sourceHeight} · ${built.bytes.length} байт`);
+      const dialog = $('#projectDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Не удалось сохранить проект: ${error.message}`, true);
+    } finally {
+      setBusy(false);
+      APP.updateActions();
+    }
+  }
+
+  function openProjectDialog() {
+    const dialog = $('#projectDialog');
+    const input = $('#projectNameInput');
+    if (input) input.value = state.projectName || baseName();
+    const meta = $('#projectMeta');
+    if (meta) {
+      meta.textContent = state.sourceCanvas
+        ? `${state.sourceName || 'изображение'} · ${state.sourceWidth}×${state.sourceHeight} · ${stepsLabel(state.pipeline.length)}`
+        : 'Проект хранит изображение, pipeline, тон и маску в одном ZIP-файле .dstudio.';
+    }
+    renderRecent();
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  async function loadProjectFile(file) {
+    if (!file) return;
+    setStatus('Чтение проекта…');
+    try {
+      const buffer = await file.arrayBuffer();
+      const parsed = await PROJECT.parse(buffer);
+      await applyProject(parsed, { name: String(file.name || '').replace(/\.(dstudio|json)$/i, '') });
+      const dialog = $('#projectDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Не удалось загрузить проект: ${error.message}`, true);
+      setStatus('Ошибка чтения проекта.');
+    }
+  }
+
+  function newProject() {
+    state.pipeline = [];
+    state.selected = null;
+    state.projectId = null;
+    state.projectName = '';
+    state.projectCreated = nowIso();
+    state.savedAt = 0;
+    APP.setTint(TINT.DEFAULT);
+    APP.pushHistory();
+    APP.refreshAfterPipeline();
+    APP.updateActions();
+    renderRecent();
+    announce('Новый проект');
+  }
+
+  async function openRecent(id) {
+    try {
+      const record = await store.getProject(id);
+      if (!record || !record.bytes) throw new Error('Проект не найден в локальном хранилище');
+      const parsed = await PROJECT.parse(record.bytes);
+      await applyProject(parsed, { name: record.name, id: record.id, savedAt: record.updated });
+      closeSheet();
+      const dialog = $('#projectDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Не удалось открыть недавний проект: ${error.message}`, true);
+    }
+  }
+
+  async function renderRecent() {
+    const rows = await store.listProjects(8);
+    recentUrls.forEach((url) => URL.revokeObjectURL(url));
+    recentUrls = [];
+    ['#recentProjects', '#projectRecent'].forEach((selector) => {
+      const host = $(selector);
+      if (!host) return;
+      host.innerHTML = '';
+      if (!rows.length) {
+        host.appendChild(el('p', 'sb-hint', 'Пока пусто. Сохраните проект — он появится здесь.'));
+        return;
+      }
+      rows.forEach((row) => {
+        const item = document.createElement('div');
+        item.className = 'recent-item';
+        item.dataset.recentId = row.id;
+        item.setAttribute('role', 'button');
+        item.tabIndex = 0;
+        const thumb = el('span', 'recent-thumb');
+        if (row.thumbnail) {
+          const url = URL.createObjectURL(new Blob([row.thumbnail], { type: 'image/png' }));
+          recentUrls.push(url);
+          thumb.style.backgroundImage = `url("${url}")`;
+        }
+        const text = el('span');
+        text.appendChild(el('span', 'recent-name', row.name || row.sourceName || 'Проект'));
+        const date = row.updated ? new Date(row.updated).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+        text.appendChild(el('span', 'recent-date', `${row.steps || 0} шаг(ов) · ${date}`));
+        const del = el('button', 'recent-del', '✕');
+        del.type = 'button';
+        del.title = 'Удалить из недавних';
+        del.dataset.recentDelete = row.id;
+        item.append(thumb, text, del);
+        host.appendChild(item);
+      });
+    });
+  }
+
+  async function deleteRecent(id) {
+    await store.deleteProject(id);
+    if (state.projectId === id) state.projectId = null;
+    renderRecent();
+  }
+
+  /* --------------------------------------------------------- автосейв */
+  async function autoSave() {
+    if (autosaveBusy || !state.sourceBytes || !state.sourceCanvas) return;
+    if (/^demo\b/i.test(String(state.sourceName || ''))) return;
+    autosaveBusy = true;
+    try {
+      const { built, thumbnail } = await buildProjectBytes();
+      const thumbBuffer = thumbnail ? thumbnail.buffer.slice(thumbnail.byteOffset, thumbnail.byteOffset + thumbnail.byteLength) : null;
+      await store.putAutosave({
+        name: state.projectName || state.sourceName,
+        sourceName: state.sourceName,
+        width: state.sourceWidth,
+        height: state.sourceHeight,
+        steps: state.pipeline.length,
+        bytes: built.bytes,
+        thumbnail: thumbBuffer
+      });
+      lastAutosaveAt = Date.now();
+    } catch (error) {
+      /* автосейв не должен мешать работе: ошибка видна только в консоли */
+      if (window.console) console.warn('autosave failed', error);
+    } finally {
+      autosaveBusy = false;
+    }
+  }
+
+  let pendingRecovery = null;
+
+  async function checkRecovery() {
+    const snapshot = await store.getAutosave();
+    if (!snapshot || !snapshot.bytes) return;
+    pendingRecovery = snapshot;
+    const info = $('#recoveryInfo');
+    if (info) {
+      const date = snapshot.savedAt ? new Date(snapshot.savedAt).toLocaleString('ru-RU') : '';
+      info.textContent = `Найден автосейв «${snapshot.name || snapshot.sourceName || 'проект'}» от ${date}: ${snapshot.steps || 0} шаг(ов), ${snapshot.width || '?'}×${snapshot.height || '?'}.`;
+    }
+    const dialog = $('#recoveryDialog');
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  async function restoreRecovery() {
+    if (!pendingRecovery) return;
+    try {
+      const parsed = await PROJECT.parse(pendingRecovery.bytes);
+      await applyProject(parsed, {
+        name: pendingRecovery.name,
+        savedAt: 0,
+        message: 'Проект восстановлен из автосейва'
+      });
+      await store.clearAutosave();
+      pendingRecovery = null;
+      const dialog = $('#recoveryDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Автосейв повреждён: ${error.message}`, true);
+    }
+  }
+
+  async function discardRecovery() {
+    await store.clearAutosave();
+    pendingRecovery = null;
+    const dialog = $('#recoveryDialog');
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  /* ------------------------------------------------------------- пачка */
+  function updateBatchCount() {
+    const label = $('#batchCount');
+    if (!label) return;
+    label.textContent = batchFiles.length
+      ? `${batchFiles.length} файл(ов) готово к обработке`
+      : 'или перетащите изображения сюда';
+  }
+
+  function setBatchFiles(files) {
+    batchFiles = Array.from(files || []).filter((file) => file && (file.type.startsWith('image/') || /\.(tif|tiff|bmp|png|jpe?g|webp)$/i.test(file.name))).slice(0, MAX_BATCH);
+    updateBatchCount();
+  }
+
+  async function encodeForBatch(result, format, quality) {
+    const prepared = { width: result.width, height: result.height, data: result.data, hasAlpha: true };
+    if (format === 'png') return { bytes: await codec.encodePNG({ width: prepared.width, height: prepared.height, data: prepared.data, alpha: true, bitDepth: 8, dpi: null, icc: false, exif: false }), ext: 'png', mime: 'image/png' };
+    if (format === 'tiff') return { bytes: codec.encodeTIFF({ width: prepared.width, height: prepared.height, data: prepared.data, alpha: true, bitDepth: 8, dpi: null, icc: false }), ext: 'tif', mime: 'image/tiff' };
+    if (format === 'bmp') return { bytes: codec.encodeBMP({ width: prepared.width, height: prepared.height, data: prepared.data, dpi: null }), ext: 'bmp', mime: 'image/bmp' };
+    if (format === 'jpeg') {
+      prepared.data = compositeOver(prepared.data, prepared.width, prepared.height, '#ffffff');
+      prepared.hasAlpha = false;
+    }
+    const canvas = canvasFromResult(prepared);
+    return new Promise((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          reject(new Error('Не удалось собрать файл'));
+          return;
+        }
+        blob.arrayBuffer().then((buffer) => resolve({ bytes: new Uint8Array(buffer), ext: extensionFor(format), mime: mimeFor(format) })).catch(reject);
+      }, mimeFor(format), clamp(Number(quality) / 100, 0.3, 1));
+    });
+  }
+
+  function uniqueEntryName(name, ext, used) {
+    const base = String(name || 'image').replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '-').slice(0, 60) || 'image';
+    let candidate = `${base}.${ext}`;
+    let index = 2;
+    while (used.has(candidate)) {
+      candidate = `${base}-${index}.${ext}`;
+      index += 1;
+    }
+    used.add(candidate);
+    return candidate;
+  }
+
+  async function runBatch() {
+    if (batchBusy || !batchFiles.length) {
+      announce('Выберите файлы для пачки', true);
+      return;
+    }
+    const format = $('#batchFormat').value;
+    const quality = Number($('#batchQuality').value) || 92;
+    const steps = APP.serializePipeline();
+    batchBusy = true;
+    batchCancel = false;
+    const startButton = $('#batchStart');
+    startButton.textContent = 'Остановить';
+    $('#batchProgress').hidden = false;
+    $('#batchResults').innerHTML = '';
+    const entries = [];
+    const usedNames = new Set();
+    const rows = [];
+    let okCount = 0;
+    let failCount = 0;
+    const started = performance.now();
+    for (let index = 0; index < batchFiles.length; index += 1) {
+      if (batchCancel) break;
+      const file = batchFiles[index];
+      const fileStarted = performance.now();
+      $('#batchProgressText').textContent = `Файл ${index + 1} из ${batchFiles.length}: ${file.name}`;
+      $('#batchBar').style.width = `${Math.round((index / Math.max(1, batchFiles.length)) * 100)}%`;
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const canvas = await decodeToCanvas(bytes, file.name, file.type);
+        if (canvas.width * canvas.height > APP.MAX_SOURCE_PIXELS) throw new Error('больше 50 Мп');
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        const source = context.getImageData(0, 0, canvas.width, canvas.height);
+        let result;
+        if (steps.length) {
+          try {
+            result = await APP.renderImageInWorker(source, steps, 1);
+          } catch (error) {
+            result = APP.renderDirect(source, steps, 1);
+          }
+        } else {
+          result = { width: source.width, height: source.height, data: source.data };
+        }
+        const tinted = APP.applyTintTo(result);
+        const encoded = await encodeForBatch(tinted, format, quality);
+        const entryName = uniqueEntryName(file.name, encoded.ext, usedNames);
+        entries.push({ name: `results/${entryName}`, data: encoded.bytes, compress: false });
+        okCount += 1;
+        const elapsed = Math.round(performance.now() - fileStarted);
+        rows.push({ name: file.name, width: tinted.width, height: tinted.height, status: 'ok', bytes: encoded.bytes.length, ms: elapsed, error: '' });
+      } catch (error) {
+        failCount += 1;
+        rows.push({ name: file.name, width: '', height: '', status: 'error', bytes: '', ms: Math.round(performance.now() - fileStarted), error: error.message });
+      }
+      const row = el('div', 'batch-row ' + (rows[rows.length - 1].status === 'ok' ? 'ok' : 'fail'));
+      row.append(
+        el('span', '', rows[rows.length - 1].name),
+        el('span', '', rows[rows.length - 1].status === 'ok' ? `${rows[rows.length - 1].width}×${rows[rows.length - 1].height} · ${formatBytes(rows[rows.length - 1].bytes)}` : rows[rows.length - 1].error)
+      );
+      $('#batchResults').appendChild(row);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    if (!batchCancel && entries.length) {
+      if ($('#batchCsv').checked) {
+        const csv = ['\uFEFFname;width;height;status;bytes;ms;error'].concat(rows.map((row) => [
+          row.name, row.width, row.height, row.status, row.bytes, row.ms, String(row.error || '').replace(/;/g, ',')
+        ].join(';'))).join('\r\n');
+        entries.push({ name: 'report.csv', data: new TextEncoder().encode(csv), compress: true });
+      }
+      try {
+        const zipBytes = await ZIP.write(entries);
+        downloadBytes(zipBytes, `${baseName()}-batch-${format}.zip`, 'application/zip');
+        announce(`Пачка: ${okCount} готово, ${failCount} с ошибкой · ${formatBytes(zipBytes.length)}`);
+      } catch (error) {
+        announce(`Не удалось собрать ZIP: ${error.message}`, true);
+      }
+    }
+    $('#batchProgressText').textContent = batchCancel
+      ? `Остановлено: ${okCount} готово, ${failCount} с ошибкой`
+      : `Готово: ${okCount} файлов, ошибок ${failCount}, ${((performance.now() - started) / 1000).toFixed(1)} с`;
+    $('#batchBar').style.width = '100%';
+    batchBusy = false;
+    startButton.textContent = 'Обработать';
+  }
+
+  function openBatch() {
+    const dialog = $('#batchDialog');
+    batchFiles = [];
+    updateBatchCount();
+    $('#batchResults').innerHTML = '';
+    $('#batchProgressText').textContent = 'Готов к запуску';
+    $('#batchProgress').hidden = true;
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  /* ----------------------------------------------------------- пресеты */
+  function openPresetDialog() {
+    if (!state.pipeline.length) {
+      announce('Сначала соберите pipeline', true);
+      return;
+    }
+    $('#presetName').value = activePresetLabel() || 'Мой пресет';
+    const dialog = $('#presetDialog');
+    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
+  function activePresetLabel() {
+    const key = Object.keys(APP.PRESETS).find((entry) => {
+      const preset = APP.PRESETS[entry];
+      if (!preset) return false;
+      return JSON.stringify(preset.raw || preset.steps) === JSON.stringify(APP.serializePipeline().map((step) => ({
+        effect: step.effect,
+        params: step.params
+      }))) && Boolean(preset.raw);
+    });
+    return key ? APP.PRESETS[key].label : '';
+  }
+
+  function savePresetNow() {
+    const name = String($('#presetName').value || '').trim().slice(0, 60);
+    if (!name) {
+      announce('Введите название пресета', true);
+      return;
+    }
+    const raw = APP.serializePipeline();
+    const id = 'u' + Date.now().toString(36);
+    state.customPresets[id] = { label: name, raw };
+    persistPresets();
+    APP.PRESETS['custom:' + id] = {
+      label: name,
+      steps: raw.map((step) => [step.effect, step.params]),
+      raw
+    };
+    APP.renderPresets();
+    announce(`Пресет сохранён: ${name}`);
+    const dialog = $('#presetDialog');
+    if (dialog && dialog.open) dialog.close();
+  }
+
+  /* ------------------------------------------------------------- мобильное */
+  function isMobile() {
+    return window.matchMedia('(max-width: 900px)').matches;
+  }
+
+  function updateTabs(page) {
+    $$('#tabbar [data-tab]').forEach((button) => {
+      const active = openSheetName === 'sidebar'
+        ? button.dataset.tab === 'project'
+        : button.dataset.tab === page;
+      button.setAttribute('aria-pressed', String(active));
+    });
+  }
+
+  function openSheet(name) {
+    if (!isMobile()) return;
+    closeSheet(true);
+    const node = name === 'sidebar' ? $('#sidebar') : $('#inspector');
+    if (!node) return;
+    openSheetName = name;
+    node.dataset.open = '1';
+    const backdrop = $('#sheetBackdrop');
+    if (backdrop) {
+      backdrop.hidden = false;
+      requestAnimationFrame(() => { backdrop.dataset.open = '1'; });
+    }
+    if (name === 'sidebar') updateTabs('project');
+    const first = node.querySelector('button, input, select, [tabindex]');
+    if (first && name === 'sidebar') setTimeout(() => first.focus({ preventScroll: true }), 120);
+  }
+
+  function closeSheet(silent) {
+    if (openSheetName) {
+      const node = openSheetName === 'sidebar' ? $('#sidebar') : $('#inspector');
+      if (node) delete node.dataset.open;
+    }
+    openSheetName = null;
+    const backdrop = $('#sheetBackdrop');
+    if (backdrop) {
+      delete backdrop.dataset.open;
+      backdrop.hidden = true;
+    }
+    if (!silent) updateTabs(state.page);
+  }
+
+  function bindSheets() {
+    $$('#tabbar [data-tab]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const page = button.dataset.tab;
+        const sheetName = button.dataset.sheet;
+        const same = openSheetName === sheetName && (sheetName === 'sidebar' || state.page === page);
+        if (same) {
+          closeSheet();
+          return;
+        }
+        openSheet(sheetName);
+        if (sheetName === 'inspector') {
+          APP.setPage(page);
+          updateTabs(page);
+        }
+      });
+    });
+    const backdrop = $('#sheetBackdrop');
+    if (backdrop) backdrop.addEventListener('click', () => closeSheet());
+    $$('.sheet-handle').forEach((handle) => {
+      handle.addEventListener('click', () => closeSheet());
+      handle.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          closeSheet();
+        }
+      });
+    });
+    document.addEventListener('ds-page', (event) => {
+      updateTabs(event.detail.page);
+      if (openSheetName === 'inspector' && isMobile()) openSheet('inspector');
+    });
+    const media = window.matchMedia('(max-width: 900px)');
+    const onChange = () => {
+      if (!media.matches) closeSheet(true);
+      else closeSheet(true);
+    };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  }
+
+  function initTouchCanvas() {
+    const area = $('#canvasScroll');
+    if (!area) return;
+    const pointers = new Map();
+    let pinch = null;
+    let pan = null;
+    let lastTap = 0;
+    area.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'touch') return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = Array.from(pointers.values());
+        pinch = { distance: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+        pan = null;
+      } else if (pointers.size === 1) {
+        pan = {
+          x: event.clientX,
+          y: event.clientY,
+          left: area.scrollLeft,
+          top: area.scrollTop,
+          moved: 0
+        };
+      }
+    }, { passive: true });
+    area.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'touch' || !pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2 && pinch) {
+        const [a, b] = Array.from(pointers.values());
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (pinch.distance > 4 && distance > 4) {
+          APP.zoomBy(distance / pinch.distance, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        }
+        pinch.distance = distance;
+        event.preventDefault();
+      } else if (pointers.size === 1 && pan) {
+        const dx = event.clientX - pan.x;
+        const dy = event.clientY - pan.y;
+        pan.moved = Math.max(pan.moved, Math.abs(dx) + Math.abs(dy));
+        area.scrollLeft = pan.left - dx;
+        area.scrollTop = pan.top - dy;
+        event.preventDefault();
+      }
+    }, { passive: false });
+    const finish = (event) => {
+      if (event.pointerType !== 'touch') return;
+      pointers.delete(event.pointerId);
+      if (pointers.size < 2) pinch = null;
+      if (pointers.size === 1) {
+        const remaining = Array.from(pointers.values())[0];
+        pan = { x: remaining.x, y: remaining.y, left: area.scrollLeft, top: area.scrollTop, moved: 0 };
+      } else if (pointers.size === 0) {
+        if (pan && pan.moved < 8) {
+          const now = Date.now();
+          if (now - lastTap < 300) {
+            state.zoom = state.zoom == null ? 1 : null;
+            APP.applyZoom();
+            lastTap = 0;
+          } else {
+            lastTap = now;
+          }
+        }
+        pan = null;
+      }
+    };
+    area.addEventListener('pointerup', finish);
+    area.addEventListener('pointercancel', finish);
+  }
+
+  /* --------------------------------------------------------- фокус-режим */
+  function setFocus(enabled) {
+    document.body.classList.toggle('focus-mode', enabled);
+    const checkbox = $('#focusChk');
+    if (checkbox) checkbox.checked = enabled;
+    const button = $('#focusBtn');
+    if (button) button.setAttribute('aria-pressed', String(enabled));
+    if (enabled) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => { /* не разрешено */ });
+      }
+    } else if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => { /* уже вышли */ });
+    }
+    setTimeout(() => APP.applyZoom(), 120);
+  }
+
+  function toggleFocus() {
+    setFocus(!document.body.classList.contains('focus-mode'));
+  }
+
+  /* ------------------------------------------------------------- события */
+  function bindUi() {
+    $('#headerProject').addEventListener('click', openProjectDialog);
+    $('#saveProjectSide').addEventListener('click', openProjectDialog);
+    $('#openProjectSide').addEventListener('click', () => $('#projectInput').click());
+    $('#projectOpenFile').addEventListener('click', () => $('#projectInput').click());
+    $('#projectSaveConfirm').addEventListener('click', saveProjectNow);
+    $('#projectNew').addEventListener('click', () => {
+      newProject();
+      const dialog = $('#projectDialog');
+      if (dialog && dialog.open) dialog.close();
+    });
+    $('#projectClose').addEventListener('click', () => $('#projectDialog').close());
+    $('#pipelineSaveJson').addEventListener('click', () => APP.saveProject());
+    $('#pipelineLoadJson').addEventListener('click', () => $('#projectInput').click());
+    $('#clearRecent').addEventListener('click', async () => {
+      await store.clearProjects();
+      renderRecent();
+      announce('Список недавних проектов очищен');
+    });
+    $('#recentProjects').addEventListener('click', (event) => {
+      const del = event.target.closest('[data-recent-delete]');
+      if (del) {
+        event.stopPropagation();
+        deleteRecent(del.dataset.recentDelete);
+        return;
+      }
+      const item = event.target.closest('[data-recent-id]');
+      if (item) openRecent(item.dataset.recentId);
+    });
+    $('#projectRecent').addEventListener('click', (event) => {
+      const del = event.target.closest('[data-recent-delete]');
+      if (del) {
+        event.stopPropagation();
+        deleteRecent(del.dataset.recentDelete);
+        return;
+      }
+      const item = event.target.closest('[data-recent-id]');
+      if (item) openRecent(item.dataset.recentId);
+    });
+    $('#recentProjects').addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter') return;
+      const item = event.target.closest('[data-recent-id]');
+      if (item) openRecent(item.dataset.recentId);
+    });
+
+    $('#batchBtn').addEventListener('click', openBatch);
+    $('#batchFiles').addEventListener('change', (event) => {
+      setBatchFiles(event.target.files);
+      event.target.value = '';
+    });
+    const folderButton = $('#batchFolderBtn');
+    if (folderButton) folderButton.addEventListener('click', () => $('#batchFolderInput').click());
+    const folderInput = $('#batchFolderInput');
+    if (folderInput) {
+      folderInput.addEventListener('change', (event) => {
+        setBatchFiles(event.target.files);
+        event.target.value = '';
+      });
+    }
+    const drop = $('#batchDrop');
+    if (drop) {
+      drop.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        drop.classList.add('dragover');
+      });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
+      drop.addEventListener('drop', (event) => {
+        event.preventDefault();
+        drop.classList.remove('dragover');
+        setBatchFiles(event.dataTransfer.files);
+      });
+    }
+    $('#batchQuality').addEventListener('input', () => {
+      $('#batchQualityValue').textContent = $('#batchQuality').value;
+    });
+    $('#batchStart').addEventListener('click', () => {
+      if (batchBusy) {
+        batchCancel = true;
+        return;
+      }
+      runBatch();
+    });
+    $('#batchClose').addEventListener('click', () => {
+      if (batchBusy) {
+        batchCancel = true;
+        return;
+      }
+      $('#batchDialog').close();
+    });
+    const syncBatchQuality = () => {
+      const quality = ['jpeg', 'webp'].includes($('#batchFormat').value);
+      $('#batchQualityField').hidden = !quality;
+    };
+    $('#batchFormat').addEventListener('change', syncBatchQuality);
+    syncBatchQuality();
+
+    $('#savePresetBtn').addEventListener('click', openPresetDialog);
+    $('#presetConfirm').addEventListener('click', savePresetNow);
+    $('#presetCancel').addEventListener('click', () => $('#presetDialog').close());
+    $('#presetSearch').addEventListener('input', (event) => {
+      state.presetQuery = event.target.value;
+      APP.renderPresets();
+    });
+
+    $('#exportConfirm').addEventListener('click', runExport);
+    $('#exportCancel').addEventListener('click', () => $('#exportDialog').close());
+    ['#exportFormat', '#exportDepth', '#exportAlpha', '#exportIcc', '#exportExif', '#exportDpiSource'].forEach((selector) => {
+      const node = $(selector);
+      if (node) node.addEventListener('change', updateExportFields);
+    });
+    $('#exportQuality').addEventListener('input', updateExportFields);
+    $('#exportBackground').addEventListener('input', updateExportFields);
+    $('#exportDpi').addEventListener('input', updateExportFields);
+    const widthInput = $('#exportWidth');
+    const heightInput = $('#exportHeight');
+    widthInput.addEventListener('input', () => {
+      const value = Number(widthInput.value);
+      if ($('#exportKeepAspect').checked && value > 0) {
+        heightInput.value = String(Math.max(1, Math.round((value * state.sourceHeight) / state.sourceWidth)));
+      }
+      updateExportFields();
+    });
+    heightInput.addEventListener('input', () => {
+      const value = Number(heightInput.value);
+      if ($('#exportKeepAspect').checked && value > 0) {
+        widthInput.value = String(Math.max(1, Math.round((value * state.sourceWidth) / state.sourceHeight)));
+      }
+      updateExportFields();
+    });
+    $('#exportKeepAspect').addEventListener('change', updateExportFields);
+    $('#exportDialog').addEventListener('close', () => {
+      if (!exportBusy) currentExportSettings = readExportSettings();
+    });
+
+    $('#recoveryRestore').addEventListener('click', restoreRecovery);
+    $('#recoveryDelete').addEventListener('click', discardRecovery);
+
+    $('#focusBtn').addEventListener('click', toggleFocus);
+    $('#focusChk').addEventListener('change', (event) => setFocus(event.target.checked));
+
+    const overlay = $('#overlay');
+    overlay.addEventListener('pointerdown', overlayDown);
+    overlay.addEventListener('pointermove', overlayMove);
+    overlay.addEventListener('pointerup', overlayUp);
+    overlay.addEventListener('pointercancel', overlayUp);
+
+    document.addEventListener('ds-language', () => {
+      APP.renderLibrary();
+      APP.renderPresets();
+      APP.updateActions();
+      renderRecent();
+      updateExportFields();
+      updateBatchCount();
+    });
+  }
+
+  function escape() {
+    if (openSheetName) {
+      closeSheet();
+      return;
+    }
+    $$('dialog[open]').forEach((dialog) => dialog.close());
+    if (document.body.classList.contains('focus-mode')) setFocus(false);
+  }
+
+  function sourceChanged() {
+    APP.updateActions();
+    if (window.setTimeout) {
+      clearTimeout(sourceChanged.timer);
+      sourceChanged.timer = setTimeout(() => autoSave(), 1500);
+    }
+  }
+
+  /* ------------------------------------------------------------------ init */
+  let initialized = false;
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    loadSettings();
+    bindUi();
+    bindSheets();
+    initTouchCanvas();
+    renderRecent();
+    APP.renderPresets();
+    APP.renderLibrary();
+    APP.renderParams();
+    APP.updateActions();
+    updateTabs(state.page);
+    if (store.init) store.init();
+    setInterval(() => {
+      if (document.visibilityState === 'visible') autoSave();
+    }, AUTOSAVE_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') autoSave();
+    });
+    setTimeout(checkRecovery, 900);
+    window.addEventListener('resize', () => {
+      if (!isMobile()) closeSheet(true);
+      drawOverlay();
+    });
+  }
+
+  window.DSPRO = {
+    init,
+    sourceChanged,
+    renderStepOptions,
+    drawOverlay,
+    toggleFavorite,
+    addRecentEffect,
+    saveProjectDialog: openProjectDialog,
+    openProjectDialog,
+    loadProjectFile,
+    newProject,
+    openBatch,
+    toggleFocus,
+    escape,
+    openSheet,
+    closeSheet
+  };
+  window.DSEXPORT = { open: openExport, run: runExport };
+  window.DSMASK = { drawOverlay };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();

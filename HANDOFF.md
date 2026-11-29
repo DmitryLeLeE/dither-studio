@@ -6,7 +6,9 @@
 встроенным изображением, автосохранение/восстановление, 16-bit/ICC/DPI/EXIF
 экспорт, слои pipeline и кэш превью. Интерфейс перестроен по референсу
 Dither Boy (рельс страниц, аккордеон параметров, розовая тема, FULL/LIVE/STILL).
-Ниже — точное состояние и направления развития
+**29.11 (вечер): веб-версия догнала desktop** — 31 эффект, 20 пресетов,
+слои/маски, `.dstudio`, batch, 16-bit/ICC, мобильные sheet-панели; изменения
+ещё не закоммичены. Ниже — точное состояние и направления развития
 **сверх текущего объёма** (проверка установщика на чистой машине и подпись, тайловый 100% для
 >24 Мп, Yliluoma, 4K WebAssembly); они не блокируют текущую версию.
 
@@ -18,7 +20,8 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
 - Release 1.1.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
-- Рабочее дерево: **чистое**, коммит 1.1 в `main`, тег `v1.1.0` запушен.
+- Рабочее дерево: **есть незакоммиченные изменения веб-паритета** (29.11,
+  вечер); последний коммит и тег `v1.1.0` — в `main`.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -31,8 +34,8 @@ cd E:\WORK\Studio
 # тесты desktop
 .\.venv\Scripts\python.exe -m pytest -q
 
-# тесты web-алгоритмов (Node, без npm)
-node --test tests\web\algorithms.test.cjs
+# тесты web-версии (Node, без npm)
+node --test tests\web\*.cjs
 
 # локальная web-версия с правильным MIME для .js
 python tools\serve_web.py --port 8000
@@ -76,7 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Проекты `.dstudio` v2: ZIP с manifest + image + thumbnail + metadata, миграция
   v1, автосейв раз в 30 с, восстановление, недавние с миниатюрами.
 - Pipeline v2: opacity и 6 режимов blend; кэш префикса (4,36× на правке хвоста).
-- 30 эффектов (8 ядер диффузии + Riemersma + плёнка), 13 палитр, 20 пресетов.
+- 31 эффект (8 ядер диффузии + Riemersma + плёнка + волна), 13 палитр, 20 пресетов.
 - 1080p Game Boy: 1,16 с обработка / 1,93 с экспорт / 194,6 МБ peak.
 - 4K Game Boy: 5,54 / 5,88 с / 793,5 МБ; 4K CMYK: 18,00 / 16,50 с / 1020,3 МБ.
 - GUI offscreen: превью, розовая тема, экспорт-диалог, 100 % — скриншоты сняты.
@@ -87,9 +90,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Полный 100%: до 24 Мп `1:1` запускает `render_full` в фоне, скриншот
   `docs/screenshot-100.png`; для >24 Мп — превью.
 - Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha.
-- Web-версия: 30 эффектов, 20 пресетов; новый макет, розовая тема, FULL/LIVE/STILL,
-  блок тона. Playwright smoke 28.11: экспорт PNG, ошибок консоли нет;
-  `node --test` — 19/19; `visual_check` 390/1440 — PASS.
+- Web-версия: **31 эффект, 20 пресетов, слои/маски, `.dstudio`, batch,
+  16-bit/ICC/DPI**, мобильные sheet-панели и таббар. Playwright: все 31 эффект
+  рендерятся, desktop-проект открывается в web и наоборот, PNG16/TIFF/BMP/JPEG/
+  WebP проверены Pillow, автосейв/избранное/свои пресеты переживают перезагрузку;
+  `node --test tests\web\*.cjs` — algorithms 19, layers 18, codec 20, project 9,
+  parity pass, tint 6; browser smoke OK; `visual_check` 390/1440 RU/EN — PASS.
 - CSV/JSON: `benchmarks/results/benchmark_2026-11-29_122807.*` и
   `preview_cache_2026-11-29_122817.*`.
 - CI: version + Windows/pytest + Ubuntu/Node 19 + Chromium smoke; прогон
@@ -149,12 +155,13 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 7. Известные ограничения (не баги, зафиксированы)
 
-16-bit PNG/TIFF, ICC/DPI/EXIF и слои шага есть; остаются: нет собранного
-проверенного установщика и подписи, 100% для >24 Мп — превью
-(до 24 Мп полный рендер), маски шагов только прямоугольник/эллипс (без полигонов/кисти), наивная CMYK-модель,
-blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, web/landing
-RU/EN, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
-нет TIFF/16-bit/ICC/проектов/batch. CI включает Windows pytest, Node и
-Chromium browser smoke. Релиз 1.1.0 запушен, CI 1.1 — 640 passed; текущая ветка — `main`.
+16-bit PNG/TIFF, ICC/DPI/EXIF, слои и маски шага есть в обеих версиях;
+остаются: нет собранного проверенного установщика и подписи, 100% для >24 Мп —
+превью (до 24 Мп полный рендер), маски только прямоугольник/эллипс (без
+полигонов/кисти), наивная CMYK-модель, blue-noise не void-and-cluster, ordered
+для цветных палитр не Yliluoma, web-движок 8-битный (16-bit PNG/TIFF — контейнер),
+импорт TIFF/BMP/PNG16 теряет глубину, EXIF только Orientation=1, batch в web
+последовательный и 8-битный. CI включает Windows pytest, Node и Chromium browser
+smoke. Релиз 1.1.0 запушен, CI 1.1 — 640 passed; текущая ветка — `main`.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

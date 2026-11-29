@@ -1,0 +1,645 @@
+/* Dither Studio Web — .dstudio project files (format version 2).
+ *
+ * Mirrors ditherstudio/core/project.py literally: the same ZIP layout, the same
+ * manifest field names and the same pipeline v2 step fields, so a project saved
+ * in the browser opens in the desktop application and vice versa.  Version 1
+ * plain-JSON projects (desktop) and the old browser JSON are still readable.
+ *
+ * No DOM and no npm: the module only needs window.DSZIP, TextEncoder-free
+ * decoding through DSZIP.decode and crypto.subtle for SHA-256.
+ */
+(function (root) {
+  'use strict';
+
+  var FORMAT = 'ditherstudio.project';
+  var PIPELINE_FORMAT = 'ditherstudio.pipeline';
+  var VERSION = 2;
+  var SOURCE_FORMAT = 'ditherstudio.source';
+
+  var BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'soft_light', 'difference'];
+  var TINT_MODES = ['multiply', 'screen', 'overlay', 'soft', 'color'];
+  var MASK_SHAPES = ['rect', 'ellipse'];
+
+  var DEFAULT_TINT_COLOR = '#00D5FF';
+  var DEFAULT_TINT_MODE = 'color';
+  var DEFAULT_TINT_OPACITY = 0.35;
+  var DEFAULT_PREVIEW_MAX = 1600;
+  var PREVIEW_MIN = 256;
+  var PREVIEW_MAX_LIMIT = 8192;
+  var DEFAULT_APP_NAME = 'Dither Studio Web';
+  var DEFAULT_APP_VERSION = '1.0.0';
+
+  var MAX_MANIFEST_BYTES = 2 * 1024 * 1024;
+  var MAX_SOURCE_BYTES = 200 * 1024 * 1024;
+  var MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024;
+  var MAX_METADATA_BYTES = 2 * 1024 * 1024;
+
+  var ALLOWED_ROOTS = {
+    'manifest.json': true,
+    source: true,
+    previews: true,
+    metadata: true
+  };
+
+  /* ------------------------------------------------------------------ helpers */
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function round6(value) {
+    return Math.round(value * 1e6) / 1e6;
+  }
+
+  function round4(value) {
+    return Math.round(value * 1e4) / 1e4;
+  }
+
+  function numberOr(value, fallback) {
+    var number = typeof value === 'number' ? value : Number(value);
+    return isFinite(number) ? number : fallback;
+  }
+
+  function integerOr(value, fallback) {
+    var number = Number(value);
+    if (!isFinite(number)) return fallback;
+    return Math.trunc(number);
+  }
+
+  function pad2(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  function nowIso() {
+    var date = new Date();
+    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate()) +
+      'T' + pad2(date.getHours()) + ':' + pad2(date.getMinutes()) + ':' + pad2(date.getSeconds());
+  }
+
+  function zipModule() {
+    var api = root.DSZIP;
+    if (!api || typeof api.write !== 'function' || typeof api.read !== 'function') {
+      throw new Error('Модуль ZIP (window.DSZIP) не загружен: сохранить проект нельзя');
+    }
+    return api;
+  }
+
+  function toBytes(input) {
+    if (input == null) return null;
+    if (ArrayBuffer.isView(input)) {
+      return new Uint8Array(input.buffer, input.byteOffset, input.byteLength);
+    }
+    if (typeof input.byteLength === 'number') return new Uint8Array(input);
+    if (typeof input === 'string') return zipModule().encode(input);
+    return null;
+  }
+
+  function decodeText(bytes) {
+    return zipModule().decode(bytes);
+  }
+
+  function isZipSignature(bytes) {
+    var api = root.DSZIP;
+    if (api && typeof api.isZip === 'function') return api.isZip(bytes);
+    if (!bytes || bytes.length < 4) return false;
+    if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return false;
+    return (bytes[2] === 0x03 && bytes[3] === 0x04) ||
+      (bytes[2] === 0x05 && bytes[3] === 0x06) ||
+      (bytes[2] === 0x07 && bytes[3] === 0x08);
+  }
+
+  /* ------------------------------------------------------------------- names */
+
+  function isAlnum(ch) {
+    return /[\p{L}\p{N}]/u.test(ch);
+  }
+
+  function baseName(text) {
+    var value = String(text == null ? '' : text).replace(/\\/g, '/');
+    return value.slice(value.lastIndexOf('/') + 1);
+  }
+
+  //: Same rule as project.py::_safe_name: a flat name that cannot leave source/.
+  function safeName(name) {
+    var candidate = baseName(name);
+    var cleaned = '';
+    for (var index = 0; index < candidate.length; index += 1) {
+      var ch = candidate.charAt(index);
+      if (isAlnum(ch) || '._- ()[]'.indexOf(ch) >= 0) cleaned += ch;
+    }
+    return cleaned || 'image.png';
+  }
+
+  //: Same rule as project.py::_safe_member.
+  function safeMember(name) {
+    if (typeof name !== 'string' || !name) return false;
+    if (name.indexOf('\\') >= 0) return false;
+    if (name.charAt(0) === '/') return false;
+    var parts = name.split('/');
+    if (!parts.length) return false;
+    for (var index = 0; index < parts.length; index += 1) {
+      if (parts[index] === '..') return false;
+    }
+    return ALLOWED_ROOTS[parts[0]] === true;
+  }
+
+  function plainObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  /* ----------------------------------------------------------------- pipeline */
+
+  function cloneValue(value, depth) {
+    if (depth > 12) return null;
+    if (value === null) return null;
+    var type = typeof value;
+    if (type === 'number') return isFinite(value) ? value : 0;
+    if (type === 'string' || type === 'boolean') return value;
+    if (Array.isArray(value)) {
+      return value.map(function (item) { return cloneValue(item, depth + 1); });
+    }
+    if (type === 'object') {
+      var out = {};
+      Object.keys(value).forEach(function (key) {
+        var item = value[key];
+        if (item === undefined || typeof item === 'function' || typeof item === 'symbol') return;
+        out[key] = cloneValue(item, depth + 1);
+      });
+      return out;
+    }
+    return null;
+  }
+
+  function cloneParams(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+    var cloned = cloneValue(value, 0);
+    return cloned && typeof cloned === 'object' && !Array.isArray(cloned) ? cloned : {};
+  }
+
+  function stepUid(uid, index, used) {
+    var candidate = typeof uid === 'string' ? uid : '';
+    if (!candidate) candidate = 's' + index;
+    var unique = candidate;
+    var bump = 1;
+    while (used[unique]) {
+      unique = candidate + '-' + bump;
+      bump += 1;
+    }
+    used[unique] = true;
+    return unique;
+  }
+
+  //: Mask clamps follow ditherstudio/core/mask.py::StepMask exactly.
+  function maskToObject(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    var shape = MASK_SHAPES.indexOf(value.shape) >= 0 ? value.shape : 'rect';
+    var x = clamp(numberOr(value.x, 0.1), 0, 0.999);
+    var y = clamp(numberOr(value.y, 0.1), 0, 0.999);
+    var w = clamp(numberOr(value.w, 0.8), 0.001, 1 - x);
+    var h = clamp(numberOr(value.h, 0.8), 0.001, 1 - y);
+    var feather = clamp(numberOr(value.feather, 0), 0, 1);
+    return {
+      shape: shape,
+      x: round6(x),
+      y: round6(y),
+      w: round6(w),
+      h: round6(h),
+      feather: round6(feather),
+      invert: Boolean(value.invert)
+    };
+  }
+
+  function normalizeStep(raw, index, used) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      return { error: 'не объект JSON', effect: null };
+    }
+    var effect = typeof raw.effect === 'string' ? raw.effect : '';
+    if (!effect) return { error: 'нет поля effect', effect: null };
+    if (raw.params !== undefined && raw.params !== null && !plainObject(raw.params)) {
+      return { error: 'params шага ' + effect + ' должен быть объектом', effect: effect };
+    }
+    var enabled = raw.enabled === undefined ? true : Boolean(raw.enabled);
+    return {
+      step: {
+        uid: stepUid(raw.uid, index, used),
+        effect: effect,
+        enabled: enabled,
+        params: cloneParams(raw.params),
+        opacity: round6(clamp(numberOr(raw.opacity, 1), 0, 1)),
+        blend: BLENDS.indexOf(raw.blend) >= 0 ? raw.blend : 'normal',
+        mask: maskToObject(raw.mask)
+      }
+    };
+  }
+
+  //: pipelineToObject -> desktop Pipeline.to_dict() shape.
+  function pipelineToObject(steps) {
+    var list = steps;
+    if (list && typeof list === 'object' && !Array.isArray(list)) list = list.steps;
+    if (!Array.isArray(list)) list = [];
+    var used = Object.create(null);
+    var out = [];
+    list.forEach(function (raw, index) {
+      var result = normalizeStep(raw, index, used);
+      if (!result.step) {
+        throw new Error('Шаг pipeline ' + (index + 1) + ' сохранить нельзя: ' + result.error);
+      }
+      out.push(result.step);
+    });
+    return { format: PIPELINE_FORMAT, version: 2, steps: out };
+  }
+
+  //: pipelineFromObject accepts pipeline v1/v2 objects and a bare step array.
+  function pipelineFromObject(value) {
+    var rawSteps = null;
+    var formatVersion = 2;
+    var source = value;
+    if (Array.isArray(source)) {
+      rawSteps = source;
+      formatVersion = 1;
+    } else if (source && typeof source === 'object') {
+      if (source.format !== undefined && source.format !== PIPELINE_FORMAT) {
+        throw new Error('Это не файл pipeline Dither Studio');
+      }
+      if (source.version !== undefined) {
+        var version = Number(source.version);
+        if (version !== 1 && version !== 2) {
+          throw new Error('Версия pipeline ' + String(source.version) + ' не поддерживается (ожидается 1 или 2)');
+        }
+        formatVersion = version;
+      }
+      rawSteps = source.steps;
+    } else {
+      throw new Error('Pipeline должен быть объектом JSON');
+    }
+    if (!Array.isArray(rawSteps)) throw new Error('Поле steps должно быть массивом');
+
+    var used = Object.create(null);
+    var steps = [];
+    var skipped = [];
+    rawSteps.forEach(function (raw, index) {
+      var result = normalizeStep(raw, index, used);
+      if (result.step) steps.push(result.step);
+      else skipped.push(result.effect || '(без effect)');
+    });
+    return { steps: steps, skipped: skipped, formatVersion: formatVersion };
+  }
+
+  /* --------------------------------------------------------------------- tint */
+
+  function normalizeHex(value) {
+    var text = String(value == null ? '' : value).trim();
+    if (text.charAt(0) === '#') text = text.slice(1);
+    if (text.length === 3) {
+      text = text.charAt(0) + text.charAt(0) + text.charAt(1) + text.charAt(1) +
+        text.charAt(2) + text.charAt(2);
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(text)) return DEFAULT_TINT_COLOR;
+    return ('#' + text).toUpperCase();
+  }
+
+  function normalizeTint(value) {
+    var source = value && typeof value === 'object' ? value : {};
+    var mode = TINT_MODES.indexOf(source.mode) >= 0 ? source.mode : DEFAULT_TINT_MODE;
+    return {
+      enabled: Boolean(source.enabled),
+      color: normalizeHex(source.color),
+      mode: mode,
+      opacity: round4(clamp(numberOr(source.opacity, DEFAULT_TINT_OPACITY), 0, 1))
+    };
+  }
+
+  function normalizePreviewMax(value) {
+    var number = integerOr(value, DEFAULT_PREVIEW_MAX);
+    if (number < PREVIEW_MIN || number > PREVIEW_MAX_LIMIT) return DEFAULT_PREVIEW_MAX;
+    return number;
+  }
+
+  /* ------------------------------------------------------------------ sha-256 */
+
+  async function sha256Hex(bytes) {
+    var subtle = null;
+    if (typeof crypto !== 'undefined' && crypto && crypto.subtle) subtle = crypto.subtle;
+    else if (root.crypto && root.crypto.subtle) subtle = root.crypto.subtle;
+    if (!subtle || typeof subtle.digest !== 'function') {
+      throw new Error('crypto.subtle недоступен: SHA-256 для проекта посчитать нельзя');
+    }
+    var digest = new Uint8Array(await subtle.digest('SHA-256', bytes));
+    var hex = '';
+    for (var index = 0; index < digest.length; index += 1) {
+      hex += (digest[index] < 16 ? '0' : '') + digest[index].toString(16);
+    }
+    return hex;
+  }
+
+  /* -------------------------------------------------------------------- build */
+
+  function jsonBytes(value) {
+    return zipModule().encode(JSON.stringify(value, null, 2));
+  }
+
+  async function build(options) {
+    var opts = options || {};
+    var zip = zipModule();
+    var pipeline = pipelineToObject(opts.pipeline);
+    var tint = normalizeTint(opts.tint);
+    var imagePath = typeof opts.imagePath === 'string' && opts.imagePath ? opts.imagePath : null;
+    var previewMax = normalizePreviewMax(opts.previewMax);
+    var notes = typeof opts.notes === 'string' ? opts.notes : (opts.notes == null ? '' : String(opts.notes));
+    var created = typeof opts.created === 'string' && opts.created ? opts.created : nowIso();
+    var appName = typeof opts.appName === 'string' && opts.appName ? opts.appName : DEFAULT_APP_NAME;
+    var appVersion = typeof opts.appVersion === 'string' && opts.appVersion
+      ? opts.appVersion : DEFAULT_APP_VERSION;
+
+    var sourceBytes = toBytes(opts.sourceBytes);
+    if (sourceBytes && sourceBytes.length > MAX_SOURCE_BYTES) {
+      throw new Error('Изображение больше 200 МБ и не может быть встроено в проект');
+    }
+    if (sourceBytes && !sourceBytes.length) sourceBytes = null;
+
+    var sourceName = typeof opts.sourceName === 'string' && opts.sourceName
+      ? safeName(opts.sourceName) : null;
+    if (sourceBytes && !sourceName) sourceName = safeName(baseName(imagePath) || 'image.png');
+
+    var thumbnail = toBytes(opts.thumbnailPng);
+    if (thumbnail && (!thumbnail.length || thumbnail.length > MAX_THUMBNAIL_BYTES)) thumbnail = null;
+
+    var bytes = sourceBytes || null;
+    var sha256 = bytes ? await sha256Hex(bytes) : null;
+    var entry = bytes ? 'source/' + sourceName : null;
+    var size = bytes ? bytes.length : 0;
+
+    var manifest = {
+      format: FORMAT,
+      version: VERSION,
+      created: created,
+      image_path: imagePath,
+      preview_max: previewMax,
+      notes: notes,
+      pipeline: pipeline,
+      tint: tint,
+      source: {
+        entry: entry,
+        name: sourceName,
+        original_path: imagePath,
+        bytes: size,
+        sha256: sha256
+      },
+      thumbnail: thumbnail ? 'previews/thumbnail.png' : null,
+      app: { name: appName, version: appVersion }
+    };
+    var metadata = {
+      format: SOURCE_FORMAT,
+      version: 1,
+      original_path: imagePath,
+      name: sourceName,
+      bytes: size,
+      sha256: sha256,
+      saved: created
+    };
+
+    var entries = [{ name: 'manifest.json', data: jsonBytes(manifest) }];
+    if (bytes) entries.push({ name: entry, data: bytes, compress: false });
+    if (thumbnail) entries.push({ name: 'previews/thumbnail.png', data: thumbnail, compress: false });
+    entries.push({ name: 'metadata/source.json', data: jsonBytes(metadata) });
+
+    var archive = await zip.write(entries);
+    var blob = null;
+    if (typeof Blob === 'function') {
+      blob = new Blob([archive], { type: 'application/zip' });
+    }
+    return { blob: blob, bytes: archive, manifest: manifest, metadata: metadata };
+  }
+
+  /* -------------------------------------------------------------------- parse */
+
+  function projectError(message) {
+    return new Error(message);
+  }
+
+  function readProjectHeader(data) {
+    if (!data || typeof data !== 'object') throw projectError('Проект должен быть объектом JSON');
+    if (data.format !== FORMAT) throw projectError('Это не проект Dither Studio');
+    var version = data.version;
+    if (version !== 1 && version !== VERSION) {
+      throw projectError('Версия проекта ' + JSON.stringify(version) +
+        ' не поддерживается (ожидается 1 или 2)');
+    }
+    return version;
+  }
+
+  function readPipelineBlock(raw, label) {
+    var source = raw === undefined || raw === null ? rEmptyPipeline() : raw;
+    try {
+      return pipelineFromObject(source);
+    } catch (error) {
+      throw projectError(label + ' проекта: ' + error.message);
+    }
+  }
+
+  function rEmptyPipeline() {
+    return { format: PIPELINE_FORMAT, version: 2, steps: [] };
+  }
+
+  function readNotes(data) {
+    return typeof data.notes === 'string' ? data.notes : '';
+  }
+
+  function readImagePath(data, keyName) {
+    var value = data[keyName];
+    return typeof value === 'string' && value ? value : null;
+  }
+
+  function readCreated(data) {
+    return typeof data.created === 'string' ? data.created : '';
+  }
+
+  async function parseZip(bytes) {
+    var zip = await zipModule().read(bytes);
+    var names = zip.names;
+    for (var index = 0; index < names.length; index += 1) {
+      if (!safeMember(names[index])) {
+        throw projectError('Недопустимый путь внутри проекта: ' + JSON.stringify(names[index]));
+      }
+    }
+    if (!zip.has('manifest.json')) throw projectError('В проекте нет manifest.json');
+    var manifestInfo = zip.info('manifest.json');
+    if (manifestInfo && manifestInfo.size > MAX_MANIFEST_BYTES) {
+      throw projectError('manifest.json слишком большой');
+    }
+    var manifestText = await zip.readText('manifest.json');
+    if (manifestText.length > MAX_MANIFEST_BYTES) throw projectError('manifest.json слишком большой');
+    var manifest;
+    try {
+      manifest = JSON.parse(manifestText.replace(/^\uFEFF/, ''));
+    } catch (error) {
+      throw projectError('Некорректный manifest.json: ' + error.message);
+    }
+    var version = readProjectHeader(manifest);
+    var pipelineResult = readPipelineBlock(manifest.pipeline, 'Ошибка в pipeline');
+    var source = manifest.source && typeof manifest.source === 'object' ? manifest.source : {};
+
+    var sourceEntry = typeof source.entry === 'string' && source.entry ? source.entry : null;
+    var sourceBytes = null;
+    if (sourceEntry) {
+      if (!safeMember(sourceEntry)) {
+        throw projectError('Недопустимый путь к изображению в проекте');
+      }
+      if (!zip.has(sourceEntry)) {
+        throw projectError('В проекте нет встроенного изображения: ' + sourceEntry);
+      }
+      var sourceInfo = zip.info(sourceEntry);
+      if (sourceInfo && sourceInfo.size > MAX_SOURCE_BYTES) {
+        throw projectError('Встроенное изображение слишком большое');
+      }
+      sourceBytes = await zip.get(sourceEntry);
+      if (!sourceBytes || sourceBytes.length > MAX_SOURCE_BYTES) {
+        throw projectError('Встроенное изображение слишком большое');
+      }
+      if (!sourceBytes.length) sourceBytes = null;
+    }
+
+    var thumbnailPng = null;
+    var thumbnail = manifest.thumbnail;
+    if (typeof thumbnail === 'string' && thumbnail && safeMember(thumbnail) && zip.has(thumbnail)) {
+      var thumbnailInfo = zip.info(thumbnail);
+      if (!thumbnailInfo || thumbnailInfo.size <= MAX_THUMBNAIL_BYTES) {
+        thumbnailPng = await zip.get(thumbnail);
+      }
+    }
+
+    var metadata = null;
+    if (zip.has('metadata/source.json')) {
+      var metadataInfo = zip.info('metadata/source.json');
+      if (!metadataInfo || metadataInfo.size <= MAX_METADATA_BYTES) {
+        try {
+          metadata = JSON.parse((await zip.readText('metadata/source.json')).replace(/^\uFEFF/, ''));
+        } catch (error) {
+          metadata = null;
+        }
+      }
+    }
+
+    var sourceName = null;
+    if (typeof source.name === 'string' && source.name) sourceName = safeName(source.name);
+    else if (sourceEntry) sourceName = safeName(baseName(sourceEntry));
+
+    var imagePath = readImagePath(manifest, 'image_path');
+    if (!imagePath) imagePath = readImagePath(source, 'original_path');
+
+    return {
+      pipeline: pipelineResult.steps,
+      pipelineObject: { format: PIPELINE_FORMAT, version: 2, steps: pipelineResult.steps },
+      steps: pipelineResult.steps,
+      skipped: pipelineResult.skipped,
+      pipelineFormatVersion: pipelineResult.formatVersion,
+      formatVersion: version,
+      tint: normalizeTint(manifest.tint),
+      sourceBytes: sourceBytes,
+      sourceName: sourceName,
+      thumbnailPng: thumbnailPng,
+      created: readCreated(manifest),
+      imagePath: imagePath,
+      notes: readNotes(manifest),
+      previewMax: normalizePreviewMax(manifest.preview_max),
+      legacy: false,
+      metadata: metadata
+    };
+  }
+
+  function parseJsonText(text) {
+    var data;
+    try {
+      data = JSON.parse(String(text).replace(/^\uFEFF/, ''));
+    } catch (error) {
+      throw projectError('Некорректный JSON проекта: ' + error.message);
+    }
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw projectError('Проект должен быть объектом JSON');
+    }
+
+    if (data.format === FORMAT) {
+      var version = readProjectHeader(data);
+      var pipelineResult = readPipelineBlock(data.pipeline, 'Ошибка в pipeline');
+      var sourceName = typeof data.source === 'object' && data.source && typeof data.source.name === 'string'
+        ? data.source.name : null;
+      return {
+        pipeline: pipelineResult.steps,
+        pipelineObject: { format: PIPELINE_FORMAT, version: 2, steps: pipelineResult.steps },
+        steps: pipelineResult.steps,
+        skipped: pipelineResult.skipped,
+        pipelineFormatVersion: pipelineResult.formatVersion,
+        formatVersion: version,
+        tint: normalizeTint(data.tint),
+        sourceBytes: null,
+        sourceName: sourceName ? safeName(sourceName) : null,
+        thumbnailPng: null,
+        created: readCreated(data),
+        imagePath: readImagePath(data, 'image_path'),
+        notes: readNotes(data),
+        previewMax: normalizePreviewMax(data.preview_max),
+        legacy: true,
+        metadata: null
+      };
+    }
+
+    if (data.app === 'dither-studio-web' || Array.isArray(data.pipeline)) {
+      var legacyResult = readPipelineBlock(data.pipeline, 'Ошибка в pipeline');
+      var image = typeof data.image === 'string' && data.image ? data.image : null;
+      return {
+        pipeline: legacyResult.steps,
+        pipelineObject: { format: PIPELINE_FORMAT, version: 2, steps: legacyResult.steps },
+        steps: legacyResult.steps,
+        skipped: legacyResult.skipped,
+        pipelineFormatVersion: legacyResult.formatVersion,
+        formatVersion: 1,
+        tint: normalizeTint(data.tint),
+        sourceBytes: null,
+        sourceName: image ? safeName(image) : null,
+        thumbnailPng: null,
+        created: readCreated(data),
+        imagePath: null,
+        notes: '',
+        previewMax: DEFAULT_PREVIEW_MAX,
+        legacy: true,
+        metadata: null
+      };
+    }
+
+    throw projectError('Это не проект Dither Studio');
+  }
+
+  async function parse(input) {
+    if (input == null) throw projectError('Пустой файл проекта');
+    if (typeof input === 'string') return parseJsonText(input);
+    if (input && !ArrayBuffer.isView(input) && typeof input.byteLength !== 'number' &&
+        typeof input.arrayBuffer === 'function') {
+      return parse(await input.arrayBuffer());
+    }
+    var bytes = toBytes(input);
+    if (!bytes || !bytes.length) throw projectError('Пустой файл проекта');
+    if (isZipSignature(bytes)) return parseZip(bytes);
+    return parseJsonText(decodeText(bytes));
+  }
+
+  root.DSPROJECT = {
+    FORMAT: FORMAT,
+    VERSION: VERSION,
+    PIPELINE_FORMAT: PIPELINE_FORMAT,
+    BLENDS: BLENDS,
+    TINT_MODES: TINT_MODES,
+    DEFAULT_PREVIEW_MAX: DEFAULT_PREVIEW_MAX,
+    MAX_SOURCE_BYTES: MAX_SOURCE_BYTES,
+    MAX_THUMBNAIL_BYTES: MAX_THUMBNAIL_BYTES,
+    MAX_MANIFEST_BYTES: MAX_MANIFEST_BYTES,
+    safeName: safeName,
+    safeMember: safeMember,
+    maskToObject: maskToObject,
+    normalizeTint: normalizeTint,
+    pipelineToObject: pipelineToObject,
+    pipelineFromObject: pipelineFromObject,
+    build: build,
+    parse: parse,
+    sha256Hex: sha256Hex
+  };
+})(typeof self !== 'undefined' ? self : (typeof globalThis !== 'undefined' ? globalThis : this));

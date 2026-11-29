@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 30 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 30);
+test('all 31 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 31);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });
@@ -226,4 +226,79 @@ test('datamosh moves blocks and cmyk accepts GCR limits', () => {
     assert.equal(cmyk.data.length, image.data.length);
     assert.ok(Array.from(cmyk.data).every((value) => Number.isFinite(value)));
   }
+});
+
+test('custom and adaptive palettes are honoured', () => {
+  const image = gradient(32, 24);
+  const custom = A.defaults('dither.error_diffusion');
+  custom.palette = 'custom';
+  custom.custom_palette = '#FF0000,#00FF00';
+  let result = A.applyPipeline(image, [{ effect: 'dither.error_diffusion', params: custom, enabled: true }], { scale: 1 });
+  const allowed = new Set(['255,0,0', '0,255,0']);
+  for (let i = 0; i < result.data.length; i += 4) {
+    assert.ok(allowed.has(`${result.data[i]},${result.data[i + 1]},${result.data[i + 2]}`));
+  }
+
+  const adaptive = A.defaults('dither.ordered');
+  adaptive.palette = 'adaptive';
+  adaptive.colors = 4;
+  result = A.applyPipeline(image, [{ effect: 'dither.ordered', params: adaptive, enabled: true }], { scale: 1 });
+  const colors = new Set();
+  for (let i = 0; i < result.data.length; i += 4) {
+    colors.add(`${result.data[i]},${result.data[i + 1]},${result.data[i + 2]}`);
+  }
+  assert.ok(colors.size >= 2 && colors.size <= 4, String(colors.size));
+});
+
+test('Oklab colour distance is deterministic and selectable', () => {
+  const image = gradient(32, 24);
+  const params = A.defaults('dither.error_diffusion');
+  params.palette = 'gameboy';
+  params.space = 'oklab';
+  const first = A.applyPipeline(image, [{ effect: 'dither.error_diffusion', params, enabled: true }], { scale: 1 });
+  const second = A.applyPipeline(image, [{ effect: 'dither.error_diffusion', params, enabled: true }], { scale: 1 });
+  assert.deepEqual(Array.from(first.data), Array.from(second.data));
+  const rgb = A.applyPipeline(image, [{ effect: 'dither.error_diffusion', params: { ...params, space: 'rgb' }, enabled: true }], { scale: 1 });
+  assert.notDeepEqual(Array.from(first.data), Array.from(rgb.data));
+});
+
+test('grayscale methods match their definitions', () => {
+  const image = { width: 1, height: 1, data: new Uint8ClampedArray([30, 90, 150, 255]) };
+  const average = A.applyPipeline(image, [{ effect: 'color.grayscale', params: { method: 'average' }, enabled: true }], { scale: 1 });
+  assert.equal(average.data[0], 90);
+  const max = A.applyPipeline(image, [{ effect: 'color.grayscale', params: { method: 'max' }, enabled: true }], { scale: 1 });
+  assert.equal(max.data[0], 150);
+  const luminance = A.applyPipeline(image, [{ effect: 'color.grayscale', params: { method: 'luminance' }, enabled: true }], { scale: 1 });
+  assert.ok(luminance.data[0] > 60 && luminance.data[0] < 100);
+});
+
+test('pixelate nearest differs from average', () => {
+  const image = { width: 2, height: 2, data: new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 255]) };
+  const average = A.applyPipeline(image, [{ effect: 'retro.pixelate', params: { block: 2, mode: 'average' }, enabled: true }], { scale: 1 });
+  const nearest = A.applyPipeline(image, [{ effect: 'retro.pixelate', params: { block: 2, mode: 'nearest' }, enabled: true }], { scale: 1 });
+  assert.equal(average.data[0], 128);
+  assert.notEqual(nearest.data[0], average.data[0]);
+});
+
+test('scanline direction and channel shift modes change the right axis/channel', () => {
+  const image = gradient(4, 4);
+  const horizontal = A.applyPipeline(image, [{ effect: 'retro.scanlines', params: { ...A.defaults('retro.scanlines'), direction: 'horizontal', spacing: 3, thickness: 0.5, opacity: 1, softness: 0 }, enabled: true }], { scale: 1 });
+  const vertical = A.applyPipeline(image, [{ effect: 'retro.scanlines', params: { ...A.defaults('retro.scanlines'), direction: 'vertical', spacing: 3, thickness: 0.5, opacity: 1, softness: 0 }, enabled: true }], { scale: 1 });
+  assert.notDeepEqual(Array.from(horizontal.data), Array.from(vertical.data));
+  const flat = { width: 4, height: 4, data: new Uint8ClampedArray(4 * 4 * 4).fill(200) };
+  for (let i = 3; i < flat.data.length; i += 4) flat.data[i] = 255;
+  const red = A.applyPipeline(flat, [{ effect: 'glitch.channel_shift', params: { offset: 1, angle: 0, mode: 'r' }, enabled: true }], { scale: 1 });
+  assert.equal(red.data[1], 200);
+  const blue = A.applyPipeline(flat, [{ effect: 'glitch.channel_shift', params: { offset: 1, angle: 0, mode: 'b' }, enabled: true }], { scale: 1 });
+  assert.equal(blue.data[0], 200);
+});
+
+test('posterize dither and duotone tone controls have an effect', () => {
+  const image = gradient(16, 16);
+  const plain = A.applyPipeline(image, [{ effect: 'retro.posterize', params: { levels: 4, dither: 0 }, enabled: true }], { scale: 1 });
+  const dithered = A.applyPipeline(image, [{ effect: 'retro.posterize', params: { levels: 4, dither: 0.5 }, enabled: true }], { scale: 1 });
+  assert.notDeepEqual(Array.from(plain.data), Array.from(dithered.data));
+  const flat = A.applyPipeline(image, [{ effect: 'retro.duotone', params: { shadow: '#000000', highlight: '#FFFFFF', contrast: 1, gamma: 1 }, enabled: true }], { scale: 1 });
+  const contrast = A.applyPipeline(image, [{ effect: 'retro.duotone', params: { shadow: '#000000', highlight: '#FFFFFF', contrast: 2, gamma: 1 }, enabled: true }], { scale: 1 });
+  assert.notDeepEqual(Array.from(flat.data), Array.from(contrast.data));
 });

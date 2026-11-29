@@ -103,16 +103,22 @@ def main() -> int:
             assert (width, height) == (1200, 800), (width, height)
             print(f"initial canvas: {width}x{height}")
 
+            initial_steps = int(
+                page.eval_on_selector(
+                    "#pipelineCount",
+                    "el => (el.textContent.match(/\\d+/) || ['0'])[0]",
+                )
+            )
             page.locator('[data-effect="dither.ordered"]').click()
             page.wait_for_function(
-                "() => document.querySelector('#pipelineCount').textContent.trim().startsWith('3')",
+                f"() => parseInt(document.querySelector('#pipelineCount').textContent, 10) === {initial_steps + 1}",
                 timeout=5_000,
             )
             page.wait_for_function(
                 "() => document.querySelector('#statusText').textContent.includes('Web Worker')",
                 timeout=30_000,
             )
-            print("pipeline: 3 steps")
+            print(f"pipeline: {initial_steps + 1} steps")
 
             page.check("#compareChk")
             page.locator("#compareRange").fill("40")
@@ -145,13 +151,46 @@ def main() -> int:
             )
 
             with tempfile.TemporaryDirectory() as tmp:
+                page.click("#exportBtn")
+                page.wait_for_function("() => document.querySelector('#exportDialog').open", timeout=5_000)
                 with page.expect_download(timeout=60_000) as download:
-                    page.click("#exportBtn")
+                    page.click("#exportConfirm")
                 target = Path(tmp) / "export.png"
                 download.value.save_as(target)
                 size = target.stat().st_size
                 assert size > 10_000, size
                 print(f"export: {size} bytes")
+
+                page.wait_for_function("() => !document.querySelector('#exportDialog').open", timeout=10_000)
+                page.click("#saveProjectSide")
+                page.wait_for_function("() => document.querySelector('#projectDialog').open", timeout=5_000)
+                page.fill("#projectNameInput", "smoke-project")
+                with page.expect_download(timeout=60_000) as download:
+                    page.click("#projectSaveConfirm")
+                project = Path(tmp) / "smoke.dstudio"
+                download.value.save_as(project)
+                assert project.stat().st_size > 1_000, project.stat().st_size
+                print(f"project: {project.stat().st_size} bytes")
+
+            # mobile: bottom sheets must open and stay inside the viewport
+            mobile = browser.new_page(viewport={"width": 390, "height": 844})
+            mobile_errors: list[str] = []
+            mobile.on("pageerror", lambda error: mobile_errors.append(str(error)))
+            mobile.goto(url, wait_until="networkidle")
+            mobile.wait_for_timeout(1_500)
+            mobile.click('#tabbar [data-tab="library"]')
+            mobile.wait_for_timeout(400)
+            assert mobile.get_attribute("#inspector", "data-open") == "1"
+            box = mobile.eval_on_selector(
+                "#inspector",
+                "el => { const r = el.getBoundingClientRect(); return [r.top, r.bottom, window.innerHeight]; }",
+            )
+            assert 0 <= box[0] < box[2] and box[1] <= box[2] + 1, box
+            mobile.click('#tabbar [data-tab="project"]')
+            mobile.wait_for_timeout(400)
+            assert mobile.get_attribute("#sidebar", "data-open") == "1"
+            assert not mobile_errors, mobile_errors
+            print("mobile: bottom sheets OK")
 
             assert not errors, errors
             print("browser smoke: OK")

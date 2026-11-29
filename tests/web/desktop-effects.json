@@ -1,0 +1,1462 @@
+{
+ "dither.error_diffusion": {
+  "params": [
+   {
+    "key": "algorithm",
+    "kind": "choice",
+    "default": "floyd_steinberg",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "floyd_steinberg",
+     "jarvis",
+     "stucki",
+     "burkes",
+     "sierra3",
+     "sierra2",
+     "sierra_lite",
+     "atkinson",
+     "riemersma"
+    ]
+   },
+   {
+    "key": "palette",
+    "kind": "palette",
+    "default": "1bit",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "colors",
+    "kind": "int",
+    "default": 16,
+    "minimum": 2,
+    "maximum": 256,
+    "choices": []
+   },
+   {
+    "key": "custom_palette",
+    "kind": "text",
+    "default": "#000000,#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "space",
+    "kind": "choice",
+    "default": "rgb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rgb",
+     "oklab"
+    ]
+   },
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "pixel",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 1.0,
+    "maximum": 16.0,
+    "choices": []
+   },
+   {
+    "key": "serpentine",
+    "kind": "bool",
+    "default": true,
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "dither.ordered": {
+  "params": [
+   {
+    "key": "matrix",
+    "kind": "choice",
+    "default": 8,
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     2,
+     4,
+     8,
+     16
+    ]
+   },
+   {
+    "key": "palette",
+    "kind": "palette",
+    "default": "1bit",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "colors",
+    "kind": "int",
+    "default": 16,
+    "minimum": 2,
+    "maximum": 256,
+    "choices": []
+   },
+   {
+    "key": "custom_palette",
+    "kind": "text",
+    "default": "#000000,#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "space",
+    "kind": "choice",
+    "default": "rgb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rgb",
+     "oklab"
+    ]
+   },
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "pixel",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 1.0,
+    "maximum": 16.0,
+    "choices": []
+   }
+  ]
+ },
+ "dither.blue_noise": {
+  "params": [
+   {
+    "key": "palette",
+    "kind": "palette",
+    "default": "1bit",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "colors",
+    "kind": "int",
+    "default": 16,
+    "minimum": 2,
+    "maximum": 256,
+    "choices": []
+   },
+   {
+    "key": "custom_palette",
+    "kind": "text",
+    "default": "#000000,#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "space",
+    "kind": "choice",
+    "default": "rgb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rgb",
+     "oklab"
+    ]
+   },
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "pixel",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 1.0,
+    "maximum": 16.0,
+    "choices": []
+   }
+  ]
+ },
+ "dither.random": {
+  "params": [
+   {
+    "key": "palette",
+    "kind": "palette",
+    "default": "1bit",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "colors",
+    "kind": "int",
+    "default": 16,
+    "minimum": 2,
+    "maximum": 256,
+    "choices": []
+   },
+   {
+    "key": "custom_palette",
+    "kind": "text",
+    "default": "#000000,#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "space",
+    "kind": "choice",
+    "default": "rgb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rgb",
+     "oklab"
+    ]
+   },
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "pixel",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 1.0,
+    "maximum": 16.0,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 1,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "dither.threshold": {
+  "params": [
+   {
+    "key": "threshold",
+    "kind": "float",
+    "default": 0.5,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "softness",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   },
+   {
+    "key": "ink",
+    "kind": "color",
+    "default": "#000000",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "paper",
+    "kind": "color",
+    "default": "#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "halftone.am": {
+  "params": [
+   {
+    "key": "cell",
+    "kind": "float",
+    "default": 8.0,
+    "minimum": 2.0,
+    "maximum": 64.0,
+    "choices": []
+   },
+   {
+    "key": "angle",
+    "kind": "float",
+    "default": 45.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "shape",
+    "kind": "choice",
+    "default": "round",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "round",
+     "square",
+     "diamond",
+     "ellipse",
+     "line",
+     "cross"
+    ]
+   },
+   {
+    "key": "dot_gain",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "samples",
+    "kind": "choice",
+    "default": 2,
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "key": "ink",
+    "kind": "color",
+    "default": "#111111",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "paper",
+    "kind": "color",
+    "default": "#F7F4EC",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "halftone.cmyk": {
+  "params": [
+   {
+    "key": "cell",
+    "kind": "float",
+    "default": 10.0,
+    "minimum": 3.0,
+    "maximum": 64.0,
+    "choices": []
+   },
+   {
+    "key": "angle_c",
+    "kind": "float",
+    "default": 15.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "angle_m",
+    "kind": "float",
+    "default": 75.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "angle_y",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "angle_k",
+    "kind": "float",
+    "default": 45.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "black",
+    "kind": "float",
+    "default": 0.7,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "ink_limit",
+    "kind": "float",
+    "default": 300.0,
+    "minimum": 100.0,
+    "maximum": 400.0,
+    "choices": []
+   },
+   {
+    "key": "dot_gain",
+    "kind": "float",
+    "default": 0.1,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "samples",
+    "kind": "choice",
+    "default": 2,
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "key": "paper",
+    "kind": "color",
+    "default": "#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "halftone.fm": {
+  "params": [
+   {
+    "key": "dot_gain",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "ink",
+    "kind": "color",
+    "default": "#111111",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "paper",
+    "kind": "color",
+    "default": "#F7F4EC",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "halftone.riso": {
+  "params": [
+   {
+    "key": "cell",
+    "kind": "float",
+    "default": 6.0,
+    "minimum": 2.0,
+    "maximum": 48.0,
+    "choices": []
+   },
+   {
+    "key": "angle1",
+    "kind": "float",
+    "default": 15.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "angle2",
+    "kind": "float",
+    "default": 75.0,
+    "minimum": 0.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "dot_gain",
+    "kind": "float",
+    "default": 0.15,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "second_density",
+    "kind": "float",
+    "default": 0.5,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "misregistration",
+    "kind": "float",
+    "default": 1.2,
+    "minimum": 0.0,
+    "maximum": 8.0,
+    "choices": []
+   },
+   {
+    "key": "grain",
+    "kind": "float",
+    "default": 0.15,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "ink1",
+    "kind": "color",
+    "default": "#E2452F",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "ink2",
+    "kind": "color",
+    "default": "#1F4E8C",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "paper",
+    "kind": "color",
+    "default": "#F5EFE2",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "retro.scanlines": {
+  "params": [
+   {
+    "key": "spacing",
+    "kind": "float",
+    "default": 4.0,
+    "minimum": 1.0,
+    "maximum": 64.0,
+    "choices": []
+   },
+   {
+    "key": "thickness",
+    "kind": "float",
+    "default": 0.5,
+    "minimum": 0.02,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "opacity",
+    "kind": "float",
+    "default": 0.45,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "softness",
+    "kind": "float",
+    "default": 0.25,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "phase",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "direction",
+    "kind": "choice",
+    "default": "horizontal",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   }
+  ]
+ },
+ "retro.crt_mask": {
+  "params": [
+   {
+    "key": "kind",
+    "kind": "choice",
+    "default": "aperture",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "aperture",
+     "slot"
+    ]
+   },
+   {
+    "key": "scale",
+    "kind": "float",
+    "default": 2.0,
+    "minimum": 1.0,
+    "maximum": 8.0,
+    "choices": []
+   },
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 0.45,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "gain",
+    "kind": "float",
+    "default": 0.35,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   }
+  ]
+ },
+ "retro.chromatic": {
+  "params": [
+   {
+    "key": "mode",
+    "kind": "choice",
+    "default": "shift",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "shift",
+     "radial"
+    ]
+   },
+   {
+    "key": "offset",
+    "kind": "float",
+    "default": 2.0,
+    "minimum": 0.0,
+    "maximum": 50.0,
+    "choices": []
+   },
+   {
+    "key": "angle",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 360.0,
+    "choices": []
+   }
+  ]
+ },
+ "retro.vignette": {
+  "params": [
+   {
+    "key": "strength",
+    "kind": "float",
+    "default": 0.45,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "radius",
+    "kind": "float",
+    "default": 0.55,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "softness",
+    "kind": "float",
+    "default": 0.5,
+    "minimum": 0.02,
+    "maximum": 1.5,
+    "choices": []
+   },
+   {
+    "key": "color",
+    "kind": "color",
+    "default": "#000000",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "retro.pixelate": {
+  "params": [
+   {
+    "key": "block",
+    "kind": "int",
+    "default": 4,
+    "minimum": 2,
+    "maximum": 128,
+    "choices": []
+   },
+   {
+    "key": "mode",
+    "kind": "choice",
+    "default": "average",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "average",
+     "nearest"
+    ]
+   }
+  ]
+ },
+ "retro.posterize": {
+  "params": [
+   {
+    "key": "levels",
+    "kind": "int",
+    "default": 4,
+    "minimum": 2,
+    "maximum": 32,
+    "choices": []
+   },
+   {
+    "key": "dither",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   }
+  ]
+ },
+ "retro.duotone": {
+  "params": [
+   {
+    "key": "shadow",
+    "kind": "color",
+    "default": "#14121F",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "highlight",
+    "kind": "color",
+    "default": "#F2E6C9",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "contrast",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.2,
+    "maximum": 3.0,
+    "choices": []
+   },
+   {
+    "key": "gamma",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.3,
+    "maximum": 3.0,
+    "choices": []
+   }
+  ]
+ },
+ "retro.vhs": {
+  "params": [
+   {
+    "key": "jitter",
+    "kind": "float",
+    "default": 2.0,
+    "minimum": 0.0,
+    "maximum": 30.0,
+    "choices": []
+   },
+   {
+    "key": "chroma_bleed",
+    "kind": "float",
+    "default": 2.0,
+    "minimum": 0.0,
+    "maximum": 20.0,
+    "choices": []
+   },
+   {
+    "key": "tracking",
+    "kind": "float",
+    "default": 0.35,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "dropout",
+    "kind": "float",
+    "default": 0.35,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "noise",
+    "kind": "float",
+    "default": 0.08,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 7,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "retro.crt": {
+  "params": [
+   {
+    "key": "curvature",
+    "kind": "float",
+    "default": 0.28,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "bloom",
+    "kind": "float",
+    "default": 0.25,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "vignette",
+    "kind": "float",
+    "default": 0.35,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   }
+  ]
+ },
+ "retro.lcd": {
+  "params": [
+   {
+    "key": "block",
+    "kind": "float",
+    "default": 3.0,
+    "minimum": 2.0,
+    "maximum": 24.0,
+    "choices": []
+   },
+   {
+    "key": "grid",
+    "kind": "float",
+    "default": 0.25,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "ghost",
+    "kind": "float",
+    "default": 0.15,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "glow",
+    "kind": "float",
+    "default": 0.25,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   }
+  ]
+ },
+ "retro.film": {
+  "params": [
+   {
+    "key": "grain",
+    "kind": "float",
+    "default": 0.08,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   },
+   {
+    "key": "halation",
+    "kind": "float",
+    "default": 0.3,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "weave",
+    "kind": "float",
+    "default": 0.8,
+    "minimum": 0.0,
+    "maximum": 10.0,
+    "choices": []
+   },
+   {
+    "key": "dust",
+    "kind": "float",
+    "default": 0.25,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "scratches",
+    "kind": "float",
+    "default": 0.15,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "fade",
+    "kind": "float",
+    "default": 0.12,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "warmth",
+    "kind": "float",
+    "default": 0.18,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 35,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.channel_shift": {
+  "params": [
+   {
+    "key": "offset",
+    "kind": "float",
+    "default": 6.0,
+    "minimum": 0.0,
+    "maximum": 60.0,
+    "choices": []
+   },
+   {
+    "key": "angle",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 360.0,
+    "choices": []
+   },
+   {
+    "key": "mode",
+    "kind": "choice",
+    "default": "rb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rb",
+     "r",
+     "b"
+    ]
+   }
+  ]
+ },
+ "glitch.slice": {
+  "params": [
+   {
+    "key": "count",
+    "kind": "int",
+    "default": 8,
+    "minimum": 1,
+    "maximum": 200,
+    "choices": []
+   },
+   {
+    "key": "thickness",
+    "kind": "int",
+    "default": 12,
+    "minimum": 1,
+    "maximum": 300,
+    "choices": []
+   },
+   {
+    "key": "offset",
+    "kind": "int",
+    "default": 40,
+    "minimum": 1,
+    "maximum": 400,
+    "choices": []
+   },
+   {
+    "key": "direction",
+    "kind": "choice",
+    "default": "horizontal",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "key": "wrap",
+    "kind": "bool",
+    "default": false,
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 1,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.block_displace": {
+  "params": [
+   {
+    "key": "count",
+    "kind": "int",
+    "default": 12,
+    "minimum": 1,
+    "maximum": 200,
+    "choices": []
+   },
+   {
+    "key": "block_size",
+    "kind": "int",
+    "default": 40,
+    "minimum": 4,
+    "maximum": 400,
+    "choices": []
+   },
+   {
+    "key": "offset",
+    "kind": "int",
+    "default": 80,
+    "minimum": 1,
+    "maximum": 600,
+    "choices": []
+   },
+   {
+    "key": "wrap",
+    "kind": "bool",
+    "default": true,
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 2,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.pixel_sort": {
+  "params": [
+   {
+    "key": "direction",
+    "kind": "choice",
+    "default": "horizontal",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "key": "key",
+    "kind": "choice",
+    "default": "luminance",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "luminance",
+     "red",
+     "green",
+     "blue"
+    ]
+   },
+   {
+    "key": "low",
+    "kind": "float",
+    "default": 0.1,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "high",
+    "kind": "float",
+    "default": 0.9,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "max_length",
+    "kind": "int",
+    "default": 120,
+    "minimum": 2,
+    "maximum": 2000,
+    "choices": []
+   },
+   {
+    "key": "reverse",
+    "kind": "bool",
+    "default": false,
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.noise": {
+  "params": [
+   {
+    "key": "amount",
+    "kind": "float",
+    "default": 0.08,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   },
+   {
+    "key": "distribution",
+    "kind": "choice",
+    "default": "gaussian",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "gaussian",
+     "uniform"
+    ]
+   },
+   {
+    "key": "monochrome",
+    "kind": "bool",
+    "default": true,
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 3,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.jpeg": {
+  "params": [
+   {
+    "key": "quality",
+    "kind": "int",
+    "default": 35,
+    "minimum": 1,
+    "maximum": 95,
+    "choices": []
+   },
+   {
+    "key": "corruption",
+    "kind": "float",
+    "default": 0.006,
+    "minimum": 0.0,
+    "maximum": 0.08,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 4,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "glitch.datamosh": {
+  "params": [
+   {
+    "key": "block",
+    "kind": "float",
+    "default": 40.0,
+    "minimum": 8.0,
+    "maximum": 160.0,
+    "choices": []
+   },
+   {
+    "key": "intensity",
+    "kind": "float",
+    "default": 0.6,
+    "minimum": 0.0,
+    "maximum": 2.0,
+    "choices": []
+   },
+   {
+    "key": "smear",
+    "kind": "float",
+    "default": 0.6,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "direction",
+    "kind": "choice",
+    "default": "horizontal",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "horizontal",
+     "vertical"
+    ]
+   },
+   {
+    "key": "seed",
+    "kind": "seed",
+    "default": 11,
+    "minimum": 0,
+    "maximum": 2147483647,
+    "choices": []
+   }
+  ]
+ },
+ "distort.wave": {
+  "params": [
+   {
+    "key": "axis",
+    "kind": "choice",
+    "default": "vertical",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "vertical",
+     "horizontal"
+    ]
+   },
+   {
+    "key": "mode",
+    "kind": "choice",
+    "default": "wave",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "wave",
+     "step"
+    ]
+   },
+   {
+    "key": "position",
+    "kind": "float",
+    "default": 0.5,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "amplitude",
+    "kind": "float",
+    "default": 14.0,
+    "minimum": 0.0,
+    "maximum": 120.0,
+    "choices": []
+   },
+   {
+    "key": "wavelength",
+    "kind": "float",
+    "default": 90.0,
+    "minimum": 4.0,
+    "maximum": 600.0,
+    "choices": []
+   },
+   {
+    "key": "phase",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 360.0,
+    "choices": []
+   },
+   {
+    "key": "spread",
+    "kind": "float",
+    "default": 0.45,
+    "minimum": 0.0,
+    "maximum": 1.0,
+    "choices": []
+   }
+  ]
+ },
+ "color.grayscale": {
+  "params": [
+   {
+    "key": "method",
+    "kind": "choice",
+    "default": "luminance",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "luminance",
+     "average",
+     "max"
+    ]
+   }
+  ]
+ },
+ "color.tone": {
+  "params": [
+   {
+    "key": "exposure",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": -3.0,
+    "maximum": 3.0,
+    "choices": []
+   },
+   {
+    "key": "contrast",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": -1.0,
+    "maximum": 1.0,
+    "choices": []
+   },
+   {
+    "key": "gamma",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.2,
+    "maximum": 3.0,
+    "choices": []
+   },
+   {
+    "key": "saturation",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.0,
+    "maximum": 2.0,
+    "choices": []
+   }
+  ]
+ },
+ "color.palette": {
+  "params": [
+   {
+    "key": "palette",
+    "kind": "palette",
+    "default": "cga",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "colors",
+    "kind": "int",
+    "default": 16,
+    "minimum": 2,
+    "maximum": 256,
+    "choices": []
+   },
+   {
+    "key": "custom_palette",
+    "kind": "text",
+    "default": "#000000,#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "space",
+    "kind": "choice",
+    "default": "rgb",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "rgb",
+     "oklab"
+    ]
+   }
+  ]
+ }
+}

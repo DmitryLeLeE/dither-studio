@@ -1,0 +1,544 @@
+{
+ "onebit_ink": {
+  "name": "1-Bit Ink",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.28
+    }
+   },
+   {
+    "effect": "dither.error_diffusion",
+    "params": {
+     "algorithm": "atkinson",
+     "palette": "1bit",
+     "serpentine": true,
+     "strength": 1.0,
+     "pixel": 2.0
+    }
+   }
+  ]
+ },
+ "gameboy_camera": {
+  "name": "Game Boy Camera",
+  "steps": [
+   {
+    "effect": "retro.lcd",
+    "params": {
+     "block": 5.0,
+     "grid": 0.45,
+     "ghost": 0.2,
+     "glow": 0.25
+    }
+   }
+  ]
+ },
+ "newsprint": {
+  "name": "Newsprint 45°",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.18
+    }
+   },
+   {
+    "effect": "halftone.am",
+    "params": {
+     "cell": 8.0,
+     "angle": 45.0,
+     "shape": "round",
+     "dot_gain": 0.14,
+     "samples": 2,
+     "ink": "#141414",
+     "paper": "#F3EEE2"
+    }
+   }
+  ]
+ },
+ "cmyk_press": {
+  "name": "CMYK Press",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.08,
+     "saturation": 0.9
+    }
+   },
+   {
+    "effect": "halftone.cmyk",
+    "params": {
+     "cell": 12.0,
+     "black": 0.75,
+     "ink_limit": 300.0,
+     "dot_gain": 0.08,
+     "samples": 2,
+     "paper": "#FBFAF5"
+    }
+   }
+  ]
+ },
+ "cga_title": {
+  "name": "CGA Title Screen",
+  "steps": [
+   {
+    "effect": "color.palette",
+    "params": {
+     "palette": "cga"
+    }
+   },
+   {
+    "effect": "dither.ordered",
+    "params": {
+     "matrix": 4,
+     "palette": "cga",
+     "strength": 0.6,
+     "pixel": 2.0
+    }
+   }
+  ]
+ },
+ "vhs_1987": {
+  "name": "VHS 1987",
+  "steps": [
+   {
+    "effect": "retro.vhs",
+    "params": {
+     "jitter": 2.5,
+     "chroma_bleed": 3.5,
+     "tracking": 0.5,
+     "dropout": 0.55,
+     "noise": 0.1,
+     "seed": 7
+    }
+   },
+   {
+    "effect": "retro.chromatic",
+    "params": {
+     "mode": "shift",
+     "offset": 1.5,
+     "angle": 0.0
+    }
+   },
+   {
+    "effect": "retro.scanlines",
+    "params": {
+     "spacing": 3.0,
+     "thickness": 0.45,
+     "opacity": 0.3,
+     "softness": 0.3
+    }
+   }
+  ]
+ },
+ "datamosh": {
+  "name": "Datamosh",
+  "steps": [
+   {
+    "effect": "glitch.datamosh",
+    "params": {
+     "block": 48.0,
+     "intensity": 0.9,
+     "smear": 0.9,
+     "seed": 21
+    }
+   },
+   {
+    "effect": "glitch.channel_shift",
+    "params": {
+     "offset": 3.0,
+     "angle": 0.0
+    }
+   },
+   {
+    "effect": "glitch.noise",
+    "params": {
+     "amount": 0.015,
+     "monochrome": true,
+     "seed": 3
+    }
+   }
+  ]
+ },
+ "blue_etch": {
+  "name": "Blue Noise Etching",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.3
+    }
+   },
+   {
+    "effect": "dither.blue_noise",
+    "params": {
+     "palette": "1bit",
+     "strength": 1.0,
+     "pixel": 2.0
+    }
+   }
+  ]
+ },
+ "riso_two_ink": {
+  "name": "Riso Two Ink",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.1,
+     "saturation": 0.2
+    }
+   },
+   {
+    "effect": "halftone.riso",
+    "params": {
+     "cell": 9.0,
+     "angle1": 15.0,
+     "angle2": 75.0,
+     "dot_gain": 0.12,
+     "second_density": 0.4,
+     "misregistration": 2.0,
+     "grain": 0.18,
+     "ink1": "#E2452F",
+     "ink2": "#1F4E8C",
+     "paper": "#F3EDE1"
+    }
+   }
+  ]
+ },
+ "crt_arcade": {
+  "name": "CRT Arcade",
+  "steps": [
+   {
+    "effect": "retro.crt",
+    "params": {
+     "curvature": 0.3,
+     "bloom": 0.3,
+     "vignette": 0.4
+    }
+   },
+   {
+    "effect": "retro.scanlines",
+    "params": {
+     "spacing": 3.0,
+     "thickness": 0.5,
+     "opacity": 0.32,
+     "softness": 0.25
+    }
+   },
+   {
+    "effect": "retro.crt_mask",
+    "params": {
+     "kind": "aperture",
+     "scale": 2.0,
+     "strength": 0.3,
+     "gain": 0.4
+    }
+   },
+   {
+    "effect": "retro.chromatic",
+    "params": {
+     "mode": "radial",
+     "offset": 1.2
+    }
+   }
+  ]
+ },
+ "amber_terminal": {
+  "name": "Amber Terminal",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.2
+    }
+   },
+   {
+    "effect": "dither.ordered",
+    "params": {
+     "matrix": 4,
+     "palette": "amber",
+     "strength": 1.0,
+     "pixel": 2.0
+    }
+   }
+  ]
+ },
+ "jpeg_damage": {
+  "name": "JPEG Damage",
+  "steps": [
+   {
+    "effect": "glitch.jpeg",
+    "params": {
+     "quality": 30,
+     "corruption": 0.06,
+     "seed": 12
+    }
+   },
+   {
+    "effect": "glitch.channel_shift",
+    "params": {
+     "offset": 1.5,
+     "angle": 90.0
+    }
+   }
+  ]
+ },
+ "portra_film": {
+  "name": "Portra 400",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "exposure": 0.03,
+     "contrast": 0.06,
+     "saturation": 0.85
+    }
+   },
+   {
+    "effect": "retro.film",
+    "params": {
+     "grain": 0.12,
+     "halation": 0.35,
+     "weave": 0.7,
+     "dust": 0.2,
+     "scratches": 0.08,
+     "fade": 0.12,
+     "warmth": 0.18,
+     "seed": 41
+    }
+   },
+   {
+    "effect": "retro.vignette",
+    "params": {
+     "strength": 0.18,
+     "radius": 0.62,
+     "softness": 0.6
+    }
+   }
+  ]
+ },
+ "super8": {
+  "name": "Super 8",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "exposure": 0.02,
+     "contrast": 0.12,
+     "saturation": 1.05
+    }
+   },
+   {
+    "effect": "retro.film",
+    "params": {
+     "grain": 0.3,
+     "halation": 0.55,
+     "weave": 2.4,
+     "dust": 0.5,
+     "scratches": 0.5,
+     "fade": 0.28,
+     "warmth": 0.3,
+     "seed": 8
+    }
+   },
+   {
+    "effect": "retro.vignette",
+    "params": {
+     "strength": 0.42,
+     "radius": 0.5,
+     "softness": 0.7
+    }
+   }
+  ]
+ },
+ "neon_noir": {
+  "name": "Neon Noir",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.22,
+     "saturation": 1.25
+    }
+   },
+   {
+    "effect": "retro.film",
+    "params": {
+     "grain": 0.16,
+     "halation": 0.65,
+     "weave": 0.4,
+     "dust": 0.15,
+     "scratches": 0.05,
+     "fade": 0.05,
+     "warmth": 0.05,
+     "seed": 23
+    }
+   },
+   {
+    "effect": "retro.duotone",
+    "params": {
+     "shadow": "#140A20",
+     "highlight": "#FF5C9E",
+     "contrast": 1.15,
+     "gamma": 1.0
+    }
+   }
+  ]
+ },
+ "photocopy": {
+  "name": "Photocopy",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.35
+    }
+   },
+   {
+    "effect": "glitch.noise",
+    "params": {
+     "amount": 0.018,
+     "monochrome": true,
+     "seed": 5
+    }
+   },
+   {
+    "effect": "dither.threshold",
+    "params": {
+     "threshold": 0.48,
+     "softness": 0.04,
+     "ink": "#171717",
+     "paper": "#F7F1EA"
+    }
+   }
+  ]
+ },
+ "riso_pink": {
+  "name": "Riso Pink",
+  "steps": [
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.08,
+     "saturation": 0.15
+    }
+   },
+   {
+    "effect": "halftone.riso",
+    "params": {
+     "cell": 7.0,
+     "angle1": 15.0,
+     "angle2": 75.0,
+     "dot_gain": 0.12,
+     "second_density": 0.5,
+     "misregistration": 1.8,
+     "grain": 0.16,
+     "ink1": "#D94A78",
+     "ink2": "#3A1D32",
+     "paper": "#FBE9EF"
+    }
+   }
+  ]
+ },
+ "thermal_cam": {
+  "name": "Thermal Camera",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.25,
+     "gamma": 0.9
+    }
+   },
+   {
+    "effect": "retro.duotone",
+    "params": {
+     "shadow": "#160A2A",
+     "highlight": "#FF8A3D",
+     "contrast": 1.2,
+     "gamma": 1.0
+    }
+   },
+   {
+    "effect": "glitch.noise",
+    "params": {
+     "amount": 0.012,
+     "monochrome": true,
+     "seed": 9
+    }
+   }
+  ]
+ },
+ "blueprint": {
+  "name": "Blueprint",
+  "steps": [
+   {
+    "effect": "color.grayscale",
+    "params": {}
+   },
+   {
+    "effect": "color.tone",
+    "params": {
+     "contrast": 0.15,
+     "gamma": 1.05
+    }
+   },
+   {
+    "effect": "retro.duotone",
+    "params": {
+     "shadow": "#071A33",
+     "highlight": "#9BD8FF",
+     "contrast": 1.1,
+     "gamma": 1.0
+    }
+   }
+  ]
+ },
+ "c64": {
+  "name": "Commodore 64",
+  "steps": [
+   {
+    "effect": "color.palette",
+    "params": {
+     "palette": "c64"
+    }
+   },
+   {
+    "effect": "dither.ordered",
+    "params": {
+     "matrix": 8,
+     "palette": "c64",
+     "strength": 0.8,
+     "pixel": 1.0
+    }
+   }
+  ]
+ }
+}

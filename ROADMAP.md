@@ -19,7 +19,7 @@
 | 7 | Tests: unit, edge cases, regression, CLI, GUI, 595 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
-| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 30 эффектов, pipeline, экспорт | Implemented |
+| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 31 эффект, слои, маски и проекты | Implemented |
 | 19 | Дизайн-система: токены, контраст, QSplitter, фокус-режим | Implemented |
 | 20 | Проекты `.dstudio` v2, автосейв, восстановление, недавние | Implemented |
 | 21 | Экспорт 16-bit/ICC/DPI/EXIF, диалог по формату | Implemented |
@@ -88,10 +88,13 @@
 
 ### Stage 17 — Web-версия (Implemented)
 - [x] Статическое приложение `docs/app/` на GitHub Pages.
-- [x] 30 JS-алгоритмов, 13 палитр, 20 пресетов; pipeline и JSON.
+- [x] 31 JS-алгоритм, 13 палитр, 20 пресетов; pipeline v2, слои и маски.
 - [x] Web Worker для preview/экспорта; Canvas; сравнение, Fit/100%.
-- [x] Импорт PNG/JPEG/WebP/BMP, экспорт PNG/JPEG/WebP до 24 Мп.
-- [x] Node-тесты алгоритмов, Playwright-прогон, `visual_check` 390/1440.
+- [x] Импорт PNG/JPEG/WebP/BMP/TIFF, экспорт PNG/TIFF/BMP/JPEG/WebP,
+  8/16 бит, ICC/DPI/EXIF; batch ZIP + CSV; `.dstudio` и автосейв.
+- [x] Мобильная адаптация: sheet-панели, таббар, pinch-zoom, двойной тап.
+- [x] Node-тесты алгоритмов, слоёв, кодеков, проектов и паритета; Playwright,
+  `visual_check` 390/1440 RU/EN.
 - [x] Tap-target основных контролов 44 px на мобильном.
 - [ ] WebAssembly-ядра для 4K в реальном времени.
 - Критерий: приложение работает на Pages без сервера и не отправляет файлы.

@@ -1,4 +1,4 @@
-# PROJECT STATUS — Dither Studio 1.1.0
+﻿# PROJECT STATUS — Dither Studio 1.1.0
 
 Обновлено: 29.11.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
@@ -9,12 +9,12 @@
 | Показатель | Значение |
 |---|---|
 | Версия | **1.1.0** — релиз [v1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) |
-| Эффектов | 31 (desktop), 30 (web) |
-| Встроенных палитр | 13 |
-| Встроенных пресетов | 20 |
+| Эффектов | 31 (desktop), **31 (web)** |
+| Встроенных палитр | 13 + адаптивная + своя (обе версии) |
+| Встроенных пресетов | 20 (обе версии) |
 | Автотестов Python | **640 passed** в CI 1.1 (Windows, Python 3.11); локально после wave/mask — **235 точечных** |
 | Время полного pytest | 117,96 с — CI 1.1, Windows, Python 3.11 |
-| Node-тесты веб-алгоритмов | 19 passed |
+| Node-тесты веб-версии | algorithms 19, layers 18, codec 20, project 9, parity, tint 6 |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -23,7 +23,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 30 эффектов, 20 пресетов, RU/EN, Web Worker, экспорт PNG/JPEG/WebP |
+| Веб-версия | 31 эффект, 20 пресетов, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
 | GPU | не требуется и не используется |
 
 ## Ключевые функции
@@ -43,7 +43,7 @@
 | Непрозрачность, blend и маска шага | Implemented | `core/pipeline.py`, `core/mask.py`, `gui/params_panel.py` | `test_layers.py`, `test_wave_mask.py` | — |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
-| 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 30 |
+| 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 31, паритет параметров |
 | 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | Превью эффектов не генерируются |
@@ -58,7 +58,7 @@
 | ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.1.0, SHA256 | Опубликован в Release v1.1.0 |
 | Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.1.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
-| Веб-версия | Implemented | `docs/app/*` | Node 19, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
+| Веб-версия | Implemented | `docs/app/*` | Node-тесты, browser smoke, `visual_check` 390/1440, Pillow | Движок 8-битный; 16-bit PNG/TIFF — контейнер; импорт TIFF/BMP/16-bit теряет глубину; полный рендер до 24 Мп |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/i18n.js`, `docs/gallery/` | `visual_check` PASS 390/1440; Playwright EN-аудит | 12 карточек, исходник синтетический |
 | Английская локализация | Implemented | `gui/i18n.py`, `docs/i18n.js`, `docs/landing-i18n.js` | `test_i18n.py`, Playwright EN | web/лендинг: переключатель EN/RU; desktop требует перезапуска |
 | CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | прогон `46250004882` — success | Pages задеплоен, Release собран вручную |
@@ -85,8 +85,17 @@
     `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
-    на 30 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
+    на 31 эффекте, лендинге и в help; `visual_check` EN PASS 390/1440.
     Полный прогон локально не запускался по просьбе; CI дал 640 passed.
+12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
+    codec 20, project 9, parity pass, tint 6. Browser smoke: 31 эффект,
+    экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 31
+    эффект рендерятся без ошибок; desktop-проект открывается в web, web-проект
+    открывается Python `Project.load`; PNG 16-bit/TIFF/BMP/JPEG/WebP проверены
+    Pillow (ICC 588 Б, DPI 150–300); автосейв/восстановление, избранное и свои
+    пресеты переживают перезагрузку.
+13. `visual_check` web после паритета: PASS 390×844 и 1440×900, RU и EN,
+    вылет 0 px, консоль/сеть чистые, тап-таргеты ≥44 px.
 
 ## Известные проблемы
 
@@ -98,10 +107,13 @@
 3. **4K CMYK** — 18 с и 1,02 ГБ peak; тайлинга и параллелизма нет.
 4. **TIFF 16 bit** без сжатия и без альфы, EXIF в TIFF не копируется.
 5. **100 % > 24 Мп** — увеличенное превью, не тайлы.
-6. **Веб-версия** не имеет 16-bit/ICC/проектов/batch; это осознанная граница,
-   а не «паритет во всём».
+6. **Веб-версия**: движок 8-битный, поэтому 16-битные PNG/TIFF — контейнер
+   (`v·257`), импорт TIFF/BMP/PNG16 теряет глубину, EXIF только Orientation=1.
+   Функциональный паритет (эффекты, слои, маски, проекты, batch, экспорт)
+   проверен тестами и Playwright; пиксельного совпадения с NumPy-движком нет.
 7. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
-8. **Английская локализация** есть для desktop; веб-версия и лендинг пока на русском.
+8. **Английская локализация** есть для desktop, web и лендинга; desktop требует
+   перезапуска, web переключается на лету.
 9. **CI 46262058565** для коммита `de8d26c` — success: desktop 640 passed,
    Node 19, Chromium smoke, version consistency.
 

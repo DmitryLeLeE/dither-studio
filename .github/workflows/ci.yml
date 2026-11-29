@@ -63,7 +63,14 @@ jobs:
           node-version: "22"
 
       - name: Run Node tests
-        run: node --test tests/web/algorithms.test.cjs tests/web/tint.test.cjs
+        run: >-
+          node --test
+          tests/web/algorithms.test.cjs
+          tests/web/tint.test.cjs
+          tests/web/layers.test.cjs
+          tests/web/codec.test.cjs
+          tests/web/project.test.cjs
+          tests/web/parity.test.cjs
 
   browser:
     name: Browser smoke (Chromium)

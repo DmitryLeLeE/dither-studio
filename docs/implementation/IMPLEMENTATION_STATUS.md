@@ -14,7 +14,7 @@
 | 5. Производительность | DONE | `RenderCache` в рендере; `benchmarks/preview_cache.py`: повторный preview 0,016 с вместо 0,46 с, правка последнего шага 4,36× быстрее; полный benchmark 1080p/4K |
 | 6. Pipeline: opacity/blend | DONE | `Step.opacity`, `Step.blend` (6 режимов), панель шага; `tests/test_layers.py`; маски — DEFERRED |
 | 7. Новые алгоритмы | DEFERRED | вне 1.0, см. аудит §13 |
-| 8. Desktop/Web parity | PARTIAL | таблица различий в `WEB.md`; 30/30 эффектов и 20/20 пресетов, но web без 16-bit/ICC/проектов/слоёв |
+| 8. Desktop/Web parity | DONE | 31/31 эффект, 20/20 пресетов; слои, маски, 16-bit/ICC, проекты и batch на обеих платформах |
 | 9. Установщик и release | PARTIAL | `.iss`, `build_installer.ps1`, `build_release.ps1`, `sign.ps1`; setup 1.0.0 собран и опубликован; установка на чистую Windows не проверена |
 | 10. QA | DONE | 640 тестов собрано; 619 полный прогон до wave/mask, 235 точечных после; 19 Node; `visual_check` PASS 390/1440 |
 | 11. Документация | DONE | README, PROJECT_STATUS, TESTING, WEB, PACKAGING, USER_GUIDE, CHANGELOG, отчёт |
@@ -28,7 +28,7 @@
 | 20 пресетов (+8) | DONE | Portra 400, Super 8, Neon Noir, Photocopy, Riso Pink, Thermal Camera, Blueprint, C64; 21 golden |
 | Поиск пресетов | DONE | `PresetsPanel._search`, тест в `test_gui.py` |
 | Розовый лендинг и 12 карточек | DONE | `docs/index.html`, `docs/gallery/`; `visual_check` PASS |
-| Web-версия розовая | DONE | один CSS-набор, `data-theme="pink"`, 30 эффектов; Node 19 |
+| Web-версия розовая | DONE | один CSS-набор, `data-theme="pink"`, 31 эффект; Node-набор |
 
 ## Проверки, выполненные по ходу
 

@@ -15,7 +15,7 @@
 8 пресетов до 20: Portra 400, Super 8, Neon Noir, Photocopy, Riso Pink,
 Thermal Camera, Blueprint, Commodore 64. Поиск пресетов — в панели.
 
-**Следствия.** 30 эффектов, 20 пресетов, 20 golden; 614 pytest, 19 Node.
+**Следствия.** 31 эффект, 20 пресетов, 20 golden; 640 pytest, Node-набор веб-версии.
 Контраст проверяется `test_theme.py`; тёмная/кремовая ветки больше не
 поддерживаются.
 

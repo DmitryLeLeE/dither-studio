@@ -117,8 +117,8 @@ BUILTIN_PRESETS: tuple[Preset, ...] = (
         category="Retro",
         description="Шестнадцать цветов CGA и упорядоченный дизеринг Байера.",
         steps=(
-            _step("color.tone", saturation=1.15, contrast=0.1),
-            _step("dither.ordered", matrix=8, palette="cga", strength=1.0),
+            _step("color.palette", palette="cga"),
+            _step("dither.ordered", matrix=4, palette="cga", strength=0.6, pixel=2.0),
         ),
     ),
     Preset(
@@ -213,7 +213,7 @@ BUILTIN_PRESETS: tuple[Preset, ...] = (
         category="Glitch",
         description="Реальное повреждение JPEG-потока с последующим декодированием.",
         steps=(
-            _step("glitch.jpeg", quality=28, corruption=0.0015, seed=12),
+            _step("glitch.jpeg", quality=30, corruption=0.06, seed=12),
             _step("glitch.channel_shift", offset=1.5, angle=90.0),
         ),
     ),

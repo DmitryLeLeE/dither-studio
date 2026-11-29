@@ -244,7 +244,9 @@ class JPEGDamageEffect(Effect):
             corruption = float(params["corruption"]) * (0.5**attempt)
             if corruption > 0 and len(data) > 900:
                 rng = np.random.default_rng(int(params["seed"]) + attempt)
-                count = max(1, int((len(data) - 800) * corruption))
+                # A few flipped bytes are enough for visible databending; a
+                # percentage of the scan would destroy the whole frame.
+                count = int(min(8, max(1, round(corruption * 350))))
                 positions = rng.integers(800, len(data) - 4, size=count)
                 bits = rng.integers(1, 256, size=count)
                 for position, bit in zip(positions, bits):

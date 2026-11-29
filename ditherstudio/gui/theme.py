@@ -18,71 +18,71 @@ THEMES: dict[str, dict[str, str]] = {
     "dark": {
         "key": "dark",
         "name": "Тёмная",
-        "bg": "#121418",
-        "surface": "#17191F",
-        "surface_2": "#1D2027",
-        "surface_3": "#252A33",
-        "line": "#2C313B",
-        "line_soft": "#242A33",
-        "text": "#E7E9EE",
-        "muted": "#949CAA",
-        "faint": "#6C7583",
-        "accent": "#E8B15C",
-        "accent_hover": "#F3C377",
-        "accent_soft": "#2E2618",
-        "on_accent": "#1A1206",
-        "danger": "#E06464",
-        "success": "#69C08C",
-        "canvas": "#0D0F13",
-        "check_a": "#191C22",
-        "check_b": "#22262E",
-        "shadow": "#05070A",
+        "bg": "#111110",
+        "surface": "#161615",
+        "surface_2": "#1C1B19",
+        "surface_3": "#232220",
+        "line": "#2E2C28",
+        "line_soft": "#242320",
+        "text": "#ECE8DF",
+        "muted": "#A39E94",
+        "faint": "#6E6960",
+        "accent": "#D9A45B",
+        "accent_hover": "#E4B575",
+        "accent_soft": "#2A2318",
+        "on_accent": "#171208",
+        "danger": "#D96B6B",
+        "success": "#7FAE8B",
+        "canvas": "#0A0A09",
+        "check_a": "#171615",
+        "check_b": "#1F1E1B",
+        "shadow": "#000000",
     },
     "cream": {
         "key": "cream",
         "name": "Кремовая",
-        "bg": "#EDE4D2",
-        "surface": "#F4EDDF",
-        "surface_2": "#E7DCC6",
-        "surface_3": "#DED1B8",
-        "line": "#C9B99C",
-        "line_soft": "#D8CBB4",
-        "text": "#2C2721",
-        "muted": "#6E6252",
-        "faint": "#8C7F6B",
-        "accent": "#A9553C",
-        "accent_hover": "#BC6349",
-        "accent_soft": "#E7D2C6",
-        "on_accent": "#FFF7F0",
-        "danger": "#A33B2C",
-        "success": "#4F7A4A",
-        "canvas": "#DDD2BC",
-        "check_a": "#E4D8C3",
-        "check_b": "#D9CAB1",
-        "shadow": "#B7A98F",
+        "bg": "#EFEBE1",
+        "surface": "#F5F1E8",
+        "surface_2": "#E8E3D7",
+        "surface_3": "#DFD8C9",
+        "line": "#CFC7B6",
+        "line_soft": "#DDD6C7",
+        "text": "#25231E",
+        "muted": "#6B655B",
+        "faint": "#948C7E",
+        "accent": "#5A6B3F",
+        "accent_hover": "#6B7D4C",
+        "accent_soft": "#DDE3D0",
+        "on_accent": "#FBFCF7",
+        "danger": "#8E3B32",
+        "success": "#4F7048",
+        "canvas": "#E5DED0",
+        "check_a": "#EBE5D8",
+        "check_b": "#E1DACB",
+        "shadow": "#B9B09C",
     },
     "pink": {
         "key": "pink",
         "name": "Розовая",
-        "bg": "#F4DCE7",
-        "surface": "#FBEAF1",
-        "surface_2": "#F2CFDF",
-        "surface_3": "#EBC0D3",
-        "line": "#DDAEC4",
-        "line_soft": "#E5C3D3",
-        "text": "#3B1F2B",
-        "muted": "#8A6477",
-        "faint": "#A98194",
-        "accent": "#DE5A96",
-        "accent_hover": "#E976AB",
-        "accent_soft": "#F6C6DA",
-        "on_accent": "#FFF3F8",
-        "danger": "#C43B63",
-        "success": "#4E8A63",
-        "canvas": "#EFD3E0",
-        "check_a": "#F3D8E4",
-        "check_b": "#EBCADD",
-        "shadow": "#C99BB0",
+        "bg": "#F3E7E9",
+        "surface": "#F9F1F2",
+        "surface_2": "#EFDFE2",
+        "surface_3": "#E6D2D6",
+        "line": "#D6BCC2",
+        "line_soft": "#E4D2D6",
+        "text": "#2E2426",
+        "muted": "#776366",
+        "faint": "#9C888B",
+        "accent": "#8E4A5B",
+        "accent_hover": "#A35B6D",
+        "accent_soft": "#EAD6DB",
+        "on_accent": "#FFF7F8",
+        "danger": "#A33B4E",
+        "success": "#527A5C",
+        "canvas": "#EADCDE",
+        "check_a": "#F0E3E5",
+        "check_b": "#E7D6D9",
+        "shadow": "#C4A8AE",
     },
 }
 
@@ -91,11 +91,11 @@ COLORS: dict[str, str] = dict(THEMES[DEFAULT_THEME])
 _current_theme = DEFAULT_THEME
 
 CATEGORY_COLORS = {
-    "Dithering": "#E8B15C",
-    "Halftone": "#55C7CE",
-    "Retro": "#C68CF0",
-    "Glitch": "#F06A8A",
-    "Color": "#8FD16A",
+    "Dithering": "#C2A06B",
+    "Halftone": "#7E9E9C",
+    "Retro": "#A293AC",
+    "Glitch": "#B5838A",
+    "Color": "#94A17E",
 }
 
 _STYLESHEET = Template(
@@ -143,20 +143,19 @@ QLabel#Faint {
 }
 QLabel#PageTitle {
     color: $muted;
-    font-size: 8pt;
-    font-weight: 700;
-    letter-spacing: 2px;
+    font-size: 8.5pt;
+    font-weight: 600;
+    letter-spacing: 0.4px;
 }
 QLabel#SectionLabel {
     color: $faint;
-    font-size: 8pt;
-    font-weight: 700;
-    letter-spacing: 1.6px;
+    font-size: 8.5pt;
+    font-weight: 600;
 }
 QLabel#BrandWord {
     color: $text;
-    font-weight: 700;
-    letter-spacing: 3px;
+    font-weight: 600;
+    letter-spacing: 1.4px;
     font-size: 8.5pt;
 }
 QLabel#EffectTitle {
@@ -167,7 +166,7 @@ QLabel#EffectTitle {
 QLabel#Chip {
     color: $accent;
     background: $accent_soft;
-    border-radius: 7px;
+    border-radius: 4px;
     padding: 2px 8px;
     font-size: 8pt;
     font-weight: 600;
@@ -186,7 +185,7 @@ QPushButton {
     background: $surface_2;
     color: $text;
     border: 1px solid $line;
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 6px 12px;
     min-height: 18px;
 }
@@ -205,7 +204,7 @@ QPushButton#Accent {
     background: $accent;
     color: $on_accent;
     border: none;
-    font-weight: 700;
+    font-weight: 600;
 }
 QPushButton#Accent:hover {
     background: $accent_hover;
@@ -229,7 +228,7 @@ QPushButton#Chip {
     background: transparent;
     border: 1px solid $line;
     color: $muted;
-    border-radius: 12px;
+    border-radius: 4px;
     padding: 4px 12px;
     font-size: 9pt;
 }
@@ -241,7 +240,7 @@ QPushButton#Chip:checked {
 QPushButton#ThemeChip {
     background: $surface_2;
     border: 1px solid $line;
-    border-radius: 8px;
+    border-radius: 4px;
     padding: 6px 8px;
     text-align: left;
 }
@@ -252,7 +251,7 @@ QPushButton#ThemeChip:checked {
 QToolButton {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 4px;
     color: $text;
 }
@@ -266,7 +265,7 @@ QToolButton#RailButton {
     background: transparent;
     border: none;
     border-left: 2px solid transparent;
-    border-radius: 9px;
+    border-radius: 4px;
 }
 QToolButton#RailButton:hover {
     background: $surface_2;
@@ -278,11 +277,10 @@ QToolButton#RailButton:checked {
 QToolButton#SegBtn {
     background: transparent;
     border: none;
-    border-radius: 7px;
+    border-radius: 4px;
     color: $muted;
     font-size: 8.5pt;
-    font-weight: 700;
-    letter-spacing: 1px;
+    font-weight: 600;
     padding: 4px 10px;
 }
 QToolButton#SegBtn:hover {
@@ -295,7 +293,7 @@ QToolButton#SegBtn:checked {
 QToolButton#StageButton {
     background: transparent;
     border: none;
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 3px;
 }
 QToolButton#StageButton:hover {
@@ -304,12 +302,12 @@ QToolButton#StageButton:hover {
 QFrame#Card {
     background: $surface_2;
     border: 1px solid $line_soft;
-    border-radius: 10px;
+    border-radius: 6px;
 }
 QFrame#StageBar {
     background: $surface;
     border: 1px solid $line;
-    border-radius: 10px;
+    border-radius: 6px;
 }
 QFrame#Divider {
     background: $line_soft;
@@ -319,18 +317,17 @@ QFrame#Divider {
 }
 QFrame#SectionHeader {
     border: none;
-    border-radius: 7px;
+    border-radius: 4px;
 }
 QLabel#SectionTitle {
-    font-size: 8pt;
-    font-weight: 700;
-    letter-spacing: 1.2px;
+    font-size: 8.5pt;
+    font-weight: 600;
 }
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
     background: $bg;
     color: $text;
     border: 1px solid $line;
-    border-radius: 6px;
+    border-radius: 4px;
     padding: 5px 7px;
     min-height: 18px;
     selection-background-color: $accent;
@@ -359,7 +356,7 @@ QSpinBox::up-button, QDoubleSpinBox::up-button {
     width: 16px;
     background: $surface_2;
     border-left: 1px solid $line;
-    border-top-right-radius: 5px;
+    border-top-right-radius: 3px;
 }
 QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-origin: border;
@@ -367,7 +364,7 @@ QSpinBox::down-button, QDoubleSpinBox::down-button {
     width: 16px;
     background: $surface_2;
     border-left: 1px solid $line;
-    border-bottom-right-radius: 5px;
+    border-bottom-right-radius: 3px;
 }
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
     image: url("__ARROW_UP__");
@@ -386,7 +383,7 @@ QCheckBox {
 QCheckBox::indicator {
     width: 16px;
     height: 16px;
-    border-radius: 4px;
+    border-radius: 3px;
     border: 1px solid $line;
     background: $bg;
 }
@@ -408,7 +405,7 @@ QSlider::handle:horizontal {
     width: 14px;
     height: 14px;
     margin: -6px 0;
-    border-radius: 7px;
+    border-radius: 6px;
     border: 2px solid $surface;
 }
 QSlider::handle:horizontal:hover {
@@ -433,7 +430,7 @@ QTreeWidget, QListWidget {
 }
 QTreeWidget::item, QListWidget::item {
     padding: 6px 7px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 QTreeWidget::item:hover, QListWidget::item:hover {
     background: $surface_2;
@@ -542,7 +539,7 @@ QMenuBar::item {
 }
 QMenuBar::item:selected {
     background: $surface_2;
-    border-radius: 4px;
+    border-radius: 3px;
     color: $text;
 }
 QMenu {
@@ -553,7 +550,7 @@ QMenu {
 }
 QMenu::item {
     padding: 6px 26px 6px 22px;
-    border-radius: 5px;
+    border-radius: 3px;
 }
 QMenu::item:selected {
     background: $surface_3;

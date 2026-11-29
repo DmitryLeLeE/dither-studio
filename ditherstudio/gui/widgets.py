@@ -250,7 +250,7 @@ class SwatchStrip(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         width = self.width() / len(self._colors)
         path = QPainterPath()
-        path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), 3, 3)
+        path.addRoundedRect(QRectF(0, 0, self.width(), self.height()), 2, 2)
         painter.setClipPath(path)
         for index, color in enumerate(self._colors):
             painter.setBrush(QColor(color))
@@ -303,7 +303,7 @@ class PageHeader(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16, 14, 16, 8)
         layout.setSpacing(8)
-        label = QLabel(title.upper())
+        label = QLabel(title)
         label.setObjectName("PageTitle")
         layout.addWidget(label)
         layout.addStretch(1)

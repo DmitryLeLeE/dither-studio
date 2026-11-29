@@ -19,7 +19,7 @@
 | 7 | Tests: unit, edge cases, regression, CLI, GUI, 557 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
-| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 23 эффекта, pipeline, экспорт | Implemented |
+| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 29 эффектов, pipeline, экспорт | Implemented |
 
 ## Ближайшие этапы
 
@@ -76,7 +76,7 @@
 
 ### Stage 17 — Web-версия (Implemented)
 - [x] Статическое приложение `docs/app/` на GitHub Pages.
-- [x] 23 JS-алгоритма, 13 палитр, 12 пресетов; pipeline и JSON.
+- [x] 29 JS-алгоритмов, 13 палитр, 12 пресетов; pipeline и JSON.
 - [x] Web Worker для preview/экспорта; Canvas; сравнение, Fit/100%.
 - [x] Импорт PNG/JPEG/WebP/BMP, экспорт PNG/JPEG/WebP до 24 Мп.
 - [x] Node-тесты алгоритмов, Playwright-прогон, `visual_check` 390/1440.

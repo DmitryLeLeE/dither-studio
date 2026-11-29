@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 23 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 23);
+test('all 29 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 29);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });
@@ -116,7 +116,11 @@ test('13 palettes are available and no effect is an alias', () => {
 
 test('new print, retro and glitch effects are deterministic', () => {
   const image = gradient(48, 36);
-  for (const id of ['halftone.riso', 'retro.lcd', 'glitch.datamosh', 'glitch.jpeg']) {
+  for (const id of [
+    'halftone.riso', 'retro.lcd', 'glitch.datamosh', 'glitch.jpeg',
+    'dither.random', 'halftone.fm', 'retro.crt_mask', 'retro.chromatic',
+    'retro.vignette', 'glitch.block_displace'
+  ]) {
     const params = A.defaults(id);
     const first = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });
     const second = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });
@@ -165,6 +169,31 @@ test('pixel scale makes ordered dithering chunky', () => {
       }
     }
   }
+});
+
+test('remaining desktop effects behave distinctly', () => {
+  const image = gradient(40, 32);
+  const apply = (id, overrides) => A.applyPipeline(image, [{
+    effect: id,
+    params: Object.assign(A.defaults(id), overrides || {}),
+    enabled: true
+  }], { scale: 1 });
+
+  const vignette = apply('retro.vignette', { strength: 1, radius: 0.2, softness: 0.2 });
+  const mid = (32 * 20 + 20) * 4;
+  assert.ok(vignette.data[mid] > vignette.data[0], 'centre must stay brighter than corner');
+  assert.notDeepEqual(Array.from(apply('retro.chromatic', { offset: 6 }).data), Array.from(image.data));
+  assert.notDeepEqual(Array.from(apply('retro.crt_mask', { strength: 0.8 }).data), Array.from(image.data));
+  assert.notDeepEqual(Array.from(apply('glitch.block_displace', { count: 6, block_size: 16, offset: 24 }).data), Array.from(image.data));
+
+  const fm = apply('halftone.fm');
+  const colors = new Set();
+  for (let i = 0; i < fm.data.length; i += 4) colors.add(`${fm.data[i]},${fm.data[i + 1]},${fm.data[i + 2]}`);
+  assert.ok(colors.size <= 2, 'FM halftone is one ink on one paper');
+
+  const first = apply('dither.random', { seed: 4 });
+  const second = apply('dither.random', { seed: 4 });
+  assert.deepEqual(Array.from(first.data), Array.from(second.data));
 });
 
 test('datamosh moves blocks and cmyk accepts GCR limits', () => {

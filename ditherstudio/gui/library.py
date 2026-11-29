@@ -98,7 +98,7 @@ class LibraryWidget(QWidget):
             font.setBold(True)
             font.setPointSizeF(8.0)
             parent.setFont(0, font)
-            parent.setForeground(0, QColor(color))
+            parent.setForeground(0, QColor(COLORS["muted"]))
             for effect in effects:
                 child = QTreeWidgetItem([effect.name])
                 child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
@@ -164,8 +164,8 @@ class _PresetRow(QWidget):
         layout.addWidget(title)
         if colors:
             strip = SwatchStrip(colors)
-            strip.setFixedHeight(6)
-            layout.addWidget(strip)
+            strip.setFixedSize(64, 4)
+            layout.addWidget(strip, 0, Qt.AlignmentFlag.AlignLeft)
 
 
 class PresetsPanel(QWidget):
@@ -182,7 +182,7 @@ class PresetsPanel(QWidget):
         header = QWidget()
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(16, 14, 12, 8)
-        title = QLabel("ПРЕСЕТЫ")
+        title = QLabel("Пресеты")
         title.setObjectName("PageTitle")
         header_layout.addWidget(title)
         header_layout.addStretch(1)

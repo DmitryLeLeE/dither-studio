@@ -1252,7 +1252,7 @@
         button.className = 'preset';
         button.dataset.preset = key;
         button.setAttribute('aria-pressed', String(key === active));
-        const colors = presetColors(preset).map((color) => `<i style="background:${color}"></i>`).join('');
+        const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${color}"></i>`).join('');
         const steps = preset.steps.length;
         button.innerHTML = `
           <span class="preset-text">
@@ -1536,7 +1536,6 @@
       section.className = 'pgroup';
       section.dataset.open = state.collapsed.has(key) ? '0' : '1';
       section.style.setProperty('--gcat', color);
-      section.style.setProperty('--gbg', `${color}1f`);
 
       const header = document.createElement('div');
       header.className = 'pgroup-head';

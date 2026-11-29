@@ -196,7 +196,7 @@ class MainWindow(QMainWindow):
         layout.setSpacing(10)
 
         layout.addWidget(BrandMark(26))
-        word = QLabel("DITHER STUDIO")
+        word = QLabel("Dither Studio")
         word.setObjectName("BrandWord")
         layout.addWidget(word)
         layout.addSpacing(10)

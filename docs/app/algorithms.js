@@ -1129,6 +1129,186 @@
     return { width, height, data: out };
   }
 
+  function randomDither(img, params) {
+    const block = pxSize(Number(params.pixel) || 1, img);
+    if (block > 1) {
+      const low = blockDown(img, block);
+      const result = randomDither(low, Object.assign({}, params, { pixel: 1 }));
+      return blockUp(result, block, img.width, img.height);
+    }
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const pal = palette(params.palette);
+    const strength = clamp(Number(params.strength), 0, 1);
+    const amp = (strength / Math.max(1, pal.length - 1)) * 255;
+    const random = makeRng(Number(params.seed) || 1);
+    for (let i = 0; i < img.data.length; i += 4) {
+      const offset = (random() - 0.5) * amp;
+      const chosen = pal[nearest(img.data[i] + offset, img.data[i + 1] + offset, img.data[i + 2] + offset, pal)];
+      out[i] = chosen[0];
+      out[i + 1] = chosen[1];
+      out[i + 2] = chosen[2];
+      out[i + 3] = img.data[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  function halftoneFM(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink);
+    const paper = hexToRgb(params.paper);
+    const gain = clamp(Number(params.gain) || 0, 0, 1);
+    const noise = root.BLUE_NOISE;
+    const side = noise ? 64 : 0;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        let tone = clamp(1 - luma(img.data[i], img.data[i + 1], img.data[i + 2]), 0, 1);
+        tone = Math.pow(tone, 1 / (1 + gain));
+        const n = noise ? noise[(y % side) * side + (x % side)] : ((x * 37 + y * 17) % 101) / 101;
+        const dot = n < tone ? 1 : 0;
+        out[i] = mix(paper[0], ink[0], dot);
+        out[i + 1] = mix(paper[1], ink[1], dot);
+        out[i + 2] = mix(paper[2], ink[2], dot);
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  function crtMask(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = clone(img);
+    const scale = Math.max(1, pxSize(Number(params.scale) || 2, img));
+    const strength = clamp(Number(params.strength) || 0, 0, 1);
+    const gain = clamp(Number(params.gain) || 0, 0, 1);
+    const slot = params.kind === 'slot';
+    const factors = [1, 1, 1];
+    for (let y = 0; y < height; y += 1) {
+      const shift = slot ? (Math.floor(y / scale) % 2) * 1.5 : 0;
+      for (let x = 0; x < width; x += 1) {
+        const pos = ((x / scale + shift) % 3 + 3) % 3;
+        for (let channel = 0; channel < 3; channel += 1) {
+          let distance = Math.abs(pos - (channel + 0.5));
+          distance = Math.min(distance, 3 - distance);
+          const mask = clamp(1 - distance / 1.15, 0, 1);
+          factors[channel] = 1 - strength * (1 - mask);
+        }
+        const i = (y * width + x) * 4;
+        const compensation = 1 + gain * strength;
+        out.data[i] = clamp(out.data[i] * factors[0] * compensation, 0, 255);
+        out.data[i + 1] = clamp(out.data[i + 1] * factors[1] * compensation, 0, 255);
+        out.data[i + 2] = clamp(out.data[i + 2] * factors[2] * compensation, 0, 255);
+      }
+    }
+    return out;
+  }
+
+  function samplePixel(img, x, y) {
+    const cx = clamp(Math.round(x), 0, img.width - 1);
+    const cy = clamp(Math.round(y), 0, img.height - 1);
+    const i = (cy * img.width + cx) * 4;
+    return [img.data[i], img.data[i + 1], img.data[i + 2]];
+  }
+
+  function chromatic(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = clone(img);
+    const offset = pxSize(Number(params.offset) || 0, img);
+    if (offset <= 0) return out;
+    if (params.mode === 'radial') {
+      const cx = (width - 1) / 2;
+      const cy = (height - 1) / 2;
+      const factor = offset / Math.max(1, Math.max(width, height) / 2);
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const i = (y * width + x) * 4;
+          const red = samplePixel(img, cx + (x - cx) * (1 + factor), cy + (y - cy) * (1 + factor));
+          const blue = samplePixel(img, cx + (x - cx) * (1 - factor), cy + (y - cy) * (1 - factor));
+          out.data[i] = red[0];
+          out.data[i + 2] = blue[2];
+        }
+      }
+      return out;
+    }
+    const angle = (Number(params.angle) || 0) * Math.PI / 180;
+    const dx = offset * Math.cos(angle);
+    const dy = offset * Math.sin(angle);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        out.data[i] = samplePixel(img, x - dx, y - dy)[0];
+        out.data[i + 2] = samplePixel(img, x + dx, y + dy)[2];
+      }
+    }
+    return out;
+  }
+
+  function vignette(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = clone(img);
+    const strength = clamp(Number(params.strength) || 0, 0, 1);
+    const radius = clamp(Number(params.radius) || 0, 0, 1);
+    const softness = Math.max(0.02, Number(params.softness) || 0.5);
+    const tint = hexToRgb(params.color || '#000000');
+    const cx = (width - 1) / 2;
+    const cy = (height - 1) / 2;
+    for (let y = 0; y < height; y += 1) {
+      const ny = (y - cy) / Math.max(1, height / 2);
+      for (let x = 0; x < width; x += 1) {
+        const nx = (x - cx) / Math.max(1, width / 2);
+        const distance = Math.sqrt(nx * nx + ny * ny);
+        let t = clamp((distance - radius) / softness, 0, 1);
+        t = t * t * (3 - 2 * t);
+        const factor = 1 - strength * t;
+        const i = (y * width + x) * 4;
+        out.data[i] = mix(out.data[i], tint[0], 1 - factor);
+        out.data[i + 1] = mix(out.data[i + 1], tint[1], 1 - factor);
+        out.data[i + 2] = mix(out.data[i + 2], tint[2], 1 - factor);
+      }
+    }
+    return out;
+  }
+
+  function blockDisplace(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(img.data);
+    const block = Math.max(4, pxSize(Number(params.block_size) || 40, img));
+    const maxOffset = Math.max(1, pxSize(Number(params.offset) || 80, img));
+    const count = clamp(Math.round(Number(params.count) || 12), 1, 200);
+    const wrap = params.wrap !== false;
+    const random = makeRng(Number(params.seed) || 2);
+    for (let n = 0; n < count; n += 1) {
+      const bw = Math.min(width, block);
+      const bh = Math.min(height, block);
+      const x = Math.floor(random() * Math.max(1, width - bw + 1));
+      const y = Math.floor(random() * Math.max(1, height - bh + 1));
+      const dx = Math.round((random() * 2 - 1) * maxOffset);
+      const dy = Math.round((random() * 2 - 1) * maxOffset);
+      if (!wrap && (x + dx < 0 || y + dy < 0 || x + dx + bw > width || y + dy + bh > height)) continue;
+      for (let oy = 0; oy < bh; oy += 1) {
+        for (let ox = 0; ox < bw; ox += 1) {
+          const sy = ((y + dy + oy) % height + height) % height;
+          const sx = ((x + dx + ox) % width + width) % width;
+          const src = (sy * width + sx) * 4;
+          const dst = ((y + oy) * width + x + ox) * 4;
+          out[dst] = out[src];
+          out[dst + 1] = out[src + 1];
+          out[dst + 2] = out[src + 2];
+          out[dst + 3] = out[src + 3];
+        }
+      }
+    }
+    return { width, height, data: out };
+  }
+
   const effects = {
     'dither.error_diffusion': {
       name: 'Диффузия ошибки',
@@ -1184,6 +1364,12 @@
       ],
       apply: threshold
     },
+    'dither.random': {
+      name: 'Случайный дизеринг', category: 'Дизеринг',
+      description: 'Равномерный шум вместо матрицы порогов.',
+      params: [PALETTE_PARAM, STRENGTH_PARAM, PIXEL_PARAM, { key: 'seed', label: 'Зерно', type: 'int', default: 1, min: 0, max: 99999, step: 1 }],
+      apply: randomDither
+    },
     'halftone.am': {
       name: 'AM-растр', category: 'Растр',
       description: 'Поворотный точечный растр с формой точки и dot gain.',
@@ -1224,6 +1410,16 @@
         { key: 'seed', label: 'Зерно', type: 'int', default: 7, min: 0, max: 99999, step: 1 }
       ],
       apply: riso
+    },
+    'halftone.fm': {
+      name: 'Стохастический растр (FM)', category: 'Растр',
+      description: 'Blue-noise растр без углов и розетки.',
+      params: [
+        { key: 'dot_gain', label: 'Прирост точки', type: 'range', default: 0, min: 0, max: 1, step: 0.05 },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
+      ],
+      apply: halftoneFM
     },
     'retro.scanlines': {
       name: 'Скан-линии', category: 'Retro',
@@ -1269,6 +1465,38 @@
       ],
       apply: lcd
     },
+    'retro.crt_mask': {
+      name: 'CRT-маска', category: 'Retro',
+      description: 'Апертурная решётка RGB или слот-маска.',
+      params: [
+        { key: 'kind', label: 'Тип', type: 'choice', default: 'aperture', options: [['aperture', 'Апертурная'], ['slot', 'Слот-маска']] },
+        { key: 'scale', label: 'Масштаб, px', type: 'range', default: 2, min: 1, max: 8, step: 1 },
+        { key: 'strength', label: 'Сила', type: 'range', default: 0.45, min: 0, max: 1, step: 0.05 },
+        { key: 'gain', label: 'Компенсация', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 }
+      ],
+      apply: crtMask
+    },
+    'retro.chromatic': {
+      name: 'Хроматическая аберрация', category: 'Retro',
+      description: 'Сдвиг или радиальное расхождение R/B.',
+      params: [
+        { key: 'mode', label: 'Режим', type: 'choice', default: 'shift', options: [['shift', 'Сдвиг'], ['radial', 'Радиальное']] },
+        { key: 'offset', label: 'Смещение, px', type: 'range', default: 2, min: 0, max: 50, step: 0.5 },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 0, min: 0, max: 360, step: 1 }
+      ],
+      apply: chromatic
+    },
+    'retro.vignette': {
+      name: 'Виньетка', category: 'Retro',
+      description: 'Радиальное затемнение с настраиваемым цветом краёв.',
+      params: [
+        { key: 'strength', label: 'Сила', type: 'range', default: 0.45, min: 0, max: 1, step: 0.05 },
+        { key: 'radius', label: 'Начало', type: 'range', default: 0.55, min: 0, max: 1, step: 0.05 },
+        { key: 'softness', label: 'Мягкость', type: 'range', default: 0.5, min: 0.02, max: 1.5, step: 0.05 },
+        { key: 'color', label: 'Цвет краёв', type: 'color', default: '#000000' }
+      ],
+      apply: vignette
+    },
     'retro.posterize': {
       name: 'Постеризация', category: 'Retro',
       description: 'Ограничение числа уровней на канал.',
@@ -1303,6 +1531,18 @@
         { key: 'seed', label: 'Зерно', type: 'int', default: 7, min: 0, max: 99999, step: 1 }
       ],
       apply: slice
+    },
+    'glitch.block_displace': {
+      name: 'Смещение блоков', category: 'Glitch',
+      description: 'Прямоугольные фрагменты переносятся из других мест кадра.',
+      params: [
+        { key: 'count', label: 'Блоков', type: 'range', default: 12, min: 1, max: 100, step: 1 },
+        { key: 'block_size', label: 'Размер, px', type: 'range', default: 40, min: 8, max: 200, step: 4 },
+        { key: 'offset', label: 'Смещение, px', type: 'range', default: 80, min: 1, max: 400, step: 4 },
+        { key: 'wrap', label: 'Заворачивать', type: 'bool', default: true },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 2, min: 0, max: 99999, step: 1 }
+      ],
+      apply: blockDisplace
     },
     'glitch.channel_shift': {
       name: 'Сдвиг каналов', category: 'Glitch',

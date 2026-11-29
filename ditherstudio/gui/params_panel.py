@@ -97,15 +97,14 @@ class SectionBand(QFrame):
         self.setObjectName("SectionHeader")
         self._color = color
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        dark = _is_dark_theme()
-        band_bg = _mix(COLORS["surface"], color, 0.22 if dark else 0.30)
-        band_text = color if dark else _mix(color, "#000000", 0.35)
+        band_bg = COLORS["surface_2"]
+        band_text = COLORS["text"]
         self.setStyleSheet(
             f"QFrame#SectionHeader {{ background: {band_bg}; "
-            f"border-left: 2px solid {color}; border-radius: 7px; }}"
+            f"border-left: 2px solid {color}; border-radius: 4px; }}"
         )
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(6, 4, 6, 4)
+        layout.setContentsMargins(6, 5, 6, 5)
         layout.setSpacing(4)
         self._arrow = QToolButton()
         self._arrow.setArrowType(Qt.ArrowType.DownArrow)
@@ -113,7 +112,7 @@ class SectionBand(QFrame):
         self._arrow.setFixedSize(18, 18)
         self._arrow.setStyleSheet(f"QToolButton {{ color: {band_text}; border: none; }}")
         layout.addWidget(self._arrow)
-        label = QLabel(title.upper())
+        label = QLabel(title)
         label.setObjectName("SectionTitle")
         label.setStyleSheet(f"color: {band_text};")
         layout.addWidget(label)
@@ -140,26 +139,6 @@ class SectionBand(QFrame):
             collapsed = self._arrow.arrowType() == Qt.ArrowType.DownArrow
             self.set_collapsed(collapsed)
         super().mouseReleaseEvent(event)
-
-
-def _tint(color: str, alpha: float) -> str:
-    rgb = QColor(color)
-    return f"rgba({rgb.red()}, {rgb.green()}, {rgb.blue()}, {alpha:.2f})"
-
-
-def _mix(first: str, second: str, amount: float) -> str:
-    a, b = QColor(first), QColor(second)
-    value = 255 * amount
-    return QColor(
-        int(round(a.red() + (b.red() - a.red()) * value / 255)),
-        int(round(a.green() + (b.green() - a.green()) * value / 255)),
-        int(round(a.blue() + (b.blue() - a.blue()) * value / 255)),
-    ).name()
-
-
-def _is_dark_theme() -> bool:
-    bg = QColor(COLORS["bg"])
-    return (bg.red() * 0.299 + bg.green() * 0.587 + bg.blue() * 0.114) < 128
 
 
 def _palette_colors(key: object) -> list[str]:
@@ -567,10 +546,10 @@ class ParamsPanel(QWidget):
         effect = get_effect(step.effect)
         category_color = CATEGORY_COLORS.get(effect.category, COLORS["accent"])
         self._badge.show()
-        self._badge.setText(CATEGORY_LABELS.get(effect.category, effect.category).upper())
+        self._badge.setText(CATEGORY_LABELS.get(effect.category, effect.category))
         self._badge.setStyleSheet(
-            f"color: {category_color}; background: {_tint(category_color, 0.16)};"
-            "border-radius: 7px; padding: 2px 8px; font-size: 8pt; font-weight: 600;"
+            f"color: {category_color}; background: transparent;"
+            "border: none; padding: 2px 0; font-size: 9pt; font-weight: 600;"
         )
         self._title.setText(effect.name)
         self._description.setText(effect.description)

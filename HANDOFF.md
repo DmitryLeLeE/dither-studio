@@ -1,7 +1,7 @@
 # Handoff — состояние проекта на 28.11.2026
 
 **Статус:** Windows-приложение и веб-версия собраны и проверены. 557 pytest,
-17 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
+18 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
 portable `.exe` и GitHub Pages. Интерфейс перестроен по референсу Dither Boy
 (рельс страниц, аккордеон параметров, три темы, режимы FULL/LIVE/STILL).
 Ниже — точное состояние и направления развития
@@ -86,11 +86,13 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
 - Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 557 тестов.
-- Web-версия: 23 эффекта, 12 пресетов; новый макет (рельс, аккордеон, три темы,
-  FULL/LIVE/STILL, правая колонка, блок тона). Playwright smoke 28.11.2026:
+- Web-версия: 29 эффектов, 12 пресетов; новый макет (рельс, аккордеон, три темы,
+  FULL/LIVE/STILL, правая колонка, блок тона). Дизайн 2026: нейтральные
+  поверхности, один акцент, радиусы 4–6 px, без капслока и цветных полос.
+  Playwright smoke 28.11.2026:
   стартовый VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение,
   включение тона меняет холст, экспорт PNG 141 457 байт, ошибок консоли нет;
-  `node --test` (алгоритмы + тон) — 17/17; `visual_check` 390/1440 — PASS,
+  `node --test` (алгоритмы + тон) — 18/18; `visual_check` 390/1440 — PASS,
   вылет 0 px, tap-target ≥44 px.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 - CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
@@ -113,7 +115,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 6. **Stage 16 — плагины эффектов.**
 7. **Stage 17 — web:** основные tap-target 44 px; Node- и Chromium-smoke в CI;
    добавить WebAssembly-ядра для 4K и визуальный regression screenshot.
-   Сейчас 23 эффекта и 24 Мп.
+   Сейчас 29 эффектов и 24 Мп.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 
@@ -157,6 +159,6 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
 русский UI, CI workflow есть (Playwright в CI пока нет), лимит 50 Мп, batch
-последовательный; web — 23 эффекта, 24 Мп, нет TIFF/ICC/batch.
+последовательный; web — 29 эффектов, 24 Мп, нет TIFF/ICC/batch.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

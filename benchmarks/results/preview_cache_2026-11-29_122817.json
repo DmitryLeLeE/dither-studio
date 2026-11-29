@@ -1,0 +1,38 @@
+{
+  "app_version": "0.1.0",
+  "timestamp": "2026-11-29T12:28:19",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "image": [
+    1600,
+    1067
+  ],
+  "preview_max": 1600,
+  "steps": 3,
+  "speedup_edit_last_step": 4.36,
+  "rows": [
+    {
+      "case": "no cache: cold render",
+      "seconds": 0.5214
+    },
+    {
+      "case": "no cache: repeated render",
+      "seconds": 0.4609
+    },
+    {
+      "case": "no cache: edit last step",
+      "seconds": 0.6188
+    },
+    {
+      "case": "cache: cold render",
+      "seconds": 0.5018
+    },
+    {
+      "case": "cache: repeated render",
+      "seconds": 0.0161
+    },
+    {
+      "case": "cache: edit last step",
+      "seconds": 0.142
+    }
+  ]
+}

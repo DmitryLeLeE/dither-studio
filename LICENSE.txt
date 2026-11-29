@@ -1,0 +1,25 @@
+Dither Studio
+Copyright (c) 2026 Dmitry Papilin. All rights reserved.
+
+Dither Studio is proprietary software. The source code is published in a public
+repository so that users and reviewers can inspect how the application works,
+verify the algorithms and build it for personal evaluation.
+
+You may:
+- read, study and build the source for personal, non-commercial evaluation;
+- use the built application for your own images and projects;
+- quote short fragments of the code and documentation with attribution.
+
+You may not, without written permission from the copyright holder:
+- redistribute the application, a modified build or a paid derivative;
+- remove or alter copyright notices;
+- use the name "Dither Studio" for a fork or a competing product;
+- sell the application or include it in a commercial product.
+
+The software is provided "as is", without warranty of any kind. The author is
+not liable for any damage or data loss resulting from its use. Always keep
+backups of original images and projects.
+
+Third-party components keep their own licences: numpy (BSD-3-Clause), Pillow
+(MIT-CMU), numba (BSD-2-Clause), PySide6/Qt (LGPL-3.0, dynamic linking). Their
+licence texts are shipped with the corresponding packages.

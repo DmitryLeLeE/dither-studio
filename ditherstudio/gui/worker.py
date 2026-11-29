@@ -14,7 +14,7 @@ import numpy as np
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from ..core.errors import DitherStudioError, RenderCancelled
-from ..core.image import ImageData, load_image
+from ..core.image import ImageData, load_image, load_image_bytes
 from ..core.pipeline import Pipeline
 from ..core.batch import BatchOptions, run_batch
 from ..core.renderer import (
@@ -43,6 +43,7 @@ class _PreviewTask(QRunnable):
         max_dim: int,
         full: bool = False,
         tint=None,
+        cache=None,
     ) -> None:
         super().__init__()
         self.generation = generation
@@ -51,6 +52,7 @@ class _PreviewTask(QRunnable):
         self.max_dim = max_dim
         self.full = full
         self.tint = tint
+        self.cache = cache
         self.cancel = new_cancel_flag()
         self.signals = _PreviewSignals()
         self.setAutoDelete(True)
@@ -81,6 +83,7 @@ class _PreviewTask(QRunnable):
                     cancel=self.cancel,
                     progress=progress,
                     tint=self.tint,
+                    cache=self.cache,
                 )
             self.signals.finished.emit(self.generation, result)
         except RenderCancelled:
@@ -104,7 +107,7 @@ class PreviewManager(QObject):
         self._timer.setSingleShot(True)
         self._timer.setInterval(110)
         self._timer.timeout.connect(self._start)
-        self._pending: tuple[ImageData, Pipeline, int, bool, object] | None = None
+        self._pending: tuple[ImageData, Pipeline, int, bool, object, object] | None = None
         self._generation = 0
         self._active_generation = -1
         self._task: _PreviewTask | None = None
@@ -118,23 +121,24 @@ class PreviewManager(QObject):
         *,
         full: bool = False,
         tint=None,
+        cache=None,
     ) -> None:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._active_generation = -1
         self._generation += 1
-        self._pending = (image, pipeline, int(max_dim), bool(full), tint)
+        self._pending = (image, pipeline, int(max_dim), bool(full), tint, cache)
         self._timer.start()
 
     def _start(self) -> None:
         if self._pending is None:
             return
-        image, pipeline, max_dim, full, tint = self._pending
+        image, pipeline, max_dim, full, tint, cache = self._pending
         self._pending = None
         self._generation += 1
         generation = self._generation
         self._active_generation = generation
-        task = _PreviewTask(generation, image, pipeline, max_dim, full, tint)
+        task = _PreviewTask(generation, image, pipeline, max_dim, full, tint, cache)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self._on_progress)
@@ -189,9 +193,7 @@ class _ExportTask(QRunnable):
         image: ImageData,
         pipeline: Pipeline,
         path: Path,
-        quality: int,
-        background: str,
-        overwrite: bool,
+        options: dict,
         tint=None,
     ) -> None:
         super().__init__()
@@ -199,9 +201,7 @@ class _ExportTask(QRunnable):
         self.image = image
         self.pipeline = pipeline
         self.path = path
-        self.quality = quality
-        self.background = background
-        self.overwrite = overwrite
+        self.options = dict(options)
         self.tint = tint
         self.cancel = new_cancel_flag()
         self.signals = _ExportSignals()
@@ -215,12 +215,10 @@ class _ExportTask(QRunnable):
                 self.image,
                 self.pipeline,
                 self.path,
-                quality=self.quality,
-                background=self.background,
-                overwrite=self.overwrite,
                 cancel=self.cancel,
                 progress=progress,
                 tint=self.tint,
+                **self.options,
             )
             self.signals.finished.emit(self.generation, result)
         except RenderCancelled:
@@ -249,16 +247,24 @@ class ExportManager(QObject):
         pipeline: Pipeline,
         path: Path,
         *,
-        quality: int,
-        background: str,
-        overwrite: bool,
+        quality: int = 95,
+        background: str = "#FFFFFF",
+        overwrite: bool = False,
         tint=None,
+        options: dict | None = None,
     ) -> int:
         if self._task is not None:
             self._task.cancel[0] = 1
         self._generation += 1
         generation = self._generation
-        task = _ExportTask(generation, image, pipeline, path, quality, background, overwrite, tint)
+        export_options = {
+            "quality": int(quality),
+            "background": background,
+            "overwrite": bool(overwrite),
+        }
+        if options:
+            export_options.update(options)
+        task = _ExportTask(generation, image, pipeline, path, export_options, tint)
         task.signals.finished.connect(self._on_finished)
         task.signals.failed.connect(self._on_failed)
         task.signals.progress.connect(self.progress.emit)
@@ -292,15 +298,20 @@ class _LoadSignals(QObject):
 
 
 class _LoadTask(QRunnable):
-    def __init__(self, generation: int, path: Path) -> None:
+    def __init__(self, generation: int, path: Path | None, data: bytes | None = None, name: str = "") -> None:
         super().__init__()
         self.generation = generation
         self.path = path
+        self.data = data
+        self.name = name
         self.signals = _LoadSignals()
 
     def run(self) -> None:
         try:
-            image = load_image(self.path)
+            if self.data is not None:
+                image = load_image_bytes(self.data, name=self.name or "image")
+            else:
+                image = load_image(self.path)
             self.signals.loaded.emit(self.generation, image)
         except DitherStudioError as exc:
             self.signals.failed.emit(self.generation, str(exc))
@@ -320,9 +331,15 @@ class LoadManager(QObject):
         self._task: _LoadTask | None = None
 
     def load(self, path: str | Path) -> int:
+        return self._start(Path(path), None, "")
+
+    def load_bytes(self, data: bytes, name: str = "image") -> int:
+        return self._start(None, data, name)
+
+    def _start(self, path: Path | None, data: bytes | None, name: str) -> int:
         self._generation += 1
         generation = self._generation
-        task = _LoadTask(generation, Path(path))
+        task = _LoadTask(generation, path, data, name)
         task.signals.loaded.connect(self._on_loaded)
         task.signals.failed.connect(self._on_failed)
         self._task = task

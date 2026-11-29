@@ -174,9 +174,11 @@ class StageBar(QFrame):
         button = QToolButton()
         button.setObjectName("StageButton")
         button.setToolTip(tooltip)
+        button.setAccessibleName(tooltip)
         button.setIcon(make_icon(icon_name, COLORS["muted"], 40))
-        button.setIconSize(QSize(16, 16))
-        button.setFixedSize(28, 26)
+        button.setIconSize(QSize(17, 17))
+        button.setFixedSize(30, 28)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(signal.emit)
         return button
 
@@ -272,6 +274,7 @@ class CanvasHost(QWidget):
         super().__init__(parent)
         self.setObjectName("CanvasHost")
         self._bar = bar
+        self._canvas = canvas
         bar.setParent(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -287,12 +290,15 @@ class CanvasHost(QWidget):
     def _place_bar(self) -> None:
         self._bar.adjustSize()
         hint = self._bar.sizeHint()
-        width = min(max(hint.width(), 360), max(320, self.width() - 40))
-        height = max(hint.height(), 40)
+        width = min(max(hint.width(), 380), max(320, self.width() - 40))
+        height = max(hint.height(), 42)
         x = (self.width() - width) // 2
-        y = self.height() - height - 16
+        y = self.height() - height - 14
         self._bar.setGeometry(x, y, width, height)
         self._bar.raise_()
+        setter = getattr(self._canvas, "set_bottom_inset", None)
+        if callable(setter):
+            setter(max(0, self.height() - y + 10))
 
 
 class PageHeader(QWidget):

@@ -60,7 +60,6 @@ class Sidebar(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("Sidebar")
-        self.setFixedWidth(300)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
@@ -81,9 +80,9 @@ class Sidebar(QWidget):
         # -- brand ---------------------------------------------------------
         brand = QWidget()
         brand_layout = QVBoxLayout(brand)
-        brand_layout.setContentsMargins(18, 18, 18, 10)
-        brand_layout.setSpacing(8)
-        mark = BrandMark(76)
+        brand_layout.setContentsMargins(16, 14, 16, 10)
+        brand_layout.setSpacing(6)
+        mark = BrandMark(40)
         brand_layout.addWidget(mark, alignment=Qt.AlignmentFlag.AlignHCenter)
         word = QLabel("Dither Studio")
         word.setObjectName("BrandWord")
@@ -92,7 +91,7 @@ class Sidebar(QWidget):
         version = QLabel(f"v{__version__} · web и desktop")
         version.setObjectName("Faint")
         version.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        version.setStyleSheet("font-size: 8pt;")
+        version.setStyleSheet("font-size: 11px;")
         brand_layout.addWidget(version)
         layout.addWidget(brand)
         layout.addWidget(Divider())
@@ -226,10 +225,6 @@ class Sidebar(QWidget):
             self._theme_group.addButton(button)
             appearance_layout.addWidget(button)
             self._theme_buttons[key] = button
-        reset_theme = QPushButton("Сбросить оформление")
-        reset_theme.setObjectName("Ghost")
-        reset_theme.clicked.connect(self.themeResetRequested.emit)
-        appearance_layout.addWidget(reset_theme)
         layout.addWidget(appearance)
         layout.addWidget(Divider())
 

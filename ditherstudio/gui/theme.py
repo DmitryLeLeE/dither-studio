@@ -1,9 +1,17 @@
 """Theme tokens and stylesheet for the Qt front-end.
 
-Three palettes share one layout: graphite ``dark``, warm ``cream`` and
-``pink``.  Widgets read :data:`COLORS` at paint time, so switching a theme is
-a dictionary update plus a new stylesheet — no widget rebuild is required for
-colours, only for cached icons.
+The project has one brand palette — rose quartz ``pink``.  Widgets read
+:data:`COLORS` at paint time, so switching a theme is a dictionary update plus
+a new stylesheet — no widget rebuild is required for colours, only for cached
+icons.  Legacy settings that still contain ``dark`` or ``cream`` fall back to
+pink in :func:`apply_theme`.
+
+Token names follow a semantic layer (``bg``, ``surface``, ``border``,
+``text_primary`` …) and keep the historical short aliases (``text``,
+``muted``, ``faint``, ``line``) because the painting code uses them.
+Contrast ratios are checked by :func:`contrast_report` and by
+``tests/test_theme.py``; ``faint`` is the weakest readable level and must stay
+at or above 4.5:1 on both ``bg`` and ``surface``.
 """
 
 from __future__ import annotations
@@ -15,94 +23,148 @@ from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
 THEMES: dict[str, dict[str, str]] = {
-    "dark": {
-        "key": "dark",
-        "name": "Тёмная",
-        "bg": "#111110",
-        "surface": "#161615",
-        "surface_2": "#1C1B19",
-        "surface_3": "#232220",
-        "line": "#2E2C28",
-        "line_soft": "#242320",
-        "text": "#ECE8DF",
-        "muted": "#A39E94",
-        "faint": "#6E6960",
-        "accent": "#D9A45B",
-        "accent_hover": "#E4B575",
-        "accent_soft": "#2A2318",
-        "on_accent": "#171208",
-        "danger": "#D96B6B",
-        "success": "#7FAE8B",
-        "canvas": "#0A0A09",
-        "check_a": "#171615",
-        "check_b": "#1F1E1B",
-        "shadow": "#000000",
-    },
-    "cream": {
-        "key": "cream",
-        "name": "Кремовая",
-        "bg": "#EFEBE1",
-        "surface": "#F5F1E8",
-        "surface_2": "#E8E3D7",
-        "surface_3": "#DFD8C9",
-        "line": "#CFC7B6",
-        "line_soft": "#DDD6C7",
-        "text": "#25231E",
-        "muted": "#6B655B",
-        "faint": "#948C7E",
-        "accent": "#5A6B3F",
-        "accent_hover": "#6B7D4C",
-        "accent_soft": "#DDE3D0",
-        "on_accent": "#FBFCF7",
-        "danger": "#8E3B32",
-        "success": "#4F7048",
-        "canvas": "#E5DED0",
-        "check_a": "#EBE5D8",
-        "check_b": "#E1DACB",
-        "shadow": "#B9B09C",
-    },
     "pink": {
         "key": "pink",
         "name": "Розовая",
-        "bg": "#F3E7E9",
-        "surface": "#F9F1F2",
-        "surface_2": "#EFDFE2",
-        "surface_3": "#E6D2D6",
-        "line": "#D6BCC2",
-        "line_soft": "#E4D2D6",
-        "text": "#2E2426",
-        "muted": "#776366",
-        "faint": "#9C888B",
-        "accent": "#8E4A5B",
-        "accent_hover": "#A35B6D",
-        "accent_soft": "#EAD6DB",
-        "on_accent": "#FFF7F8",
-        "danger": "#A33B4E",
-        "success": "#527A5C",
-        "canvas": "#EADCDE",
-        "check_a": "#F0E3E5",
-        "check_b": "#E7D6D9",
-        "shadow": "#C4A8AE",
+        "bg": "#FBE9EF",
+        "surface": "#FFF6F8",
+        "surface_2": "#F6DDE6",
+        "surface_3": "#EECBD7",
+        "line": "#D8AAB9",
+        "line_soft": "#EBC7D3",
+        "text": "#2C161D",
+        "muted": "#6B4653",
+        "faint": "#7A5562",
+        "accent": "#A62B58",
+        "accent_hover": "#BD3A68",
+        "accent_soft": "#F6D9E3",
+        "on_accent": "#FFFFFF",
+        "danger": "#A62B3E",
+        "warning": "#80500F",
+        "success": "#3F6B48",
+        "focus": "#A62B58",
+        "canvas": "#F0D8E0",
+        "check_a": "#F7E3E9",
+        "check_b": "#EFD3DC",
+        "shadow": "#C9A6B1",
     },
 }
 
-DEFAULT_THEME = "dark"
+#: Semantic aliases injected into every theme dictionary, so
+#: ``COLORS["text_primary"]`` and ``COLORS["text"]`` mean the same thing.
+_ALIASES = {
+    "surface_elevated": "surface_2",
+    "surface_overlay": "surface_3",
+    "border": "line",
+    "border_soft": "line_soft",
+    "text_primary": "text",
+    "text_secondary": "muted",
+    "text_muted": "faint",
+    "selection": "accent_soft",
+    "error": "danger",
+}
+
+for _theme in THEMES.values():
+    for _alias, _source in _ALIASES.items():
+        _theme.setdefault(_alias, _theme[_source])
+
+DEFAULT_THEME = "pink"
 COLORS: dict[str, str] = dict(THEMES[DEFAULT_THEME])
 _current_theme = DEFAULT_THEME
 
 CATEGORY_COLORS = {
-    "Dithering": "#C2A06B",
-    "Halftone": "#7E9E9C",
-    "Retro": "#A293AC",
-    "Glitch": "#B5838A",
-    "Color": "#94A17E",
+    "Dithering": "#8A5A2E",
+    "Halftone": "#3F6E6B",
+    "Retro": "#6B5477",
+    "Glitch": "#8A3F4E",
+    "Color": "#4F6338",
 }
+
+#: Pairs checked by the accessibility test (WCAG AA for normal text).
+CONTRAST_PAIRS: tuple[tuple[str, str, float], ...] = (
+    ("text", "bg", 4.5),
+    ("text", "surface", 4.5),
+    ("text", "surface_2", 4.5),
+    ("muted", "bg", 4.5),
+    ("muted", "surface", 4.5),
+    ("muted", "surface_2", 4.5),
+    ("muted", "accent_soft", 4.5),
+    ("faint", "bg", 4.5),
+    ("faint", "surface", 4.5),
+    ("accent", "bg", 3.0),
+    ("accent", "surface", 3.0),
+    ("on_accent", "accent", 4.5),
+    ("success", "surface", 4.5),
+    ("danger", "surface", 4.5),
+    ("warning", "surface", 4.5),
+    ("text", "canvas", 4.5),
+)
+
+
+def _rgb(hex_color: str) -> tuple[float, float, float]:
+    value = hex_color.lstrip("#")
+    return tuple(int(value[i : i + 2], 16) / 255.0 for i in (0, 2, 4))  # type: ignore[return-value]
+
+
+def relative_luminance(hex_color: str) -> float:
+    """WCAG 2.x relative luminance of an sRGB colour."""
+
+    def linear(channel: float) -> float:
+        return channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(channel) for channel in _rgb(hex_color))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(foreground: str, background: str) -> float:
+    """WCAG contrast ratio between two ``#RRGGBB`` colours."""
+
+    first = relative_luminance(foreground)
+    second = relative_luminance(background)
+    high, low = max(first, second), min(first, second)
+    return (high + 0.05) / (low + 0.05)
+
+
+def contrast_report(name: str) -> list[tuple[str, str, float, float]]:
+    """Return ``(fg, bg, ratio, minimum)`` for every checked pair of a theme."""
+
+    tokens = THEMES[name]
+    return [
+        (fg, bg, contrast_ratio(tokens[fg], tokens[bg]), minimum)
+        for fg, bg, minimum in CONTRAST_PAIRS
+    ]
+
+
+def contrast_failures(name: str | None = None) -> list[tuple[str, str, str, float, float]]:
+    """List ``(theme, fg, bg, ratio, minimum)`` pairs below their minimum."""
+
+    failures = []
+    for theme_name in [name] if name else THEMES:
+        for fg, bg, ratio, minimum in contrast_report(theme_name):
+            if ratio + 1e-9 < minimum:
+                failures.append((theme_name, fg, bg, ratio, minimum))
+    return failures
+
+
+# --------------------------------------------------------------------------
+# Theme-aware static assets (combo arrows, check marks).  They are generated
+# by ``tools/make_ui_assets.py`` from these same tokens, so an arrow cannot
+# become invisible on a light theme.
+# --------------------------------------------------------------------------
+def _asset_path(kind: str, theme_key: str) -> str:
+    assets = Path(__file__).parent / "assets"
+    candidate = assets / f"{kind}_{theme_key}.png"
+    fallback = assets / f"{kind}.png"
+    if candidate.is_file():
+        return candidate.as_posix()
+    return fallback.as_posix() if fallback.is_file() else ""
+
 
 _STYLESHEET = Template(
     """
 * {
     font-family: "Segoe UI";
-    font-size: 9.5pt;
+    font-size: 14px;
     outline: none;
 }
 QMainWindow, QDialog, QWidget#AppRoot {
@@ -143,24 +205,26 @@ QLabel#Faint {
 }
 QLabel#PageTitle {
     color: $muted;
-    font-size: 8.5pt;
+    font-size: 11px;
     font-weight: 600;
-    letter-spacing: 0.4px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
 }
 QLabel#SectionLabel {
     color: $faint;
-    font-size: 8.5pt;
+    font-size: 11px;
     font-weight: 600;
+    letter-spacing: 0.6px;
 }
 QLabel#BrandWord {
     color: $text;
     font-weight: 600;
-    letter-spacing: 1.4px;
-    font-size: 8.5pt;
+    letter-spacing: 1.6px;
+    font-size: 13px;
 }
 QLabel#EffectTitle {
     color: $text;
-    font-size: 14pt;
+    font-size: 20px;
     font-weight: 700;
 }
 QLabel#Chip {
@@ -168,32 +232,39 @@ QLabel#Chip {
     background: $accent_soft;
     border-radius: 4px;
     padding: 2px 8px;
-    font-size: 8pt;
+    font-size: 11px;
     font-weight: 600;
 }
 QLabel#Value {
     color: $muted;
     font-family: "Cascadia Mono", "Consolas";
-    font-size: 9pt;
+    font-size: 12px;
 }
 QLabel#StageZoom {
     color: $text;
     font-family: "Cascadia Mono", "Consolas";
-    font-size: 9pt;
+    font-size: 12px;
+}
+QLabel#ShortcutHint {
+    color: $faint;
+    font-size: 11px;
 }
 QPushButton {
     background: $surface_2;
     color: $text;
     border: 1px solid $line;
-    border-radius: 4px;
-    padding: 6px 12px;
-    min-height: 18px;
+    border-radius: 5px;
+    padding: 7px 14px;
+    min-height: 20px;
 }
 QPushButton:hover {
     background: $surface_3;
 }
 QPushButton:pressed {
     background: $bg;
+}
+QPushButton:focus {
+    border: 1px solid $focus;
 }
 QPushButton:disabled {
     color: $faint;
@@ -203,11 +274,15 @@ QPushButton:disabled {
 QPushButton#Accent {
     background: $accent;
     color: $on_accent;
-    border: none;
+    border: 1px solid $accent;
     font-weight: 600;
 }
 QPushButton#Accent:hover {
     background: $accent_hover;
+    border-color: $accent_hover;
+}
+QPushButton#Accent:focus {
+    border: 1px solid $text;
 }
 QPushButton#Accent:disabled {
     background: $surface_3;
@@ -218,19 +293,22 @@ QPushButton#Ghost {
     background: transparent;
     border: 1px solid transparent;
     color: $muted;
-    padding: 4px 6px;
+    padding: 5px 8px;
 }
 QPushButton#Ghost:hover {
     background: $surface_2;
     color: $text;
+}
+QPushButton#Ghost:focus {
+    border: 1px solid $focus;
 }
 QPushButton#Chip {
     background: transparent;
     border: 1px solid $line;
     color: $muted;
     border-radius: 4px;
-    padding: 4px 12px;
-    font-size: 9pt;
+    padding: 5px 12px;
+    font-size: 12px;
 }
 QPushButton#Chip:checked {
     background: $accent_soft;
@@ -240,18 +318,21 @@ QPushButton#Chip:checked {
 QPushButton#ThemeChip {
     background: $surface_2;
     border: 1px solid $line;
-    border-radius: 4px;
-    padding: 6px 8px;
+    border-radius: 5px;
+    padding: 7px 9px;
     text-align: left;
 }
 QPushButton#ThemeChip:checked {
     border: 1px solid $accent;
     background: $accent_soft;
 }
+QPushButton#ThemeChip:focus {
+    border: 1px solid $focus;
+}
 QToolButton {
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 4px;
+    border-radius: 5px;
     padding: 4px;
     color: $text;
 }
@@ -261,14 +342,20 @@ QToolButton:hover {
 QToolButton:pressed, QToolButton:checked {
     background: $surface_3;
 }
+QToolButton:focus {
+    border: 1px solid $focus;
+}
 QToolButton#RailButton {
     background: transparent;
     border: none;
     border-left: 2px solid transparent;
-    border-radius: 4px;
+    border-radius: 5px;
 }
 QToolButton#RailButton:hover {
     background: $surface_2;
+}
+QToolButton#RailButton:focus {
+    border-left: 2px solid $focus;
 }
 QToolButton#RailButton:checked {
     background: $accent_soft;
@@ -279,9 +366,9 @@ QToolButton#SegBtn {
     border: none;
     border-radius: 4px;
     color: $muted;
-    font-size: 8.5pt;
+    font-size: 12px;
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 5px 12px;
 }
 QToolButton#SegBtn:hover {
     color: $text;
@@ -290,14 +377,20 @@ QToolButton#SegBtn:checked {
     background: $accent;
     color: $on_accent;
 }
+QToolButton#SegBtn:focus {
+    border: 1px solid $focus;
+}
 QToolButton#StageButton {
     background: transparent;
     border: none;
-    border-radius: 4px;
+    border-radius: 5px;
     padding: 3px;
 }
 QToolButton#StageButton:hover {
     background: $surface_2;
+}
+QToolButton#StageButton:focus {
+    border: 1px solid $focus;
 }
 QFrame#Card {
     background: $surface_2;
@@ -307,7 +400,7 @@ QFrame#Card {
 QFrame#StageBar {
     background: $surface;
     border: 1px solid $line;
-    border-radius: 6px;
+    border-radius: 7px;
 }
 QFrame#Divider {
     background: $line_soft;
@@ -319,29 +412,39 @@ QFrame#SectionHeader {
     border: none;
     border-radius: 4px;
 }
+QFrame#SectionHeader:focus {
+    border: 1px solid $focus;
+}
 QLabel#SectionTitle {
-    font-size: 8.5pt;
+    font-size: 12px;
     font-weight: 600;
 }
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox {
     background: $bg;
     color: $text;
     border: 1px solid $line;
-    border-radius: 4px;
-    padding: 5px 7px;
-    min-height: 18px;
+    border-radius: 5px;
+    padding: 6px 8px;
+    min-height: 20px;
     selection-background-color: $accent;
     selection-color: $on_accent;
 }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {
-    border-color: $accent;
+    border: 1px solid $focus;
+}
+QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled, QComboBox:disabled {
+    color: $faint;
+    background: $surface_2;
+    border-color: $line_soft;
 }
 QComboBox::drop-down {
     border: none;
-    width: 18px;
+    width: 24px;
 }
-QComboBox:disabled {
-    color: $faint;
+QComboBox::down-arrow {
+    image: url("$ARROW_DOWN");
+    width: 10px;
+    height: 7px;
 }
 QComboBox QAbstractItemView {
     background: $surface;
@@ -349,67 +452,83 @@ QComboBox QAbstractItemView {
     selection-background-color: $surface_3;
     color: $text;
     padding: 4px;
+    outline: none;
 }
 QSpinBox::up-button, QDoubleSpinBox::up-button {
     subcontrol-origin: border;
     subcontrol-position: top right;
-    width: 16px;
+    width: 18px;
     background: $surface_2;
     border-left: 1px solid $line;
-    border-top-right-radius: 3px;
+    border-top-right-radius: 4px;
 }
 QSpinBox::down-button, QDoubleSpinBox::down-button {
     subcontrol-origin: border;
     subcontrol-position: bottom right;
-    width: 16px;
+    width: 18px;
     background: $surface_2;
     border-left: 1px solid $line;
-    border-bottom-right-radius: 3px;
+    border-bottom-right-radius: 4px;
 }
 QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {
-    image: url("__ARROW_UP__");
+    image: url("$ARROW_UP");
     width: 9px;
     height: 6px;
 }
 QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {
-    image: url("__ARROW_DOWN__");
+    image: url("$ARROW_DOWN");
     width: 9px;
     height: 6px;
 }
 QCheckBox {
     color: $text;
-    spacing: 8px;
+    spacing: 9px;
+    min-height: 22px;
+}
+QCheckBox:focus {
+    color: $accent;
 }
 QCheckBox::indicator {
-    width: 16px;
-    height: 16px;
-    border-radius: 3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 4px;
     border: 1px solid $line;
     background: $bg;
+}
+QCheckBox::indicator:hover {
+    border-color: $accent;
 }
 QCheckBox::indicator:checked {
     background: $accent;
     border-color: $accent;
+    image: url("$CHECK_MARK");
+}
+QCheckBox::indicator:disabled {
+    background: $surface_2;
+    border-color: $line_soft;
 }
 QSlider::groove:horizontal {
-    height: 4px;
+    height: 5px;
     background: $surface_3;
-    border-radius: 2px;
+    border-radius: 3px;
 }
 QSlider::sub-page:horizontal {
     background: $accent;
-    border-radius: 2px;
+    border-radius: 3px;
 }
 QSlider::handle:horizontal {
     background: $accent;
-    width: 14px;
-    height: 14px;
+    width: 15px;
+    height: 15px;
     margin: -6px 0;
-    border-radius: 6px;
+    border-radius: 7px;
     border: 2px solid $surface;
 }
 QSlider::handle:horizontal:hover {
     background: $accent_hover;
+}
+QSlider::handle:horizontal:focus {
+    border: 2px solid $focus;
 }
 QSlider::groove:horizontal:disabled {
     background: $line_soft;
@@ -424,13 +543,17 @@ QSlider::handle:horizontal:disabled {
 QTreeWidget, QListWidget {
     background: transparent;
     color: $text;
-    border: none;
+    border: 1px solid transparent;
+    border-radius: 5px;
     padding: 0;
     outline: none;
 }
+QTreeWidget:focus, QListWidget:focus {
+    border: 1px solid $focus;
+}
 QTreeWidget::item, QListWidget::item {
-    padding: 6px 7px;
-    border-radius: 4px;
+    padding: 7px 8px;
+    border-radius: 5px;
 }
 QTreeWidget::item:hover, QListWidget::item:hover {
     background: $surface_2;
@@ -440,7 +563,7 @@ QTreeWidget::item:selected, QListWidget::item:selected {
     color: $text;
 }
 QListWidget#PipelineList::item {
-    padding: 7px 6px;
+    padding: 8px 7px;
     margin: 2px 0;
     border: 1px solid transparent;
 }
@@ -455,7 +578,7 @@ QHeaderView::section {
     background: $surface;
     color: $muted;
     border: none;
-    padding: 5px;
+    padding: 6px;
 }
 QScrollArea {
     border: none;
@@ -463,13 +586,13 @@ QScrollArea {
 }
 QScrollBar:vertical {
     background: transparent;
-    width: 10px;
+    width: 11px;
     margin: 2px;
 }
 QScrollBar::handle:vertical {
     background: $line;
     border-radius: 4px;
-    min-height: 28px;
+    min-height: 30px;
 }
 QScrollBar::handle:vertical:hover {
     background: $muted;
@@ -481,13 +604,13 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical {
 }
 QScrollBar:horizontal {
     background: transparent;
-    height: 10px;
+    height: 11px;
     margin: 2px;
 }
 QScrollBar::handle:horizontal {
     background: $line;
     border-radius: 4px;
-    min-width: 28px;
+    min-width: 30px;
 }
 QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal,
 QScrollBar::add-page:horizontal, QScrollBar::sub-page:horizontal {
@@ -498,7 +621,11 @@ QStatusBar {
     background: $surface;
     color: $faint;
     border-top: 1px solid $line_soft;
-    min-height: 24px;
+    min-height: 26px;
+    font-size: 12px;
+}
+QStatusBar QLabel {
+    font-size: 12px;
 }
 QStatusBar::item {
     border: none;
@@ -526,7 +653,8 @@ QToolTip {
     background: $surface_3;
     color: $text;
     border: 1px solid $line;
-    padding: 5px 7px;
+    padding: 6px 8px;
+    font-size: 12px;
 }
 QMenuBar {
     background: $surface;
@@ -534,7 +662,7 @@ QMenuBar {
     border-bottom: 1px solid $line_soft;
 }
 QMenuBar::item {
-    padding: 5px 9px;
+    padding: 6px 11px;
     background: transparent;
 }
 QMenuBar::item:selected {
@@ -549,11 +677,14 @@ QMenu {
     padding: 6px;
 }
 QMenu::item {
-    padding: 6px 26px 6px 22px;
-    border-radius: 3px;
+    padding: 7px 28px 7px 24px;
+    border-radius: 4px;
 }
 QMenu::item:selected {
     background: $surface_3;
+}
+QMenu::item:disabled {
+    color: $faint;
 }
 QMenu::separator {
     height: 1px;
@@ -564,7 +695,7 @@ QMessageBox {
     background: $surface;
 }
 QDialogButtonBox QPushButton {
-    min-width: 92px;
+    min-width: 96px;
 }
 """
 )
@@ -572,8 +703,10 @@ QDialogButtonBox QPushButton {
 
 def stylesheet(tokens: dict[str, str] | None = None) -> str:
     values = dict(tokens or COLORS)
-    values["__ARROW_UP__"] = (Path(__file__).parent / "assets" / "arrow_up.png").as_posix()
-    values["__ARROW_DOWN__"] = (Path(__file__).parent / "assets" / "arrow_down.png").as_posix()
+    theme_key = values.get("key", DEFAULT_THEME)
+    values["ARROW_UP"] = _asset_path("arrow_up", theme_key)
+    values["ARROW_DOWN"] = _asset_path("arrow_down", theme_key)
+    values["CHECK_MARK"] = _asset_path("check", theme_key)
     return _STYLESHEET.substitute(values)
 
 
@@ -612,8 +745,9 @@ def apply_theme(app: QApplication, name: str | None = None) -> str:
     palette.setColor(QPalette.ColorRole.HighlightedText, QColor(tokens["on_accent"]))
     palette.setColor(QPalette.ColorRole.ToolTipBase, QColor(tokens["surface_3"]))
     palette.setColor(QPalette.ColorRole.ToolTipText, QColor(tokens["text"]))
+    palette.setColor(QPalette.ColorRole.PlaceholderText, QColor(tokens["faint"]))
     app.setPalette(palette)
-    font = QFont("Segoe UI", 9)
+    font = QFont("Segoe UI", 10)
     font.setHintingPreference(QFont.HintingPreference.PreferDefaultHinting)
     app.setFont(font)
     app.setStyleSheet(stylesheet(tokens))

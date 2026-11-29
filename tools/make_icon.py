@@ -11,7 +11,7 @@ OUT = ROOT / "ditherstudio" / "assets"
 
 
 def build_icon(size: int = 1024) -> Image.Image:
-    image = Image.new("RGB", (size, size), "#14161B")
+    image = Image.new("RGB", (size, size), "#2A151E")
     draw = ImageDraw.Draw(image)
     steps = 16
     step = size // steps
@@ -21,14 +21,14 @@ def build_icon(size: int = 1024) -> Image.Image:
             value = (column + row) / (2.0 * steps)
             threshold = ((column * 3 + row * 7) % 16) / 16.0
             on = value + 0.2 > threshold
-            color = "#F0A63C" if on else "#2A2F3A"
+            color = "#E86A9A" if on else "#4A2733"
             x = column * step + gap
             y = row * step + gap
             draw.rectangle([x, y, x + step - 2 * gap, y + step - 2 * gap], fill=color)
     border = max(2, size // 48)
     draw.rectangle(
         [border // 2, border // 2, size - 1 - border // 2, size - 1 - border // 2],
-        outline="#F0A63C",
+        outline="#E86A9A",
         width=border,
     )
     return image

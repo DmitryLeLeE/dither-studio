@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication
 from .icons import app_icon
 from .main_window import MainWindow
 from .theme import apply_theme
+from ..version import APP_NAME, __version__
 
 
 def _register_system_fonts() -> None:
@@ -36,9 +37,9 @@ def run(image_path: str | Path | None = None) -> int:
         os.environ.setdefault("QT_QPA_FONTDIR", str(font_dir))
     app = QApplication.instance() or QApplication(sys.argv)
     _register_system_fonts()
-    app.setApplicationName("Dither Studio")
+    app.setApplicationName(APP_NAME)
     app.setOrganizationName("Mitra")
-    app.setApplicationVersion("0.1.0")
+    app.setApplicationVersion(__version__)
     apply_theme(app)
     app.setWindowIcon(app_icon())
     window = MainWindow()

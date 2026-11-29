@@ -1,0 +1,7 @@
+case,seconds
+no cache: cold render,0.5214
+no cache: repeated render,0.4609
+no cache: edit last step,0.6188
+cache: cold render,0.5018
+cache: repeated render,0.0161
+cache: edit last step,0.1420

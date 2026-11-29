@@ -1,12 +1,15 @@
-# Handoff — состояние проекта на 28.11.2026
+# Handoff — состояние проекта на 29.11.2026
 
-**Статус:** Windows-приложение и веб-версия собраны и проверены. 557 pytest,
-18 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
-portable `.exe` и GitHub Pages. Интерфейс перестроен по референсу Dither Boy
-(рельс страниц, аккордеон параметров, три темы, режимы FULL/LIVE/STILL).
+**Статус:** Windows-приложение и веб-версия собраны и проверены. 614 pytest,
+19 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
+portable `.exe` и GitHub Pages. 29.11 добавлены проекты `.dstudio` v2 со
+встроенным изображением, автосохранение/восстановление, 16-bit/ICC/DPI/EXIF
+экспорт, слои pipeline и кэш превью. Интерфейс перестроен по референсу
+Dither Boy (рельс страниц, аккордеон параметров, розовая тема, FULL/LIVE/STILL).
 Ниже — точное состояние и направления развития
-**сверх текущего объёма** (установщик, тайловый 100% для >24 Мп, 16-bit/ICC,
-Yliluoma, локализация, 4K WebAssembly); они не блокируют текущую версию.
+**сверх текущего объёма** (собранный установщик и подпись, тайловый 100% для
+>24 Мп, маски шагов, Yliluoma, локализация, 4K WebAssembly); они не блокируют
+текущую версию.
 
 ## 1. Где что лежит
 
@@ -16,7 +19,7 @@ Yliluoma, локализация, 4K WebAssembly); они не блокирую�
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
 - Release: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v0.1.0>
-- Рабочее дерево: чистое (`git status --short` пусто) после коммита web-версии.
+- Рабочее дерево: **есть незакоммиченные правки 29.11** (commit/push не делались).
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -63,59 +66,53 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **557 passed, 0 failed, 0 skipped** (~85 с).
+- `pytest -q` → **614 passed, 0 failed, 0 skipped** (189,30 с; GUI-тестов стало
+  больше, поэтому дольше baseline).
 - Интерфейс: рельс страниц (Параметры/Библиотека/Pipeline), аккордеон параметров
-  со сбросом группы, три темы (тёмная/кремовая/розовая) с мгновенным
-  переключением, режимы FULL/LIVE/STILL, панель зума и undo/redo на холсте,
-  правая колонка с импортом/экспортом и пресетами со свотчами.
-  Скриншоты — `docs/screenshot-{dark,cream,pink,library,pipeline}.png`,
+  со сбросом группы, розовая тема с проверенным контрастом, режимы FULL/LIVE/STILL,
+  QSplitter, фокус-режим, панель зума и undo/redo.
+  Скриншоты — `docs/screenshot-{pink,library,pipeline,export,100}.png`,
   генератор — `tools\screenshot_ui.py`.
-- Формат экспорта из правой колонки подставляется в диалог (тест
-  `test_export_dialog_preselects_format`).
-- 29 эффектов (8 ядер диффузии + Riemersma), 13 палитр, 12 пресетов.
-- 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
-- 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
-- GUI offscreen: открытие 1200×800, пресет VHS, превью 535 мс, screenshot
-  `docs/screenshot-main.png`.
+- Экспорт: 16-bit PNG/TIFF, ICC sRGB, DPI, EXIF, resize; диалог показывает только
+  применимые к формату опции. 9 тестов в `test_export.py`.
+- Проекты `.dstudio` v2: ZIP с manifest + image + thumbnail + metadata, миграция
+  v1, автосейв раз в 30 с, восстановление, недавние с миниатюрами.
+- Pipeline v2: opacity и 6 режимов blend; кэш префикса (4,36× на правке хвоста).
+- 30 эффектов (8 ядер диффузии + Riemersma + плёнка), 13 палитр, 20 пресетов.
+- 1080p Game Boy: 1,16 с обработка / 1,93 с экспорт / 194,6 МБ peak.
+- 4K Game Boy: 5,54 / 5,88 с / 793,5 МБ; 4K CMYK: 18,00 / 16,50 с / 1020,3 МБ.
+- GUI offscreen: превью, розовая тема, экспорт-диалог, 100 % — скриншоты сняты.
 - Batch: 3 файла + вложенная папка, skip/overwrite, CSV, повреждённый файл,
   CLI `--dry-run`, GUI-диалог; 10 тестов.
-- Портативная сборка: `dist\DitherStudio\DitherStudio.exe`, 298 МБ;
-  `selftest` exit 0 (128×96), `uismoke` (1280×800), обычный запуск —
-  заголовок «Dither Studio — без изображения».
-- Полный 100%: для изображений до 24 Мп `1:1` запускает `render_full` в фоне,
-  `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
-  Для >24 Мп — превью.
-- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 557 тестов.
-- Web-версия: 29 эффектов, 12 пресетов; новый макет (рельс, аккордеон, три темы,
-  FULL/LIVE/STILL, правая колонка, блок тона). Дизайн 2026: нейтральные
-  поверхности, один акцент, радиусы 4–6 px, без капслока и цветных полос.
-  Playwright smoke 28.11.2026:
-  стартовый VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение,
-  включение тона меняет холст, экспорт PNG 141 457 байт, ошибок консоли нет;
-  `node --test` (алгоритмы + тон) — 18/18; `visual_check` 390/1440 — PASS,
-  вылет 0 px, tap-target ≥44 px.
-- CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
-- CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
-  прогон `46235881354` (коммит `89e1129`) — все три job **success**,
-  Pages собран из `89e1129`.
+- Портативная сборка: `dist\DitherStudio\DitherStudio.exe`, 298 МБ; пересобрана
+  29.11.2026, `selftest` и `uismoke` прошли. ZIP/SHA — `build_release.ps1`.
+- Полный 100%: до 24 Мп `1:1` запускает `render_full` в фоне, скриншот
+  `docs/screenshot-100.png`; для >24 Мп — превью.
+- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha.
+- Web-версия: 30 эффектов, 20 пресетов; новый макет, розовая тема, FULL/LIVE/STILL,
+  блок тона. Playwright smoke 28.11: экспорт PNG, ошибок консоли нет;
+  `node --test` — 19/19; `visual_check` 390/1440 — PASS.
+- CSV/JSON: `benchmarks/results/benchmark_2026-11-29_122807.*` и
+  `preview_cache_2026-11-29_122817.*`.
+- CI: version + Windows/pytest + Ubuntu/Node + Chromium smoke; последний
+  зелёный прогон — `46235881354` на коммите `89e1129` (557 тестов). Правки
+  29.11 не запушены, для них CI ещё не запускался.
+- Установщик: скрипт и `.iss` готовы, Inno Setup 6 отсутствует → **BLOCKED**.
 
 ## 4. Что дальше (по приоритету)
 
-1. **Stage 10 — установщик.** Inno Setup/MSIX, деинсталлятор, ассоциация
-   `.dstudio`, подпись кода (SmartScreen). Портативная one-folder сборка уже
-   готова: `tools\build_exe.ps1`, проверки `selftest`/`uismoke`.
-2. **Stage 12 — тайловый 100%.** Для изображений до 24 Мп уже есть полный
-   фоновый рендер; нужен тайловый путь для большего размера, кэш и отмена при
+1. **Установщик.** Установить Inno Setup 6, собрать
+   `tools\build_installer.ps1`, проверить установку/удаление и ассоциацию
+   `.dstudio` на чистой машине. Подпись — только при наличии сертификата.
+2. **Собрать ZIP и установщик** из текущего `dist`, затем проверить на чистой
+   машине; `selftest`/`uismoke` уже прошли.
+3. **Тайловый 100%** для изображений >24 Мп: кэш тайлов, отмена при
    панорамировании.
-3. **Stage 13 — 16-bit + ICC.** Отдельный путь сохранения; не ломать 8-битный.
-4. **Stage 14 — новые алгоритмы.** Yliluoma, void-and-cluster (Riemersma уже
-   готов). Только с тестами и записью в ALGORITHMS/PROJECT_STATUS; не
-   переименовывать существующие.
-5. **Stage 15 — локализация/доступность.**
-6. **Stage 16 — плагины эффектов.**
-7. **Stage 17 — web:** основные tap-target 44 px; Node- и Chromium-smoke в CI;
-   добавить WebAssembly-ядра для 4K и визуальный regression screenshot.
-   Сейчас 29 эффектов и 24 Мп.
+4. **Маски шагов pipeline** (сейчас только opacity/blend).
+5. **Новые алгоритмы:** Yliluoma, void-and-cluster (Riemersma уже готов).
+   Только с тестами и записью в ALGORITHMS/PROJECT_STATUS.
+6. **Локализация/доступность.**
+7. **Web:** 16-bit/ICC и слои шага при наличии запроса; WebAssembly-ядра для 4K.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 
@@ -155,10 +152,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 7. Известные ограничения (не баги, зафиксированы)
 
-8-битный экспорт, нет ICC при записи, 100% для >24 Мп — превью (до 24 Мп полный
-рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
+16-bit PNG/TIFF, ICC/DPI/EXIF и слои шага есть; остаются: нет собранного
+установщика и подписи (портативная папка есть), 100% для >24 Мп — превью
+(до 24 Мп полный рендер), маски шагов не реализованы, наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
-русский UI, CI workflow есть (Playwright в CI пока нет), лимит 50 Мп, batch
-последовательный; web — 29 эффектов, 24 Мп, нет TIFF/ICC/batch.
+русский UI, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
+нет TIFF/16-bit/ICC/проектов/batch. CI включает Windows pytest, Node и
+Chromium browser smoke; текущие правки не запушены.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

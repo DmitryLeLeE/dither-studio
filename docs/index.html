@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dither Studio — dithering, halftone, retro и glitch</title>
-  <meta name="description" content="Dither Studio — Windows-приложение для дизеринга, растров, retro graphics и glitch art. 29 эффектов, 13 палитр, 12 пресетов, pipeline, пакетная обработка, 557 тестов.">
-  <meta name="theme-color" content="#111110">
+  <title>Dither Studio — мастерская дизеринга, растров и glitch-арта</title>
+  <meta name="description" content="Dither Studio — Windows-приложение и веб-версия для дизеринга, растров, retro graphics и glitch art. 30 эффектов, 13 палитр, 20 пресетов, pipeline, проекты .dstudio, экспорт 16-bit PNG/TIFF с ICC и DPI.">
+  <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/">
   <meta property="og:title" content="Dither Studio">
-  <meta property="og:description" content="Рабочее Windows-приложение для dithering, halftone, retro graphics и glitch art.">
+  <meta property="og:description" content="Рабочая мастерская обработки изображений: дизеринг, растры, retro и glitch. Windows и браузер.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="screenshot-main.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23161615'/%3E%3Cg fill='%23D9A45B'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FBE9EF'/%3E%3Cg fill='%23A62B58'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -20,52 +21,65 @@
       <span class="brand-mark" aria-hidden="true"></span>
       <span>Dither<br>Studio</span>
     </a>
-    <nav aria-label="Основная навигация">
+    <nav class="nav-desktop" aria-label="Основная навигация">
       <a href="#features">Возможности</a>
-      <a href="#gallery">Экраны</a>
+      <a href="#gallery">Галерея</a>
+      <a href="#screens">Экраны</a>
       <a href="#run">Запуск</a>
       <a href="#status">Статус</a>
       <a href="app/">Веб-версия</a>
       <a class="nav-cta" href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
     </nav>
+    <details class="nav-mobile">
+      <summary>Меню</summary>
+      <nav aria-label="Мобильная навигация">
+        <a href="#features">Возможности</a>
+        <a href="#gallery">Галерея</a>
+        <a href="#screens">Экраны</a>
+        <a href="#run">Запуск</a>
+        <a href="#status">Статус</a>
+        <a href="app/">Веб-версия</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
+      </nav>
+    </details>
   </header>
 
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Приложение и веб-версия</p>
+        <p class="eyebrow">Windows-приложение · веб без установки</p>
         <h1>Пиксели под контролем.<br>Шум — по правилам.</h1>
         <p class="lead">
-          Dither Studio — рабочее приложение для дизеринга, растров,
-          retro graphics и glitch art. Не демо и не набор кнопок:
-          реальные алгоритмы, неблокирующий интерфейс, pipeline и
-          полноразмерный экспорт.
+          Dither Studio — мастерская обработки изображений: дизеринг, растры,
+          retro graphics и glitch art. Соберите цепочку эффектов, настройте
+          каждый шаг, сравните с оригиналом, сохраните проект и экспортируйте
+          в полном разрешении.
         </p>
         <div class="actions">
           <a class="button primary" href="app/">Открыть веб-версию</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать .exe · 298 МБ</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать ZIP · 118 МБ</a>
         </div>
-        <p class="fineprint">29 эффектов работают прямо в браузере. Windows-сборка — 298 МБ, без Python.</p>
+        <p class="fineprint">30 эффектов в Windows, 20 пресетов. Портативная сборка без Python; установщик готовится.</p>
+        <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому →</a></p>
       </div>
       <figure class="hero-shot">
-        <img src="screenshot-main.png" width="1460" height="900" alt="Главное окно Dither Studio: VHS-пресет, сравнение с оригиналом, pipeline и параметры">
-        <figcaption>VHS · сравнение с оригиналом · 3 шага pipeline</figcaption>
+        <img src="screenshot-main.png" width="1500" height="940" alt="Главное окно Dither Studio: упорядоченный дизеринг, split-сравнение, параметры шага и pipeline">
+        <figcaption>Упорядоченный дизеринг · сравнение с оригиналом · панель шага</figcaption>
       </figure>
     </section>
 
     <section class="stats" aria-label="Ключевые показатели">
-      <div><strong>29</strong><span>эффектов в Windows</span></div>
-      <div><strong>29</strong><span>эффектов в браузере</span></div>
-      <div><strong>12</strong><span>пресетов</span></div>
-      <div><strong>557</strong><span>тестов</span></div>
-      <div><strong>4K</strong><span>полный экспорт</span></div>
+      <div><strong>30</strong><span>эффектов</span></div>
+      <div><strong>13</strong><span>палитр</span></div>
+      <div><strong>20</strong><span>пресетов</span></div>
+      <div><strong>16-bit</strong><span>PNG/TIFF экспорт</span></div>
+      <div><strong>2</strong><span>платформы: Windows и web</span></div>
     </section>
 
     <section class="section web-strip">
       <div>
-        <p class="eyebrow">Теперь в браузере</p>
-        <h2>Веб-версия без установки</h2>
+        <p class="eyebrow">Без установки</p>
+        <h2>Веб-версия</h2>
         <p class="muted">Загрузите изображение, соберите pipeline, сравните с оригиналом и скачайте результат. Рендер идёт в Web Worker, файл не уходит на сервер.</p>
         <div class="actions">
           <a class="button primary" href="app/">Открыть Dither Studio Web</a>
@@ -73,8 +87,8 @@
         </div>
       </div>
       <figure class="web-shot">
-        <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: canvas, сравнение с оригиналом, pipeline и параметры в браузере">
-        <figcaption>29 эффектов · Web Worker · экспорт в полном разрешении</figcaption>
+        <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: холст, сравнение с оригиналом, pipeline и параметры в браузере">
+        <figcaption>30 эффектов · 20 пресетов · Web Worker · полный экспорт</figcaption>
       </figure>
     </section>
 
@@ -86,53 +100,289 @@
       </div>
       <div class="grid">
         <article class="card">
-          <span class="num">01</span>
           <h3>Дизеринг</h3>
           <p>Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson и Riemersma по кривой Гильберта. Байер 2×2…16×16, blue-noise, случайный и пороговый.</p>
         </article>
         <article class="card">
-          <span class="num">02</span>
           <h3>Растры</h3>
           <p>AM-растр с шестью формами, углами, dot gain и сглаживанием; CMYK 15/75/0/45°; стохастический FM-растр с blue-noise.</p>
         </article>
         <article class="card">
-          <span class="num">03</span>
           <h3>Retro</h3>
-          <p>Скан-линии, CRT-маска и геометрия со свечением, VHS, хроматическая аберрация, виньетка, пикселизация, постеризация, дуотон.</p>
+          <p>Скан-линии, CRT-маска и геометрия со свечением, VHS, плёнка 35 мм с зерном и гало, хроматическая аберрация, виньетка, пикселизация, постеризация, дуотон.</p>
         </article>
         <article class="card">
-          <span class="num">04</span>
           <h3>Glitch</h3>
           <p>Slice, смещение блоков, сортировка пикселей, сдвиг каналов, шум и настоящее повреждение JPEG-потока с безопасным откатом.</p>
         </article>
         <article class="card">
-          <span class="num">05</span>
           <h3>Pipeline</h3>
-          <p>Порядок, включение, дублирование, параметры и JSON-сериализация. Проект <code>.dstudio</code> хранит ссылку на изображение относительно файла.</p>
+          <p>Порядок, включение, дублирование, непрозрачность шага и режимы смешивания. Пресеты и JSON-сериализация; кэш префикса ускоряет правку последнего шага.</p>
         </article>
         <article class="card">
-          <span class="num">06</span>
-          <h3>Экспорт и batch</h3>
-          <p>PNG/JPEG/TIFF/WebP/BMP, альфа, атомарная запись, запрет перезаписи. Пакетная обработка папки с CSV-отчётом и отменой.</p>
+          <h3>Проект <code>.dstudio</code></h3>
+          <p>ZIP-контейнер: манифест, встроенное изображение, миниатюра и pipeline. Проект открывается на другой машине без исходного файла; старые файлы читаются.</p>
+        </article>
+        <article class="card">
+          <h3>Экспорт</h3>
+          <p>PNG/JPEG/TIFF/WebP/BMP, 8 и 16 бит для PNG/TIFF, ICC sRGB, DPI, копирование EXIF, изменение размера, оценка объёма и отмена.</p>
+        </article>
+        <article class="card">
+          <h3>Надёжность</h3>
+          <p>Атомарная запись, запрет перезаписи без подтверждения, автосохранение и восстановление после сбоя, фоновая обработка с отменой.</p>
+        </article>
+        <article class="card">
+          <h3>Batch</h3>
+          <p>Пакетная обработка папки с шаблоном имени, рекурсией, CSV-отчётом и отменой. Исходные файлы не изменяются.</p>
         </article>
       </div>
     </section>
 
     <section id="gallery" class="section gallery">
       <div class="section-head">
+        <p class="eyebrow">Результаты движка</p>
+        <h2>До и после</h2>
+        <p>Каждое изображение обработано Dither Studio; параметры указаны под карточкой. Демонстрационный исходник сгенерирован кодом, чтобы не тащить в репозиторий чужие фотографии. Тяните разделитель.</p>
+      </div>
+      <div class="ba-grid">
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 52%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение: озеро и горы" loading="lazy">
+            <img class="ba-after" src="gallery/floyd.png" width="900" height="562" alt="Floyd–Steinberg, 1 бит" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="52" aria-label="Сравнить оригинал и Floyd–Steinberg">
+          </div>
+          <div class="ba-meta">
+            <h3>Floyd–Steinberg, 1 бит</h3>
+            <p>Классическая диффузия ошибки с лёгким шумом перед квантованием — иначе на градиенте появляются полосы.</p>
+            <details><summary>Параметры</summary><code>glitch.noise 0.02 · color.tone 0.1 · dither.error_diffusion floyd_steinberg / 1bit</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/bayer.png" width="900" height="562" alt="Байер 8×8, 1 бит" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и Байер 8×8">
+          </div>
+          <div class="ba-meta">
+            <h3>Байер 8×8</h3>
+            <p>Упорядоченный дизеринг по матрице Байера: регулярная структура вместо шума.</p>
+            <details><summary>Параметры</summary><code>color.grayscale · dither.ordered matrix 8 / 1bit / pixel 1</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/newsprint.png" width="900" height="562" alt="Газетный растр 45 градусов" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и газетный растр">
+          </div>
+          <div class="ba-meta">
+            <h3>Газетный растр 45°</h3>
+            <p>AM-растр с круглой точкой, приростом краски и тёплой бумагой.</p>
+            <details><summary>Параметры</summary><code>color.grayscale · color.tone 0.18 · halftone.am cell 6 / 45° / dot gain 0.14</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/cmyk.png" width="900" height="562" alt="CMYK-растр с розеткой" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и CMYK-растр">
+          </div>
+          <div class="ba-meta">
+            <h3>CMYK Press</h3>
+            <p>Четыре формы, углы 15/75/0/45°, генерация чёрного и предел краски 300 %.</p>
+            <details><summary>Параметры</summary><code>color.tone 0.08/0.9 · halftone.cmyk cell 6 / black 0.75 / ink limit 300</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/riso.jpg" width="900" height="562" alt="Riso: две краски" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и Riso">
+          </div>
+          <div class="ba-meta">
+            <h3>Riso, две краски</h3>
+            <p>Два цвета на бумаге, сдвиг приводки и зерно — без имитации «под ризограф».</p>
+            <details><summary>Параметры</summary><code>halftone.riso cell 9 / 15°+75° / second density 0.4 / misregistration 2</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/riso_pink.jpg" width="900" height="562" alt="Riso Pink: розово-сливовый ризограф" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и Riso Pink">
+          </div>
+          <div class="ba-meta">
+            <h3>Riso Pink</h3>
+            <p>Две краски на розовой бумаге, сдвиг приводки и бумажное зерно.</p>
+            <details><summary>Параметры</summary><code>halftone.riso cell 7 / ink1 #D94A78 / ink2 #3A1D32 / paper #FBE9EF</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/portra.jpg" width="900" height="562" alt="Portra 400: плёночная эмуляция" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и Portra 400">
+          </div>
+          <div class="ba-meta">
+            <h3>Portra 400</h3>
+            <p>Тёплая негативная плёнка: мягкий контраст, гало, зерно, пыль и царапины.</p>
+            <details><summary>Параметры</summary><code>color.tone · retro.film grain 0.08 / halation 0.35 / warmth 0.18 · retro.vignette</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/crt.jpg" width="900" height="562" alt="CRT Arcade: изогнутая трубка" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и CRT">
+          </div>
+          <div class="ba-meta">
+            <h3>CRT Arcade</h3>
+            <p>Изогнутая трубка, свечение, апертурная решётка и скан-линии.</p>
+            <details><summary>Параметры</summary><code>retro.crt · retro.scanlines · retro.crt_mask · retro.chromatic</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/sort.jpg" width="900" height="562" alt="Pixel sorting" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и pixel sorting">
+          </div>
+          <div class="ba-meta">
+            <h3>Pixel sorting</h3>
+            <p>Сортировка пикселей по яркости с ограничением длины серии.</p>
+            <details><summary>Параметры</summary><code>color.tone 0.2/0.8 · glitch.pixel_sort low 0.2 / high 0.85 / max 180</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/datamosh.jpg" width="900" height="562" alt="Datamosh" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и Datamosh">
+          </div>
+          <div class="ba-meta">
+            <h3>Datamosh</h3>
+            <p>Смещённые блоки, полосы и расхождение каналов: цифровой сбой как эффект.</p>
+            <details><summary>Параметры</summary><code>glitch.datamosh block 48 · glitch.channel_shift · glitch.noise</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/vhs.jpg" width="900" height="562" alt="VHS 1987" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и VHS">
+          </div>
+          <div class="ba-meta">
+            <h3>VHS 1987</h3>
+            <p>Дрожание строк, растекание цвета, трекинг и скан-линии.</p>
+            <details><summary>Параметры</summary><code>retro.vhs · retro.chromatic · retro.scanlines</code></details>
+          </div>
+        </article>
+
+        <article class="ba-card">
+          <div class="ba-frame" style="--ba: 50%">
+            <img class="ba-before" src="gallery/source.jpg" width="900" height="562" alt="Исходное изображение" loading="lazy">
+            <img class="ba-after" src="gallery/jpeg.jpg" width="900" height="562" alt="JPEG Damage" loading="lazy">
+            <span class="ba-line" aria-hidden="true"></span>
+            <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Сравнить оригинал и JPEG Damage">
+          </div>
+          <div class="ba-meta">
+            <h3>JPEG Damage</h3>
+            <p>Реальное повреждение JPEG-потока с последующим декодированием; если поток не декодируется — безопасный откат.</p>
+            <details><summary>Параметры</summary><code>glitch.jpeg quality 30 / corruption 0.06 · glitch.channel_shift</code></details>
+          </div>
+        </article>
+      </div>
+      <p class="fineprint">Исходник: 900×562, сгенерирован кодом. Обработка выполнена движком Dither Studio на этой же машине.</p>
+      <a class="download-link" href="gallery/gallery.json">Точные параметры — gallery.json</a>
+    </section>
+
+    <section class="section split">
+      <div>
+        <p class="eyebrow">Рабочий процесс</p>
+        <h2>Pipeline — главный инструмент</h2>
+        <p class="muted">Эффекты складываются в цепочку: каждый шаг можно выключить, продублировать, переименовать, изменить его порядок, непрозрачность и режим смешивания. Undo/redo, пресеты и JSON.</p>
+        <p class="muted">Проект хранит не только настройки: изображение, миниатюра и манифест лежат внутри <code>.dstudio</code>. Автосохранение раз в 30 секунд и восстановление после сбоя.</p>
+      </div>
+      <figure class="web-shot">
+        <img src="screenshot-pipeline.png" width="1500" height="940" alt="Pipeline Dither Studio: шаги, включение, порядок и параметры шага" loading="lazy">
+        <figcaption>Порядок шагов · включение · панель шага · undo/redo</figcaption>
+      </figure>
+    </section>
+
+    <section id="screens" class="section gallery">
+      <div class="section-head">
         <p class="eyebrow">Реальный интерфейс</p>
-        <h2>Не рендер-концепт</h2>
-        <p>Скриншоты сняты с работающего приложения, включая полноразмерный 100% просмотр.</p>
+        <h2>Экраны</h2>
+        <p>Скриншоты сняты с этой версии приложения. Розовая тема, библиотека, экспорт.</p>
       </div>
       <div class="shots">
         <figure>
-          <img src="screenshot-main.png" width="1460" height="900" alt="Dither Studio: VHS-пресет и сравнение с оригиналом">
-          <figcaption><strong>VHS / видео­магнитофон</strong><span>Превью и split-сравнение</span></figcaption>
+          <img src="screenshot-pink.png" width="1500" height="940" alt="Розовая тема Dither Studio" loading="lazy">
+          <figcaption><strong>Розовая</strong><span>единственная тема</span></figcaption>
         </figure>
         <figure>
-          <img src="screenshot-100.png" width="1460" height="900" alt="Dither Studio: полный 100% просмотр 2400×1800, статус «полный 100%»">
-          <figcaption><strong>Полный 100%</strong><span>2400×1800 · реальные пиксели · 662 мс</span></figcaption>
+          <img src="screenshot-library.png" width="1500" height="940" alt="Библиотека эффектов с поиском и избранным" loading="lazy">
+          <figcaption><strong>Библиотека</strong><span>поиск, категории, избранное</span></figcaption>
         </figure>
+        <figure>
+          <img src="screenshot-export.png" width="640" height="879" alt="Диалог экспорта: формат, глубина, DPI, профиль, EXIF" loading="lazy">
+          <figcaption><strong>Экспорт</strong><span>16 бит · ICC · DPI · EXIF</span></figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-100.png" width="1500" height="940" alt="Полный 100% просмотр изображения" loading="lazy">
+          <figcaption><strong>100%</strong><span>полный рендер до 24 Мп</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section status">
+      <div class="section-head">
+        <p class="eyebrow">Честный статус</p>
+        <h2>Что уже есть и чего нет</h2>
+      </div>
+      <div class="status-grid">
+        <div class="status-box ok">
+          <h3>Работает</h3>
+          <ul>
+            <li>30 эффектов, 13 палитр, 20 пресетов</li>
+            <li>Проекты <code>.dstudio</code> со встроенным изображением</li>
+            <li>Автосохранение и восстановление</li>
+            <li>16-bit PNG/TIFF, ICC sRGB, DPI, EXIF</li>
+            <li>Непрозрачность и режимы смешивания шага</li>
+            <li>Полный экспорт, batch, CSV, undo/redo</li>
+          </ul>
+        </div>
+        <div class="status-box no">
+          <h3>Вне текущей версии</h3>
+          <ul>
+            <li>Готовый установщик и подпись кода</li>
+            <li>Тайловый 100% для изображений &gt; 24 Мп</li>
+            <li>Маски для отдельных шагов</li>
+            <li>Yliluoma и void-and-cluster</li>
+            <li>Английская локализация</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -140,23 +390,21 @@
       <div>
         <p class="eyebrow">Проверяемость</p>
         <h2>Цифры, а не обещания</h2>
-        <p class="muted">Замеры 27.11.2026 на Windows 10, 8 логических ядер, 31.8 ГБ RAM. Полные CSV/JSON — в репозитории.</p>
+        <p class="muted">Полный набор тестов: Python-движок, Node-тесты веб-алгоритмов и браузерный smoke. Бенчмарки 720p/1080p/4K лежат в репозитории вместе с CSV/JSON.</p>
         <p class="muted">4K Game Boy: 1.95 с обработка, 2.82 с экспорт, 411 МБ peak. 4K CMYK: 15.61 / 16.54 с, 788 МБ.</p>
       </div>
       <div class="terminal" role="img" aria-label="Результат тестов">
         <div class="terminal-top"><span></span><span></span><span></span><b>pytest -q</b></div>
-        <pre>................................................................
-........................................................
-
-557 passed, 0 failed, 0 skipped
-~24 s · Windows 10 · Python 3.11.9 · Numba</pre>
+        <pre>614 passed, 0 failed, 0 skipped
+19 Node tests · browser smoke · visual_check
+Windows 10 · Python 3.11.9 · Numba · Qt offscreen</pre>
       </div>
     </section>
 
     <section id="run" class="section run">
       <div class="section-head">
         <p class="eyebrow">Запуск</p>
-        <h2>От исходников или из папки</h2>
+        <h2>Из исходников или из архива</h2>
       </div>
       <div class="run-grid">
         <div>
@@ -169,7 +417,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
         </div>
         <div>
           <h3>Готовая сборка</h3>
-          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-0.1.0-win64.zip</a><br><span class="muted">298 МБ · Windows 10/11 x64 · без Python</span></p>
+          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-1.0.0-win64.zip</a><br><span class="muted">118 МБ архив · ~298 МБ распакованная · Windows 10/11 x64 · без Python</span></p>
           <p class="muted">Распакуйте весь архив и запустите <code>DitherStudio.exe</code>. Один <code>.exe</code> без <code>_internal</code> не работает. Сборка не подписана — SmartScreen может предупредить.</p>
         </div>
         <div>
@@ -177,38 +425,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
           <pre><code>powershell -ExecutionPolicy Bypass -File `
   .\tools\build_exe.ps1
 # dist\DitherStudio\DitherStudio.exe</code></pre>
-          <p class="muted">Копируйте всю папку <code>DitherStudio</code>, не только <code>.exe</code>. Сборка не коммитится в Git: 298 МБ.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="status" class="section status">
-      <div class="section-head">
-        <p class="eyebrow">Честный статус</p>
-        <h2>Что уже есть и чего нет</h2>
-      </div>
-      <div class="status-grid">
-        <div class="status-box ok">
-          <h3>Работает</h3>
-          <ul>
-            <li>29 эффектов, 13 палитр, 12 пресетов</li>
-            <li>Riemersma, 8 ядер диффузии, AM/CMYK/FM</li>
-            <li>Полный экспорт, batch, CSV, undo/redo</li>
-            <li>Полный 100% до 24 Мп</li>
-            <li>557 тестов, реальные бенчмарки</li>
-            <li>Портативная one-folder сборка</li>
-          </ul>
-        </div>
-        <div class="status-box no">
-          <h3>Вне текущей версии</h3>
-          <ul>
-            <li>Установщик/деинсталлятор и подпись кода</li>
-            <li>Тайловый 100% для изображений &gt; 24 Мп</li>
-            <li>16-bit экспорт и ICC при записи</li>
-            <li>Yliluoma и void-and-cluster</li>
-            <li>Английская локализация</li>
-            <li>CI на удалённом runner</li>
-          </ul>
+          <p class="muted">Копируйте всю папку <code>DitherStudio</code>, не только <code>.exe</code>. Сборка не коммитится в Git.</p>
         </div>
       </div>
     </section>
@@ -220,18 +437,20 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
       </div>
       <div class="doc-links">
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/README.md">README</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/USER_GUIDE.md">Руководство</a>
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PROJECT_STATUS.md">PROJECT STATUS</a>
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/TESTING.md">TESTING</a>
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/ALGORITHMS.md">ALGORITHMS</a>
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">PACKAGING</a>
-        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/HANDOFF.md">HANDOFF</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/WEB.md">WEB</a>
+        <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/CHANGELOG.md">CHANGELOG</a>
       </div>
     </section>
   </main>
 
   <footer>
-    <span>Dither Studio · 2026</span>
-    <span>Сделано для пикселей, а не для презентации.</span>
+    <span>Dither Studio · 2026 · © Дмитрий Папилин</span>
+    <span>Проприетарное ПО. Исходники открыты для проверки; условия использования — в README.</span>
     <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub ↗</a>
   </footer>
 </body>

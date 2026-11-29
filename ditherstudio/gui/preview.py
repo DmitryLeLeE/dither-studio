@@ -66,6 +66,7 @@ class PreviewWidget(QWidget):
         self._dragging_pan = False
         self._dragging_split = False
         self._last_mouse = QPointF()
+        self._bottom_inset = 0
         self._checker = _checker_brush()
         self._checker_key = (COLORS["check_a"], COLORS["check_b"])
 
@@ -102,6 +103,11 @@ class PreviewWidget(QWidget):
     def has_image(self) -> bool:
         return self._result is not None
 
+    def result_image(self) -> QImage | None:
+        """The rendered preview image, used for project thumbnails."""
+
+        return self._result
+
     @property
     def zoom(self) -> float:
         return self._zoom
@@ -118,12 +124,31 @@ class PreviewWidget(QWidget):
     def compare(self) -> bool:
         return self._compare
 
+    def set_bottom_inset(self, value: int) -> None:
+        """Reserve space for the floating stage bar so the image is not clipped."""
+
+        value = max(0, int(value))
+        if value == self._bottom_inset:
+            return
+        self._bottom_inset = value
+        if self._fit_mode:
+            self.fit()
+        self.update()
+
+    @property
+    def bottom_inset(self) -> int:
+        return self._bottom_inset
+
+    def viewport_rect(self) -> QRectF:
+        return QRectF(0.0, 0.0, float(self.width()), float(max(1, self.height() - self._bottom_inset)))
+
     def fit(self) -> None:
         self._fit_mode = True
         if not self._full_size[0] or not self._full_size[1]:
             return
-        available_w = max(32, self.width() - 48)
-        available_h = max(32, self.height() - 48)
+        viewport = self.viewport_rect()
+        available_w = max(32, viewport.width() - 48)
+        available_h = max(32, viewport.height() - 48)
         zoom = min(available_w / self._full_size[0], available_h / self._full_size[1], 1.0)
         self._zoom = max(self.MIN_ZOOM, zoom)
         self._pan = QPointF(0.0, 0.0)
@@ -171,8 +196,9 @@ class PreviewWidget(QWidget):
             return QRectF()
         display_w = self._full_size[0] * self._zoom
         display_h = self._full_size[1] * self._zoom
-        left = (self.width() - display_w) / 2.0 + self._pan.x()
-        top = (self.height() - display_h) / 2.0 + self._pan.y()
+        viewport = self.viewport_rect()
+        left = viewport.left() + (viewport.width() - display_w) / 2.0 + self._pan.x()
+        top = viewport.top() + (viewport.height() - display_h) / 2.0 + self._pan.y()
         return QRectF(left, top, display_w, display_h)
 
     # -- painting ---------------------------------------------------------
@@ -217,10 +243,10 @@ class PreviewWidget(QWidget):
     def _paint_empty(self, painter: QPainter) -> None:
         painter.setPen(QColor(COLORS["muted"]))
         font = painter.font()
-        font.setPointSize(13)
+        font.setPixelSize(18)
         painter.setFont(font)
         painter.drawText(
-            self.rect(),
+            self.viewport_rect(),
             Qt.AlignmentFlag.AlignCenter,
             "Откройте изображение\nили перетащите файл сюда",
         )

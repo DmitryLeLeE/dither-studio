@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 29 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 29);
+test('all 30 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 30);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });
@@ -112,6 +112,19 @@ test('13 palettes are available and no effect is an alias', () => {
     assert.equal(typeof A.effects[id].apply, 'function', id);
     assert.ok(A.effects[id].params.length > 0, id);
   }
+});
+
+test('film effect is deterministic and changes pixels', () => {
+  const image = {
+    width: 32,
+    height: 24,
+    data: new Uint8ClampedArray(32 * 24 * 4).map((_, index) => (index % 4 === 3 ? 255 : (index * 7) % 256))
+  };
+  const params = { ...A.defaults('retro.film'), grain: 0.2, halation: 0.5, seed: 7 };
+  const first = A.applyPipeline(image, [{ effect: 'retro.film', params, enabled: true }], { scale: 1 });
+  const second = A.applyPipeline(image, [{ effect: 'retro.film', params, enabled: true }], { scale: 1 });
+  assert.deepEqual(Array.from(first.data), Array.from(second.data));
+  assert.notDeepEqual(Array.from(first.data), Array.from(image.data));
 });
 
 test('new print, retro and glitch effects are deterministic', () => {

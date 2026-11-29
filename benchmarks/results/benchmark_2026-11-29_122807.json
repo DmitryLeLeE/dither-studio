@@ -1,0 +1,64 @@
+{
+  "app_version": "0.1.0",
+  "timestamp": "2026-11-29T12:29:23",
+  "backend": "Numba JIT",
+  "numba": true,
+  "platform": "Windows-10-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+  "cpu_count": 8,
+  "ram_gb": 31.8,
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "numpy": "2.4.6",
+  "preview_max": 1600,
+  "rows": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "gameboy_camera",
+      "processing_s": 1.1587006999998266,
+      "preview_s": 1.0440754999999626,
+      "export_s": 1.9321672000005492,
+      "peak_mb": 194.60546875,
+      "preview_peak_mb": 172.21484375,
+      "output_bytes": 96963,
+      "preview_scale": 0.8333333333333334
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "preset": "cmyk_press",
+      "processing_s": 5.6917298999997,
+      "preview_s": 3.8145433999998204,
+      "export_s": 6.676726100000451,
+      "peak_mb": 252.9296875,
+      "preview_peak_mb": 204.44921875,
+      "output_bytes": 1139269,
+      "preview_scale": 0.8333333333333334
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "gameboy_camera",
+      "processing_s": 5.5427691000004415,
+      "preview_s": 1.3765714000001026,
+      "export_s": 5.875770499998907,
+      "peak_mb": 793.53125,
+      "preview_peak_mb": 175.06640625,
+      "output_bytes": 343891,
+      "preview_scale": 0.4166666666666667
+    },
+    {
+      "width": 3840,
+      "height": 2160,
+      "preset": "cmyk_press",
+      "processing_s": 18.001478000000134,
+      "preview_s": 3.736660500000653,
+      "export_s": 16.50489650000054,
+      "peak_mb": 1020.32421875,
+      "preview_peak_mb": 206.125,
+      "output_bytes": 2581814,
+      "preview_scale": 0.4166666666666667
+    }
+  ],
+  "csv": "benchmark_2026-11-29_122807.csv"
+}

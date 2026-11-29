@@ -454,6 +454,110 @@ class LCDEffect(Effect):
         return self._result(image, result)
 
 
+class FilmEffect(Effect):
+    type_id = "retro.film"
+    name = "Плёнка 35 мм"
+    category = "Retro"
+    description = (
+        "Негативная плёнка: зерно по светам и теням, гало вокруг бликов, "
+        "нестабильность кадра, пыль и царапины."
+    )
+    params = (
+        Param("grain", "Зерно", "float", 0.08, 0.0, 0.5, 0.01),
+        Param("halation", "Гало", "float", 0.3, 0.0, 1.0, 0.05),
+        Param("weave", "Дрожание кадра, px", "float", 0.8, 0.0, 10.0, 0.2),
+        Param("dust", "Пыль", "float", 0.25, 0.0, 1.0, 0.05),
+        Param("scratches", "Царапины", "float", 0.15, 0.0, 1.0, 0.05),
+        Param("fade", "Выцветание", "float", 0.12, 0.0, 1.0, 0.05),
+        Param("warmth", "Тепло", "float", 0.18, 0.0, 1.0, 0.05),
+        Param("seed", "Зерно кадра", "seed", 35, 0, 2_147_483_647),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        rng = np.random.default_rng(int(params["seed"]))
+        weave = ctx.px_float(float(params["weave"]))
+        if weave > 0.0:
+            ys = np.arange(height, dtype=np.float32)[:, None]
+            xs = np.arange(width, dtype=np.float32)[None, :]
+            dx = weave * (
+                0.55 * np.sin(ys * 0.055 + 0.4) + 0.25 * np.sin(ys * 0.29 + 1.7)
+            )
+            dx = dx + rng.normal(0.0, weave * 0.10, (height, 1)).astype(np.float32)
+            dy = weave * 0.55 * np.sin(xs * 0.017 + 1.2)
+            sx = np.broadcast_to(xs + dx, (height, width))
+            sy = np.broadcast_to(ys + dy, (height, width))
+            warped = np.empty_like(image.rgb)
+            for channel in range(3):
+                warped[:, :, channel] = sample_plane(
+                    image.rgb[:, :, channel], sx, sy, outside=0.0
+                )
+                ctx.check_cancel()
+        else:
+            warped = image.rgb.copy()
+
+        result = warped.astype(np.float32)
+        warmth = float(params["warmth"])
+        if warmth > 0.0:
+            result *= np.array(
+                [1.0 + 0.13 * warmth, 1.0 + 0.01 * warmth, 1.0 - 0.11 * warmth],
+                dtype=np.float32,
+            )[None, None, :]
+
+        halation = float(params["halation"])
+        if halation > 0.0:
+            bright = np.clip(luminance(result) - 0.62, 0.0, 1.0) ** 1.25
+            radius = max(2, ctx.px(10))
+            halo = box_blur_plane(bright, radius, passes=2)
+            result += halo[:, :, None] * halation * np.array(
+                [0.62, 0.30, 0.18], dtype=np.float32
+            )
+
+        fade = float(params["fade"])
+        if fade > 0.0:
+            # Lifted blacks and slightly washed colour, like an old print.
+            result = result * (1.0 - fade * 0.14) + fade * 0.055
+            grey = luminance(result)[:, :, None]
+            result = result * (1.0 - fade * 0.18) + grey * (fade * 0.18)
+
+        grain = float(params["grain"])
+        if grain > 0.0:
+            lum = np.clip(luminance(result), 0.0, 1.0)
+            sigma = grain * (0.10 + 0.85 * lum * (1.0 - lum)) + grain * 0.02
+            result += rng.normal(0.0, 1.0, (height, width, 1)).astype(np.float32) * sigma[
+                :, :, None
+            ]
+            result += rng.normal(0.0, grain * 0.05, (height, width, 3)).astype(np.float32)
+
+        dust = float(params["dust"])
+        if dust > 0.0:
+            count = int(width * height * 0.000025 * (0.3 + dust * 9.0))
+            for _ in range(count):
+                x = int(rng.integers(0, max(1, width)))
+                y = int(rng.integers(0, max(1, height)))
+                size = int(rng.integers(1, 4))
+                value = float(rng.uniform(0.05, 0.25)) if rng.random() < 0.55 else float(
+                    rng.uniform(0.75, 1.0)
+                )
+                x1, y1 = min(width, x + size), min(height, y + size)
+                result[y:y1, x:x1] = result[y:y1, x:x1] * 0.2 + value * 0.8
+
+        scratches = float(params["scratches"])
+        if scratches > 0.0:
+            count = int(max(1, round(scratches * 6)))
+            for _ in range(count):
+                x = int(rng.integers(0, max(1, width)))
+                length = int(rng.integers(max(4, height // 8), max(5, height)))
+                y0 = int(rng.integers(0, max(1, height - length)))
+                strength = float(rng.uniform(0.10, 0.35)) * scratches
+                result[y0 : y0 + length, x] += strength
+                if x + 1 < width:
+                    result[y0 : y0 + length, x + 1] += strength * 0.45
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
 EFFECTS = (
     ScanlinesEffect(),
     CRTMaskEffect(),
@@ -465,4 +569,5 @@ EFFECTS = (
     VTHeffect(),
     CRTScreenEffect(),
     LCDEffect(),
+    FilmEffect(),
 )

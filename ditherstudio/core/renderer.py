@@ -9,14 +9,14 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 import numpy as np
 from PIL import Image
 
 from .errors import ImageSaveError
 from .image import ImageData, resize_image, save_image
-from .pipeline import Pipeline
+from .pipeline import Pipeline, RenderCache
 from .tint import Tint, apply_tint
 from .effects.base import RenderContext
 
@@ -79,12 +79,13 @@ def render_preview(
     progress: ProgressCallback | None = None,
     seed: int = 0,
     tint: Tint | None = None,
+    cache: RenderCache | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     working, scale = _resize_for_preview(image, max_dim)
     original = working.copy()
     ctx = RenderContext(scale=scale, seed=seed, cancel=cancel, progress=progress, stage="Превью")
-    result = pipeline.render(working, ctx)
+    result = pipeline.render(working, ctx, cache)
     result = apply_tint(result, tint)
     return RenderResult(result, original, scale, time.perf_counter() - started)
 
@@ -98,10 +99,11 @@ def render_full(
     seed: int = 0,
     stage: str = "Экспорт",
     tint: Tint | None = None,
+    cache: RenderCache | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage=stage)
-    result = pipeline.render(image, ctx)
+    result = pipeline.render(image, ctx, cache)
     result = apply_tint(result, tint)
     return RenderResult(result, image, 1.0, time.perf_counter() - started, full=True)
 
@@ -117,11 +119,20 @@ def export_image(
     cancel: np.ndarray | None = None,
     progress: ProgressCallback | None = None,
     tint: Tint | None = None,
+    bit_depth: int = 8,
+    dpi: Sequence[float] | float | None = None,
+    icc_profile: bytes | str | None = "srgb",
+    exif: bytes | None = None,
+    keep_alpha: bool = True,
+    output_size: tuple[int, int] | None = None,
+    png_compress: int = 6,
 ) -> ExportResult:
     """Render at full resolution and write the result.
 
     Overwriting is refused unless the caller explicitly allows it after a
-    confirmation; the GUI's Save dialog handles that confirmation.
+    confirmation; the GUI's Save dialog handles that confirmation.  ``dpi=None``
+    keeps the source resolution; ``output_size`` resamples after processing and
+    is therefore reported separately from the render size.
     """
 
     started = time.perf_counter()
@@ -131,14 +142,29 @@ def export_image(
             progress(min(0.96, frac * 0.96), message)
 
     rendered = render_full(image, pipeline, cancel=cancel, progress=_progress, tint=tint)
+    output = rendered.image
+    if output_size is not None:
+        width, height = int(output_size[0]), int(output_size[1])
+        if width <= 0 or height <= 0:
+            raise ImageSaveError("Размер экспорта должен быть положительным")
+        if width * height > 50_000_000:
+            raise ImageSaveError("Размер экспорта превышает 50 Мп")
+        if (width, height) != output.size:
+            output = resize_image(output, (width, height))
     if progress is not None:
         progress(0.98, "Запись файла")
     save_image(
-        rendered.image,
+        output,
         path,
         quality=quality,
         background=background,
         overwrite=overwrite,
+        bit_depth=bit_depth,
+        dpi=dpi if dpi is not None else output.meta.get("dpi"),
+        icc_profile=icc_profile,
+        exif=exif,
+        keep_alpha=keep_alpha,
+        png_compress=png_compress,
     )
     if progress is not None:
         progress(1.0, "Готово")
@@ -146,7 +172,7 @@ def export_image(
         path=Path(path),
         elapsed=time.perf_counter() - started,
         render_elapsed=rendered.elapsed,
-        size=rendered.image.size,
+        size=output.size,
     )
 
 

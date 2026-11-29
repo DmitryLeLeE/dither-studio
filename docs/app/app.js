@@ -10,21 +10,20 @@
   const MAX_PREVIEW = 1400;
   const MAX_EXPORT_PIXELS = 24_000_000;
   const THEME_KEY = 'dither.theme';
-  const DEFAULT_THEME = 'dark';
+  const DEFAULT_THEME = 'pink';
   const MIN_ZOOM = 0.05;
   const MAX_ZOOM = 8;
   const MODE_DELAY = 110;
 
+  // One brand theme: rose quartz. Legacy stored values fall back to pink.
   const THEMES = [
-    { id: 'dark', label: 'Тёмная', dots: ['#121418', '#1D2027', '#E8B15C'] },
-    { id: 'cream', label: 'Кремовая', dots: ['#EDE4D2', '#E7DCC6', '#A9553C'] },
-    { id: 'pink', label: 'Розовая', dots: ['#F4DCE7', '#F2CFDF', '#DE5A96'] }
+    { id: 'pink', label: 'Розовая', dots: ['#FBE9EF', '#F6DDE6', '#A62B58'] }
   ];
   const CAT_COLORS = {
-    'Дизеринг': '#E8B15C',
-    'Растр': '#55C7CE',
-    'Retro': '#C68CF0',
-    'Glitch': '#F06A8A',
+    'Дизеринг': '#8A5A2E',
+    'Растр': '#3F6E6B',
+    'Retro': '#6B5477',
+    'Glitch': '#8A3F4E',
     'Цвет': '#8FD16A'
   };
   const ICON_PATHS = {
@@ -127,6 +126,70 @@
         ['glitch.jpeg', { quality: 30, corruption: 0.01, seed: 12 }],
         ['glitch.channel_shift', { dx: 2, dy: -2 }]
       ]
+    },
+    portra_film: {
+      label: 'Portra 400',
+      steps: [
+        ['color.tone', { exposure: 0.03, contrast: 0.06, saturation: 0.85 }],
+        ['retro.film', { grain: 0.08, halation: 0.35, weave: 0.7, dust: 0.2, scratches: 0.08, fade: 0.12, warmth: 0.18, seed: 41 }],
+        ['retro.vignette', { strength: 0.18, radius: 0.62, softness: 0.6 }]
+      ]
+    },
+    super8: {
+      label: 'Super 8',
+      steps: [
+        ['color.tone', { exposure: 0.02, contrast: 0.12, saturation: 1.05 }],
+        ['retro.film', { grain: 0.22, halation: 0.55, weave: 2.4, dust: 0.5, scratches: 0.5, fade: 0.28, warmth: 0.3, seed: 8 }],
+        ['retro.vignette', { strength: 0.42, radius: 0.5, softness: 0.7 }]
+      ]
+    },
+    neon_noir: {
+      label: 'Neon Noir',
+      steps: [
+        ['color.tone', { contrast: 0.22, saturation: 1.25 }],
+        ['retro.film', { grain: 0.16, halation: 0.65, weave: 0.4, dust: 0.15, scratches: 0.05, fade: 0.05, warmth: 0.05, seed: 23 }],
+        ['retro.duotone', { dark: '#140A20', light: '#FF5C9E' }]
+      ]
+    },
+    photocopy: {
+      label: 'Photocopy',
+      steps: [
+        ['color.grayscale', { amount: 1 }],
+        ['color.tone', { contrast: 0.35 }],
+        ['glitch.noise', { amount: 0.018, mono: true, seed: 5 }],
+        ['dither.threshold', { threshold: 0.48, softness: 0.04, ink: '#171717', paper: '#F7F1EA' }]
+      ]
+    },
+    riso_pink: {
+      label: 'Riso Pink',
+      steps: [
+        ['color.tone', { contrast: 0.08, saturation: 0.15 }],
+        ['halftone.riso', { cell: 7, angle1: 15, angle2: 75, dot_gain: 0.12, second_density: 0.5, misregistration: 1.8, grain: 0.16, ink1: '#D94A78', ink2: '#3A1D32', paper: '#FBE9EF' }]
+      ]
+    },
+    thermal_cam: {
+      label: 'Thermal Camera',
+      steps: [
+        ['color.grayscale', { amount: 1 }],
+        ['color.tone', { contrast: 0.25, gamma: 0.9 }],
+        ['retro.duotone', { dark: '#160A2A', light: '#FF8A3D' }],
+        ['glitch.noise', { amount: 0.012, mono: true, seed: 9 }]
+      ]
+    },
+    blueprint: {
+      label: 'Blueprint',
+      steps: [
+        ['color.grayscale', { amount: 1 }],
+        ['color.tone', { contrast: 0.15, gamma: 1.05 }],
+        ['retro.duotone', { dark: '#071A33', light: '#9BD8FF' }]
+      ]
+    },
+    c64: {
+      label: 'Commodore 64',
+      steps: [
+        ['color.palette_map', { palette: 'c64' }],
+        ['dither.ordered', { matrix: 8, palette: 'c64', strength: 0.8, pixel: 1 }]
+      ]
     }
   };
 
@@ -208,7 +271,7 @@
   }
 
   function categoryColor(category) {
-    return CAT_COLORS[category] || '#E8B15C';
+    return CAT_COLORS[category] || '#A62B58';
   }
 
   function setRangeFill(input) {

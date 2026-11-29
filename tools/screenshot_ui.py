@@ -10,9 +10,9 @@ import os
 import sys
 import tempfile
 from pathlib import Path
-
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
+os.environ.setdefault("DITHERSTUDIO_NO_RECOVERY", "1")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -22,7 +22,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from ditherstudio.core.image import save_image  # noqa: E402
 from ditherstudio.gui.main_window import MainWindow  # noqa: E402
-from ditherstudio.gui.theme import apply_theme  # noqa: E402
+from ditherstudio.gui.theme import DEFAULT_THEME, apply_theme  # noqa: E402
 from tests.conftest import make_photo  # noqa: E402
 
 
@@ -61,7 +61,7 @@ def main() -> int:
         save_image(make_photo(1400, 900), source)
         settings = QSettings(str(Path(tmp) / "shot.ini"), QSettings.Format.IniFormat)
         app = QApplication.instance() or QApplication([])
-        apply_theme(app, "dark")
+        apply_theme(app, DEFAULT_THEME)
         window = MainWindow(settings)
         window.resize(1500, 940)
         window.show()
@@ -75,14 +75,14 @@ def main() -> int:
         app.processEvents()
         window.set_page("params")
 
-        for theme in ("dark", "cream", "pink"):
+        for theme in (DEFAULT_THEME,):
             window.set_theme(theme)
             app.processEvents()
             shot = out / f"screenshot-{theme}.png"
             window.grab().save(str(shot))
             print(f"{shot.name}: {shot.stat().st_size} bytes")
 
-        window.set_theme("dark")
+        window.set_theme(DEFAULT_THEME)
         for page in ("library", "pipeline"):
             window.set_page(page)
             app.processEvents()
@@ -93,6 +93,40 @@ def main() -> int:
         app.processEvents()
         window.grab().save(str(out / "screenshot-main.png"))
         print("screenshot-main.png updated")
+
+        # Export dialog with a real preview and the source metadata.
+        from ditherstudio.gui.dialogs import ExportDialog
+
+        dialog = ExportDialog(
+            window.image.size,
+            str(source),
+            window,
+            source_dpi=(300, 300),
+            has_alpha=False,
+            has_exif=False,
+            preview=window.preview.result_image(),
+            settings=QSettings(str(Path(tmp) / "export.ini"), QSettings.Format.IniFormat),
+        )
+        dialog.show()
+        dialog._path_edit.setText(r"C:\Users\Public\Pictures\demo_dither.png")
+        dialog._depth.setCurrentIndex(1)
+        app.processEvents()
+        shot = out / "screenshot-export.png"
+        dialog.grab().save(str(shot))
+        print(f"{shot.name}: {shot.stat().st_size} bytes")
+        dialog.close()
+
+        # 100 % view: request the full-resolution render and wait for it.
+        window.preview.actual_size()
+        loop = QEventLoop()
+        window.preview_manager.finished.connect(lambda *_: loop.quit())
+        QTimer.singleShot(60000, loop.quit)
+        app.processEvents()
+        loop.exec()
+        app.processEvents()
+        window.grab().save(str(out / "screenshot-100.png"))
+        print("screenshot-100.png updated")
+
         window._dirty = False
         window.close()
     return 0

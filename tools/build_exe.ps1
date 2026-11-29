@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$SkipTests
 )
 
@@ -53,7 +53,7 @@ Write-Host "Building DitherStudio.exe ..."
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
 
 $dist = Join-Path $root "dist\DitherStudio"
-Copy-Item "README.md", "USER_GUIDE.md", "ALGORITHMS.md", "PROJECT_STATUS.md", "PACKAGING.md" $dist -Force
+Copy-Item "README.md", "USER_GUIDE.md", "ALGORITHMS.md", "PROJECT_STATUS.md", "PACKAGING.md", "TESTING.md", "CHANGELOG.md", "LICENSE.txt" $dist -Force
 $size = (Get-ChildItem $dist -Recurse | Measure-Object -Property Length -Sum).Sum / 1MB
 Write-Host ""
 Write-Host ("Built: {0}" -f (Join-Path $dist "DitherStudio.exe"))

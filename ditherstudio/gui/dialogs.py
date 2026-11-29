@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings, Qt
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -32,15 +35,22 @@ from .params_panel import ColorButton
 from .theme import COLORS
 
 _FORMATS = (
-    ("PNG", ".png", "PNG — без потерь, с альфа-каналом"),
-    ("JPEG", ".jpg", "JPEG — фото, без альфы"),
-    ("TIFF", ".tif", "TIFF — без потерь, для печати"),
-    ("WEBP", ".webp", "WebP — компактный, с альфой"),
+    ("PNG", ".png", "PNG — без потерь, альфа, 8/16 бит"),
+    ("JPEG", ".jpg", "JPEG — фото, без альфы, 8 бит"),
+    ("TIFF", ".tif", "TIFF — для печати, 8/16 бит"),
+    ("WEBP", ".webp", "WebP — компактный, альфа, 8 бит"),
     ("BMP", ".bmp", "BMP — без сжатия, без альфы"),
 )
 
+_QUALITY_FORMATS = {"JPEG", "WEBP"}
+_ALPHA_FORMATS = {"PNG", "WEBP"}
+_BIT_DEPTH_FORMATS = {"PNG", "TIFF"}
+_EXIF_FORMATS = {"PNG", "JPEG", "TIFF"}
+
 
 class ExportDialog(QDialog):
+    """Professional export dialog: only options that apply to the format."""
+
     def __init__(
         self,
         image_size: tuple[int, int],
@@ -48,32 +58,62 @@ class ExportDialog(QDialog):
         parent: QWidget | None = None,
         *,
         format_hint: str | None = None,
+        source_dpi: tuple[float, float] | None = None,
+        has_alpha: bool = False,
+        has_exif: bool = False,
+        preview: QImage | None = None,
+        settings: QSettings | None = None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle("Экспорт")
         self.setModal(True)
-        self.setMinimumWidth(540)
+        self.setMinimumWidth(640)
         self._image_size = image_size
+        self._source_dpi = source_dpi
+        self._has_alpha = bool(has_alpha)
+        self._has_exif = bool(has_exif)
         self._overwrite = False
         self._result: dict | None = None
+        self._settings = settings or QSettings("Mitra", "DitherStudio")
+        self._ratio_guard = False
 
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(12)
 
+        header = QHBoxLayout()
+        header.setSpacing(14)
+        titles = QVBoxLayout()
+        titles.setSpacing(3)
         title = QLabel("Экспорт результата")
         title.setObjectName("EffectTitle")
-        layout.addWidget(title)
-        info = QLabel(
-            f"Полное разрешение: {image_size[0]}×{image_size[1]} px. "
-            "Превью при экспорте не используется."
-        )
-        info.setObjectName("Muted")
-        info.setWordWrap(True)
-        layout.addWidget(info)
+        titles.addWidget(title)
+        self._summary = QLabel("")
+        self._summary.setObjectName("Muted")
+        self._summary.setWordWrap(True)
+        titles.addWidget(self._summary)
+        header.addLayout(titles, 1)
+        if preview is not None and not preview.isNull():
+            thumb = QLabel()
+            thumb.setFixedSize(168, 112)
+            thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            thumb.setStyleSheet(
+                f"border: 1px solid {COLORS['line']}; border-radius: 4px; background: {COLORS['canvas']};"
+            )
+            thumb.setPixmap(
+                QPixmap.fromImage(preview).scaled(
+                    164,
+                    108,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation,
+                )
+            )
+            header.addWidget(thumb)
+        layout.addLayout(header)
 
-        form = QFormLayout()
-        form.setSpacing(10)
+        # -- file ----------------------------------------------------------
+        file_form = QFormLayout()
+        file_form.setSpacing(9)
         path_row = QHBoxLayout()
         self._path_edit = QLineEdit(self._default_path(source_path))
         self._path_edit.editingFinished.connect(self._sync_format_from_path)
@@ -83,35 +123,111 @@ class ExportDialog(QDialog):
         path_row.addWidget(browse)
         path_widget = QWidget()
         path_widget.setLayout(path_row)
-        form.addRow("Файл", path_widget)
-
+        file_form.addRow("Файл", path_widget)
         self._format = QComboBox()
-        for fmt, suffix, label in _FORMATS:
-            self._format.addItem(label, (fmt, suffix))
-        if format_hint:
-            for index, (_fmt, fmt_suffix, _label) in enumerate(_FORMATS):
-                if fmt_suffix == format_hint:
-                    self._format.setCurrentIndex(index)
-                    break
+        for fmt, _suffix, label in _FORMATS:
+            self._format.addItem(label, fmt)
         self._format.currentIndexChanged.connect(self._format_changed)
-        form.addRow("Формат", self._format)
+        file_form.addRow("Формат", self._format)
+        layout.addLayout(file_form)
 
+        # -- image ---------------------------------------------------------
+        layout.addWidget(_section("Изображение"))
+        image_form = QFormLayout()
+        image_form.setSpacing(9)
+        self._resize_check = QCheckBox("Изменить размер при экспорте")
+        self._resize_check.toggled.connect(self._resize_toggled)
+        image_form.addRow("", self._resize_check)
+        size_row = QHBoxLayout()
+        self._width = QSpinBox()
+        self._width.setRange(1, 30000)
+        self._width.setValue(image_size[0])
+        self._height = QSpinBox()
+        self._height.setRange(1, 30000)
+        self._height.setValue(image_size[1])
+        self._width.valueChanged.connect(lambda value: self._dimension_changed(value, True))
+        self._height.valueChanged.connect(lambda value: self._dimension_changed(value, False))
+        size_row.addWidget(QLabel("Ш"))
+        size_row.addWidget(self._width)
+        size_row.addWidget(QLabel("× В"))
+        size_row.addWidget(self._height)
+        self._keep_ratio = QCheckBox("Пропорции")
+        self._keep_ratio.setChecked(True)
+        size_row.addWidget(self._keep_ratio)
+        size_row.addStretch(1)
+        size_widget = QWidget()
+        size_widget.setLayout(size_row)
+        image_form.addRow("Размер", size_widget)
+        self._depth = QComboBox()
+        self._depth.addItem("8 бит на канал", 8)
+        self._depth.addItem("16 бит на канал", 16)
+        self._depth.currentIndexChanged.connect(self._format_changed)
+        image_form.addRow("Глубина", self._depth)
+        layout.addLayout(image_form)
+        self._image_form = image_form
+
+        # -- colour --------------------------------------------------------
+        layout.addWidget(_section("Цвет и печать"))
+        colour_form = QFormLayout()
+        colour_form.setSpacing(9)
+        dpi_row = QHBoxLayout()
+        self._dpi = QDoubleSpinBox()
+        self._dpi.setRange(1, 2400)
+        self._dpi.setDecimals(1)
+        self._dpi.setValue(float(source_dpi[0]) if source_dpi else 72.0)
+        self._dpi.setSuffix(" dpi")
+        self._dpi.setFixedWidth(128)
+        self._dpi_from_source = QCheckBox("Как в источнике")
+        self._dpi_from_source.setChecked(bool(source_dpi))
+        self._dpi_from_source.setEnabled(bool(source_dpi))
+        self._dpi_from_source.toggled.connect(lambda on: self._dpi.setDisabled(on))
+        self._dpi.setDisabled(bool(source_dpi))
+        dpi_row.addWidget(self._dpi)
+        dpi_row.addWidget(self._dpi_from_source)
+        dpi_row.addStretch(1)
+        dpi_widget = QWidget()
+        dpi_widget.setLayout(dpi_row)
+        colour_form.addRow("Разрешение", dpi_widget)
+        self._profile = QComboBox()
+        self._profile.addItem("sRGB — встроить профиль", "srgb")
+        self._profile.addItem("Без профиля", "none")
+        colour_form.addRow("Профиль", self._profile)
+        layout.addLayout(colour_form)
+
+        # -- options -------------------------------------------------------
+        layout.addWidget(_section("Сохранение"))
+        options_form = QFormLayout()
+        options_form.setSpacing(9)
         self._quality = QSpinBox()
         self._quality.setRange(1, 100)
         self._quality.setValue(95)
-        form.addRow("Качество (JPEG/WebP)", self._quality)
-
+        self._quality.setFixedWidth(96)
+        options_form.addRow("Качество", self._quality)
+        self._png_compress = QSpinBox()
+        self._png_compress.setRange(0, 9)
+        self._png_compress.setValue(6)
+        self._png_compress.setFixedWidth(96)
+        options_form.addRow("Сжатие PNG", self._png_compress)
+        self._alpha = QCheckBox("Сохранить прозрачность")
+        self._alpha.setChecked(self._has_alpha)
+        self._alpha.setEnabled(self._has_alpha)
+        self._alpha.toggled.connect(self._update_summary)
+        options_form.addRow("", self._alpha)
         self._background = ColorButton("#FFFFFF")
-        form.addRow("Фон для JPEG/BMP", self._background)
-        layout.addLayout(form)
+        options_form.addRow("Фон", self._background)
+        self._exif = QCheckBox("Копировать EXIF (ориентация сбрасывается)")
+        self._exif.setChecked(self._has_exif)
+        self._exif.setEnabled(self._has_exif)
+        options_form.addRow("", self._exif)
+        self._open_folder = QCheckBox("Открыть папку после экспорта")
+        options_form.addRow("", self._open_folder)
+        layout.addLayout(options_form)
+        self._options_form = options_form
 
-        hint = QLabel(
-            "Существующий файл не будет перезаписан без подтверждения. "
-            "Оригинал никогда не изменяется."
-        )
-        hint.setObjectName("Muted")
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        self._hint = QLabel("")
+        self._hint.setObjectName("Muted")
+        self._hint.setWordWrap(True)
+        layout.addWidget(self._hint)
 
         buttons = QDialogButtonBox()
         cancel = buttons.addButton("Отмена", QDialogButtonBox.ButtonRole.RejectRole)
@@ -120,19 +236,52 @@ class ExportDialog(QDialog):
         cancel.clicked.connect(self.reject)
         export.clicked.connect(self._accept)
         layout.addWidget(buttons)
+
+        self._restore_settings(format_hint)
         self._format_changed()
 
+    # -- persistence -------------------------------------------------------
+    def _restore_settings(self, format_hint: str | None) -> None:
+        last_format = str(self._settings.value("export/format", ""))
+        wanted = None
+        for index, (fmt, suffix, _label) in enumerate(_FORMATS):
+            if format_hint and suffix == format_hint:
+                wanted = index
+            elif last_format and fmt == last_format:
+                wanted = index if wanted is None else wanted
+        if wanted is not None:
+            self._format.setCurrentIndex(wanted)
+        try:
+            self._quality.setValue(int(self._settings.value("export/quality", 95)))
+            self._png_compress.setValue(int(self._settings.value("export/png_compress", 6)))
+            self._depth.setCurrentIndex(
+                max(0, self._depth.findData(int(self._settings.value("export/depth", 8))))
+            )
+            self._profile.setCurrentIndex(
+                max(0, self._profile.findData(str(self._settings.value("export/profile", "srgb"))))
+            )
+        except (TypeError, ValueError):
+            pass
+
+    def _store_settings(self, fmt: str) -> None:
+        self._settings.setValue("export/format", fmt)
+        self._settings.setValue("export/quality", int(self._quality.value()))
+        self._settings.setValue("export/png_compress", int(self._png_compress.value()))
+        self._settings.setValue("export/depth", int(self._depth.currentData() or 8))
+        self._settings.setValue("export/profile", str(self._profile.currentData() or "srgb"))
+
+    # -- helpers -----------------------------------------------------------
     def _default_path(self, source_path: str | None) -> str:
         if source_path:
             source = Path(source_path)
-            candidate = source.with_name(f"{source.stem}_dither.png")
-            return str(candidate)
+            return str(source.with_name(f"{source.stem}_dither.png"))
         pictures = Path.home() / "Pictures"
         base = pictures if pictures.is_dir() else Path.home()
         return str(base / "dither_result.png")
 
     def _browse(self) -> None:
-        fmt, suffix = self._format.currentData()
+        fmt = str(self._format.currentData())
+        suffix = self._suffix()
         path, _ = QFileDialog.getSaveFileName(
             self,
             "Сохранить результат",
@@ -145,24 +294,105 @@ class ExportDialog(QDialog):
             self._path_edit.setText(path)
             self._sync_format_from_path()
 
+    def _suffix(self) -> str:
+        for _fmt, suffix, _label in _FORMATS:
+            if _fmt == self._format.currentData():
+                return suffix
+        return ".png"
+
     def _sync_format_from_path(self) -> None:
         suffix = Path(self._path_edit.text().strip()).suffix.lower()
+        aliases = {".jpeg": ".jpg", ".tiff": ".tif"}
+        suffix = aliases.get(suffix, suffix)
         for index, (_fmt, fmt_suffix, _label) in enumerate(_FORMATS):
-            if suffix in {fmt_suffix, ".jpeg" if fmt_suffix == ".jpg" else fmt_suffix, ".tiff" if fmt_suffix == ".tif" else fmt_suffix}:
-                if index != self._format.currentIndex():
-                    self._format.blockSignals(True)
-                    self._format.setCurrentIndex(index)
-                    self._format.blockSignals(False)
-                    self._format_changed()
+            if suffix == fmt_suffix and index != self._format.currentIndex():
+                self._format.blockSignals(True)
+                self._format.setCurrentIndex(index)
+                self._format.blockSignals(False)
+                self._format_changed()
                 return
 
     def _format_changed(self) -> None:
-        fmt, suffix = self._format.currentData()
+        fmt = str(self._format.currentData())
         current = Path(self._path_edit.text().strip())
-        if current.suffix.lower() != suffix.lower():
-            self._path_edit.setText(str(current.with_suffix(suffix)))
-        self._quality.setEnabled(fmt in {"JPEG", "WEBP"})
-        self._background.setEnabled(fmt in {"JPEG", "BMP"})
+        if current.suffix.lower() != self._suffix():
+            self._path_edit.setText(str(current.with_suffix(self._suffix())))
+        is_quality = fmt in _QUALITY_FORMATS
+        self._set_row(self._options_form, self._quality, is_quality)
+        self._set_row(self._options_form, self._png_compress, fmt == "PNG")
+        depth_ok = fmt in _BIT_DEPTH_FORMATS
+        self._set_row(self._image_form, self._depth, depth_ok)
+        if not depth_ok and self._depth.currentData() == 16:
+            self._depth.setCurrentIndex(0)
+        alpha_ok = fmt in _ALPHA_FORMATS and self._has_alpha
+        self._set_row(self._options_form, self._alpha, fmt in _ALPHA_FORMATS)
+        self._alpha.setEnabled(alpha_ok)
+        if not alpha_ok:
+            self._alpha.setChecked(False)
+        background_visible = fmt in {"JPEG", "BMP"} or (
+            fmt in _ALPHA_FORMATS and not self._alpha.isChecked()
+        )
+        self._set_row(self._options_form, self._background, background_visible)
+        exif_ok = fmt in _EXIF_FORMATS
+        self._set_row(self._options_form, self._exif, exif_ok)
+        self._exif.setEnabled(exif_ok and self._has_exif)
+        self._profile.setEnabled(fmt != "BMP")
+        self._update_summary()
+
+    @staticmethod
+    def _set_row(form: QFormLayout, widget: QWidget, visible: bool) -> None:
+        try:
+            form.setRowVisible(widget, bool(visible))
+        except (AttributeError, TypeError):
+            widget.setVisible(bool(visible))
+
+    def _resize_toggled(self, enabled: bool) -> None:
+        self._width.setEnabled(enabled)
+        self._height.setEnabled(enabled)
+        self._keep_ratio.setEnabled(enabled)
+        self._update_summary()
+
+    def _dimension_changed(self, value: int, is_width: bool) -> None:
+        if not self._keep_ratio.isChecked() or self._ratio_guard:
+            self._update_summary()
+            return
+        original_w, original_h = self._image_size
+        self._ratio_guard = True
+        if is_width:
+            self._height.setValue(max(1, round(value * original_h / original_w)))
+        else:
+            self._width.setValue(max(1, round(value * original_w / original_h)))
+        self._ratio_guard = False
+        self._update_summary()
+
+    def _output_size(self) -> tuple[int, int] | None:
+        if not self._resize_check.isChecked():
+            return None
+        size = (int(self._width.value()), int(self._height.value()))
+        return None if size == self._image_size else size
+
+    def _update_summary(self) -> None:
+        fmt = str(self._format.currentData())
+        size = self._output_size() or self._image_size
+        depth = int(self._depth.currentData() or 8) if fmt in _BIT_DEPTH_FORMATS else 8
+        channels = 4 if self._alpha.isChecked() and fmt in _ALPHA_FORMATS else 3
+        megabytes = size[0] * size[1] * channels * (depth // 8) / (1024 * 1024)
+        self._summary.setText(
+            f"Полное разрешение: {size[0]}×{size[1]} px · {depth} бит · "
+            f"≈ {megabytes:.0f} МБ без сжатия"
+        )
+        notes = []
+        if depth == 16 and fmt == "TIFF":
+            notes.append("TIFF 16 бит записывается без сжатия — файл будет крупным.")
+        if depth == 16 and fmt == "PNG":
+            notes.append("PNG 16 бит — без потерь, альфа поддерживается.")
+        if fmt == "BMP":
+            notes.append("BMP не хранит профиль и прозрачность.")
+        if fmt == "WEBP":
+            notes.append("WebP хранит ICC, но не DPI.")
+        if self._has_exif and fmt in _EXIF_FORMATS:
+            notes.append("EXIF копируется с ориентацией 1: пиксели уже повёрнуты.")
+        self._hint.setText(" ".join(notes))
 
     def _accept(self) -> None:
         path = Path(self._path_edit.text().strip())
@@ -193,18 +423,51 @@ class ExportDialog(QDialog):
             if answer != QMessageBox.StandardButton.Yes:
                 return
             self._overwrite = True
-        fmt, _suffix = self._format.currentData()
+        fmt = str(self._format.currentData())
+        size = self._output_size()
+        if size is not None and size[0] * size[1] > 50_000_000:
+            QMessageBox.warning(self, "Экспорт", "Размер больше 50 Мп — уменьшите изображение.")
+            return
+        dpi = None
+        if self._dpi_from_source.isChecked() and self._source_dpi:
+            dpi = (float(self._source_dpi[0]), float(self._source_dpi[1]))
+        elif not self._dpi_from_source.isChecked():
+            dpi = (float(self._dpi.value()), float(self._dpi.value()))
         self._result = {
             "path": path,
             "format": fmt,
             "quality": int(self._quality.value()),
             "background": self._background.value,
             "overwrite": self._overwrite,
+            "bit_depth": int(self._depth.currentData() or 8) if fmt in _BIT_DEPTH_FORMATS else 8,
+            "dpi": dpi,
+            "icc_profile": str(self._profile.currentData() or "srgb") if fmt != "BMP" else None,
+            "copy_exif": bool(self._exif.isChecked() and self._has_exif and fmt in _EXIF_FORMATS),
+            "keep_alpha": bool(self._alpha.isChecked()),
+            "output_size": size,
+            "png_compress": int(self._png_compress.value()),
+            "open_folder": bool(self._open_folder.isChecked()),
         }
+        self._store_settings(fmt)
         self.accept()
 
     def settings(self) -> dict | None:
         return self._result
+
+
+def _section(title: str) -> QWidget:
+    frame = QFrame()
+    frame.setObjectName("Divider")
+    frame.setFixedHeight(1)
+    label = QLabel(title)
+    label.setObjectName("SectionLabel")
+    wrapper = QWidget()
+    layout = QVBoxLayout(wrapper)
+    layout.setContentsMargins(0, 6, 0, 0)
+    layout.setSpacing(4)
+    layout.addWidget(label)
+    layout.addWidget(frame)
+    return wrapper
 
 
 class SavePresetDialog(QDialog):

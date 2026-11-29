@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import os
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, QSize, Qt, QTimer, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeySequence
+from PySide6.QtCore import QBuffer, QIODevice, QSettings, QSize, Qt, QTimer, QUrl
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QFileDialog,
@@ -18,17 +19,19 @@ from PySide6.QtWidgets import (
     QProgressBar,
     QProgressDialog,
     QPushButton,
+    QSplitter,
     QStackedWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from ..core import autosave
 from ..core.accelerate import acceleration_label
 from ..core.batch import BatchOptions
 from ..core.errors import DitherStudioError, ParamError, PipelineError, ProjectError
 from ..core.image import ImageData
-from ..core.pipeline import Pipeline
+from ..core.pipeline import BLEND_KEYS, Pipeline, RenderCache
 from ..core.presets import get_preset, save_user_preset
 from ..core.project import Project
 from ..core.tint import Tint, tint_from_values
@@ -38,6 +41,7 @@ from .library import LibraryWidget
 from .params_panel import ParamsPanel
 from .pipeline_panel import PipelinePanel
 from .preview import PreviewWidget, qimage_from_imagedata
+from .recent import RecentProjects
 from .sidebar import Sidebar
 from .theme import COLORS, DEFAULT_THEME, THEMES, apply_theme
 from .widgets import BrandMark, CanvasHost, IconRail, StageBar
@@ -79,6 +83,16 @@ class MainWindow(QMainWindow):
         self.project_path: Path | None = None
         self.pipeline = Pipeline()
         self.tint = Tint()
+        self._render_cache = RenderCache()
+        # Bytes of the original image for embedding in a project.  Read lazily
+        # on the first save so opening a 100 MB TIFF does not double memory.
+        self._source_bytes: bytes | None = None
+        self._source_name: str | None = None
+        self._pending_image_path: Path | None = None
+        self.recent = RecentProjects(self.settings)
+        self._autosave_key: str | None = None
+        self._autosave_failed = False
+        self._recovery_checked = False
         self.preview_max = int(self.settings.value("preview_max", 1600))
         if self.preview_max not in _PREVIEW_CHOICES:
             self.preview_max = 1600
@@ -95,6 +109,8 @@ class MainWindow(QMainWindow):
         self._export_dialog: QProgressDialog | None = None
         self._export_cancelled = False
         self._exporting = False
+        self._export_open_folder = False
+        self._last_export_path: Path | None = None
         self._loading_progress = False
         self._loading_project = False
 
@@ -107,6 +123,7 @@ class MainWindow(QMainWindow):
         self._batch_overwrite_report = False
         self._batching = False
         self._batch_cancelled = False
+        self._focus_sizes: list[int] = []
 
         self._build_ui()
         self._build_actions()
@@ -121,11 +138,17 @@ class MainWindow(QMainWindow):
         self._update_title()
         self._update_zoom_label()
         self.setAcceptDrops(True)
+        self._autosave_timer = QTimer(self)
+        self._autosave_timer.setInterval(30_000)
+        self._autosave_timer.timeout.connect(self._autosave_tick)
+        self._autosave_timer.start()
+        QTimer.singleShot(900, self._check_recovery)
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self) -> None:
         self.setWindowTitle("Dither Studio")
         self.setWindowIcon(app_icon())
+        self.setMinimumSize(1080, 680)
         self.resize(1500, 940)
 
         root = QWidget()
@@ -148,23 +171,36 @@ class MainWindow(QMainWindow):
         body_layout.addWidget(self.rail)
 
         self.params_panel = ParamsPanel()
-        self.library = LibraryWidget()
+        self.library = LibraryWidget(settings=self.settings)
         self.pipeline_panel = PipelinePanel()
         self._pages = {"params": 0, "library": 1, "pipeline": 2}
         self._stack = QStackedWidget()
         self._stack.setObjectName("Inspector")
-        self._stack.setFixedWidth(322)
+        self._stack.setMinimumWidth(330)
+        self._stack.setMaximumWidth(540)
         for widget in (self.params_panel, self.library, self.pipeline_panel):
             self._stack.addWidget(widget)
-        body_layout.addWidget(self._stack)
 
         self.preview = PreviewWidget()
         self.stage_bar = StageBar(self._render_mode)
         self.canvas_host = CanvasHost(self.preview, self.stage_bar)
-        body_layout.addWidget(self.canvas_host, 1)
 
         self.sidebar = Sidebar()
-        body_layout.addWidget(self.sidebar)
+        self.sidebar.setMinimumWidth(272)
+        self.sidebar.setMaximumWidth(400)
+
+        self.splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.splitter.setObjectName("MainSplitter")
+        self.splitter.setChildrenCollapsible(False)
+        self.splitter.setHandleWidth(1)
+        self.splitter.addWidget(self._stack)
+        self.splitter.addWidget(self.canvas_host)
+        self.splitter.addWidget(self.sidebar)
+        self.splitter.setStretchFactor(0, 0)
+        self.splitter.setStretchFactor(1, 1)
+        self.splitter.setStretchFactor(2, 0)
+        self.splitter.setSizes([368, 832, 300])
+        body_layout.addWidget(self.splitter, 1)
 
         self._outer.addWidget(body, 1)
         self.setCentralWidget(root)
@@ -172,14 +208,14 @@ class MainWindow(QMainWindow):
         self.status = self.statusBar()
         self._status_image = QLabel("Нет изображения")
         self._status_zoom = QLabel("—")
-        self._status_zoom.setMinimumWidth(64)
+        self._status_zoom.setMinimumWidth(70)
         self._status_zoom.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._status_backend = QLabel(acceleration_label())
         self._status_backend.setObjectName("Muted")
-        self._status_backend.setMinimumWidth(90)
+        self._status_backend.setMinimumWidth(100)
         self._status_backend.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self._progress = QProgressBar()
-        self._progress.setFixedWidth(170)
+        self._progress.setFixedWidth(180)
         self._progress.setRange(0, 100)
         self._progress.hide()
         self.status.addWidget(self._status_image, 1)
@@ -190,25 +226,25 @@ class MainWindow(QMainWindow):
     def _build_header(self) -> None:
         header = QWidget()
         header.setObjectName("Header")
-        header.setFixedHeight(54)
+        header.setFixedHeight(60)
         layout = QHBoxLayout(header)
-        layout.setContentsMargins(14, 0, 14, 0)
-        layout.setSpacing(10)
+        layout.setContentsMargins(16, 0, 16, 0)
+        layout.setSpacing(12)
 
-        layout.addWidget(BrandMark(26))
+        layout.addWidget(BrandMark(28))
         word = QLabel("Dither Studio")
         word.setObjectName("BrandWord")
         layout.addWidget(word)
         layout.addSpacing(10)
 
         doc = QVBoxLayout()
-        doc.setSpacing(0)
+        doc.setSpacing(1)
         doc.setContentsMargins(0, 0, 0, 0)
         self._doc_title = QLabel("без изображения")
-        self._doc_title.setStyleSheet("font-weight: 600;")
+        self._doc_title.setStyleSheet("font-weight: 600; font-size: 14px;")
         self._doc_dims = QLabel("откройте файл или перетащите его в окно")
         self._doc_dims.setObjectName("Faint")
-        self._doc_dims.setStyleSheet("font-size: 8pt;")
+        self._doc_dims.setStyleSheet("font-size: 12px;")
         doc.addWidget(self._doc_title)
         doc.addWidget(self._doc_dims)
         layout.addLayout(doc, 1)
@@ -217,8 +253,8 @@ class MainWindow(QMainWindow):
             button = QToolButton()
             button.setDefaultAction(action)
             button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-            button.setIconSize(QSize(16, 16))
-            button.setFixedHeight(34)
+            button.setIconSize(QSize(17, 17))
+            button.setFixedHeight(38)
             button.setToolTip(action.toolTip())
             if not text:
                 button.setText("")
@@ -227,9 +263,9 @@ class MainWindow(QMainWindow):
         export = QPushButton("Экспорт")
         export.setObjectName("Accent")
         export.setIcon(make_icon("export", COLORS["on_accent"], 48))
-        export.setIconSize(QSize(15, 15))
-        export.setFixedHeight(34)
-        export.setMinimumWidth(124)
+        export.setIconSize(QSize(16, 16))
+        export.setFixedHeight(38)
+        export.setMinimumWidth(132)
         export.clicked.connect(self.act_export.trigger)
         self._header_export = export
         layout.addWidget(export)
@@ -237,8 +273,8 @@ class MainWindow(QMainWindow):
         batch = QToolButton()
         batch.setDefaultAction(self.act_batch)
         batch.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        batch.setIconSize(QSize(17, 17))
-        batch.setFixedSize(34, 34)
+        batch.setIconSize(QSize(18, 18))
+        batch.setFixedSize(38, 38)
         layout.addWidget(batch)
 
         self._outer.insertWidget(0, header)
@@ -331,6 +367,12 @@ class MainWindow(QMainWindow):
         self.act_zoom_out = self._action("Уменьшить", "remove", "Ctrl+-", self.preview.zoom_out)
         self.act_compare = self._action("Сравнить", "compare", "C", self.toggle_compare, checkable=True)
         self.act_compare.setToolTip("Показать оригинал слева от разделителя")
+        self.act_focus = self._action(
+            "Скрыть панели", "grid", "Ctrl+\\", self.toggle_panels, "Режим только изображения", checkable=True
+        )
+        self.act_fullscreen = self._action(
+            "Полный экран", "fit", "F11", self.toggle_fullscreen, "Развернуть окно на весь экран", checkable=True
+        )
         self.act_about = self._action("О программе", "info", "", self.show_about)
         self.act_guide = self._action("Руководство пользователя", "open", "F1", self.open_guide)
 
@@ -350,6 +392,7 @@ class MainWindow(QMainWindow):
         file_menu.addAction(self.act_new)
         file_menu.addAction(self.act_open)
         self.recent_menu = file_menu.addMenu("Открыть недавние")
+        self.recent_projects_menu = file_menu.addMenu("Недавние проекты")
         file_menu.addAction(self.act_open_project)
         file_menu.addSeparator()
         file_menu.addAction(self.act_save)
@@ -370,6 +413,9 @@ class MainWindow(QMainWindow):
         edit_menu.addAction(self.act_reset)
 
         view_menu = bar.addMenu("Вид")
+        view_menu.addAction(self.act_focus)
+        view_menu.addAction(self.act_fullscreen)
+        view_menu.addSeparator()
         view_menu.addAction(self.act_fit)
         view_menu.addAction(self.act_actual)
         view_menu.addAction(self.act_zoom_in)
@@ -384,6 +430,7 @@ class MainWindow(QMainWindow):
         help_menu.addAction(self.act_guide)
         help_menu.addAction(self.act_about)
         self._rebuild_recent_menu()
+        self._rebuild_recent_projects_menu()
 
     def _action(
         self,
@@ -433,6 +480,7 @@ class MainWindow(QMainWindow):
         self.pipeline_panel.addRequested.connect(self.add_effect)
         self.pipeline_panel.orderChanged.connect(self.reorder_steps)
         self.params_panel.paramsChanged.connect(self.params_changed)
+        self.params_panel.stepOptionsChanged.connect(self.set_step_options)
         self.params_panel.resetRequested.connect(self.reset_params)
         self.params_panel.resetGroupRequested.connect(self.reset_param_group)
         self.params_panel.committed.connect(self._preview_committed)
@@ -454,13 +502,49 @@ class MainWindow(QMainWindow):
         geometry = self.settings.value("geometry")
         if geometry is not None:
             self.restoreGeometry(geometry)
+        splitter = self.settings.value("splitter")
+        if splitter is not None:
+            self.splitter.restoreState(splitter)
 
     def _save_window(self) -> None:
         self.settings.setValue("geometry", self.saveGeometry())
+        self.settings.setValue("splitter", self.splitter.saveState())
         self.settings.setValue("preview_max", self.preview_max)
         self.settings.setValue("theme", self._theme)
         self.settings.setValue("page", self._page)
         self.settings.setValue("render_mode", self._render_mode)
+
+    def toggle_panels(self, checked: bool | None = None) -> None:
+        """Hide the inspector and sidebar so the image gets the whole window."""
+
+        enabled = bool(self.act_focus.isChecked() if checked is None else checked)
+        self.set_focus_mode(enabled)
+
+    def set_focus_mode(self, enabled: bool) -> None:
+        enabled = bool(enabled)
+        if enabled and not self._focus_sizes:
+            self._focus_sizes = self.splitter.sizes()
+        self.rail.setVisible(not enabled)
+        self._stack.setVisible(not enabled)
+        self.sidebar.setVisible(not enabled)
+        self.act_focus.blockSignals(True)
+        self.act_focus.setChecked(enabled)
+        self.act_focus.blockSignals(False)
+        self.act_focus.setText("Показать панели" if enabled else "Скрыть панели")
+        if not enabled and self._focus_sizes:
+            self.splitter.setSizes(self._focus_sizes)
+        if self.preview.has_image:
+            self.preview.fit()
+
+    def toggle_fullscreen(self, checked: bool | None = None) -> None:
+        enabled = bool(self.act_fullscreen.isChecked() if checked is None else checked)
+        if enabled:
+            self.showFullScreen()
+        else:
+            self.showNormal()
+        self.act_fullscreen.blockSignals(True)
+        self.act_fullscreen.setChecked(enabled)
+        self.act_fullscreen.blockSignals(False)
 
     # -------------------------------------------------------------- image
     def open_image(self) -> None:
@@ -483,6 +567,10 @@ class MainWindow(QMainWindow):
         self.preview.clear()
         self.image = None
         self.image_path = None
+        self._render_cache.clear()
+        self._source_bytes = None
+        self._source_name = path.name
+        self._pending_image_path = path
         self._preview_is_full = False
         self._preview_limited = False
         self._loading_project = project_clean
@@ -494,12 +582,42 @@ class MainWindow(QMainWindow):
         self._show_busy()
         self.load_manager.load(path)
 
+    def _load_embedded(
+        self,
+        data: bytes,
+        name: str,
+        *,
+        display_path: Path | None,
+        project_clean: bool = False,
+    ) -> None:
+        """Load the image stored inside a ``.dstudio`` archive."""
+
+        self.preview_manager.cancel()
+        self.preview.clear()
+        self.image = None
+        self.image_path = display_path
+        self._render_cache.clear()
+        self._source_bytes = data
+        self._source_name = name
+        self._pending_image_path = display_path
+        self._preview_is_full = False
+        self._preview_limited = False
+        self._loading_project = project_clean
+        self._status_image.setText(f"Загрузка {name}…")
+        self._show_busy()
+        self.load_manager.load_bytes(data, name)
+
     def _image_loaded(self, generation: int, image: ImageData) -> None:
         self.image = image
-        self.image_path = Path(image.source_path) if image.source_path else None
+        if image.source_path:
+            self.image_path = Path(image.source_path)
+        elif self._pending_image_path is not None:
+            self.image_path = self._pending_image_path
+        else:
+            self.image_path = None
         self._hide_busy()
         self._status_image.setText(
-            f"{image.width}×{image.height} · {self.image_path.name if self.image_path else 'изображение'}"
+            f"{image.width}×{image.height} · {self.image_path.name if self.image_path else (self._source_name or 'изображение')}"
         )
         if self._loading_project:
             self._dirty = False
@@ -522,6 +640,8 @@ class MainWindow(QMainWindow):
     def new_project(self) -> None:
         if not self._maybe_save():
             return
+        autosave.discard_autosave(self._autosave_key)
+        self._autosave_key = None
         self.pipeline = Pipeline()
         self.tint = Tint()
         if hasattr(self, "sidebar"):
@@ -532,7 +652,11 @@ class MainWindow(QMainWindow):
         self.preview_manager.cancel()
         self.image = None
         self.image_path = None
+        self._source_bytes = None
+        self._source_name = None
+        self._pending_image_path = None
         self.project_path = None
+        self._render_cache.clear()
         self.preview.clear()
         self._preview_is_full = False
         self._preview_limited = False
@@ -569,9 +693,23 @@ class MainWindow(QMainWindow):
         self._dirty = False
         self._update_title()
         self._update_actions()
-        image_path = Path(project.image_path) if project.image_path else None
-        if image_path is not None and image_path.is_file():
-            self._load_image(image_path, project_clean=True)
+        self._autosave_key = autosave.autosave_key(path)
+        self._source_bytes = project.source_bytes
+        self._source_name = project.source_name
+        if project.thumbnail_png:
+            self.recent.store_thumbnail(path, project.thumbnail_png)
+        self.recent.add(path)
+        self._rebuild_recent_projects_menu()
+        display_path = Path(project.image_path) if project.image_path else None
+        if project.source_bytes is not None:
+            self._load_embedded(
+                project.source_bytes,
+                project.source_name or project.image_name or "image",
+                display_path=display_path,
+                project_clean=True,
+            )
+        elif display_path is not None and display_path.is_file():
+            self._load_image(display_path, project_clean=True)
         else:
             self.image = None
             self.image_path = None
@@ -591,21 +729,69 @@ class MainWindow(QMainWindow):
                         self._load_image(Path(image_path))
         self._add_recent(path)
 
+    def _ensure_source_bytes(self) -> None:
+        """Read the original image once so a project can embed it."""
+
+        if self._source_bytes is not None:
+            return
+        if self.image_path is not None and self.image_path.is_file():
+            try:
+                self._source_bytes = self.image_path.read_bytes()
+                self._source_name = self.image_path.name
+            except OSError:
+                self._source_bytes = None
+
+    def _thumbnail_png(self) -> bytes | None:
+        image = self.preview.result_image()
+        if image is None:
+            return None
+        scaled = image.scaled(
+            480,
+            480,
+            Qt.AspectRatioMode.KeepAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        buffer = QBuffer()
+        buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+        if not scaled.save(buffer, "PNG"):
+            return None
+        return bytes(buffer.data())
+
+    def _project_snapshot(self) -> Project:
+        return Project(
+            pipeline=self.pipeline.copy(),
+            image_path=str(self.image_path) if self.image_path else None,
+            preview_max=self.preview_max,
+            tint=self.tint,
+            source_bytes=self._source_bytes,
+            source_name=self._source_name,
+        )
+
     def save_project(self) -> bool:
         if self.project_path is None:
             return self.save_project_as()
+        self._ensure_source_bytes()
+        previous_key = self._autosave_key
         try:
-            project = Project(
-                pipeline=self.pipeline,
-                image_path=str(self.image_path) if self.image_path else None,
-                preview_max=self.preview_max,
-                tint=self.tint,
+            project = self._project_snapshot()
+            project.save(
+                self.project_path,
+                overwrite=True,
+                thumbnail_png=self._thumbnail_png(),
             )
-            project.save(self.project_path, overwrite=True)
         except (ProjectError, DitherStudioError) as exc:
             QMessageBox.critical(self, "Сохранение проекта", str(exc))
             return False
+        self._source_bytes = project.source_bytes
+        self._source_name = project.source_name
         self._dirty = False
+        self._autosave_key = autosave.autosave_key(self.project_path)
+        autosave.discard_autosave(previous_key)
+        autosave.discard_autosave(self._autosave_key)
+        self.recent.add(self.project_path)
+        if project.thumbnail_png:
+            self.recent.store_thumbnail(self.project_path, project.thumbnail_png)
+        self._rebuild_recent_projects_menu()
         self._update_title()
         self.status.showMessage(f"Проект сохранён: {self.project_path.name}", 4000)
         return True
@@ -776,6 +962,33 @@ class MainWindow(QMainWindow):
             self.status.showMessage(str(exc), 5000)
             self.params_panel.refresh_values()
             return
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+
+    def set_step_options(self, values: dict) -> None:
+        """Blend mode and opacity of the selected step."""
+
+        uid = self._selected_uid
+        if uid is None:
+            return
+        try:
+            step = self.pipeline.get(uid)
+        except PipelineError:
+            return
+        blend = str(values.get("blend", step.blend))
+        if blend not in BLEND_KEYS:
+            return
+        try:
+            opacity = float(values.get("opacity", step.opacity))
+        except (TypeError, ValueError):
+            return
+        opacity = max(0.0, min(1.0, opacity))
+        if abs(opacity - step.opacity) < 1e-9 and blend == step.blend:
+            return
+        self._snapshot(coalesce=True, uid=uid)
+        step.opacity = opacity
+        step.blend = blend
         self._dirty = True
         self._update_title()
         self._request_auto()
@@ -972,6 +1185,7 @@ class MainWindow(QMainWindow):
             self.preview_max,
             full=full,
             tint=self.tint,
+            cache=self._render_cache,
         )
 
     def _full_preview_allowed(self) -> bool:
@@ -1000,6 +1214,7 @@ class MainWindow(QMainWindow):
             self.preview_max,
             full=True,
             tint=self.tint,
+            cache=self._render_cache,
         )
 
     def _on_zoom_changed(self, zoom: float) -> None:
@@ -1042,11 +1257,11 @@ class MainWindow(QMainWindow):
         original_q = qimage_from_imagedata(result.original)
         self.preview.set_images(result_q, original_q, self.image.size if self.image else result.image.size)
         if result.full:
-            mode = "полный 100%"
+            mode = "полный рендер 100%"
         elif self._preview_limited and self.preview.zoom >= 0.999:
-            mode = "100%: превью (изображение > 24 Мп)"
+            mode = "рендер 100% — показано превью (> 24 Мп)"
         else:
-            mode = f"превью {result.scale * 100:.0f}%"
+            mode = f"рендер {result.scale * 100:.0f}%"
         self._status_image.setText(
             f"{result.image.width}×{result.image.height} · "
             f"{mode} · {result.elapsed * 1000:.0f} мс"
@@ -1094,6 +1309,11 @@ class MainWindow(QMainWindow):
             str(self.image_path) if self.image_path else None,
             self,
             format_hint=self.sidebar.format_suffix(),
+            source_dpi=self.image.meta.get("dpi"),
+            has_alpha=self.image.alpha is not None,
+            has_exif=bool(self.image.meta.get("exif")),
+            preview=self.preview.result_image(),
+            settings=self.settings,
         )
         if dialog.exec() != ExportDialog.DialogCode.Accepted:
             return
@@ -1101,6 +1321,7 @@ class MainWindow(QMainWindow):
         if not settings:
             return
         self._export_cancelled = False
+        self._export_open_folder = bool(settings.get("open_folder"))
         self._export_dialog = QProgressDialog("Экспорт в полном разрешении…", "Отмена", 0, 100, self)
         self._export_dialog.setWindowTitle("Экспорт")
         self._export_dialog.setWindowModality(Qt.WindowModality.WindowModal)
@@ -1113,6 +1334,17 @@ class MainWindow(QMainWindow):
         self.act_export.setEnabled(False)
         self.act_batch.setEnabled(False)
         self._update_actions()
+        source_exif = self.image.meta.get("exif")
+        options = {
+            "bit_depth": settings["bit_depth"],
+            "dpi": settings["dpi"],
+            "icc_profile": settings["icc_profile"],
+            "exif": source_exif if settings.get("copy_exif") else None,
+            "keep_alpha": settings["keep_alpha"],
+            "output_size": settings["output_size"],
+            "png_compress": settings["png_compress"],
+        }
+        self._last_export_path = settings["path"]
         self.export_manager.start(
             self.image,
             self.pipeline.copy(),
@@ -1121,6 +1353,7 @@ class MainWindow(QMainWindow):
             background=settings["background"],
             overwrite=settings["overwrite"],
             tint=self.tint,
+            options=options,
         )
 
     def _cancel_export(self) -> None:
@@ -1145,6 +1378,8 @@ class MainWindow(QMainWindow):
         self.status.showMessage(
             f"Экспорт завершён: {result.path.name} · {result.elapsed:.2f} c", 8000
         )
+        if getattr(self, "_export_open_folder", False):
+            QDesktopServices.openUrl(QUrl.fromLocalFile(str(result.path.parent)))
 
     def _export_failed(self, generation: int, message: str) -> None:
         self._exporting = False
@@ -1321,6 +1556,83 @@ class MainWindow(QMainWindow):
             else:
                 self._doc_dims.setText("откройте файл или перетащите его в окно")
 
+    # ------------------------------------------------------------- autosave
+    def _autosave_tick(self) -> None:
+        if self.image is None or not self._dirty or self.pipeline.is_empty:
+            return
+        if self._exporting or self._batching:
+            return
+        self._ensure_source_bytes()
+        project = self._project_snapshot()
+        info = autosave.write_autosave(
+            project,
+            project_path=self.project_path,
+            image_name=self.image_path.name if self.image_path else self._source_name,
+            thumbnail_png=self._thumbnail_png(),
+            source_bytes=self._source_bytes,
+            source_name=self._source_name,
+        )
+        if info is None:
+            if not self._autosave_failed:
+                self._autosave_failed = True
+                self.status.showMessage(
+                    "Автосохранение недоступно: нет доступа к папке данных", 6000
+                )
+            return
+        self._autosave_failed = False
+        self._autosave_key = info.key
+        self.status.showMessage(f"Автосохранение: {info.saved_at:%H:%M:%S}", 2500)
+
+    def _check_recovery(self) -> None:
+        if self._recovery_checked:
+            return
+        self._recovery_checked = True
+        if os.environ.get("DITHERSTUDIO_NO_RECOVERY") == "1":
+            return
+        info = autosave.latest_autosave(not_older_than=timedelta(days=3))
+        if info is None or info.steps == 0:
+            return
+        answer = QMessageBox.question(
+            self,
+            "Восстановить проект",
+            "Найдено автосохранение несохранённого проекта:\n"
+            f"{info.display_name} · {info.saved_at:%d.%m.%Y %H:%M} · шагов: {info.steps}\n\n"
+            "Восстановить его?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer != QMessageBox.StandardButton.Yes:
+            autosave.discard_autosave(info.key)
+            return
+        try:
+            project = Project.load(info.archive)
+        except ProjectError as exc:
+            QMessageBox.critical(self, "Восстановление", str(exc))
+            autosave.discard_autosave(info.key)
+            return
+        self.pipeline = project.pipeline
+        self.tint = project.tint
+        self.sidebar.set_tint(self.tint)
+        self._selected_uid = self.pipeline[0].uid if len(self.pipeline) else None
+        self._undo.clear()
+        self._redo.clear()
+        self.project_path = Path(info.project_path) if info.project_path else None
+        self._autosave_key = info.key
+        self._source_bytes = project.source_bytes
+        self._source_name = project.source_name
+        self.preview_panel_refresh()
+        if project.source_bytes is not None:
+            self._load_embedded(
+                project.source_bytes,
+                project.source_name or project.image_name or "image",
+                display_path=Path(project.image_path) if project.image_path else None,
+                project_clean=False,
+            )
+        else:
+            self._dirty = True
+            self._update_title()
+            self._update_actions()
+        self.status.showMessage("Проект восстановлен из автосохранения", 6000)
+
     # ------------------------------------------------------------- recent
     def _recent_files(self) -> list[str]:
         value = self.settings.value("recent", [])
@@ -1349,6 +1661,38 @@ class MainWindow(QMainWindow):
             action.setStatusTip(item)
             action.triggered.connect(lambda checked=False, value=item: self.open_image_path(value))
             self.recent_menu.addAction(action)
+
+    def _rebuild_recent_projects_menu(self) -> None:
+        menu = self.recent_projects_menu
+        menu.clear()
+        items = self.recent.paths()
+        if not items:
+            action = QAction("Нет недавних проектов", self)
+            action.setEnabled(False)
+            menu.addAction(action)
+            return
+        for item in items:
+            path = Path(item)
+            exists = path.is_file()
+            label = path.name if exists else f"{path.name} (не найден)"
+            action = QAction(label, self)
+            thumb = self.recent.thumbnail(path)
+            if thumb is not None:
+                action.setIcon(QIcon(str(thumb)))
+            action.setStatusTip(str(path))
+            action.setEnabled(exists)
+            action.triggered.connect(
+                lambda checked=False, value=str(path): self.open_project_path(value)
+            )
+            menu.addAction(action)
+        menu.addSeparator()
+        clear = QAction("Очистить список", self)
+        clear.triggered.connect(self._clear_recent_projects)
+        menu.addAction(clear)
+
+    def _clear_recent_projects(self) -> None:
+        self.recent.clear()
+        self._rebuild_recent_projects_menu()
 
     def _start_dir(self) -> str:
         if self.image_path:
@@ -1402,6 +1746,8 @@ class MainWindow(QMainWindow):
         if not self._maybe_save():
             event.ignore()
             return
+        autosave.discard_autosave(self._autosave_key)
+        self._autosave_timer.stop()
         self._save_window()
         self.preview_manager.shutdown()
         self.export_manager.shutdown()

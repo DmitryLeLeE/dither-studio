@@ -1,140 +1,107 @@
-# PROJECT STATUS — Dither Studio 0.1.0
+# PROJECT STATUS — Dither Studio 1.0.0
 
-Обновлено: 28.11.2026. Это честный срез: всё, что помечено **Implemented**,
-проверено тестом или реальным запуском. **Partially** означает работающую
-функцию с явно названным ограничением. **Planned** — отсутствует, а не
-замаскировано кнопкой.
+Обновлено: 29.11.2026. Это честный срез: **Implemented** подтверждён тестом или
+реальным запуском, **Partially** — работает с названным ограничением,
+**Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой.
 
 ## Сводка
 
 | Показатель | Значение |
 |---|---|
-| Версия | 0.1.0 |
-| Эффектов | 29 |
+| Версия | 1.0.0 (рабочая ветка, локальные правки) |
+| Эффектов | 30 |
 | Встроенных палитр | 13 |
-| Встроенных пресетов | 12 |
-| Автотестов | 557 passed, 0 failed, 0 skipped |
-| Время тестов | ~40 с (Windows 10, Python 3.11.9, 8 ядер) |
-| Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
-| Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
-| GUI | PySide6, рельс страниц, три темы, режимы LIVE/STILL/FULL, фоновые задачи, отмена, undo/redo |
-| Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ |
-| Веб-версия | `docs/app/`, 29 эффектов, 12 пресетов, Web Worker, экспорт |
+| Встроенных пресетов | 20 |
+| Автотестов Python | **614 passed, 0 failed, 0 skipped** |
+| Время полного pytest | 189,30 с (Windows 10, Python 3.11.9, 8 ядер, Qt offscreen) |
+| Node-тесты веб-алгоритмов | 18 passed |
+| Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
+| Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
+| Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
+| Бенчмарк 4K CMYK | 18,00 / 3,74 / 16,50 с · 1020,3 МБ |
+| Кэш превью | повторный preview 0,016 с вместо 0,46 с; правка хвоста 4,36× |
+| GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
+| Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
+| Установщик | **BLOCKED**: скрипт и `.iss` есть, Inno Setup 6 не установлен |
+| Веб-версия | 30 эффектов, 20 пресетов, Web Worker, экспорт PNG/JPEG/WebP |
 | GPU | не требуется и не используется |
 
-## Функции
+## Ключевые функции
 
-| Feature | Status | Implementation | Tests | Result | Known Issues |
-|---|---|---|---|---|---|
-| Загрузка изображений (PNG/JPEG/TIFF/WebP/BMP, alpha, grayscale, 16-bit, ICC, EXIF) | Implemented | `core/image.py` | `test_image_io.py` (13) | OK | 16-bit читается, но выход 8-bit; ICC при записи не встраивается |
-| Сохранение/экспорт, атомарная запись, запрет перезаписи | Implemented | `core/image.py` | `test_image_io.py`, `test_renderer.py` | OK | Только 8-bit; DPI не сохраняется |
-| sRGB↔linear, Oklab, luminance | Implemented | `core/color.py` | `test_color.py` | round-trip ≤2e-3 | — |
-| 13 встроенных палитр + custom/adaptive | Implemented | `core/palettes.py`, `core/color.py` | `test_color.py` | OK | Adaptive — median cut + k-means, детерминирован по seed |
-| Диффузия ошибки, 8 ядер + Riemersma | Implemented | `core/accelerate.py`, `effects/dither.py` | 141 тест эффектов, tone/палитра | OK, бит-в-бит с Python-эталоном | Последовательная; Oklab-поиск медленнее RGB; Riemersma идёт по кривой, serpentine игнорируется |
-| Упорядоченный Байер 2/4/8/16 | Implemented | `effects/dither.py` | `test_bayer_matrices`, палитры | OK | Для цветных палитр — сдвиг перед nearest, не Yliluoma |
-| Blue-noise дизеринг | Implemented | `core/bluenoise.py`, `effects/dither.py` | спектр, tile, эффект | OK | Спектральная маска, не void-and-cluster |
-| Случайный и пороговый дизеринг | Implemented | `effects/dither.py` | эффекты, binary | OK | — |
-| AM-растр (6 форм, углы, dot gain, 1–3× AA) | Implemented | `effects/halftone.py` | тон-репродукция, формы, углы | 50% тон → 49.99% краски | Внутриячеечное слияние точек приближённое |
-| CMYK-растр (4 формы, углы, субтрактивный синтез) | Implemented | `effects/halftone.py` | цветность, детерминизм | OK | Наивная CMYK-модель, без ICC/GCR |
-| FM-растр | Implemented | `effects/halftone.py` | binary | OK | — |
-| Retro: скан-линии, CRT-маска, CRT-экран, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented | `effects/retro.py` | 138 тестов эффектов | OK | VHS — художественная модель, не эмуляция формата |
-| Glitch: slice, block displace, pixel sort, channel shift, noise, JPEG damage | Implemented | `effects/glitch.py` | 138 тестов эффектов | OK | При недекодируемом JPEG — чистая перекодировка (описано) |
-| Grayscale / tone / palette map | Implemented | `effects/colorops.py` | 138 тестов эффектов | OK | — |
-| Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` (12) | OK | — |
-| Строгая валидация параметров | Implemented | `core/params.py` | `test_params.py` (8), pipeline | OK | Неизвестный ключ — ошибка, отсутствующий — default |
-| JSON-сериализация pipeline | Implemented | `core/pipeline.py` | round-trip, bad docs | OK | Версия 1 |
-| Проект `.dstudio` (pipeline + ссылка) | Implemented | `core/project.py` | `test_project.py` (7) | OK | Изображение не встраивается; тон хранится в проекте |
-| 12 встроенных пресетов | Implemented | `core/presets.py` | `test_presets.py`, golden | OK | — |
-| Пользовательские пресеты | Implemented | `core/presets.py` | round-trip, delete | OK | Нет синхронизации между машинами |
-| GUI: рельс страниц, инспектор-аккордеон, холст, правая колонка | Implemented | `gui/main_window.py`, `gui/widgets.py`, `gui/sidebar.py`, `gui/params_panel.py` | `test_gui.py` (16) | OK (offscreen, скриншоты трёх тем) | Русский UI; окно рассчитано на ширину от 1100 px |
-| Глобальный тон (цвет, режим, непрозрачность) | Implemented | `core/tint.py`, `gui/sidebar.py`, `docs/app/tint.js` | `test_tint.py` (15), `tests/web/tint.test.cjs` (6), GUI test | OK | Пост-обработка; в вебе считается на главном потоке |
-| Темы: тёмная, кремовая, розовая + сброс | Implemented | `gui/theme.py` | GUI test | OK, выбор запоминается | Токены вручную, автоматической проверки контраста нет |
-| Режимы рендера FULL / LIVE / STILL | Implemented | `gui/main_window.py` | GUI test | OK | FULL ограничен 24 Мп, как и 100 % |
-| Фоновый рендер превью, debounce, отмена, generation | Implemented | `gui/worker.py` | GUI smoke, ручной прогон | OK | При отмене ждём до 3 с при закрытии |
-| Полноразмерный экспорт из GUI | Implemented | `gui/main_window.py`, `core/renderer.py` | renderer + GUI | OK | Экспорт не использует превью |
-| Undo/redo | Implemented | `gui/main_window.py` | GUI test | OK | Коалесинг правок параметров 0.8 с |
-| Сравнение с оригиналом | Implemented | `gui/preview.py` | ручной прогон, screenshot | OK | Сравнивается превью, не 100% тайл |
-| Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
-| Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
-| CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 557 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
-| Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
-| Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
-| Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
-| Веб-версия на GitHub Pages | Implemented | `docs/app/*`, `docs/index.html` | Playwright + `visual_check` | 29 эффектов, 12 пресетов, Web Worker, PNG/JPEG/WebP | 24 Мп; нет batch/TIFF/ICC; tap-target местами 32–36 px |
-| Установщик Inno Setup/MSIX + деинсталлятор | Planned | — | — | — | Портативная папка уже работает |
-| Пакетная обработка папки/файла | Implemented | `core/batch.py`, `gui/dialogs.py`, `gui/worker.py`, `cli.py` | `test_batch.py` (10) | OK: рекурсия, шаблон, skip/overwrite, CSV, отмена | Нет параллельной обработки; файлы идут последовательно |
-| Точный 100% тайловый просмотр | Planned | — | — | — | — |
-| 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
-| Yliluoma / void-and-cluster | Planned | — | — | — | — |
-| Английская локализация | Planned | — | — | — | — |
-| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 557 pytest; Linux: 18 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
-| GPU-рендер | Not used | — | — | — | Сознательно вне области |
-| Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
+| Feature | Status | Implementation | Проверка | Ограничение |
+|---|---|---|---|---|
+| Загрузка PNG/JPEG/TIFF/WebP/BMP, alpha, grayscale, 16-bit, ICC, EXIF | Implemented | `core/image.py` | `test_image_io.py` | Вход 16-bit читается; обработка идёт в float32 |
+| Экспорт 8-bit PNG/JPEG/TIFF/WebP/BMP, атомарная запись | Implemented | `core/image.py` | `test_image_io.py`, `test_renderer.py` | — |
+| 16-bit PNG (RGB/RGBA) и TIFF (RGB) | Implemented | `core/formats.py`, `core/image.py` | `test_export.py` (разбор чанков/тегов) | TIFF без сжатия и без альфы; Photoshop не проверялся |
+| ICC sRGB, DPI, EXIF, resize при экспорте | Implemented | `core/image.py`, `gui/dialogs.py` | `test_export.py`, `test_gui.py` | Копируется EXIF, но не чужой ICC: пиксели уже в sRGB |
+| Диалог экспорта по формату | Implemented | `gui/dialogs.py` | `test_export.py`, скриншот | — |
+| Проект `.dstudio` v2 (ZIP: manifest + image + thumbnail) | Implemented | `core/project.py` | `test_project.py` | Лимит 200 МБ на исходник |
+| Миграция старых JSON-проектов | Implemented | `core/project.py` | `test_project.py` | Ссылка на файл сохраняется как fallback |
+| Автосохранение и восстановление | Implemented | `core/autosave.py`, `gui/main_window.py` | `test_autosave.py`, `test_gui.py` | Снимок раз в 30 с; отключается `DITHERSTUDIO_NO_RECOVERY=1` |
+| Недавние проекты с миниатюрами | Implemented | `gui/recent.py` | `test_gui.py` | — |
+| Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` | — |
+| Непрозрачность и blend шага (6 режимов) | Implemented | `core/pipeline.py`, `gui/params_panel.py` | `test_layers.py` | Маски шага — DEFERRED |
+| Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
+| JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
+| 30 эффектов (дизеринг, растры, retro, glitch, цвет) | Implemented | `core/effects/*` | 167 тестов эффектов, golden | — |
+| 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
+| 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
+| Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | Превью эффектов не генерируются |
+| Темы и контраст | Implemented | `gui/theme.py` | `test_theme.py` (все пары) | Контраст считается для токенов, не для произвольных inline-цветов |
+| StageBar / QSplitter / фокус-режим | Implemented | `gui/widgets.py`, `gui/main_window.py` | `test_gui.py`, скриншоты | — |
+| 100 % просмотр | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | До 24 Мп полный рендер; больше — увеличенное превью, тайлов нет |
+| Полный экспорт из GUI | Implemented | `gui/main_window.py`, `core/renderer.py` | `test_gui.py`, `test_export.py` | — |
+| Undo/redo | Implemented | `gui/main_window.py` | `test_gui.py` | Коалесинг параметров 0,8 с |
+| Batch: папка, шаблон, CSV, отмена | Implemented | `core/batch.py`, `gui/dialogs.py`, `cli.py` | `test_batch.py` | Последовательно, без параллелизма |
+| CLI `render/batch/presets/effects/selftest/uismoke/gui` | Implemented | `cli.py` | `test_cli.py` | Русский вывод зависит от кодовой страницы |
+| Портативная сборка PyInstaller | Implemented | `tools/build_exe.ps1` | `selftest`, `uismoke` на текущей сборке | `dist` пересобран 29.11.2026 |
+| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | скрипт проверен, CI job не запускался | Артефакт не публиковался |
+| Установщик Inno Setup + `.dstudio` | BLOCKED | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | скрипт вернул exit 2 с инструкцией | Inno Setup 6 не установлен |
+| Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
+| Веб-версия | Implemented | `docs/app/*` | Node 18, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
+| Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/gallery/` | `visual_check` PASS 390/1440 | 12 карточек, исходник синтетический |
+| CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | предыдущие прогоны зелёные | Новые правки не push → для них CI не запускался |
+| GPU / сеть / телеметрия | Not used | — | — | Сознательно вне области |
 
-## Проверки текущего этапа
+## Что проверено в этот раз
 
-Выполнено 27.11.2026:
-
-1. `pytest -q` → **557 passed**.
-2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
-3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
-4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
-   скриншот; экспорт через CLI.
-5. Проверка, что все 29 эффектов применяются к 1×1, чёрному, белому, серому,
-   прозрачному и нечётным размерам.
-6. Пакетная обработка: 3 файла + вложенная папка, повторный запуск пропускает
-   существующие, CSV-отчёт, повреждённый файл не останавливает очередь, CLI
-   `batch --dry-run`/`--overwrite`, GUI-диалог и фоновый менеджер.
-7. Портативная сборка: `tools\build_exe.ps1` → 298 МБ; `DitherStudio.exe`
-   `selftest` (exit 0, PNG 128×96), `uismoke` (PNG 1280×800), обычный запуск
-   (заголовок «Dither Studio — без изображения»).
-8. Полный 100%: изображение 2400×1800, first preview scaled, затем `1:1` →
-   `RenderResult.full=True`, QImage 2400×1800; тест
-   `test_actual_size_requests_full_resolution_preview`, скриншот
-   `docs/screenshot-100.png`.
-9. Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha;
-   результат содержит только цвета палитры.
-10. Веб-версия: Playwright — стартовый пример 1200×800, VHS+скан-линии,
-    добавление эффекта, пресет, сравнение, экспорт PNG 1200×800; большое
-    изображение 2000×1200 → preview 1400×840, экспорт JPEG 2000×1200;
-    загрузка PNG 256×192; сохранение pipeline JSON; ошибок консоли нет.
-    `visual_check` 390×844 и 1440×900 — без horizontal overflow, console
-    и network errors; остаются minor tap-target предупреждения.
+1. `pytest -q` → **614 passed** за 189,30 с.
+2. `pytest tests/test_export.py -q` → 10 passed; 16-bit PNG/TIFF разобраны по
+   чанкам/тегам, ICC/DPI/EXIF проверены через Pillow.
+3. `pytest tests/test_autosave.py tests/test_project.py tests/test_gui.py -q` → 33 passed.
+4. `pytest tests/test_layers.py tests/test_pipeline.py tests/test_presets.py -q` → 27 passed.
+5. `tests/test_theme.py` → все пары контраста проходят, QSS без незаменённых
+   плейсхолдеров, PNG-ассеты на месте.
+6. `benchmarks/benchmark.py --sizes 1920x1080,3840x2160` → 4 строки, CSV/JSON.
+7. `benchmarks/preview_cache.py` → 4,36× на правке последнего шага.
+8. `visual_check` лендинга → PASS на 390×844 и 1440×900; меню в открытом
+   состоянии проверено отдельным прогоном, тоже PASS.
+9. `tools/check_version.py` → версии совпадают.
+10. `tools/build_installer.ps1 -SkipBuild` → BLOCKED, exit 2, без фиктивного
+    установщика.
 
 ## Известные проблемы
 
-1. **100% просмотр** изображений до 24 Мп рендерится в полном разрешении
-   (отдельный фоновый `render_full`, статус «полный 100%»); для изображений
-   больше 24 Мп показывается увеличенное превью, чтобы не исчерпать RAM.
-   Тайлового рендера нет; экспорт всегда полноразмерный.
-2. **CMYK 4K** — 15.6 с и 788 МБ пика. Нет тайлинга и параллелизма.
-3. **8-битный экспорт**: 16-битные входы теряют глубину.
-4. **ICC** при сохранении не встраивается; дисплей считается sRGB.
-5. **JPEG damage**: если повреждённый поток не декодируется, эффект возвращает
-   чистую перекодировку. Это graceful degradation, а не «всегда глитч».
-6. **Blue-noise** — спектральная маска, не void-and-cluster.
-7. **Упорядоченный дизеринг цветных палитр** — не оптимальное смешение
-   Йлилуомы.
-8. **Нет установщика/деинсталлятора и подписи кода**; портативная папка
-   `dist\DitherStudio` работает без Python, но SmartScreen может предупредить.
-9. **Русский интерфейс** без переключения языка.
-10. **CI workflow отсутствует**; GitHub remote и Pages настроены, но workflow
-    не добавлен.
-11. **Ограничение 50 Мп** на вход; больше — отказ с сообщением.
-12. **DPI/метаданные** не сохраняются при экспорте.
-13. **Numba** обязателен для приемлемой скорости; без него включается медленный
-    Python-резерв (корректный, но непригодный для 4K).
-14. **Web-версия** — полный паритет: 29 эффектов, лимит 24 Мп, нет batch/TIFF/ICC и
-    JPEG-corruption. Tap-target основных контролов на мобильном — 44 px.
+1. **Установщик не собран** — нет Inno Setup 6. Это единственный пункт,
+   который нельзя закрыть в этой среде; скрипт и `.iss` готовы.
+2. **Подписи кода нет**; SmartScreen может предупреждать. Не заявляется как
+   исправленное.
+3. **4K CMYK** — 18 с и 1,02 ГБ peak; тайлинга и параллелизма нет.
+4. **TIFF 16 bit** без сжатия и без альфы, EXIF в TIFF не копируется.
+5. **Маски шагов** не реализованы.
+6. **100 % > 24 Мп** — увеличенное превью, не тайлы.
+7. **Веб-версия** не имеет 16-bit/ICC/проектов/batch; это осознанная граница,
+   а не «паритет во всём».
+8. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
+9. **Английской локализации** нет.
+10. **CI для текущих правок** не запускался: push запрещён без разрешения.
 
 ## Что не делалось и почему
 
-- Не создавались фиктивные пресеты и кнопки: все пункты меню и элементы
-  управления подключены к реальным действиям.
-- Не выдавались одинаковые алгоритмы за разные: ядра диффузии отличаются
-  весами; ordered/blue-noise/random/threshold — разные механизмы.
-- Не сохранялся уменьшенный preview как экспорт: `export_image` всегда вызывает
-  `render_full`.
-- Не устанавливались зависимости в системный Python: используется `.venv`.
-- GPU не обязателен: все вычисления на CPU.
+- Не создавались фиктивные кнопки и пресеты: все пункты меню подключены к коду.
+- Не выдавались похожие алгоритмы за разные.
+- Не публиковался релиз и не делался push без разрешения.
+- Не заявлялось о поддержке Photoshop/ACES/профилей печати: проверка была
+  структурной (Pillow + разбор формата), не в Adobe.
+- Не добавлялись сторонние фотографии в галерею: исходник сгенерирован кодом,
+  чтобы не тащить чужие права в репозиторий.

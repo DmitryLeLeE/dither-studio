@@ -18,27 +18,32 @@ $env:QT_QPA_PLATFORM = "offscreen"
   --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
 
-На текущей машине: **557 passed, 0 failed, 0 skipped** за ~85 секунд
-(Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
+На текущей машине: **614 passed, 0 failed, 0 skipped** за 189,30 секунды
+(Windows 10, Python 3.11.9, 8 ядер, Numba JIT, Qt offscreen). Время выросло
+после добавления GUI-тестов экспорта, проектов, автосейва и слоёв pipeline.
 
 ## 2. Что покрыто
 
 | Файл | Тестов | Содержание |
 |---|---:|---|
 | `test_image_io.py` | 13 | PNG/JPEG, альфа, grayscale, 16-бит, EXIF, ICC-путь, повреждённые файлы, лимит пикселей, отказ перезаписи |
+| `test_export.py` | 10 | 16-bit PNG/TIFF (разбор чанков и тегов), ICC/DPI/EXIF, ориентация, resize, 16-bit только PNG/TIFF, keep_alpha, диалог |
 | `test_color.py` | 11 | sRGB↔linear, Oklab round-trip, hex, палитры, nearest, median cut, blue-noise спектр |
 | `test_params.py` | 8 | типы, диапазоны, неизвестные ключи, bool vs int, цвет, палитра, defaults |
 | `test_pipeline.py` | 12 | редактирование, порядок, сериализация, ошибки формата/версии/uid, прогресс, отмена |
-| `test_effects.py` | 163 | все 29 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, CMYK GCR, Riso, LCD, VHS, датамош, JPEG |
-| `test_edge_cases.py` | 241 | каждый эффект на 1×1, 1×17, 17×1, 2×3, 3×2, 37×29, чёрном, белом, сером; прозрачный PNG; цепочки |
-| `test_presets.py` | 6 | валидность и различимость 12 пресетов, пользовательские пресеты |
-| `test_project.py` | 7 | round-trip, относительные пути, версии, отказ перезаписи, тон |
+| `test_layers.py` | 9 | blend-формулы, opacity, v1→v2, невалидные значения, кэш префикса и LRU |
+| `test_effects.py` | 167 | все 30 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, CMYK GCR, Riso, LCD, VHS, датамош, JPEG |
+| `test_edge_cases.py` | 277 | каждый эффект на 1×1, 1×17, 17×1, 2×3, 3×2, 37×29, чёрном, белом, сером; прозрачный PNG; цепочки |
+| `test_presets.py` | 6 | валидность и различимость 20 пресетов, пользовательские пресеты |
+| `test_project.py` | 10 | ZIP v2, встроенное изображение, миграция v1, path traversal, лимиты, отказ перезаписи |
+| `test_autosave.py` | 3 | запись, список, удаление, битый sidecar |
 | `test_renderer.py` | 8 | масштаб превью, полноразмерный экспорт, альфа, отмена, прогресс |
-| `test_regression.py` | 13 | 12 golden-пресетов + стабильность контрольного изображения |
+| `test_regression.py` | 21 | 20 golden-пресетов + стабильность контрольного изображения |
 | `test_cli.py` | 6 | `--version`, списки, рендер, запрет перезаписи, код возврата, тон проекта, selftest |
 | `test_batch.py` | 10 | сбор файлов, рекурсия, шаблон имени, защита от коллизии, skip/overwrite, CSV, повреждённый файл, отмена, CLI batch |
-| `test_gui.py` | 16 | окно и undo/redo, параметры, QImage, фоновое превью, полный 100 %, темы, страницы рельса, режим STILL, числовое поле, сброс группы, формат экспорта, тон GUI, проект с тоном, пресеты и поиск, сброс всего, сохранение темы |
-| `test_tint.py` | 15 | валидация, пять режимов, альфа, превью/полный рендер, все форматы экспорта, партия, проект |
+| `test_gui.py` | 20 | окно и undo/redo, параметры, QImage, фоновое превью, полный 100 %, темы, страницы рельса, STILL, числовое поле, сброс группы, формат экспорта, тон, проект с тоном, пресеты и поиск, сброс всего, тема, панель/фокус, StageBar inset, избранное, проект без исходника, слои шага, автосейв |
+| `test_theme.py` | 6 | контраст всех пар, семантические токены, QSS-плейсхолдеры, PNG-ассеты тем |
+| `test_tint.py` | 17 | валидация, пять режимов, альфа, превью/полный рендер, все форматы экспорта, партия, проект |
 
 ### Обязательные edge cases
 
@@ -98,7 +103,7 @@ node --test tests\web\algorithms.test.cjs tests\web\tint.test.cjs
 python tools\serve_web.py --port 8000
 ```
 
-Node-тесты: **18/18** — размеры/конечные байты всех 29 эффектов, 1×1 и
+Node-тесты: **19/19** — размеры/конечные байты всех 30 эффектов, 1×1 и
 прозрачный пиксель, детерминизм Riemersma и палитра, ordered только из
 палитры, порядок/disable pipeline без мутации входа, 13 палитр и отсутствие
 алиасов.
@@ -122,7 +127,7 @@ network errors; tap-target основных контролов — 44 px. Про
 (градиенты, диски, шум, жёсткая полоса). `tests/fixtures/control_photo_small.png`
 — 128×96 для быстрых прогонов.
 
-`tests/golden/*.png` — результаты всех 12 встроенных пресетов.
+`tests/golden/*.png` — результаты всех 20 встроенных пресетов.
 `tests/golden/preset_hashes.json` — SHA-256 этих результатов.
 
 Проверка сравнивает и хеш, и пиксели. Любое математическое изменение, ломающее
@@ -155,30 +160,40 @@ network errors; tap-target основных контролов — 44 px. Про
 - каждый сценарий выполняется один раз; CSV/JSON пишутся в
   `benchmarks/results/`.
 
-### Реальный прогон 27.11.2026
+### Реальный прогон 29.11.2026
 
 Машина: Windows 10, Intel64 Family 6 Model 158 (8 логических ядер), 31.8 ГБ RAM,
 Python 3.11.9, NumPy 2.4.6, Numba 0.68.1. Пресеты: `gameboy_camera`
 (пикселизация + Game Boy + Floyd–Steinberg) и `cmyk_press` (CMYK-растр 2×2).
 
-| Размер | Пресет | Processing, с | Preview, с | Export, с | Peak RSS, МБ | PNG, КБ |
-|---|---|---:|---:|---:|---:|---:|
-| 1280×720 | Game Boy | 0.27 | 0.25 | 0.39 | 43.2 | 143 |
-| 1280×720 | CMYK | 1.80 | 1.86 | 2.04 | 86.7 | 623 |
-| 1920×1080 | Game Boy | 0.54 | 0.60 | 0.79 | 99.8 | 312 |
-| 1920×1080 | CMYK | 4.40 | 3.33 | 4.43 | 189.9 | 1384 |
-| 3840×2160 | Game Boy | 1.95 | 0.81 | 2.82 | 411.1 | 1203 |
-| 3840×2160 | CMYK | 15.61 | 3.41 | 16.54 | 787.6 | 5422 |
+| Размер | Пресет | Processing, с | Preview, с | Export, с | Peak RSS, МБ |
+|---|---|---:|---:|---:|---:|
+| 1920×1080 | Game Boy | 1.16 | 1.04 | 1.93 | 194.6 |
+| 1920×1080 | CMYK | 5.69 | 3.81 | 6.68 | 252.9 |
+| 3840×2160 | Game Boy | 5.54 | 1.38 | 5.88 | 793.5 |
+| 3840×2160 | CMYK | 18.00 | 3.74 | 16.50 | 1020.3 |
 
-Файлы: `benchmarks/results/benchmark_2026-11-27_192518.csv` и `.json`.
+Файлы: `benchmarks/results/benchmark_2026-11-29_122807.csv` и `.json`.
+Прогон 27.11 (720p: 0,27/0,39 с Game Boy и 1,80/2,04 с CMYK) остаётся в
+`benchmark_2026-11-27_192518.*`; числа зависят от нагрузки на машину.
+
+Отдельный замер кэша превью — `benchmarks/preview_cache.py`:
+
+| Сценарий | Без кэша | С кэшем |
+|---|---:|---:|
+| Первый рендер превью | 0.521 с | 0.502 с |
+| Повторный рендер | 0.461 с | **0.016 с** |
+| Правка последнего шага | 0.619 с | **0.142 с** |
+
+Ускорение правки хвоста — **4,36×**; JSON/CSV:
+`benchmarks/results/preview_cache_2026-11-29_122817.*`.
 
 Выводы:
 
-- 4K Game Boy укладывается в 2 секунды на 8-ядерном CPU;
-- CMYK-растр — самая тяжёлая операция: 4 формы × 2×2 сэмпла, 15.6 с на 4K;
-- пик 787 МБ на 4K CMYK — приемлемо для 8 ГБ, но это аргумент за тайловую
-  обработку в будущем;
-- превью 4K (1600 px) считается 0.8–3.4 с, поэтому интерфейс остаётся живым.
+- 4K Game Boy укладывается в 6 секунд на 8-ядерном CPU;
+- CMYK-растр — самая тяжёлая операция: 4 формы × 2×2 сэмпла, 18 с на 4K;
+- пик 1,02 ГБ на 4K CMYK — аргумент за тайловую обработку в будущем;
+- повторный preview из кэша практически бесплатен, поэтому интерфейс живой.
 
 Числа не являются обещанием для другого железа: это фактический прогон,
 сохранённый в CSV/JSON.
@@ -202,11 +217,21 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 & .\dist\DitherStudio\DitherStudio.exe
 ```
 
-Фактический прогон 27.11.2026 (PyInstaller 6.22.3):
+Сборка `dist\DitherStudio` пересобрана 29.11.2026 после всех правок
+(`build_exe.ps1 -SkipTests`; тесты уже прошли). Её `selftest`/`uismoke`
+подтверждают упаковку и новый розовый интерфейс; полный экспорт 16-bit,
+проекты v2 и слои проверяются исходными тестами, а не этой smoke-парой.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
+powershell -ExecutionPolicy Bypass -File .\tools\build_release.ps1 -SkipBuild
+```
+
+Фактический прогон 29.11.2026 (PyInstaller 6.22.3, после правок):
 
 - папка `dist\DitherStudio` — 298 МБ;
-- `selftest` → exit 0, PNG 128×96;
-- `uismoke` → PNG 1280×800 с библиотекой, pipeline и параметрами VHS;
+- `selftest` → PNG 128×96, 0,36 с;
+- `uismoke` → PNG 1280×800 с розовой темой, 20 пресетами и параметрами VHS;
 - обычный запуск → заголовок `Dither Studio — без изображения`;
 - `_internal` содержит `blue_noise_256.png`, `arrow_up/down.png`, `qwindows.dll`,
   `qoffscreen.dll`.
@@ -216,14 +241,18 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 
 ## 6. CI
 
-`.github/workflows/ci.yml` запускается на push/PR/manual и содержит два job:
+`.github/workflows/ci.yml` запускается на push/PR/manual и содержит четыре job:
 
+- **Version** — `python tools/check_version.py` (version.py, pyproject, CHANGELOG);
 - **Windows / Python 3.11** — `pip install -r requirements.txt`, `pytest -q`
   с `QT_QPA_PLATFORM=offscreen`, `QT_QPA_FONTDIR=C:\Windows\Fonts`;
 - **Ubuntu / Node 22** — `node --test tests/web/algorithms.test.cjs tests/web/tint.test.cjs`;
 - **Ubuntu / Chromium** — `tools/web_smoke.py`: local server, Web Worker,
   добавление эффекта, compare, включение тона (контрольная сумма холста) и
   реальный экспорт PNG.
+
+`release.yml` — только manual: PyInstaller-сборка, selftest упакованного exe,
+ZIP + SHA256 и artifact. Релиз не создаётся и не публикуется.
 
 Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
 (Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
@@ -232,14 +261,16 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 job **success** (Windows 557 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
 После паритета эффектов и редизайна: 557 pytest и 18 Node-тестов; прогон
 `46235881354` (коммит `89e1129`) — все три job **success**, Pages собран.
+Правки 29.11 локальные и **не запушены**, поэтому CI для 614 тестов ещё не
+запускался; это будет первый прогон после разрешения на push.
 
 ## 7. Скриншоты интерфейса
 
-Все страницы и три темы снимаются одной командой без окна:
+Все страницы и единственная розовая тема снимаются одной командой без окна:
 
 ```powershell
 .\.venv\Scripts\python.exe tools\screenshot_ui.py
 ```
 
-Результат — `docs/screenshot-dark.png`, `-cream.png`, `-pink.png`,
-`-library.png`, `-pipeline.png` и обновлённый `docs/screenshot-main.png`.
+Результат — `docs/screenshot-pink.png`, `-library.png`, `-pipeline.png`,
+`-export.png`, `-100.png` и обновлённый `docs/screenshot-main.png`.

@@ -622,6 +622,125 @@
     return out;
   }
 
+  function hash01(x, y, seed) {
+    let n = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(seed | 0, 1442695041);
+    n = n ^ (n >> 13);
+    n = Math.imul(n, 1274126177);
+    return ((n ^ (n >> 16)) >>> 0) / 4294967295;
+  }
+
+  function boxBlurPlane(src, width, height, radius) {
+    const tmp = new Float32Array(width * height);
+    const out = new Float32Array(width * height);
+    const r = Math.max(1, radius);
+    const inv = 1 / (r * 2 + 1);
+    for (let y = 0; y < height; y += 1) {
+      let sum = 0;
+      for (let x = -r; x <= r; x += 1) sum += src[y * width + clamp(x, 0, width - 1)];
+      for (let x = 0; x < width; x += 1) {
+        tmp[y * width + x] = sum * inv;
+        sum += src[y * width + clamp(x + r + 1, 0, width - 1)];
+        sum -= src[y * width + clamp(x - r, 0, width - 1)];
+      }
+    }
+    for (let x = 0; x < width; x += 1) {
+      let sum = 0;
+      for (let y = -r; y <= r; y += 1) sum += tmp[clamp(y, 0, height - 1) * width + x];
+      for (let y = 0; y < height; y += 1) {
+        out[y * width + x] = sum * inv;
+        sum += tmp[clamp(y + r + 1, 0, height - 1) * width + x];
+        sum -= tmp[clamp(y - r, 0, height - 1) * width + x];
+      }
+    }
+    return out;
+  }
+
+  function film(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const out = clone(img);
+    const source = img.data;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const seed = Math.round(Number(params.seed) || 35);
+    const random = makeRng(seed);
+    const weave = Number(params.weave) * scale;
+    const grain = clamp(Number(params.grain), 0, 0.5);
+    const halation = clamp(Number(params.halation), 0, 1);
+    const fade = clamp(Number(params.fade), 0, 1);
+    const warmth = clamp(Number(params.warmth), 0, 1);
+
+    const mask = new Float32Array(width * height);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const value = luma(source[i], source[i + 1], source[i + 2]);
+        mask[y * width + x] = Math.pow(Math.max(0, value - 0.62), 1.25);
+      }
+    }
+    const radius = Math.max(2, Math.round(10 * scale));
+    const halo = boxBlurPlane(boxBlurPlane(mask, width, height, radius), width, height, radius);
+
+    for (let y = 0; y < height; y += 1) {
+      const dx = Math.round(weave * (
+        0.55 * Math.sin(y * 0.055 + 0.4) + 0.25 * Math.sin(y * 0.29 + 1.7)
+      ));
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const sx = clamp(x + dx, 0, width - 1);
+        const si = (y * width + sx) * 4;
+        let r = source[si];
+        let g = source[si + 1];
+        let b = source[si + 2];
+        r *= 1 + 0.13 * warmth;
+        b *= 1 - 0.11 * warmth;
+        const lift = fade * 0.055 * 255;
+        r = r * (1 - fade * 0.14) + lift;
+        g = g * (1 - fade * 0.14) + lift;
+        b = b * (1 - fade * 0.14) + lift;
+        const value = luma(r, g, b);
+        const glow = halo[y * width + x] * halation * 255;
+        const sigma = grain * (0.10 + 0.85 * value * (1 - value)) + grain * 0.02;
+        const noise = (hash01(x, y, seed) - 0.5) * 2 * sigma * 255;
+        out.data[i] = clamp255(r + glow * 0.62 + noise);
+        out.data[i + 1] = clamp255(g + glow * 0.30 + noise);
+        out.data[i + 2] = clamp255(b + glow * 0.18 + noise * 1.05);
+      }
+    }
+
+    const dust = clamp(Number(params.dust), 0, 1);
+    const dustCount = Math.round(width * height * 0.000025 * (0.3 + dust * 9));
+    for (let n = 0; n < dustCount; n += 1) {
+      const x = Math.floor(random() * width);
+      const y = Math.floor(random() * height);
+      const size = 1 + Math.floor(random() * 3);
+      const value = random() < 0.55 ? 13 + random() * 50 : 190 + random() * 65;
+      for (let yy = y; yy < Math.min(height, y + size); yy += 1) {
+        for (let xx = x; xx < Math.min(width, x + size); xx += 1) {
+          const i = (yy * width + xx) * 4;
+          out.data[i] = out.data[i] * 0.2 + value * 0.8;
+          out.data[i + 1] = out.data[i + 1] * 0.2 + value * 0.8;
+          out.data[i + 2] = out.data[i + 2] * 0.2 + value * 0.8;
+        }
+      }
+    }
+
+    const scratches = clamp(Number(params.scratches), 0, 1);
+    const scratchCount = Math.round(scratches * 6);
+    for (let n = 0; n < scratchCount; n += 1) {
+      const x = Math.floor(random() * width);
+      const y0 = Math.floor(random() * height);
+      const length = Math.max(4, Math.floor(height * (0.15 + random() * 0.75)));
+      const strength = (10 + random() * 70) * scratches;
+      for (let y = y0; y < Math.min(height, y0 + length); y += 1) {
+        const i = (y * width + x) * 4;
+        out.data[i] = clamp255(out.data[i] + strength);
+        out.data[i + 1] = clamp255(out.data[i + 1] + strength);
+        out.data[i + 2] = clamp255(out.data[i + 2] + strength);
+      }
+    }
+    return out;
+  }
+
   function posterize(img, params) {
     const width = img.width;
     const height = img.height;
@@ -1464,6 +1583,21 @@
         { key: 'glow', label: 'Свечение', type: 'range', default: 0.25, min: 0, max: 1, step: 0.05 }
       ],
       apply: lcd
+    },
+    'retro.film': {
+      name: 'Плёнка 35 мм', category: 'Retro',
+      description: 'Зерно по светам и теням, гало вокруг бликов, дрожание кадра, пыль и царапины.',
+      params: [
+        { key: 'grain', label: 'Зерно', type: 'range', default: 0.08, min: 0, max: 0.5, step: 0.01 },
+        { key: 'halation', label: 'Гало', type: 'range', default: 0.3, min: 0, max: 1, step: 0.05 },
+        { key: 'weave', label: 'Дрожание кадра, px', type: 'range', default: 0.8, min: 0, max: 10, step: 0.2 },
+        { key: 'dust', label: 'Пыль', type: 'range', default: 0.25, min: 0, max: 1, step: 0.05 },
+        { key: 'scratches', label: 'Царапины', type: 'range', default: 0.15, min: 0, max: 1, step: 0.05 },
+        { key: 'fade', label: 'Выцветание', type: 'range', default: 0.12, min: 0, max: 1, step: 0.05 },
+        { key: 'warmth', label: 'Тепло', type: 'range', default: 0.18, min: 0, max: 1, step: 0.05 },
+        { key: 'seed', label: 'Зерно кадра', type: 'int', default: 35, min: 0, max: 99999, step: 1 }
+      ],
+      apply: film
     },
     'retro.crt_mask': {
       name: 'CRT-маска', category: 'Retro',

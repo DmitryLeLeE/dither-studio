@@ -10,23 +10,15 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
 
-from PySide6.QtCore import QEventLoop, QSettings, QTimer  # noqa: E402
-from PySide6.QtWidgets import QApplication  # noqa: E402
+from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer  # noqa: E402
 
 from ditherstudio.core.image import ImageData, save_image  # noqa: E402
 from ditherstudio.core.pipeline import Pipeline  # noqa: E402
 from ditherstudio.gui.dialogs import ExportDialog  # noqa: E402
 from ditherstudio.gui.main_window import MainWindow  # noqa: E402
 from ditherstudio.gui.preview import qimage_from_imagedata  # noqa: E402
-from ditherstudio.gui.theme import COLORS, THEMES, apply_theme  # noqa: E402
+from ditherstudio.gui.theme import COLORS, THEMES  # noqa: E402
 from tests.conftest import make_photo  # noqa: E402
-
-
-@pytest.fixture(scope="module")
-def qapp():
-    app = QApplication.instance() or QApplication([])
-    apply_theme(app)
-    yield app
 
 
 def _settings(tmp_path: Path) -> QSettings:
@@ -121,8 +113,10 @@ def test_theme_switch_updates_tokens_and_settings(qapp, tmp_path):
     assert COLORS["bg"] == THEMES["pink"]["bg"]
     assert window.sidebar.current_theme() == "pink"
     assert window.settings.value("theme") == "pink"
+    # Only the pink theme exists now; unknown/legacy values fall back to it.
     window.set_theme("dark")
-    assert COLORS["bg"] == THEMES["dark"]["bg"]
+    assert COLORS["bg"] == THEMES["pink"]["bg"]
+    assert window.settings.value("theme") == "pink"
     window._dirty = False
     window.close()
 
@@ -187,7 +181,7 @@ def test_group_reset_restores_defaults(qapp, tmp_path):
 
 def test_export_dialog_preselects_format(qapp):
     dialog = ExportDialog((100, 80), None, format_hint=".webp")
-    assert dialog._format.currentData()[1] == ".webp"
+    assert dialog._format.currentData() == "WEBP"
     assert dialog._path_edit.text().endswith(".webp")
     dialog.close()
 
@@ -227,6 +221,14 @@ def test_gui_export_applies_tint(qapp, tmp_path, monkeypatch):
             "quality": 95,
             "background": "#FFFFFF",
             "overwrite": True,
+            "bit_depth": 8,
+            "dpi": None,
+            "icc_profile": "srgb",
+            "copy_exif": False,
+            "keep_alpha": True,
+            "output_size": None,
+            "png_compress": 6,
+            "open_folder": False,
         },
     )
     window = MainWindow(_settings(tmp_path))
@@ -285,6 +287,18 @@ def test_gui_preset_and_library_filter(qapp, tmp_path):
             if not child.isHidden():
                 visible.append(child.text(0).lower())
     assert visible and all("vhs" in name for name in visible)
+    panel = window.sidebar.presets
+    panel._search.setText("portra")
+    names = [
+        panel._list.item(index).data(Qt.ItemDataRole.UserRole)
+        for index in range(panel._list.count())
+        if not panel._list.item(index).isHidden()
+    ]
+    assert names == ["portra_film"]
+    panel._search.clear()
+    assert all(
+        not panel._list.item(index).isHidden() for index in range(panel._list.count())
+    )
     window._dirty = False
     window.close()
 
@@ -308,12 +322,116 @@ def test_gui_reset_all_resets_tint_and_params(qapp, tmp_path, monkeypatch):
 def test_theme_is_persisted_between_windows(qapp, tmp_path):
     settings_path = tmp_path / "persist.ini"
     first = MainWindow(QSettings(str(settings_path), QSettings.Format.IniFormat))
-    first.set_theme("cream")
+    first.set_theme("pink")
     first._dirty = False
     first.close()
     second = MainWindow(QSettings(str(settings_path), QSettings.Format.IniFormat))
-    assert second._theme == "cream"
-    assert second.sidebar.current_theme() == "cream"
+    assert second._theme == "pink"
+    assert second.sidebar.current_theme() == "pink"
     second.set_theme("dark")
+    assert second._theme == "pink"
     second._dirty = False
     second.close()
+
+
+def test_panels_are_resizable_and_focus_mode_restores_them(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.resize(1200, 800)
+    window.show()
+    qapp.processEvents()
+    assert window.splitter.count() == 3
+    window.splitter.setSizes([420, 500, 280])
+    qapp.processEvents()
+    assert window._stack.width() >= 400
+    window.act_focus.setChecked(True)
+    window.toggle_panels(True)
+    assert not window._stack.isVisible()
+    assert not window.sidebar.isVisible()
+    window.toggle_panels(False)
+    window.show()
+    qapp.processEvents()
+    assert window._stack.isVisible()
+    assert window.sidebar.isVisible()
+    window._dirty = False
+    window.close()
+
+
+def test_preview_fit_reserves_space_for_stage_bar(qapp, tmp_path):
+    from PySide6.QtGui import QImage
+
+    window = MainWindow(_settings(tmp_path))
+    window.resize(1200, 800)
+    window.show()
+    qapp.processEvents()
+    assert window.preview.bottom_inset > 0
+    image = QImage(600, 1200, QImage.Format.Format_RGB888)
+    image.fill(0)
+    window.preview.set_images(image, image, (600, 1200))
+    rect = window.preview._image_rect()
+    viewport = window.preview.viewport_rect()
+    assert rect.bottom() <= viewport.bottom() + 0.5
+    assert rect.height() <= viewport.height()
+    window._dirty = False
+    window.close()
+
+
+def test_gui_project_embeds_image_and_opens_without_source(qapp, tmp_path):
+    source = tmp_path / "photo.png"
+    save_image(make_photo(80, 120), source)
+    window = MainWindow(_settings(tmp_path))
+    loaded = QEventLoop()
+    window.load_manager.loaded.connect(lambda *_: loaded.quit())
+    window.open_image_path(source)
+    QTimer.singleShot(30000, loaded.quit)
+    loaded.exec()
+    assert window.image is not None
+    window.add_effect("dither.ordered")
+    project_path = tmp_path / "embedded.dstudio"
+    window.project_path = project_path
+    assert window.save_project() is True
+    window._dirty = False
+    window.close()
+    source.unlink()
+    assert not source.exists()
+
+    restored = MainWindow(QSettings(str(tmp_path / "restored.ini"), QSettings.Format.IniFormat))
+    loop = QEventLoop()
+    restored.load_manager.loaded.connect(lambda *_: loop.quit())
+    restored.open_project_path(project_path)
+    QTimer.singleShot(30000, loop.quit)
+    loop.exec()
+    assert restored.image is not None
+    assert restored.image.size == (120, 80)
+    assert restored._source_bytes is not None
+    assert len(restored.pipeline) == 1
+    assert restored.project_path == project_path
+    restored._dirty = False
+    restored.close()
+
+
+def test_library_favorites_and_recent_are_persisted(qapp, tmp_path):
+    settings = _settings(tmp_path)
+    window = MainWindow(settings)
+    tree = window.library._tree
+    found = None
+    for index in range(tree.topLevelItemCount()):
+        parent = tree.topLevelItem(index)
+        for child_index in range(parent.childCount()):
+            child = parent.child(child_index)
+            if child.data(0, Qt.ItemDataRole.UserRole) == "dither.error_diffusion":
+                found = child
+                break
+        if found is not None:
+            break
+    assert found is not None
+    tree.setCurrentItem(found)
+    window.library._toggle_favorite()
+    assert "dither.error_diffusion" in window.library._favorites
+    assert window.library._tree.topLevelItem(0).text(0).startswith("Избранное")
+    window._dirty = False
+    window.close()
+
+    reopened = MainWindow(QSettings(str(tmp_path / "test.ini"), QSettings.Format.IniFormat))
+    assert "dither.error_diffusion" in reopened.library._favorites
+    reopened._dirty = False
+    reopened.close()

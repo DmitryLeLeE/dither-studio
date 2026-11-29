@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
+import threading
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,9 +22,51 @@ from ..version import PIPELINE_FORMAT_VERSION
 
 PIPELINE_FORMAT = "ditherstudio.pipeline"
 
+#: Blend modes applied between the step input and its result.  The maths is
+#: the standard W3C compositing formula on sRGB-encoded floats; alpha is kept
+#: from the effect result, only colour is blended.
+BLEND_MODES: tuple[tuple[str, str], ...] = (
+    ("normal", "Обычный"),
+    ("multiply", "Умножение"),
+    ("screen", "Экран"),
+    ("overlay", "Перекрытие"),
+    ("soft_light", "Мягкий свет"),
+    ("difference", "Разница"),
+)
+BLEND_KEYS = {key for key, _label in BLEND_MODES}
+
 
 def _new_uid() -> str:
     return uuid.uuid4().hex[:12]
+
+
+def blend_arrays(base: np.ndarray, top: np.ndarray, mode: str, opacity: float) -> np.ndarray:
+    """Blend ``top`` over ``base`` in sRGB float space and mix by opacity."""
+
+    if mode == "normal":
+        mixed = top
+    else:
+        a = np.clip(base, 0.0, 1.0)
+        b = np.clip(top, 0.0, 1.0)
+        if mode == "multiply":
+            mixed = a * b
+        elif mode == "screen":
+            mixed = 1.0 - (1.0 - a) * (1.0 - b)
+        elif mode == "overlay":
+            mixed = np.where(a <= 0.5, 2.0 * a * b, 1.0 - 2.0 * (1.0 - a) * (1.0 - b))
+        elif mode == "soft_light":
+            low = a - (1.0 - 2.0 * b) * a * (1.0 - a)
+            d = np.where(a <= 0.25, ((16.0 * a - 12.0) * a + 4.0) * a, np.sqrt(np.maximum(a, 0.0)))
+            high = a + (2.0 * b - 1.0) * (d - a)
+            mixed = np.where(b <= 0.5, low, high)
+        elif mode == "difference":
+            mixed = np.abs(a - b)
+        else:
+            raise PipelineError(f"Неизвестный режим смешивания: {mode}")
+    amount = float(max(0.0, min(1.0, opacity)))
+    if amount >= 0.999:
+        return np.clip(mixed, 0.0, 1.0).astype(np.float32)
+    return np.clip(base * (1.0 - amount) + mixed * amount, 0.0, 1.0).astype(np.float32)
 
 
 @dataclass
@@ -31,6 +75,8 @@ class Step:
     params: dict[str, Any] = field(default_factory=dict)
     enabled: bool = True
     uid: str = field(default_factory=_new_uid)
+    opacity: float = 1.0
+    blend: str = "normal"
 
     def __post_init__(self) -> None:
         try:
@@ -41,6 +87,14 @@ class Step:
             raise PipelineError("enabled должен быть true/false")
         if not isinstance(self.uid, str) or not self.uid:
             raise PipelineError("uid шага должен быть непустой строкой")
+        try:
+            self.opacity = float(self.opacity)
+        except (TypeError, ValueError) as exc:
+            raise PipelineError("opacity шага должен быть числом") from exc
+        if not 0.0 <= self.opacity <= 1.0:
+            raise PipelineError("opacity шага должен быть в диапазоне 0..1")
+        if self.blend not in BLEND_KEYS:
+            raise PipelineError(f"Неизвестный режим смешивания: {self.blend}")
         self.params = effect.normalize(self.params)
 
     @property
@@ -57,13 +111,15 @@ class Step:
             "effect": self.effect,
             "enabled": self.enabled,
             "params": copy.deepcopy(self.params),
+            "opacity": float(self.opacity),
+            "blend": self.blend,
         }
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Step":
         if not isinstance(data, Mapping):
             raise PipelineError("Шаг pipeline должен быть объектом")
-        allowed = {"uid", "effect", "enabled", "params"}
+        allowed = {"uid", "effect", "enabled", "params", "opacity", "blend"}
         unknown = set(data) - allowed
         if unknown:
             raise PipelineError(f"Неизвестные поля шага: {', '.join(sorted(unknown))}")
@@ -75,7 +131,14 @@ class Step:
             raise PipelineError(f"params шага {effect} должен быть объектом")
         enabled = data.get("enabled", True)
         uid = data.get("uid") or _new_uid()
-        return cls(effect=effect, params=dict(params), enabled=enabled, uid=str(uid))
+        return cls(
+            effect=effect,
+            params=dict(params),
+            enabled=enabled,
+            uid=str(uid),
+            opacity=data.get("opacity", 1.0),
+            blend=data.get("blend", "normal"),
+        )
 
     def copy(self) -> "Step":
         return Step(
@@ -83,7 +146,69 @@ class Step:
             params=copy.deepcopy(self.params),
             enabled=self.enabled,
             uid=_new_uid(),
+            opacity=self.opacity,
+            blend=self.blend,
         )
+
+
+class RenderCache:
+    """Small LRU cache of intermediate pipeline results.
+
+    Keys include the step JSON, preview scale, seed and image size, so editing
+    the last step reuses every previous result.  The cache is bounded by both
+    entry count and total pixels: a 1600 px preview is ~35 MB per entry.
+    """
+
+    def __init__(self, max_entries: int = 3, max_pixels: int = 12_000_000) -> None:
+        self.max_entries = max(1, int(max_entries))
+        self.max_pixels = max(1, int(max_pixels))
+        self._entries: dict[str, ImageData] = {}
+        self._order: list[str] = []
+        self._pixels: dict[str, int] = {}
+        self._lock = threading.Lock()
+
+    def clear(self) -> None:
+        with self._lock:
+            self._entries.clear()
+            self._order.clear()
+            self._pixels.clear()
+
+    def get(self, key: str) -> ImageData | None:
+        with self._lock:
+            image = self._entries.get(key)
+            if image is not None:
+                self._order.remove(key)
+                self._order.append(key)
+            return image
+
+    def put(self, key: str, image: ImageData) -> None:
+        pixels = image.width * image.height
+        if pixels > self.max_pixels:
+            return
+        with self._lock:
+            if key in self._entries:
+                self._order.remove(key)
+                self._pixels.pop(key, None)
+            self._entries[key] = image
+            self._pixels[key] = pixels
+            self._order.append(key)
+            while self._order and (
+                len(self._order) > self.max_entries
+                or (len(self._order) > 1 and sum(self._pixels.values()) > self.max_pixels)
+            ):
+                oldest = self._order.pop(0)
+                self._entries.pop(oldest, None)
+                self._pixels.pop(oldest, None)
+
+    def __len__(self) -> int:
+        with self._lock:
+            return len(self._entries)
+
+
+def step_cache_key(step: Step, image: ImageData, ctx: RenderContext, prefix: str = "") -> str:
+    payload = json.dumps(step.to_dict(), sort_keys=True, ensure_ascii=False)
+    raw = f"{prefix}|{ctx.scale:.6f}|{ctx.seed}|{image.width}x{image.height}|{payload}"
+    return hashlib.sha1(raw.encode("utf-8")).hexdigest()
 
 
 class Pipeline:
@@ -131,12 +256,20 @@ class Pipeline:
         *,
         index: int | None = None,
         enabled: bool = True,
+        opacity: float = 1.0,
+        blend: str = "normal",
     ) -> Step:
         try:
             effect = get_effect(type_id)
         except KeyError as exc:
             raise PipelineError(str(exc)) from None
-        step = Step(effect=type_id, params=effect.normalize(params), enabled=enabled)
+        step = Step(
+            effect=type_id,
+            params=effect.normalize(params),
+            enabled=enabled,
+            opacity=opacity,
+            blend=blend,
+        )
         if index is None or index >= len(self.steps):
             self.steps.append(step)
         else:
@@ -174,7 +307,14 @@ class Pipeline:
     def copy(self) -> "Pipeline":
         cloned = Pipeline()
         cloned.steps = [
-            Step(effect=step.effect, params=copy.deepcopy(step.params), enabled=step.enabled, uid=step.uid)
+            Step(
+                effect=step.effect,
+                params=copy.deepcopy(step.params),
+                enabled=step.enabled,
+                uid=step.uid,
+                opacity=step.opacity,
+                blend=step.blend,
+            )
             for step in self.steps
         ]
         return cloned
@@ -194,9 +334,9 @@ class Pipeline:
         if data.get("format") != PIPELINE_FORMAT:
             raise PipelineError("Это не файл pipeline Dither Studio")
         version = data.get("version")
-        if version != PIPELINE_FORMAT_VERSION:
+        if version not in (1, PIPELINE_FORMAT_VERSION):
             raise PipelineError(
-                f"Версия pipeline {version!r} не поддерживается (ожидается {PIPELINE_FORMAT_VERSION})"
+                f"Версия pipeline {version!r} не поддерживается (ожидается 1 или {PIPELINE_FORMAT_VERSION})"
             )
         raw_steps = data.get("steps")
         if not isinstance(raw_steps, list):
@@ -237,16 +377,30 @@ class Pipeline:
         return cls.from_dict(data)
 
     # -- rendering ---------------------------------------------------------
-    def render(self, image: ImageData, ctx: RenderContext | None = None) -> ImageData:
+    def render(
+        self,
+        image: ImageData,
+        ctx: RenderContext | None = None,
+        cache: RenderCache | None = None,
+    ) -> ImageData:
         if ctx is None:
             ctx = RenderContext()
         total = max(1, len(self.steps))
         current = image
+        prefix = f"{ctx.scale:.6f}|{ctx.seed}|{image.width}x{image.height}"
         for index, step in enumerate(self.steps):
             ctx.check_cancel()
             if not step.enabled:
                 ctx.report((index + 1) / total, f"Пропуск: {step.name}")
                 continue
+            key = step_cache_key(step, current, ctx, prefix)
+            if cache is not None:
+                cached = cache.get(key)
+                if cached is not None:
+                    current = cached
+                    prefix = hashlib.sha1(f"{prefix}|{key}".encode("utf-8")).hexdigest()
+                    ctx.report((index + 1) / total, f"{step.name} (кэш)")
+                    continue
             effect = get_effect(step.effect)
             child = ctx.child(index / total, (index + 1) / total, effect.name)
             result = effect.apply(current, step.params, child)
@@ -254,7 +408,14 @@ class Pipeline:
                 raise PipelineError(f"Эффект {effect.name} вернул не ImageData")
             if result.size != image.size:
                 raise PipelineError(f"Эффект {effect.name} изменил размер изображения")
+            if step.opacity < 0.999 or step.blend != "normal":
+                result = result.with_rgb(
+                    blend_arrays(current.rgb, result.rgb, step.blend, step.opacity)
+                )
             current = result
+            prefix = hashlib.sha1(f"{prefix}|{key}".encode("utf-8")).hexdigest()
+            if cache is not None:
+                cache.put(key, current)
             ctx.report((index + 1) / total, effect.name)
         if len(self.steps) == 0:
             return image.copy()

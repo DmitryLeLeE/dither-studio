@@ -1,0 +1,505 @@
+{
+  "source": "source.jpg",
+  "width": 900,
+  "height": 562,
+  "note": "Демонстрационное изображение сгенерировано кодом и обработано движком Dither Studio.",
+  "items": [
+    {
+      "key": "floyd",
+      "title": "Floyd–Steinberg, 1 бит",
+      "description": "Классическая диффузия ошибки: чёрно-белая печать с мягким контрастом.",
+      "image": "floyd.png",
+      "steps": [
+        {
+          "effect": "glitch.noise",
+          "name": "Шум",
+          "params": {
+            "amount": 0.02,
+            "distribution": "gaussian",
+            "monochrome": true,
+            "seed": 3
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.1,
+            "gamma": 1.0,
+            "saturation": 1.0
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "dither.error_diffusion",
+          "name": "Диффузия ошибки",
+          "params": {
+            "algorithm": "floyd_steinberg",
+            "palette": "1bit",
+            "colors": 16,
+            "custom_palette": "#000000,#FFFFFF",
+            "space": "rgb",
+            "strength": 1.0,
+            "pixel": 1.0,
+            "serpentine": true
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "bayer",
+      "title": "Байер 8×8",
+      "description": "Упорядоченный дизеринг по матрице Байера: регулярная структура вместо шума.",
+      "image": "bayer.png",
+      "steps": [
+        {
+          "effect": "color.grayscale",
+          "name": "Оттенки серого",
+          "params": {
+            "method": "luminance"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "dither.ordered",
+          "name": "Упорядоченный дизеринг (Байер)",
+          "params": {
+            "matrix": 8,
+            "palette": "1bit",
+            "colors": 16,
+            "custom_palette": "#000000,#FFFFFF",
+            "space": "rgb",
+            "strength": 1.0,
+            "pixel": 1.0
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "newsprint",
+      "title": "Газетный растр 45°",
+      "description": "AM-растр с круглой точкой, приростом краски и тёплой бумагой.",
+      "image": "newsprint.png",
+      "steps": [
+        {
+          "effect": "color.grayscale",
+          "name": "Оттенки серого",
+          "params": {
+            "method": "luminance"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.18,
+            "gamma": 1.0,
+            "saturation": 1.0
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "halftone.am",
+          "name": "Растровая точка (AM)",
+          "params": {
+            "cell": 6.0,
+            "angle": 45.0,
+            "shape": "round",
+            "dot_gain": 0.14,
+            "samples": 2,
+            "ink": "#141414",
+            "paper": "#F3EEE2"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "cmyk",
+      "title": "CMYK Press",
+      "description": "Четыре формы, углы 15/75/0/45°, GCR и предел краски 300 %.",
+      "image": "cmyk.png",
+      "steps": [
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.08,
+            "gamma": 1.0,
+            "saturation": 0.9
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "halftone.cmyk",
+          "name": "CMYK-растр",
+          "params": {
+            "cell": 6.0,
+            "angle_c": 15.0,
+            "angle_m": 75.0,
+            "angle_y": 0.0,
+            "angle_k": 45.0,
+            "black": 0.75,
+            "ink_limit": 300.0,
+            "dot_gain": 0.08,
+            "samples": 2,
+            "paper": "#FBFAF5"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "riso",
+      "title": "Riso, две краски",
+      "description": "Два цвета на бумаге, сдвиг приводки и зерно — без имитации «под ризограф».",
+      "image": "riso.jpg",
+      "steps": [
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.1,
+            "gamma": 1.0,
+            "saturation": 0.2
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "halftone.riso",
+          "name": "Riso: две краски",
+          "params": {
+            "cell": 9.0,
+            "angle1": 15.0,
+            "angle2": 75.0,
+            "dot_gain": 0.12,
+            "second_density": 0.4,
+            "misregistration": 2.0,
+            "grain": 0.18,
+            "ink1": "#E2452F",
+            "ink2": "#1F4E8C",
+            "paper": "#F3EDE1"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "riso_pink",
+      "title": "Riso Pink",
+      "description": "Розово-сливовый ризограф: две краски, сдвиг приводки и зерно.",
+      "image": "riso_pink.jpg",
+      "steps": [
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.08,
+            "gamma": 1.0,
+            "saturation": 0.15
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "halftone.riso",
+          "name": "Riso: две краски",
+          "params": {
+            "cell": 7.0,
+            "angle1": 15.0,
+            "angle2": 75.0,
+            "dot_gain": 0.12,
+            "second_density": 0.5,
+            "misregistration": 1.8,
+            "grain": 0.16,
+            "ink1": "#D94A78",
+            "ink2": "#3A1D32",
+            "paper": "#FBE9EF"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "portra",
+      "title": "Portra 400",
+      "description": "Тёплая негативная плёнка: мягкий контраст, гало, зерно, пыль и царапины.",
+      "image": "portra.jpg",
+      "steps": [
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.03,
+            "contrast": 0.06,
+            "gamma": 1.0,
+            "saturation": 0.85
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.film",
+          "name": "Плёнка 35 мм",
+          "params": {
+            "grain": 0.12,
+            "halation": 0.35,
+            "weave": 0.7,
+            "dust": 0.2,
+            "scratches": 0.08,
+            "fade": 0.12,
+            "warmth": 0.18,
+            "seed": 41
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.vignette",
+          "name": "Виньетка",
+          "params": {
+            "strength": 0.18,
+            "radius": 0.62,
+            "softness": 0.6,
+            "color": "#000000"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "crt",
+      "title": "CRT Arcade",
+      "description": "Изогнутая трубка, свечение, апертурная решётка и скан-линии.",
+      "image": "crt.jpg",
+      "steps": [
+        {
+          "effect": "retro.crt",
+          "name": "CRT-экран",
+          "params": {
+            "curvature": 0.3,
+            "bloom": 0.3,
+            "vignette": 0.4
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.scanlines",
+          "name": "Скан-линии",
+          "params": {
+            "spacing": 3.0,
+            "thickness": 0.5,
+            "opacity": 0.32,
+            "softness": 0.25,
+            "phase": 0.0,
+            "direction": "horizontal"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.crt_mask",
+          "name": "CRT-маска",
+          "params": {
+            "kind": "aperture",
+            "scale": 2.0,
+            "strength": 0.3,
+            "gain": 0.4
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.chromatic",
+          "name": "Хроматическая аберрация",
+          "params": {
+            "mode": "radial",
+            "offset": 1.2,
+            "angle": 0.0
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "sort",
+      "title": "Pixel sorting",
+      "description": "Сортировка пикселей по яркости с ограничением длины серии.",
+      "image": "sort.jpg",
+      "steps": [
+        {
+          "effect": "color.tone",
+          "name": "Экспозиция и контраст",
+          "params": {
+            "exposure": 0.0,
+            "contrast": 0.2,
+            "gamma": 1.0,
+            "saturation": 0.8
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "glitch.pixel_sort",
+          "name": "Сортировка пикселей",
+          "params": {
+            "direction": "horizontal",
+            "key": "luminance",
+            "low": 0.2,
+            "high": 0.85,
+            "max_length": 180,
+            "reverse": false
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "datamosh",
+      "title": "Datamosh",
+      "description": "Смещённые блоки, полосы и расхождение каналов: цифровой сбой как эффект.",
+      "image": "datamosh.jpg",
+      "steps": [
+        {
+          "effect": "glitch.datamosh",
+          "name": "Датамош",
+          "params": {
+            "block": 48.0,
+            "intensity": 0.9,
+            "smear": 0.9,
+            "direction": "horizontal",
+            "seed": 21
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "glitch.channel_shift",
+          "name": "Сдвиг каналов",
+          "params": {
+            "offset": 3.0,
+            "angle": 0.0,
+            "mode": "rb"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "glitch.noise",
+          "name": "Шум",
+          "params": {
+            "amount": 0.015,
+            "distribution": "gaussian",
+            "monochrome": true,
+            "seed": 3
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "vhs",
+      "title": "VHS 1987",
+      "description": "Дрожание строк, растекание цвета, трекинг и скан-линии.",
+      "image": "vhs.jpg",
+      "steps": [
+        {
+          "effect": "retro.vhs",
+          "name": "VHS / видеомагнитофон",
+          "params": {
+            "jitter": 2.5,
+            "chroma_bleed": 3.5,
+            "tracking": 0.5,
+            "dropout": 0.55,
+            "noise": 0.1,
+            "seed": 7
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.chromatic",
+          "name": "Хроматическая аберрация",
+          "params": {
+            "mode": "shift",
+            "offset": 1.5,
+            "angle": 0.0
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "retro.scanlines",
+          "name": "Скан-линии",
+          "params": {
+            "spacing": 3.0,
+            "thickness": 0.45,
+            "opacity": 0.3,
+            "softness": 0.3,
+            "phase": 0.0,
+            "direction": "horizontal"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "key": "jpeg",
+      "title": "JPEG Damage",
+      "description": "Реальное повреждение JPEG-потока с последующим декодированием.",
+      "image": "jpeg.jpg",
+      "steps": [
+        {
+          "effect": "glitch.jpeg",
+          "name": "JPEG-повреждение",
+          "params": {
+            "quality": 30,
+            "corruption": 0.06,
+            "seed": 12
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        },
+        {
+          "effect": "glitch.channel_shift",
+          "name": "Сдвиг каналов",
+          "params": {
+            "offset": 1.5,
+            "angle": 90.0,
+            "mode": "rb"
+          },
+          "opacity": 1.0,
+          "blend": "normal"
+        }
+      ]
+    }
+  ]
+}

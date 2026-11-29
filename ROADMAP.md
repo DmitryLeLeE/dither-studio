@@ -15,22 +15,31 @@
 | 4 | Retro: скан-линии, CRT, VHS, аберрация, виньетка, пикселизация, постеризация, дуотон | Implemented |
 | 5 | Glitch: slice, block, pixel sort, channel shift, noise, JPEG | Implemented |
 | 6 | GUI: превью, pipeline, параметры, пресеты, экспорт, undo/redo, фоновые задачи | Implemented |
-| 6a | Редизайн интерфейса по референсу Dither Boy: рельс страниц, аккордеон параметров, три темы, FULL/LIVE/STILL, правая колонка | Implemented |
-| 7 | Tests: unit, edge cases, regression, CLI, GUI, 557 тестов | Implemented |
+| 6a | Редизайн интерфейса по референсу Dither Boy: рельс страниц, аккордеон параметров, розовая тема, FULL/LIVE/STILL, правая колонка | Implemented |
+| 7 | Tests: unit, edge cases, regression, CLI, GUI, 595 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
-| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 29 эффектов, pipeline, экспорт | Implemented |
+| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 30 эффектов, pipeline, экспорт | Implemented |
+| 19 | Дизайн-система: токены, контраст, QSplitter, фокус-режим | Implemented |
+| 20 | Проекты `.dstudio` v2, автосейв, восстановление, недавние | Implemented |
+| 21 | Экспорт 16-bit/ICC/DPI/EXIF, диалог по формату | Implemented |
+| 22 | Слои pipeline: opacity + blend, кэш префикса | Implemented |
+| 23 | Сайт: галерея «до/после», мобильное меню, скриншоты | Implemented |
+| 24 | Упаковка: ZIP/SHA256, `.iss`, release workflow, версия | Partially / Blocked |
 
 ## Ближайшие этапы
 
-### Stage 10 — Упаковка (Partially)
+### Stage 10 — Упаковка (Partially / Blocked)
 - [x] PyInstaller one-folder сборка `DitherStudio.exe` (298 МБ).
 - [x] Иконка `.ico`, assets, `selftest`, `uismoke`, обычный запуск проверены.
 - [x] Numba cache вынесен в `%LOCALAPPDATA%`.
-- [ ] Установщик Inno Setup или MSIX и деинсталлятор.
-- [ ] Подпись кода (SmartScreen).
+- [x] `tools/build_release.ps1` — ZIP + SHA256; release workflow (artifact).
+- [x] `installer/ditherstudio.iss` и `tools/build_installer.ps1`; ассоциация
+  `.dstudio`, удаление не трогает пользовательские проекты.
+- [ ] Установщик собран: **Blocked** — Inno Setup 6 не установлен.
+- [ ] Подпись кода (SmartScreen): нет сертификата, не заявляется исправленной.
 - Критерий: приложение запускается двойным кликом на чистой Windows без Python —
-  для портативной папки выполнено; установщик — следующий шаг.
+  для портативной папки выполнено; установщик ждёт установки Inno Setup.
 
 ### Stage 11 — Пакетная обработка (Implemented)
 - Очередь файлов/папки, применение пресета или текущего pipeline, шаблон имени,
@@ -51,11 +60,13 @@
 - Критерий: на 4K при 100% видны реальные пиксели экспорта — выполнено;
   для >24 Мп пока превью.
 
-### Stage 13 — Цвет и глубина (Planned)
-- 16-битный PNG/TIFF-экспорт.
-- Встраивание ICC-профиля sRGB при сохранении.
-- Soft proofing CMYK и выбор печатного профиля.
-- Критерий: 16-битный градиент не бандится, профиль читается exiftool.
+### Stage 13 — Цвет и глубина (Implemented частично)
+- [x] 16-битный PNG/TIFF-экспорт (собственные писатели).
+- [x] Встраивание реального ICC sRGB при сохранении.
+- [x] DPI, копирование EXIF, изменение размера.
+- [ ] Soft proofing CMYK и выбор печатного профиля.
+- Критерий: 16-битный градиент не бандится, профиль читается — проверено
+  разбором чанков/тегов и Pillow; Adobe-проверки не было.
 
 ### Stage 14 — Новые алгоритмы (Partially)
 - [x] Riemersma (кривая Гильберта) — реализован и проверен.
@@ -76,7 +87,7 @@
 
 ### Stage 17 — Web-версия (Implemented)
 - [x] Статическое приложение `docs/app/` на GitHub Pages.
-- [x] 29 JS-алгоритмов, 13 палитр, 12 пресетов; pipeline и JSON.
+- [x] 30 JS-алгоритмов, 13 палитр, 20 пресетов; pipeline и JSON.
 - [x] Web Worker для preview/экспорта; Canvas; сравнение, Fit/100%.
 - [x] Импорт PNG/JPEG/WebP/BMP, экспорт PNG/JPEG/WebP до 24 Мп.
 - [x] Node-тесты алгоритмов, Playwright-прогон, `visual_check` 390/1440.
@@ -100,5 +111,6 @@
 ## Известные ограничения, которые не скрываются
 
 См. [PROJECT_STATUS.md](PROJECT_STATUS.md), раздел Known Issues. Главные:
-8-битный экспорт, 100% для >24 Мп — превью, отсутствие установщика,
-наивная CMYK-модель, упорядоченный дизеринг цветных палитр без Йлилуомы.
+нет собранного установщика и подписи, 100% для >24 Мп — превью, маски шагов не
+реализованы, наивная CMYK-модель, упорядоченный дизеринг цветных палитр без
+Йлилуомы, TIFF 16 bit без сжатия и EXIF.

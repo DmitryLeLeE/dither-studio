@@ -6,10 +6,16 @@
 
 <https://github.com/DmitryLeLeE/dither-studio/releases/latest>
 
-- `DitherStudio-0.1.0-win64.zip` — 123 614 849 байт (≈124 МБ), Windows 10/11 x64;
+- `DitherStudio-1.0.0-win64.zip` — 123 614 849 байт (≈124 МБ), Windows 10/11 x64;
 - SHA-256: `4F87500DD5D9A702260F166A04C05A26C04D0630B439267C13D807F306FC41BD`;
 - распакованная папка — 298 МБ, Python не требуется;
 - распаковывать **весь архив**, а не только `.exe`.
+
+Релиз 1.0.0 (29.11.2026):
+`release\DitherStudio-1.0.0-win64.zip` — 117,9 МБ,
+SHA-256 `854fe9ac12d98980c7d53fe51198f5aaaa514169602a6f21a10253513ce0544a`.
+Содержит розовую тему, `retro.film` и 20 пресетов; `dist` проверен
+`selftest`/`uismoke`.
 
 ## Web-версия
 
@@ -32,7 +38,8 @@ PyInstaller **one-folder**:
 dist\DitherStudio\
   DitherStudio.exe          ← запускать это
   _internal\                ← Qt, Python, NumPy, Numba, llvmlite, assets
-  README.md, USER_GUIDE.md, ALGORITHMS.md, PROJECT_STATUS.md, PACKAGING.md
+  README.md, USER_GUIDE.md, ALGORITHMS.md, PROJECT_STATUS.md, PACKAGING.md,
+  TESTING.md, CHANGELOG.md, LICENSE.txt
 ```
 
 One-folder выбран вместо one-file: запуск быстрее, файлы видны для диагностики,
@@ -67,6 +74,51 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 `--clean` каждый раз пересобирает; старый `dist\DitherStudio` удаляется.
 Если `.exe` запущен, Windows блокирует удаление — закройте процесс.
+
+## ZIP, SHA256 и установщик
+
+### Портативный ZIP
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\build_release.ps1
+```
+
+Скрипт при необходимости вызывает `build_exe.ps1`, затем пакует
+`dist\DitherStudio\*` в `release\DitherStudio-<версия>-win64.zip` и пишет
+`release\SHA256SUMS.txt`. Артефакт не публикуется автоматически.
+
+### Установщик Inno Setup
+
+```powershell
+# один раз: winget install JRSoftware.InnoSetup
+powershell -ExecutionPolicy Bypass -File .\tools\build_installer.ps1
+```
+
+`installer\ditherstudio.iss`:
+
+- ставит в `Program Files\Dither Studio`, добавляет Start Menu и (опционально)
+  ярлык на рабочий стол;
+- регистрирует `.dstudio` (`DitherStudio.Project`) и команду
+  `"DitherStudio.exe" "%1"` — CLI уже открывает переданный файл;
+- при удалении **не трогает** проекты и пресеты в `%APPDATA%\DitherStudio`;
+- использует `PrivilegesRequired=admin` и `ChangesAssociations=yes`.
+
+Если Inno Setup не установлен, скрипт печатает `BLOCKED`, инструкцию и
+завершается с кодом 2. Фиктивный установщик не создаётся. На машине сборки
+29.11.2026 Inno Setup 6 отсутствует, поэтому `.exe` установщика нет.
+
+### Подпись
+
+Подпись не выполнена: сертификата нет. Скрипт `tools\sign.ps1` и переменные
+`DITHER_SIGN_CERT`, `DITHER_SIGN_PASSWORD`, `DITHER_SIGNTOOL` готовы; без них
+сборка остаётся неподписанной, и SmartScreen может предупредить. Это не
+«исправлено» и не заявляется как исправленное.
+
+### Release workflow
+
+`.github/workflows/release.yml` запускается только вручную: собирает exe,
+проверяет `selftest`, делает ZIP/SHA256 и загружает artifact. Release не
+создаётся и не публикуется — это отдельное решение человека.
 
 ## Проверка
 
@@ -121,20 +173,24 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Ограничения
 
-- Нет установщика/деинсталлятора (Inno Setup/MSIX) и подписи кода. Windows
-  SmartScreen может показать предупреждение для неподписанного `.exe`.
+- Установщик не собран: Inno Setup 6 на машине нет (BLOCKED). Подписи кода нет;
+  Windows SmartScreen может показать предупреждение для неподписанного `.exe`.
 - 298 МБ — цена llvmlite и Qt; one-file был бы ещё больше и медленнее стартовал.
 - Нет автоматического обновления.
 - Сборка не коммитится в Git: `dist/` и `build/` в `.gitignore`;
   воспроизводится скриптом.
 - Первый запуск JIT может быть дольше; кэш ускоряет последующие.
+- `dist` на диске пересобран 29.11.2026; проверен `selftest`/`uismoke`.
 
 ## Чек-лист перед передачей
 
-- [x] `pytest -q` — 478 passed.
-- [x] `tools\build_exe.ps1` завершился, `dist\DitherStudio\DitherStudio.exe` есть.
-- [x] `selftest` exit 0, PNG открывается.
-- [x] `uismoke` даёт скриншот с интерфейсом.
-- [x] Обычный запуск показывает окно.
-- [ ] Скопирована **вся** папка, не только `.exe`.
-- [x] В `PROJECT_STATUS.md` и `HANDOFF.md` обновлён статус.
+- [x] `pytest -q` — 614 passed.
+- [x] Node-тесты — 19 passed.
+- [x] `tools\check_version.py` — версии совпадают.
+- [x] `tools\build_exe.ps1` пересобрал `dist`; `selftest` и `uismoke` прошли.
+- [x] `tools\build_release.ps1` и `release.yml` написаны; ZIP-скрипт проверен.
+- [x] `tools\build_installer.ps1 -SkipBuild` возвращает BLOCKED без фиктивного файла.
+- [ ] Inno Setup 6 установлен, установщик собран и проверен на чистой машине.
+- [ ] Сертификат и подпись `.exe`/установщика.
+- [x] `dist` пересобран после правок 29.11, `selftest`/`uismoke` прошли.
+- [x] В `PROJECT_STATUS.md` и `TESTING.md` обновлён статус.

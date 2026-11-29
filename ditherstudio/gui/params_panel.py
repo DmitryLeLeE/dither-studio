@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
 from ..core.effects import CATEGORY_LABELS, get_effect
 from ..core.palettes import PALETTE_CHOICES, PALETTES
 from ..core.params import Param
-from ..core.pipeline import Step
+from ..core.pipeline import BLEND_MODES, Step
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import SwatchStrip, ToggleSwitch
@@ -411,6 +411,7 @@ class ParamsPanel(QWidget):
     resetRequested = Signal()
     resetGroupRequested = Signal(list)
     committed = Signal()
+    stepOptionsChanged = Signal(dict)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -421,6 +422,7 @@ class ParamsPanel(QWidget):
         self._visibility: list[tuple[Param, Callable[[], Any]]] = []
         self._collapsed: set[str] = set()
         self._loading = False
+        self._layer: QWidget | None = None
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -521,6 +523,7 @@ class ParamsPanel(QWidget):
         self._groups.clear()
         self._rows.clear()
         self._visibility.clear()
+        self._layer = None
         while self._content_layout.count():
             item = self._content_layout.takeAt(0)
             widget = item.widget()
@@ -554,6 +557,8 @@ class ParamsPanel(QWidget):
         self._title.setText(effect.name)
         self._description.setText(effect.description)
         self._fit_wrapped_labels()
+        self._layer = self._build_layer(step)
+        self._content_layout.insertWidget(0, self._layer)
 
         groups: dict[str, list] = {}
         for param in effect.params:
@@ -586,6 +591,65 @@ class ParamsPanel(QWidget):
         self._sync_visibility()
         self._refresh_reset_state()
         self._loading = False
+
+    def _build_layer(self, step: Step) -> QWidget:
+        """Step-level controls: blend mode and opacity of this pipeline layer."""
+
+        box = QFrame()
+        box.setObjectName("Card")
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(10, 9, 10, 10)
+        layout.setSpacing(7)
+
+        caption = QLabel("ШАГ PIPELINE")
+        caption.setObjectName("SectionLabel")
+        layout.addWidget(caption)
+
+        blend_row = QHBoxLayout()
+        blend_row.setSpacing(8)
+        blend_label = QLabel("Смешивание")
+        blend_label.setObjectName("Muted")
+        blend_row.addWidget(blend_label, 1)
+        self._blend = QComboBox()
+        for key, label in BLEND_MODES:
+            self._blend.addItem(label, key)
+        self._blend.setCurrentIndex(max(0, self._blend.findData(step.blend)))
+        self._blend.currentIndexChanged.connect(self._layer_emit)
+        blend_row.addWidget(self._blend)
+        layout.addLayout(blend_row)
+
+        opacity_row = QHBoxLayout()
+        opacity_row.setSpacing(8)
+        opacity_label = QLabel("Непрозрачность")
+        opacity_label.setObjectName("Muted")
+        opacity_row.addWidget(opacity_label, 1)
+        self._opacity_value = QLabel(f"{step.opacity * 100:.0f}%")
+        self._opacity_value.setObjectName("Value")
+        self._opacity_value.setMinimumWidth(44)
+        self._opacity_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        opacity_row.addWidget(self._opacity_value)
+        layout.addLayout(opacity_row)
+        self._opacity = QSlider(Qt.Orientation.Horizontal)
+        self._opacity.setRange(0, 100)
+        self._opacity.setValue(int(round(step.opacity * 100)))
+        self._opacity.valueChanged.connect(self._opacity_changed)
+        layout.addWidget(self._opacity)
+        return box
+
+    def _opacity_changed(self, value: int) -> None:
+        if hasattr(self, "_opacity_value"):
+            self._opacity_value.setText(f"{value}%")
+        self._layer_emit()
+
+    def _layer_emit(self, *_args) -> None:
+        if self._loading or self._step is None:
+            return
+        self.stepOptionsChanged.emit(
+            {
+                "opacity": self._opacity.value() / 100.0,
+                "blend": str(self._blend.currentData()),
+            }
+        )
 
     def _fit_wrapped_labels(self) -> None:
         """QLabel with word wrap does not grow in a VBox by itself."""

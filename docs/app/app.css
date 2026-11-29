@@ -1,82 +1,36 @@
-/* Dither Studio Web — интерфейс по референсу Dither Boy.
-   Токены трёх тем совпадают с docs/DESIGN_REFRESH.md §2. */
+/* Dither Studio Web — единственная фирменная тема: rose quartz.
+   Тёмная и кремовая палитры удалены; старые значения localStorage
+   сбрасываются на розовую в app.js. */
 
-:root,
-[data-theme="dark"] {
-  --bg: #111110;
-  --surface: #161615;
-  --surface_2: #1C1B19;
-  --surface_3: #232220;
-  --line: #2E2C28;
-  --line_soft: #242320;
-  --text: #ECE8DF;
-  --muted: #A39E94;
-  --faint: #6E6960;
-  --accent: #D9A45B;
-  --accent_soft: #2A2318;
-  --on_accent: #171208;
-  --canvas: #0A0A09;
-  --check_a: #171615;
-  --check_b: #1F1E1B;
-  --shadow: rgba(0, 0, 0, .55);
-  --shadow_soft: rgba(0, 0, 0, .32);
-  --danger: #D96B6B;
-  --scroll: #3A3733;
-  --nudge: rgba(217, 164, 91, .14);
-}
-
-[data-theme="cream"] {
-  --bg: #EFEBE1;
-  --surface: #F5F1E8;
-  --surface_2: #E8E3D7;
-  --surface_3: #DFD8C9;
-  --line: #CFC7B6;
-  --line_soft: #DDD6C7;
-  --text: #25231E;
-  --muted: #6B655B;
-  --faint: #948C7E;
-  --accent: #5A6B3F;
-  --accent_soft: #DDE3D0;
-  --on_accent: #FBFCF7;
-  --canvas: #E5DED0;
-  --check_a: #EBE5D8;
-  --check_b: #E1DACB;
-  --shadow: rgba(54, 48, 38, .24);
-  --shadow_soft: rgba(54, 48, 38, .12);
-  --danger: #8E3B32;
-  --scroll: #BBB29E;
-  --nudge: rgba(90, 107, 63, .14);
-}
-
-[data-theme="pink"] {
-  --bg: #F3E7E9;
-  --surface: #F9F1F2;
-  --surface_2: #EFDFE2;
-  --surface_3: #E6D2D6;
-  --line: #D6BCC2;
-  --line_soft: #E4D2D6;
-  --text: #2E2426;
-  --muted: #776366;
-  --faint: #9C888B;
-  --accent: #8E4A5B;
-  --accent_soft: #EAD6DB;
-  --on_accent: #FFF7F8;
-  --canvas: #EADCDE;
-  --check_a: #F0E3E5;
-  --check_b: #E7D6D9;
-  --shadow: rgba(60, 30, 38, .22);
-  --shadow_soft: rgba(60, 30, 38, .12);
-  --danger: #A33B4E;
-  --scroll: #C9AEB4;
-  --nudge: rgba(142, 74, 91, .14);
+:root {
+  --bg: #FBE9EF;
+  --surface: #FFF6F8;
+  --surface_2: #F6DDE6;
+  --surface_3: #EECBD7;
+  --line: #D8AAB9;
+  --line_soft: #EBC7D3;
+  --text: #2C161D;
+  --muted: #6B4653;
+  --faint: #7A5562;
+  --accent: #A62B58;
+  --accent_soft: #F6D9E3;
+  --on_accent: #FFFFFF;
+  --canvas: #F0D8E0;
+  --check_a: #F7E3E9;
+  --check_b: #EFD3DC;
+  --shadow: rgba(80, 30, 45, .22);
+  --shadow_soft: rgba(80, 30, 45, .10);
+  --danger: #A62B3E;
+  --scroll: #C9A6B1;
+  --nudge: rgba(166, 43, 88, .12);
 }
 
 :root {
-  --cat-dithering: #C2A06B;
-  --cat-halftone: #7E9E9C;
-  --cat-retro: #A293AC;
-  --cat-glitch: #B5838A;
-  --cat-color: #94A17E;
+  --cat-dithering: #8A5A2E;
+  --cat-halftone: #3F6E6B;
+  --cat-retro: #6B5477;
+  --cat-glitch: #8A3F4E;
+  --cat-color: #4F6338;
   --mono: "Cascadia Mono", "Consolas", "Lucida Console", "Courier New", monospace;
   --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --radius: 4px;
@@ -999,6 +953,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   font: 600 11px var(--sans);
   letter-spacing: 0;
 }
+.sb-note { margin: 0; color: var(--faint); font-size: 11.5px; line-height: 1.45; }
 .sb-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tint-row { display: flex; align-items: center; gap: 10px; }
 .tint-row input[type="color"] {

@@ -17,11 +17,48 @@ import numpy as np
 from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 
 from .errors import ImageLoadError, ImageSaveError
+from .formats import write_png16, write_tiff16
 
 #: Refuse to load images above this pixel count.  50 MP is roughly 8600x5800;
 #: a float32 RGB buffer of that size is 600 MB, which is already close to the
 #: practical limit for a 32-bit-friendly desktop workload with copies.
 MAX_PIXELS = 50_000_000
+
+_SRGB_BYTES: bytes | None = None
+
+
+def srgb_profile_bytes() -> bytes:
+    """A real littleCMS sRGB profile, embedded on export by default."""
+
+    global _SRGB_BYTES
+    if _SRGB_BYTES is None:
+        _SRGB_BYTES = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    return _SRGB_BYTES
+
+
+def _resolve_icc(value: bytes | str | None) -> bytes | None:
+    if value is None or value is False:
+        return None
+    if isinstance(value, bytes):
+        return value
+    if str(value).lower() in {"srgb", "default"}:
+        return srgb_profile_bytes()
+    raise ImageSaveError(f"Неизвестный цветовой профиль: {value!r}")
+
+
+def _normalise_dpi(value) -> tuple[float, float] | None:
+    if value is None:
+        return None
+    try:
+        if isinstance(value, (int, float)):
+            dpi = (float(value), float(value))
+        else:
+            dpi = (float(value[0]), float(value[1]))
+    except (TypeError, ValueError, IndexError) as exc:
+        raise ImageSaveError("DPI должен быть числом или парой чисел") from exc
+    if dpi[0] <= 0 or dpi[1] <= 0 or dpi[0] > 100_000 or dpi[1] > 100_000:
+        raise ImageSaveError("DPI должен быть положительным и разумным")
+    return dpi
 
 _FORMATS = {
     ".png": "PNG",
@@ -164,6 +201,30 @@ class ImageData:
         data = np.rint(np.clip(composed, 0.0, 1.0) * 255.0).astype(np.uint8)
         return data, False
 
+    def to_uint16(self, background: Sequence[float] | None = None) -> tuple[np.ndarray, bool]:
+        """Convert to 16-bit samples for the PNG/TIFF writers.
+
+        Same contract as :meth:`to_uint8`: with ``background`` the result is
+        opaque RGB composited over that colour, otherwise RGBA is returned
+        when the image has alpha.
+        """
+
+        rgb = np.rint(np.clip(self.rgb, 0.0, 1.0) * 65535.0).astype(np.uint16)
+        if self.alpha is None:
+            return rgb, False
+        alpha = np.rint(np.clip(self.alpha, 0.0, 1.0) * 65535.0).astype(np.uint16)
+        if background is None:
+            data = np.empty((*rgb.shape[:2], 4), dtype=np.uint16)
+            data[:, :, :3] = rgb
+            data[:, :, 3] = alpha
+            return data, True
+        bg = np.rint(
+            np.asarray(background, dtype=np.float32).reshape(1, 1, 3) * 65535.0
+        ).astype(np.uint16)
+        alpha_f = alpha.astype(np.float32)[:, :, None] / 65535.0
+        composed = rgb.astype(np.float32) * alpha_f + bg.astype(np.float32) * (1.0 - alpha_f)
+        return np.rint(np.clip(composed, 0.0, 65535.0)).astype(np.uint16), False
+
 
 def load_image(path: str | Path, *, max_pixels: int = MAX_PIXELS) -> ImageData:
     """Load an image from disk into :class:`ImageData`.
@@ -180,49 +241,85 @@ def load_image(path: str | Path, *, max_pixels: int = MAX_PIXELS) -> ImageData:
     try:
         with Image.open(p) as opened:
             opened.load()
-            im = ImageOps.exif_transpose(opened)
-            width, height = im.size
-            if width <= 0 or height <= 0:
-                raise ImageLoadError("Изображение пустое")
-            if width * height > max_pixels:
-                raise ImageLoadError(
-                    f"Изображение {width}x{height} ({width * height / 1e6:.1f} Мп) превышает "
-                    f"лимит {max_pixels / 1e6:.0f} Мп. Уменьшите файл перед открытием."
-                )
-            icc = opened.info.get("icc_profile")
-            mode = im.mode
-
-            if mode in ("RGBA", "LA") or (mode == "P" and "transparency" in opened.info):
-                rgba = im.convert("RGBA")
-                arr = np.asarray(rgba, dtype=np.uint8)
-                rgb = arr[:, :, :3].astype(np.float32) / 255.0
-                alpha = arr[:, :, 3].astype(np.float32) / 255.0
-                if icc:
-                    rgb_im = _apply_icc(Image.fromarray(arr[:, :, :3], "RGB"), icc)
-                    rgb = np.asarray(rgb_im, dtype=np.float32) / 255.0
-            elif mode in ("I;16", "I;16B", "I;16L", "I;16N", "I"):
-                gray = _uint16_to_float(im)
-                rgb = np.repeat(gray[:, :, None], 3, axis=2)
-                alpha = None
-            else:
-                rgb_im = im.convert("RGB")
-                if icc:
-                    rgb_im = _apply_icc(rgb_im, icc)
-                arr = np.asarray(rgb_im, dtype=np.uint8)
-                rgb = arr.astype(np.float32) / 255.0
-                alpha = None
-
-            meta = {
-                "format": opened.format,
-                "original_mode": mode,
-                "icc": bool(icc),
-                "dpi": opened.info.get("dpi"),
-            }
-            return ImageData(rgb, alpha, str(p), meta)
+            return _from_pillow(opened, source_path=str(p), max_pixels=max_pixels)
     except ImageLoadError:
         raise
     except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
         raise ImageLoadError(f"Не удалось прочитать изображение {p.name}: {exc}") from exc
+
+
+def load_image_bytes(
+    data: bytes, *, name: str = "image", max_pixels: int = MAX_PIXELS
+) -> ImageData:
+    """Load an image from memory (used for images embedded in ``.dstudio``)."""
+
+    if not data:
+        raise ImageLoadError("Встроенное изображение пустое")
+    try:
+        with Image.open(io.BytesIO(data)) as opened:
+            opened.load()
+            image = _from_pillow(opened, source_path=None, max_pixels=max_pixels)
+    except ImageLoadError:
+        raise
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError) as exc:
+        raise ImageLoadError(f"Не удалось прочитать встроенное изображение {name}: {exc}") from exc
+    image.meta["embedded"] = True
+    image.meta["name"] = name
+    return image
+
+
+def _from_pillow(opened: Image.Image, *, source_path: str | None, max_pixels: int) -> ImageData:
+    im = ImageOps.exif_transpose(opened)
+    width, height = im.size
+    if width <= 0 or height <= 0:
+        raise ImageLoadError("Изображение пустое")
+    if width * height > max_pixels:
+        raise ImageLoadError(
+            f"Изображение {width}x{height} ({width * height / 1e6:.1f} Мп) превышает "
+            f"лимит {max_pixels / 1e6:.0f} Мп. Уменьшите файл перед открытием."
+        )
+    icc = opened.info.get("icc_profile")
+    mode = im.mode
+
+    if mode in ("RGBA", "LA") or (mode == "P" and "transparency" in opened.info):
+        rgba = im.convert("RGBA")
+        arr = np.asarray(rgba, dtype=np.uint8)
+        rgb = arr[:, :, :3].astype(np.float32) / 255.0
+        alpha = arr[:, :, 3].astype(np.float32) / 255.0
+        if icc:
+            rgb_im = _apply_icc(Image.fromarray(arr[:, :, :3], "RGB"), icc)
+            rgb = np.asarray(rgb_im, dtype=np.float32) / 255.0
+    elif mode in ("I;16", "I;16B", "I;16L", "I;16N", "I"):
+        gray = _uint16_to_float(im)
+        rgb = np.repeat(gray[:, :, None], 3, axis=2)
+        alpha = None
+    else:
+        rgb_im = im.convert("RGB")
+        if icc:
+            rgb_im = _apply_icc(rgb_im, icc)
+        arr = np.asarray(rgb_im, dtype=np.uint8)
+        rgb = arr.astype(np.float32) / 255.0
+        alpha = None
+
+    exif_bytes: bytes | None = None
+    try:
+        exif = opened.getexif()
+        if len(exif):
+            # Pixels were already transposed by exif_transpose, so keeping the
+            # original orientation would rotate the exported image twice.
+            exif[274] = 1
+            exif_bytes = exif.tobytes()
+    except Exception:
+        exif_bytes = None
+    meta = {
+        "format": opened.format,
+        "original_mode": mode,
+        "icc": bool(icc),
+        "dpi": opened.info.get("dpi"),
+        "source_size": (width, height),
+        "exif": exif_bytes,
+    }
+    return ImageData(rgb, alpha, source_path, meta)
 
 
 def resize_image(
@@ -276,12 +373,24 @@ def save_image(
     quality: int = 95,
     background: Sequence[float] | str = (1.0, 1.0, 1.0),
     overwrite: bool = False,
+    bit_depth: int = 8,
+    dpi: Sequence[float] | float | None = None,
+    icc_profile: bytes | str | None = None,
+    exif: bytes | None = None,
+    keep_alpha: bool = True,
+    png_compress: int = 6,
 ) -> Path:
     """Write an image, refusing to overwrite existing files by default.
 
     The file is written to a temporary name in the target directory and then
     atomically moved into place, so a failed export never leaves a truncated
     image behind.
+
+    ``bit_depth=16`` is supported for PNG (RGB/RGBA) and TIFF (RGB, no alpha)
+    through the writers in :mod:`ditherstudio.core.formats`; every other format
+    and the default path stay 8-bit.  ``icc_profile="srgb"`` embeds a real
+    littleCMS sRGB profile.  ``exif`` is copied to JPEG/PNG/TIFF as-is; callers
+    must reset the orientation tag because pixels are already transposed.
     """
 
     p = Path(path)
@@ -292,39 +401,86 @@ def save_image(
         )
     if not 1 <= int(quality) <= 100:
         raise ImageSaveError("Качество должно быть от 1 до 100")
+    if bit_depth not in (8, 16):
+        raise ImageSaveError("Глубина цвета должна быть 8 или 16 бит")
+    if bit_depth == 16 and fmt not in {"PNG", "TIFF"}:
+        raise ImageSaveError("16-битный экспорт поддерживают только PNG и TIFF")
+    if not 0 <= int(png_compress) <= 9:
+        raise ImageSaveError("Уровень сжатия PNG должен быть от 0 до 9")
     if p.exists() and not overwrite:
         raise ImageSaveError(f"Файл уже существует и не будет перезаписан: {p}")
     parent = p.parent
     if not parent.is_dir():
         raise ImageSaveError(f"Папка не существует: {parent}")
 
-    if fmt in _ALPHA_FREE_FORMATS or image.alpha is None:
-        data, _ = image.to_uint8(background=_parse_background(background))
-        mode = "RGB"
-    else:
-        data, has_alpha = image.to_uint8(background=None)
-        mode = "RGBA" if has_alpha else "RGB"
-
-    pil = Image.fromarray(data, mode)
-    kwargs: dict = {}
-    if fmt == "JPEG":
-        kwargs.update(quality=int(quality), subsampling=0, optimize=True)
-    elif fmt == "WEBP":
-        kwargs.update(quality=int(quality), method=4)
-    elif fmt == "PNG":
-        kwargs.update(compress_level=6)
-    elif fmt == "TIFF":
-        kwargs.update(compression="tiff_lzw")
-
+    dpi_value = _normalise_dpi(dpi)
+    icc_bytes = _resolve_icc(icc_profile)
+    background_rgb = _parse_background(background)
+    use_alpha = keep_alpha and image.alpha is not None and fmt not in _ALPHA_FREE_FORMATS
     tmp = parent / f".{p.name}.tmp-{os.getpid()}"
+
     try:
-        pil.save(tmp, format=fmt, **kwargs)
+        if bit_depth == 16:
+            if fmt == "TIFF":
+                # 16-bit TIFF is written without an alpha channel, so
+                # transparency must be composited here, not silently dropped.
+                data16, _ = image.to_uint16(background=background_rgb)
+                write_tiff16(tmp, data16, dpi=dpi_value, icc=icc_bytes)
+            else:
+                data16, has_alpha = image.to_uint16(
+                    background=None if use_alpha else background_rgb
+                )
+                alpha16 = data16[:, :, 3] if has_alpha else None
+                write_png16(
+                    tmp,
+                    data16[:, :, :3],
+                    alpha16,
+                    dpi=dpi_value,
+                    icc=icc_bytes,
+                    exif=exif,
+                    compress_level=int(png_compress),
+                )
+        else:
+            if use_alpha:
+                data, has_alpha = image.to_uint8(background=None)
+                mode = "RGBA" if has_alpha else "RGB"
+            else:
+                data, _ = image.to_uint8(background=background_rgb)
+                mode = "RGB"
+            pil = Image.fromarray(data, mode)
+            kwargs: dict = {}
+            if fmt == "JPEG":
+                kwargs.update(quality=int(quality), subsampling=0, optimize=True)
+            elif fmt == "WEBP":
+                kwargs.update(quality=int(quality), method=4)
+            elif fmt == "PNG":
+                kwargs.update(compress_level=int(png_compress))
+            elif fmt == "TIFF":
+                kwargs.update(compression="tiff_lzw")
+            if dpi_value:
+                kwargs["dpi"] = dpi_value
+            if icc_bytes:
+                kwargs["icc_profile"] = icc_bytes
+            if exif and fmt in {"PNG", "JPEG", "TIFF"}:
+                kwargs["exif"] = exif
+            try:
+                pil.save(tmp, format=fmt, **kwargs)
+            except OSError:
+                # Pillow 13 can fail with "broken data stream" for JPEG when
+                # both optimize and subsampling=0 are set; the pixels are fine,
+                # so retry without the optional optimisation pass.
+                if fmt == "JPEG" and kwargs.pop("optimize", False):
+                    pil.save(tmp, format=fmt, **kwargs)
+                else:
+                    raise
         os.replace(tmp, p)
     except Exception as exc:
         try:
             tmp.unlink(missing_ok=True)
         except OSError:
             pass
+        if isinstance(exc, ImageSaveError):
+            raise
         raise ImageSaveError(f"Не удалось сохранить {p.name}: {exc}") from exc
     return p
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QSettings, QSize, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPushButton,
     QToolButton,
@@ -19,11 +20,23 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core.effects import grouped_effects
+from ..core.effects import EFFECTS, grouped_effects
 from ..core.presets import BUILTIN_PRESETS, delete_user_preset, load_user_presets
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import PageHeader, SwatchStrip
+
+_FAVORITES_KEY = "library/favorites"
+_RECENT_KEY = "library/recent"
+_RECENT_LIMIT = 6
+
+
+def _string_list(value) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, str):
+        return [value] if value else []
+    return [str(item) for item in value]
 
 
 def _dot_icon(color: str, size: int = 12):
@@ -41,13 +54,16 @@ def _dot_icon(color: str, size: int = 12):
 
 
 class LibraryWidget(QWidget):
-    """Searchable effect catalogue grouped by category."""
+    """Searchable effect catalogue grouped by category, with favourites."""
 
     effectActivated = Signal(str)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, settings: QSettings | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("PageHost")
+        self.settings = settings or QSettings("Mitra", "DitherStudio")
+        self._favorites = set(_string_list(self.settings.value(_FAVORITES_KEY)))
+        self._recent = _string_list(self.settings.value(_RECENT_KEY))[:_RECENT_LIMIT]
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -58,8 +74,9 @@ class LibraryWidget(QWidget):
         search_row = QHBoxLayout()
         search_row.setContentsMargins(14, 0, 14, 8)
         self._search = QLineEdit()
-        self._search.setPlaceholderText("Поиск эффекта…")
+        self._search.setPlaceholderText("Поиск по названию и описанию…")
         self._search.setClearButtonEnabled(True)
+        self._search.setAccessibleName("Поиск эффекта")
         self._search.textChanged.connect(self._filter_effects)
         search_row.addWidget(self._search)
         layout.addLayout(search_row)
@@ -67,49 +84,93 @@ class LibraryWidget(QWidget):
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
         self._tree.setIndentation(12)
-        self._tree.setIconSize(QSize(12, 12))
+        self._tree.setIconSize(QSize(13, 13))
         self._tree.setRootIsDecorated(True)
         self._tree.setAnimated(True)
+        self._tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self._tree.customContextMenuRequested.connect(self._context_menu)
         self._tree.itemDoubleClicked.connect(self._effect_double_clicked)
         self._tree.itemSelectionChanged.connect(self._effect_selection_changed)
         layout.addWidget(self._tree, 1)
 
+        self._detail = QLabel("")
+        self._detail.setObjectName("Muted")
+        self._detail.setWordWrap(True)
+        self._detail.setContentsMargins(14, 0, 14, 4)
+        self._detail.setMinimumHeight(34)
+        layout.addWidget(self._detail)
+
         foot = QHBoxLayout()
-        foot.setContentsMargins(14, 6, 14, 14)
+        foot.setContentsMargins(14, 4, 14, 14)
+        foot.setSpacing(8)
+        self._favorite = QPushButton("В избранное")
+        self._favorite.setObjectName("Ghost")
+        self._favorite.setCheckable(True)
+        self._favorite.setEnabled(False)
+        self._favorite.setToolTip("Закрепить эффект в начале библиотеки")
+        self._favorite.clicked.connect(self._toggle_favorite)
+        foot.addWidget(self._favorite)
         self._add_button = QPushButton("Добавить в pipeline")
         self._add_button.setObjectName("Accent")
         self._add_button.setEnabled(False)
         self._add_button.clicked.connect(self._add_selected)
-        foot.addWidget(self._add_button)
+        foot.addWidget(self._add_button, 1)
         layout.addLayout(foot)
 
         self.rebuild()
+
+    # -- data -------------------------------------------------------------
+    def _save(self) -> None:
+        self.settings.setValue(_FAVORITES_KEY, sorted(self._favorites))
+        self.settings.setValue(_RECENT_KEY, self._recent)
+
+    def _add_effect_item(self, parent: QTreeWidgetItem, type_id: str, color: str) -> QTreeWidgetItem:
+        effect = EFFECTS[type_id]
+        child = QTreeWidgetItem([effect.name])
+        child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
+        child.setData(0, Qt.ItemDataRole.UserRole + 1, effect.description)
+        child.setToolTip(0, effect.description or effect.name)
+        child.setIcon(0, _dot_icon(color))
+        parent.addChild(child)
+        return child
+
+    def _group(self, title: str, hint: str = "") -> QTreeWidgetItem:
+        item = QTreeWidgetItem([f"{title}  ·  {hint}" if hint else title])
+        item.setFlags(Qt.ItemFlag.ItemIsEnabled)
+        font = item.font(0)
+        font.setBold(True)
+        font.setPointSizeF(8.0)
+        item.setFont(0, font)
+        item.setForeground(0, QColor(COLORS["muted"]))
+        self._tree.addTopLevelItem(item)
+        item.setExpanded(True)
+        return item
 
     def rebuild(self) -> None:
         current = self._tree.currentItem()
         current_type = current.data(0, Qt.ItemDataRole.UserRole) if current else None
         self._tree.clear()
         total = 0
+        favorite_effects = [EFFECTS[key] for key in EFFECTS if key in self._favorites]
+        recent_effects = [EFFECTS[key] for key in self._recent if key in EFFECTS]
+        if favorite_effects:
+            parent = self._group("Избранное", f"{len(favorite_effects)}")
+            for effect in favorite_effects:
+                self._add_effect_item(parent, effect.type_id, COLORS["accent"])
+                total += 1
+        if recent_effects:
+            parent = self._group("Недавние", f"{len(recent_effects)}")
+            for effect in recent_effects:
+                self._add_effect_item(parent, effect.type_id, COLORS["faint"])
+                total += 1
         for category, label, effects in grouped_effects():
             color = CATEGORY_COLORS.get(category, COLORS["accent"])
-            parent = QTreeWidgetItem([label])
-            parent.setFlags(Qt.ItemFlag.ItemIsEnabled)
-            font = parent.font(0)
-            font.setBold(True)
-            font.setPointSizeF(8.0)
-            parent.setFont(0, font)
-            parent.setForeground(0, QColor(COLORS["muted"]))
+            parent = self._group(label, f"{len(effects)}")
             for effect in effects:
-                child = QTreeWidgetItem([effect.name])
-                child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
-                child.setToolTip(0, effect.description)
-                child.setIcon(0, _dot_icon(color))
-                parent.addChild(child)
+                child = self._add_effect_item(parent, effect.type_id, color)
                 total += 1
                 if effect.type_id == current_type:
                     self._tree.setCurrentItem(child)
-            self._tree.addTopLevelItem(parent)
-            parent.setExpanded(True)
         self._header.set_hint(f"{total} эффектов")
         self._effect_selection_changed()
 
@@ -123,7 +184,10 @@ class LibraryWidget(QWidget):
             visible_children = 0
             for child_index in range(parent.childCount()):
                 child = parent.child(child_index)
-                visible = not query or query in child.text(0).lower()
+                description = str(child.data(0, Qt.ItemDataRole.UserRole + 1) or "")
+                type_id = str(child.data(0, Qt.ItemDataRole.UserRole) or "")
+                haystack = f"{child.text(0)} {description} {type_id}".lower()
+                visible = not query or query in haystack
                 child.setHidden(not visible)
                 visible_children += int(visible)
             parent.setHidden(visible_children == 0)
@@ -133,18 +197,70 @@ class LibraryWidget(QWidget):
     def _effect_double_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
         type_id = item.data(0, Qt.ItemDataRole.UserRole)
         if type_id:
+            self._note_recent(str(type_id))
             self.effectActivated.emit(type_id)
 
-    def _effect_selection_changed(self) -> None:
+    def _selected_type(self) -> str | None:
         item = self._tree.currentItem()
-        self._add_button.setEnabled(bool(item and item.data(0, Qt.ItemDataRole.UserRole)))
+        if item is None:
+            return None
+        value = item.data(0, Qt.ItemDataRole.UserRole)
+        return str(value) if value else None
+
+    def _effect_selection_changed(self) -> None:
+        type_id = self._selected_type()
+        self._add_button.setEnabled(bool(type_id))
+        self._favorite.setEnabled(bool(type_id))
+        if type_id:
+            effect = EFFECTS.get(type_id)
+            self._detail.setText(effect.description if effect else "")
+            self._favorite.blockSignals(True)
+            self._favorite.setChecked(type_id in self._favorites)
+            self._favorite.blockSignals(False)
+            self._favorite.setText("Убрать из избранного" if type_id in self._favorites else "В избранное")
+        else:
+            self._detail.setText("")
+            self._favorite.setChecked(False)
+            self._favorite.setText("В избранное")
+
+    def _toggle_favorite(self, checked: bool = False) -> None:
+        type_id = self._selected_type()
+        if not type_id:
+            return
+        if type_id in self._favorites:
+            self._favorites.discard(type_id)
+        else:
+            self._favorites.add(type_id)
+        self._save()
+        self.rebuild()
+
+    def _note_recent(self, type_id: str) -> None:
+        self._recent = [type_id] + [item for item in self._recent if item != type_id]
+        self._recent = self._recent[:_RECENT_LIMIT]
+        self._save()
+        self.rebuild()
 
     def _add_selected(self) -> None:
-        item = self._tree.currentItem()
-        if item:
-            type_id = item.data(0, Qt.ItemDataRole.UserRole)
-            if type_id:
-                self.effectActivated.emit(type_id)
+        type_id = self._selected_type()
+        if type_id:
+            self._note_recent(type_id)
+            self.effectActivated.emit(type_id)
+
+    def _context_menu(self, position) -> None:
+        item = self._tree.itemAt(position)
+        type_id = item.data(0, Qt.ItemDataRole.UserRole) if item else None
+        if not type_id:
+            return
+        menu = QMenu(self)
+        add = menu.addAction("Добавить в pipeline")
+        star = menu.addAction("Убрать из избранного" if type_id in self._favorites else "В избранное")
+        chosen = menu.exec(self._tree.viewport().mapToGlobal(position))
+        if chosen == add:
+            self._tree.setCurrentItem(item)
+            self._add_selected()
+        elif chosen == star:
+            self._tree.setCurrentItem(item)
+            self._toggle_favorite()
 
     def focus_effects(self) -> None:
         self._search.setFocus()
@@ -182,9 +298,9 @@ class PresetsPanel(QWidget):
         header = QWidget()
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(16, 14, 12, 8)
-        title = QLabel("Пресеты")
-        title.setObjectName("PageTitle")
-        header_layout.addWidget(title)
+        self._title = QLabel("Пресеты")
+        self._title.setObjectName("PageTitle")
+        header_layout.addWidget(self._title)
         header_layout.addStretch(1)
         self._add = QToolButton()
         self._add.setToolTip("Сохранить текущий pipeline как пресет")
@@ -194,6 +310,16 @@ class PresetsPanel(QWidget):
         self._add.clicked.connect(self.saveRequested.emit)
         header_layout.addWidget(self._add)
         layout.addWidget(header)
+
+        search_row = QHBoxLayout()
+        search_row.setContentsMargins(16, 0, 12, 8)
+        self._search = QLineEdit()
+        self._search.setPlaceholderText("Поиск пресета…")
+        self._search.setClearButtonEnabled(True)
+        self._search.setAccessibleName("Поиск пресета")
+        self._search.textChanged.connect(self._filter_presets)
+        search_row.addWidget(self._search)
+        layout.addLayout(search_row)
 
         self._list = QListWidget()
         self._list.setObjectName("PresetList")
@@ -228,7 +354,9 @@ class PresetsPanel(QWidget):
         current_item = self._list.currentItem()
         current_key = current_item.data(Qt.ItemDataRole.UserRole) if current_item else None
         self._list.clear()
-        for preset in self._all_presets():
+        presets = self._all_presets()
+        self._title.setText(f"Пресеты · {len(presets)}")
+        for preset in presets:
             colors: list[str] = []
             try:
                 pipeline = preset.pipeline()
@@ -249,6 +377,7 @@ class PresetsPanel(QWidget):
             item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, preset.key)
             item.setData(Qt.ItemDataRole.UserRole + 1, preset.builtin)
+            item.setData(Qt.ItemDataRole.UserRole + 2, f"{preset.name} {preset.category} {preset.description}")
             item.setToolTip(preset.description)
             widget = _PresetRow(preset.name, preset.category, colors)
             item.setSizeHint(widget.sizeHint())
@@ -256,7 +385,15 @@ class PresetsPanel(QWidget):
             self._list.setItemWidget(item, widget)
             if preset.key == current_key:
                 self._list.setCurrentItem(item)
+        self._filter_presets()
         self._selection_changed()
+
+    def _filter_presets(self, *_args) -> None:
+        needle = self._search.text().strip().casefold()
+        for index in range(self._list.count()):
+            item = self._list.item(index)
+            haystack = str(item.data(Qt.ItemDataRole.UserRole + 2) or "").casefold()
+            item.setHidden(bool(needle) and needle not in haystack)
 
     def _current(self):
         item = self._list.currentItem()

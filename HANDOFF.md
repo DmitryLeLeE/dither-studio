@@ -1,7 +1,7 @@
 # Handoff — состояние проекта на 28.11.2026
 
 **Статус:** Windows-приложение и веб-версия собраны и проверены. 557 pytest,
-6 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
+17 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
 portable `.exe` и GitHub Pages. Интерфейс перестроен по референсу Dither Boy
 (рельс страниц, аккордеон параметров, три темы, режимы FULL/LIVE/STILL).
 Ниже — точное состояние и направления развития
@@ -86,7 +86,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
 - Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 557 тестов.
-- Web-версия: 19 эффектов, 8 пресетов; новый макет (рельс, аккордеон, три темы,
+- Web-версия: 22 эффекта, 12 пресетов; новый макет (рельс, аккордеон, три темы,
   FULL/LIVE/STILL, правая колонка, блок тона). Playwright smoke 28.11.2026:
   стартовый VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение,
   включение тона меняет холст, экспорт PNG 126 891 байт, ошибок консоли нет;
@@ -113,7 +113,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 6. **Stage 16 — плагины эффектов.**
 7. **Stage 17 — web:** основные tap-target 44 px; Node- и Chromium-smoke в CI;
    добавить WebAssembly-ядра для 4K и визуальный regression screenshot.
-   Сейчас 19 эффектов и 24 Мп.
+   Сейчас 22 эффекта и 24 Мп.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
 
@@ -157,6 +157,6 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 рендер), нет установщика и подписи (портативная папка есть), наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
 русский UI, CI workflow есть (Playwright в CI пока нет), лимит 50 Мп, batch
-последовательный; web — 19 эффектов, 24 Мп, нет TIFF/ICC/batch.
+последовательный; web — 22 эффекта, 24 Мп, нет TIFF/ICC/batch.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

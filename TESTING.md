@@ -98,7 +98,7 @@ node --test tests\web\algorithms.test.cjs tests\web\tint.test.cjs
 python tools\serve_web.py --port 8000
 ```
 
-Node-тесты: **6/6** — размеры/конечные байты всех 19 эффектов, 1×1 и
+Node-тесты: **17/17** — размеры/конечные байты всех 22 эффектов, 1×1 и
 прозрачный пиксель, детерминизм Riemersma и палитра, ordered только из
 палитры, порядок/disable pipeline без мутации входа, 13 палитр и отсутствие
 алиасов.

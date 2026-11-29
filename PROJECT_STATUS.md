@@ -19,7 +19,7 @@
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
 | GUI | PySide6, рельс страниц, три темы, режимы LIVE/STILL/FULL, фоновые задачи, отмена, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ |
-| Веб-версия | `docs/app/`, 19 эффектов, 8 пресетов, Web Worker, экспорт |
+| Веб-версия | `docs/app/`, 22 эффекта, 12 пресетов, Web Worker, экспорт |
 | GPU | не требуется и не используется |
 
 ## Функции
@@ -61,14 +61,14 @@
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
-| Веб-версия на GitHub Pages | Implemented | `docs/app/*`, `docs/index.html` | Playwright + `visual_check` | 19 эффектов, 8 пресетов, Web Worker, PNG/JPEG/WebP | 24 Мп; нет batch/TIFF/ICC; tap-target местами 32–36 px |
+| Веб-версия на GitHub Pages | Implemented | `docs/app/*`, `docs/index.html` | Playwright + `visual_check` | 22 эффекта, 12 пресетов, Web Worker, PNG/JPEG/WebP | 24 Мп; нет batch/TIFF/ICC; tap-target местами 32–36 px |
 | Установщик Inno Setup/MSIX + деинсталлятор | Planned | — | — | — | Портативная папка уже работает |
 | Пакетная обработка папки/файла | Implemented | `core/batch.py`, `gui/dialogs.py`, `gui/worker.py`, `cli.py` | `test_batch.py` (10) | OK: рекурсия, шаблон, skip/overwrite, CSV, отмена | Нет параллельной обработки; файлы идут последовательно |
 | Точный 100% тайловый просмотр | Planned | — | — | — | — |
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
-| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 557 pytest; Linux: 12 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
+| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 557 pytest; Linux: 17 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
 | Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
 
@@ -125,7 +125,7 @@
 12. **DPI/метаданные** не сохраняются при экспорте.
 13. **Numba** обязателен для приемлемой скорости; без него включается медленный
     Python-резерв (корректный, но непригодный для 4K).
-14. **Web-версия** — 19 эффектов из 29, лимит 24 Мп, нет batch/TIFF/ICC и
+14. **Web-версия** — 22 эффекта из 29, лимит 24 Мп, нет batch/TIFF/ICC и
     JPEG-corruption. Tap-target основных контролов на мобильном — 44 px.
 
 ## Что не делалось и почему

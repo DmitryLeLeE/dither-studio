@@ -124,6 +124,64 @@
     return Math.max(1, Number(value) * (ctx && ctx.scale ? ctx.scale : 1));
   }
 
+  // Spatial parameters are described at a 1000 px reference, exactly like the
+  // desktop build, so a preset keeps its dot size on preview and export.
+  function sizeUnit(img) {
+    return Math.max(1, Math.max(img.width, img.height)) / 1000;
+  }
+
+  function pxSize(value, img) {
+    return Math.max(1, Math.round(Number(value) * sizeUnit(img)));
+  }
+
+  function blockDown(img, block) {
+    const width = Math.max(1, Math.ceil(img.width / block));
+    const height = Math.max(1, Math.ceil(img.height / block));
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let by = 0; by < height; by += 1) {
+      for (let bx = 0; bx < width; bx += 1) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let a = 0;
+        let count = 0;
+        for (let y = by * block; y < Math.min(img.height, (by + 1) * block); y += 1) {
+          for (let x = bx * block; x < Math.min(img.width, (bx + 1) * block); x += 1) {
+            const i = (y * img.width + x) * 4;
+            r += img.data[i];
+            g += img.data[i + 1];
+            b += img.data[i + 2];
+            a += img.data[i + 3];
+            count += 1;
+          }
+        }
+        const out = (by * width + bx) * 4;
+        data[out] = r / count;
+        data[out + 1] = g / count;
+        data[out + 2] = b / count;
+        data[out + 3] = a / count;
+      }
+    }
+    return { width, height, data };
+  }
+
+  function blockUp(low, block, width, height) {
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      const sy = Math.min(low.height - 1, Math.floor(y / block));
+      for (let x = 0; x < width; x += 1) {
+        const sx = Math.min(low.width - 1, Math.floor(x / block));
+        const src = (sy * low.width + sx) * 4;
+        const out = (y * width + x) * 4;
+        data[out] = low.data[src];
+        data[out + 1] = low.data[src + 1];
+        data[out + 2] = low.data[src + 2];
+        data[out + 3] = low.data[src + 3];
+      }
+    }
+    return { width, height, data };
+  }
+
   const ED_KERNELS = {
     floyd_steinberg: { offsets: [[1, 0], [-1, 1], [0, 1], [1, 1]], weights: [7, 3, 5, 1], div: 16 },
     jarvis: { offsets: [[1, 0], [2, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-2, 2], [-1, 2], [0, 2], [1, 2], [2, 2]], weights: [7, 5, 3, 5, 7, 5, 3, 1, 3, 5, 3, 1], div: 48 },
@@ -136,6 +194,12 @@
   };
 
   function errorDiffusion(img, params, ctx) {
+    const block = pxSize(Number(params.pixel) || 1, img);
+    if (block > 1) {
+      const low = blockDown(img, block);
+      const result = errorDiffusion(low, Object.assign({}, params, { pixel: 1 }), ctx);
+      return blockUp(result, block, img.width, img.height);
+    }
     const width = img.width;
     const height = img.height;
     const work = toFloat(img);
@@ -271,6 +335,12 @@
 
   const BAYER_CACHE = {};
   function ordered(img, params) {
+    const block = pxSize(Number(params.pixel) || 1, img);
+    if (block > 1) {
+      const low = blockDown(img, block);
+      const result = ordered(low, Object.assign({}, params, { pixel: 1 }));
+      return blockUp(result, block, img.width, img.height);
+    }
     const width = img.width;
     const height = img.height;
     const out = new Uint8ClampedArray(width * height * 4);
@@ -294,6 +364,12 @@
   }
 
   function blueNoise(img, params, ctx) {
+    const block = pxSize(Number(params.pixel) || 1, img);
+    if (block > 1) {
+      const low = blockDown(img, block);
+      const result = blueNoise(low, Object.assign({}, params, { pixel: 1 }), ctx);
+      return blockUp(result, block, img.width, img.height);
+    }
     const width = img.width;
     const height = img.height;
     const out = new Uint8ClampedArray(width * height * 4);
@@ -358,7 +434,7 @@
     const out = new Uint8ClampedArray(width * height * 4);
     const ink = hexToRgb(params.ink);
     const paper = hexToRgb(params.paper);
-    const cell = Math.max(2, scaled(Number(params.cell), ctx));
+    const cell = Math.max(2, pxSize(Number(params.cell), img));
     const angle = (Number(params.angle) || 0) * Math.PI / 180;
     const cos = Math.cos(angle);
     const sin = Math.sin(angle);
@@ -384,39 +460,60 @@
     return { width, height, data: out };
   }
 
-  function halftoneCMYK(img, params, ctx) {
+  function halftoneCMYK(img, params) {
     const width = img.width;
     const height = img.height;
     const out = new Uint8ClampedArray(width * height * 4);
-    const cell = Math.max(2, scaled(Number(params.cell), ctx));
+    const cell = Math.max(3, pxSize(Number(params.cell) || 10, img));
+    const blackGen = clamp(Number(params.black) || 0, 0, 1);
+    const limit = clamp(Number(params.ink_limit) || 300, 100, 400) / 100;
     const angles = [15, 75, 0, 45].map((a) => a * Math.PI / 180);
     const cs = angles.map(Math.cos);
     const sn = angles.map(Math.sin);
+    const absorption = [
+      [1.0, 0.16, 0.04],
+      [0.10, 1.0, 0.10],
+      [0.04, 0.12, 1.0],
+      [1.0, 1.0, 1.0]
+    ];
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
         const i = (y * width + x) * 4;
         const r = img.data[i] / 255;
         const g = img.data[i + 1] / 255;
         const b = img.data[i + 2] / 255;
-        const k = 1 - Math.max(r, g, b);
-        const inv = 1 - k;
-        const channels = inv <= 1e-6 ? [0, 0, 0, 1] : [
-          (1 - r - k) / inv,
-          (1 - g - k) / inv,
-          (1 - b - k) / inv,
-          k
-        ];
-        const dots = channels.map((coverage, channel) => {
+        const k = Math.min(1 - r, 1 - g, 1 - b) * blackGen;
+        const inv = Math.max(1e-6, 1 - k);
+        let c = clamp((1 - r - k) / inv, 0, 1);
+        let m = clamp((1 - g - k) / inv, 0, 1);
+        let yy = clamp((1 - b - k) / inv, 0, 1);
+        const total = c + m + yy + k;
+        if (total > limit) {
+          const scale = clamp((limit - k) / Math.max(1e-6, c + m + yy), 0, 1);
+          c *= scale;
+          m *= scale;
+          yy *= scale;
+        }
+        const density = [c, m, yy, k];
+        const dots = density.map((coverage, channel) => {
           const u = (x * cs[channel] + y * sn[channel]) / cell;
           const v = (-x * sn[channel] + y * cs[channel]) / cell;
           const fx = u - Math.floor(u) - 0.5;
           const fy = v - Math.floor(v) - 0.5;
           return dotMask(fx, fy, 'circle', Math.sqrt(clamp(coverage, 0, 1)) * 0.78);
         });
-        const black = dots[3];
-        out[i] = (1 - dots[0]) * (1 - black) * 255;
-        out[i + 1] = (1 - dots[1]) * (1 - black) * 255;
-        out[i + 2] = (1 - dots[2]) * (1 - black) * 255;
+        let pr = 1;
+        let pg = 1;
+        let pb = 1;
+        for (let plate = 0; plate < 4; plate += 1) {
+          const ab = absorption[plate];
+          pr *= 1 - dots[plate] * ab[0];
+          pg *= 1 - dots[plate] * ab[1];
+          pb *= 1 - dots[plate] * ab[2];
+        }
+        out[i] = pr * 255;
+        out[i + 1] = pg * 255;
+        out[i + 2] = pb * 255;
         out[i + 3] = img.data[i + 3];
       }
     }
@@ -496,6 +593,30 @@
         out.data[i] = clamp255(source[rr] * scan + grain);
         out.data[i + 1] = clamp255(source[sr + 1] * scan + grain);
         out.data[i + 2] = clamp255(source[bb + 2] * scan + grain);
+      }
+    }
+    const drop = clamp(Number(params.dropout) || 0, 0, 1);
+    const switchRows = Math.max(2, Math.round(height * 0.035));
+    for (let y = Math.max(0, height - switchRows); y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const grain = (random() * 2 - 1) * 70;
+        out.data[i] = clamp(out.data[i] * 0.82 + grain, 0, 255);
+        out.data[i + 1] = clamp(out.data[i + 1] * 0.82 + grain, 0, 255);
+        out.data[i + 2] = clamp(out.data[i + 2] * 0.82 + grain, 0, 255);
+      }
+    }
+    const drops = Math.round(width * height * 0.00004 * (0.2 + drop * 8));
+    for (let n = 0; n < drops; n += 1) {
+      const y = Math.floor(random() * Math.max(1, height - switchRows));
+      const x0 = Math.floor(random() * width);
+      const length = 1 + Math.floor(random() * Math.max(2, Math.round(width / 30)));
+      const value = 170 + random() * 85;
+      for (let x = x0; x < Math.min(width, x0 + length); x += 1) {
+        const i = (y * width + x) * 4;
+        out.data[i] = out.data[i] * 0.25 + value * 0.75;
+        out.data[i + 1] = out.data[i + 1] * 0.25 + value * 0.75;
+        out.data[i + 2] = out.data[i + 2] * 0.25 + value * 0.75;
       }
     }
     return out;
@@ -762,6 +883,192 @@
     max: 1,
     step: 0.05
   };
+  const PIXEL_PARAM = {
+    key: 'pixel',
+    label: 'Пиксель, px',
+    type: 'range',
+    default: 1,
+    min: 1,
+    max: 16,
+    step: 0.5
+  };
+
+  function riso(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const cell = Math.max(2, pxSize(Number(params.cell) || 6, img));
+    const a1 = (Number(params.angle1) || 15) * Math.PI / 180;
+    const a2 = (Number(params.angle2) || 75) * Math.PI / 180;
+    const ink1 = hexToRgb(params.ink1 || '#E2452F');
+    const ink2 = hexToRgb(params.ink2 || '#1F4E8C');
+    const paper = hexToRgb(params.paper || '#F5EFE2');
+    const gain = clamp(Number(params.dot_gain) || 0, 0, 1);
+    const second = clamp(Number(params.second_density) || 0, 0, 1);
+    const mis = Number(params.misregistration) || 0;
+    const grain = clamp(Number(params.grain) || 0, 0, 1);
+    const seed = Number(params.seed) || 7;
+    const hash = (x, y) => {
+      let value = Math.imul(x + seed * 131, 374761393) ^ Math.imul(y + 97, 668265263);
+      value = Math.imul(value ^ (value >>> 13), 1274126177);
+      return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
+    };
+    function plate(x, y, angle, tone) {
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const u = (x * cos + y * sin) / cell;
+      const v = (-x * sin + y * cos) / cell;
+      return dotMask(u - Math.floor(u) - 0.5, v - Math.floor(v) - 0.5, 'circle', Math.sqrt(clamp(tone, 0, 1)) * 0.78);
+    }
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const l = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
+        let tone = clamp(1 - l, 0, 1);
+        tone = Math.pow(tone, 1 / (1 + gain));
+        const cov1 = plate(x, y, a1, tone);
+        const cov2 = plate(x + mis * 0.8, y - mis * 0.3, a2, Math.pow(tone, 1.35) * second);
+        let r = paper[0];
+        let g = paper[1];
+        let b = paper[2];
+        r *= 1 - cov1 * (1 - ink1[0] / 255);
+        g *= 1 - cov1 * (1 - ink1[1] / 255);
+        b *= 1 - cov1 * (1 - ink1[2] / 255);
+        r *= 1 - cov2 * (1 - ink2[0] / 255);
+        g *= 1 - cov2 * (1 - ink2[1] / 255);
+        b *= 1 - cov2 * (1 - ink2[2] / 255);
+        const speck = (hash(x, y) - 0.5) * grain * 26;
+        out[i] = clamp(r + speck, 0, 255);
+        out[i + 1] = clamp(g + speck, 0, 255);
+        out[i + 2] = clamp(b + speck, 0, 255);
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  function lcd(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const block = Math.max(2, pxSize(Number(params.block) || 3, img));
+    const grid = clamp(Number(params.grid) || 0, 0, 1);
+    const ghost = clamp(Number(params.ghost) || 0, 0, 1);
+    const glow = clamp(Number(params.glow) || 0, 0, 1);
+    const low = blockDown(img, block);
+    const DMG = [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]];
+    const colors = new Float32Array(low.width * low.height * 3);
+    for (let y = 0; y < low.height; y += 1) {
+      for (let x = 0; x < low.width; x += 1) {
+        const i = (y * low.width + x) * 4;
+        const l = luma(low.data[i], low.data[i + 1], low.data[i + 2]);
+        const index = clamp(Math.round((1 - l) * 3), 0, 3);
+        let r = DMG[index][0];
+        let g = DMG[index][1];
+        let b = DMG[index][2];
+        if (ghost > 0 && x > 0) {
+          const left = (y * low.width + x - 1) * 4;
+          r = r * (1 - ghost) + low.data[left] * ghost;
+          g = g * (1 - ghost) + low.data[left + 1] * ghost;
+          b = b * (1 - ghost) + low.data[left + 2] * ghost;
+        }
+        const out = (y * low.width + x) * 3;
+        colors[out] = r;
+        colors[out + 1] = g;
+        colors[out + 2] = b;
+      }
+    }
+    const out = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const sx = Math.min(low.width - 1, Math.floor(x / block));
+        const sy = Math.min(low.height - 1, Math.floor(y / block));
+        const src = (sy * low.width + sx) * 3;
+        let r = colors[src];
+        let g = colors[src + 1];
+        let b = colors[src + 2];
+        if (glow > 0) {
+          let sum = 0;
+          let count = 0;
+          for (let oy = -1; oy <= 1; oy += 1) {
+            for (let ox = -1; ox <= 1; ox += 1) {
+              const nx = clamp(sx + ox, 0, low.width - 1);
+              const ny = clamp(sy + oy, 0, low.height - 1);
+              const k = (ny * low.width + nx) * 3;
+              sum += Math.max(0, (colors[k] + colors[k + 1] + colors[k + 2]) / 765 - 0.45);
+              count += 1;
+            }
+          }
+          const halo = (sum / count) * glow * 90;
+          r += halo * 0.45;
+          g += halo * 0.85;
+          b += halo * 0.25;
+        }
+        if (grid > 0 && (x % block === 0 || y % block === 0)) {
+          const factor = 1 - grid * 0.75;
+          r *= factor;
+          g *= factor;
+          b *= factor;
+        }
+        const i = (y * width + x) * 4;
+        out[i] = clamp(r, 0, 255);
+        out[i + 1] = clamp(g, 0, 255);
+        out[i + 2] = clamp(b, 0, 255);
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  function datamosh(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(img.data);
+    const block = Math.max(4, pxSize(Number(params.block) || 40, img));
+    const intensity = clamp(Number(params.intensity) || 0, 0, 2);
+    const smear = clamp(Number(params.smear) || 0, 0, 1);
+    const random = makeRng(Number(params.seed) || 11);
+    const maxShift = Math.max(1, Math.round(block * intensity));
+    for (let by = 0; by < height; by += block) {
+      const rowDx = Math.round((random() * 2 - 1) * maxShift);
+      const rowDy = Math.round((random() * 2 - 1) * maxShift);
+      for (let bx = 0; bx < width; bx += block) {
+        const dx = rowDx + Math.round((random() * 2 - 1) * maxShift);
+        const dy = rowDy + Math.round((random() * 2 - 1) * maxShift);
+        const bh = Math.min(block, height - by);
+        const bw = Math.min(block, width - bx);
+        for (let y = 0; y < bh; y += 1) {
+          const sy = ((by + y + dy) % height + height) % height;
+          for (let x = 0; x < bw; x += 1) {
+            const sx = ((bx + x + dx) % width + width) % width;
+            const src = (sy * width + sx) * 4;
+            const dst = ((by + y) * width + bx + x) * 4;
+            out[dst] = out[src];
+            out[dst + 1] = out[src + 1];
+            out[dst + 2] = out[src + 2];
+            out[dst + 3] = out[src + 3];
+          }
+        }
+      }
+    }
+    if (smear > 0) {
+      for (let pass = 1; pass <= 3; pass += 1) {
+        const distance = Math.round(block * smear * 1.6 * pass);
+        const amount = 0.32 * smear / pass;
+        const copy = new Uint8ClampedArray(out);
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const sx = Math.min(width - 1, x + distance);
+            const dst = (y * width + x) * 4;
+            const src = (y * width + sx) * 4;
+            for (let c = 0; c < 3; c += 1) {
+              out[dst + c] = copy[dst + c] * (1 - amount) + copy[src + c] * amount;
+            }
+          }
+        }
+      }
+    }
+    return { width, height, data: out };
+  }
 
   const effects = {
     'dither.error_diffusion': {
@@ -785,6 +1092,7 @@
         },
         PALETTE_PARAM,
         STRENGTH_PARAM,
+        PIXEL_PARAM,
         { key: 'serpentine', label: 'Серпантин', type: 'bool', default: true }
       ],
       apply: errorDiffusion
@@ -795,14 +1103,15 @@
       params: [
         { key: 'matrix', label: 'Матрица', type: 'choice', default: 8, options: [[2, '2×2'], [4, '4×4'], [8, '8×8'], [16, '16×16']] },
         PALETTE_PARAM,
-        STRENGTH_PARAM
+        STRENGTH_PARAM,
+        PIXEL_PARAM
       ],
       apply: ordered
     },
     'dither.blue_noise': {
       name: 'Blue-noise', category: 'Дизеринг',
       description: 'Порог по маске с подавленными низкими частотами.',
-      params: [PALETTE_PARAM, STRENGTH_PARAM],
+      params: [PALETTE_PARAM, STRENGTH_PARAM, PIXEL_PARAM],
       apply: blueNoise
     },
     'dither.threshold': {
@@ -820,7 +1129,7 @@
       name: 'AM-растр', category: 'Растр',
       description: 'Поворотный точечный растр с формой точки и dot gain.',
       params: [
-        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 7, min: 3, max: 30, step: 1 },
+        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 8, min: 3, max: 40, step: 1 },
         { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 90, step: 1 },
         { key: 'shape', label: 'Форма', type: 'choice', default: 'circle', options: SHAPES },
         { key: 'gain', label: 'Dot gain', type: 'range', default: 1, min: 0.4, max: 2, step: 0.05 },
@@ -831,11 +1140,31 @@
     },
     'halftone.cmyk': {
       name: 'CMYK-растр', category: 'Растр',
-      description: 'Четыре краски на углах 15/75/0/45°.',
+      description: 'Генерация чёрного, предел краски, четыре угла 15/75/0/45°.',
       params: [
-        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 8, min: 3, max: 30, step: 1 }
+        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 12, min: 4, max: 40, step: 1 },
+        { key: 'black', label: 'Генерация чёрного', type: 'range', default: 0.7, min: 0, max: 1, step: 0.05 },
+        { key: 'ink_limit', label: 'Предел краски, %', type: 'range', default: 300, min: 100, max: 400, step: 10 }
       ],
       apply: halftoneCMYK
+    },
+    'halftone.riso': {
+      name: 'Riso: две краски', category: 'Растр',
+      description: 'Две краски с раздельными растрами, сдвигом приводки и зерном.',
+      params: [
+        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 9, min: 3, max: 40, step: 1 },
+        { key: 'angle1', label: 'Угол краски 1', type: 'range', default: 15, min: 0, max: 90, step: 1 },
+        { key: 'angle2', label: 'Угол краски 2', type: 'range', default: 75, min: 0, max: 90, step: 1 },
+        { key: 'dot_gain', label: 'Прирост точки', type: 'range', default: 0.12, min: 0, max: 1, step: 0.02 },
+        { key: 'second_density', label: 'Плотность краски 2', type: 'range', default: 0.4, min: 0, max: 1, step: 0.05 },
+        { key: 'misregistration', label: 'Сдвиг приводки', type: 'range', default: 2, min: 0, max: 10, step: 0.5 },
+        { key: 'grain', label: 'Зерно', type: 'range', default: 0.18, min: 0, max: 1, step: 0.02 },
+        { key: 'ink1', label: 'Краска 1', type: 'color', default: '#E2452F' },
+        { key: 'ink2', label: 'Краска 2', type: 'color', default: '#1F4E8C' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F5EFE2' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 7, min: 0, max: 99999, step: 1 }
+      ],
+      apply: riso
     },
     'retro.scanlines': {
       name: 'Скан-линии', category: 'Retro',
@@ -865,9 +1194,21 @@
         { key: 'chroma', label: 'Сдвиг цвета, px', type: 'range', default: 2, min: 0, max: 12, step: 1 },
         { key: 'noise', label: 'Зерно', type: 'range', default: 0.08, min: 0, max: 0.4, step: 0.01 },
         { key: 'tracking', label: 'Трекинг', type: 'range', default: 0.08, min: 0, max: 0.5, step: 0.01 },
+        { key: 'dropout', label: 'Выпадения', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
         { key: 'seed', label: 'Зерно', type: 'int', default: 11, min: 0, max: 99999, step: 1 }
       ],
       apply: vhs
+    },
+    'retro.lcd': {
+      name: 'LCD-экран (Game Boy)', category: 'Retro',
+      description: 'Крупные пиксели DMG, сетка матрицы, послесвечение и свечение.',
+      params: [
+        { key: 'block', label: 'Пиксель, px', type: 'range', default: 5, min: 2, max: 24, step: 1 },
+        { key: 'grid', label: 'Сетка', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
+        { key: 'ghost', label: 'Послесвечение', type: 'range', default: 0.18, min: 0, max: 1, step: 0.05 },
+        { key: 'glow', label: 'Свечение', type: 'range', default: 0.25, min: 0, max: 1, step: 0.05 }
+      ],
+      apply: lcd
     },
     'retro.posterize': {
       name: 'Постеризация', category: 'Retro',
@@ -932,6 +1273,17 @@
         { key: 'reverse', label: 'По убыванию', type: 'bool', default: false }
       ],
       apply: pixelSort
+    },
+    'glitch.datamosh': {
+      name: 'Датамош', category: 'Glitch',
+      description: 'Макроблоки по вектору движения и цветовой хвост.',
+      params: [
+        { key: 'block', label: 'Макроблок, px', type: 'range', default: 48, min: 8, max: 160, step: 4 },
+        { key: 'intensity', label: 'Смещение', type: 'range', default: 0.9, min: 0, max: 2, step: 0.05 },
+        { key: 'smear', label: 'Хвост цвета', type: 'range', default: 0.9, min: 0, max: 1, step: 0.05 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 21, min: 0, max: 99999, step: 1 }
+      ],
+      apply: datamosh
     },
     'color.grayscale': {
       name: 'Ч/б', category: 'Цвет',

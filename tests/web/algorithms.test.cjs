@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 19 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 19);
+test('all 22 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 22);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });
@@ -111,5 +111,77 @@ test('13 palettes are available and no effect is an alias', () => {
   for (const id of A.effectIds) {
     assert.equal(typeof A.effects[id].apply, 'function', id);
     assert.ok(A.effects[id].params.length > 0, id);
+  }
+});
+
+test('new print, retro and glitch effects are deterministic', () => {
+  const image = gradient(48, 36);
+  for (const id of ['halftone.riso', 'retro.lcd', 'glitch.datamosh']) {
+    const params = A.defaults(id);
+    const first = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });
+    const second = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });
+    assert.deepEqual(Array.from(first.data), Array.from(second.data), id);
+    assert.equal(first.data.length, image.data.length, id);
+  }
+});
+
+test('riso prints paper on white and keeps its two inks', () => {
+  const white = { width: 40, height: 40, data: new Uint8ClampedArray(40 * 40 * 4).fill(255) };
+  const params = A.defaults('halftone.riso');
+  params.grain = 0;
+  const result = A.applyPipeline(white, [{ effect: 'halftone.riso', params, enabled: true }], { scale: 1 });
+  assert.deepEqual(Array.from(result.data.slice(0, 3)), [0xF5, 0xEF, 0xE2]);
+});
+
+test('lcd quantizes to the DMG palette without glow', () => {
+  const image = gradient(40, 40);
+  const params = A.defaults('retro.lcd');
+  params.grid = 0;
+  params.ghost = 0;
+  params.glow = 0;
+  const result = A.applyPipeline(image, [{ effect: 'retro.lcd', params, enabled: true }], { scale: 1 });
+  const allowed = new Set(['15,56,15', '48,98,48', '139,172,15', '155,188,15']);
+  for (let i = 0; i < result.data.length; i += 4) {
+    assert.ok(allowed.has(`${result.data[i]},${result.data[i + 1]},${result.data[i + 2]}`), `pixel ${i}`);
+  }
+});
+
+test('pixel scale makes ordered dithering chunky', () => {
+  const image = gradient(400, 400);
+  const params = A.defaults('dither.ordered');
+  params.pixel = 10; // 10 px at the 1000 px reference = 4 px here
+  const result = A.applyPipeline(image, [{ effect: 'dither.ordered', params, enabled: true }], { scale: 1 });
+  // Every 4x4 block must be a solid colour after upscaling.
+  for (let by = 0; by < 400; by += 4) {
+    for (let bx = 0; bx < 400; bx += 4) {
+      const first = (by * 400 + bx) * 4;
+      for (let y = by; y < by + 4; y += 1) {
+        for (let x = bx; x < bx + 4; x += 1) {
+          const i = (y * 400 + x) * 4;
+          assert.equal(result.data[i], result.data[first]);
+          assert.equal(result.data[i + 1], result.data[first + 1]);
+          assert.equal(result.data[i + 2], result.data[first + 2]);
+        }
+      }
+    }
+  }
+});
+
+test('datamosh moves blocks and cmyk accepts GCR limits', () => {
+  const image = gradient(48, 36);
+  const moved = A.applyPipeline(image, [{
+    effect: 'glitch.datamosh',
+    params: Object.assign(A.defaults('glitch.datamosh'), { block: 24, intensity: 1, smear: 0.5, seed: 5 }),
+    enabled: true
+  }], { scale: 1 });
+  assert.notDeepEqual(Array.from(moved.data), Array.from(image.data));
+  for (const limit of [100, 300]) {
+    const cmyk = A.applyPipeline(image, [{
+      effect: 'halftone.cmyk',
+      params: Object.assign(A.defaults('halftone.cmyk'), { black: 0.7, ink_limit: limit }),
+      enabled: true
+    }], { scale: 1 });
+    assert.equal(cmyk.data.length, image.data.length);
+    assert.ok(Array.from(cmyk.data).every((value) => Number.isFinite(value)));
   }
 });

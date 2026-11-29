@@ -39,57 +39,94 @@
   };
 
   const PRESETS = {
+    onebit_ink: {
+      label: '1-Bit Ink',
+      steps: [
+        ['color.grayscale', { amount: 1 }],
+        ['color.tone', { contrast: 0.28 }],
+        ['dither.error_diffusion', { algorithm: 'atkinson', palette: '1bit', strength: 1, serpentine: true, pixel: 2 }]
+      ]
+    },
     gameboy_camera: {
       label: 'Game Boy · камера',
-      steps: [
-        ['retro.pixelate', { block: 3 }],
-        ['dither.error_diffusion', { algorithm: 'floyd_steinberg', palette: 'gameboy', strength: 1 }]
-      ]
+      steps: [['retro.lcd', { block: 5, grid: 0.45, ghost: 0.2, glow: 0.25 }]]
     },
     newsprint: {
       label: 'Газетный растр',
       steps: [
         ['color.grayscale', { amount: 1 }],
-        ['halftone.am', { cell: 7, angle: 45, shape: 'circle', gain: 1.08, ink: '#171513', paper: '#F3EBD9' }]
+        ['color.tone', { contrast: 0.18 }],
+        ['halftone.am', { cell: 8, angle: 45, shape: 'circle', gain: 1.15, ink: '#141414', paper: '#F3EEE2' }]
       ]
     },
     cmyk_press: {
       label: 'CMYK-печать',
-      steps: [['halftone.cmyk', { cell: 8 }]]
+      steps: [
+        ['color.tone', { contrast: 0.08, saturation: 0.9 }],
+        ['halftone.cmyk', { cell: 12, black: 0.75, ink_limit: 300 }]
+      ]
+    },
+    cga_title: {
+      label: 'CGA Title',
+      steps: [
+        ['color.palette_map', { palette: 'cga' }],
+        ['dither.ordered', { matrix: 4, palette: 'cga', strength: 0.6, pixel: 2 }]
+      ]
     },
     vhs_1987: {
       label: 'VHS · 1987',
       steps: [
-        ['retro.vhs', { jitter: 2.2, chroma: 2, noise: 0.09, tracking: 0.1, seed: 11 }],
-        ['retro.scanlines', { spacing: 4, thickness: 0.3, opacity: 0.36 }]
+        ['retro.vhs', { jitter: 2.5, chroma: 3.5, noise: 0.1, tracking: 0.5, dropout: 0.55, seed: 7 }],
+        ['retro.scanlines', { spacing: 3, thickness: 0.45, opacity: 0.3 }]
+      ]
+    },
+    datamosh: {
+      label: 'Datamosh',
+      steps: [
+        ['glitch.datamosh', { block: 48, intensity: 0.9, smear: 0.9, seed: 21 }],
+        ['glitch.channel_shift', { dx: 3, dy: 0 }],
+        ['glitch.noise', { amount: 0.015, mono: true, seed: 3 }]
+      ]
+    },
+    blue_etch: {
+      label: 'Blue Noise Etching',
+      steps: [
+        ['color.grayscale', { amount: 1 }],
+        ['color.tone', { contrast: 0.3 }],
+        ['dither.blue_noise', { palette: '1bit', strength: 1, pixel: 2 }]
+      ]
+    },
+    riso_two_ink: {
+      label: 'Riso · две краски',
+      steps: [
+        ['color.tone', { contrast: 0.1, saturation: 0.2 }],
+        ['halftone.riso', {
+          cell: 9, angle1: 15, angle2: 75, dot_gain: 0.12, second_density: 0.4,
+          misregistration: 2, grain: 0.18, ink1: '#E2452F', ink2: '#1F4E8C', paper: '#F3EDE1'
+        }]
+      ]
+    },
+    crt_arcade: {
+      label: 'CRT Arcade',
+      steps: [
+        ['retro.crt', { scanlines: 3, vignette: 0.4, mask: 0.35 }],
+        ['retro.scanlines', { spacing: 3, thickness: 0.5, opacity: 0.32 }]
       ]
     },
     amber_terminal: {
       label: 'Amber-терминал',
       steps: [
         ['color.grayscale', { amount: 1 }],
-        ['color.palette_map', { palette: 'amber' }],
-        ['retro.scanlines', { spacing: 3, thickness: 0.28, opacity: 0.28 }]
+        ['color.tone', { contrast: 0.2 }],
+        ['dither.ordered', { matrix: 4, palette: 'amber', strength: 1, pixel: 2 }]
       ]
     },
-    c64_title: {
-      label: 'Commodore 64',
-      steps: [['dither.ordered', { matrix: 8, palette: 'c64', strength: 0.9 }]]
-    },
-    datamosh: {
-      label: 'Datamosh',
+    jpeg_damage: {
+      label: 'JPEG Damage',
       steps: [
-        ['glitch.slice', { slices: 15, shift: 38, seed: 7 }],
-        ['glitch.channel_shift', { dx: 4, dy: 0 }],
-        ['glitch.noise', { amount: 0.045, mono: false, seed: 3 }]
-      ]
-    },
-    riso_two_ink: {
-      label: 'Riso · две краски',
-      steps: [
-        ['color.grayscale', { amount: 1 }],
-        ['retro.duotone', { dark: '#182A43', light: '#F1A69D' }],
-        ['retro.scanlines', { spacing: 5, thickness: 0.22, opacity: 0.18 }]
+        ['glitch.datamosh', { block: 28, intensity: 0.5, smear: 0.35, seed: 12 }],
+        ['glitch.channel_shift', { dx: 2, dy: -2 }],
+        ['dither.ordered', { matrix: 2, palette: '1bit', strength: 0.35, pixel: 2 }]
       ]
     }
   };

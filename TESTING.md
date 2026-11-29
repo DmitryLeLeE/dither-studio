@@ -98,7 +98,7 @@ node --test tests\web\algorithms.test.cjs tests\web\tint.test.cjs
 python tools\serve_web.py --port 8000
 ```
 
-Node-тесты: **17/17** — размеры/конечные байты всех 22 эффектов, 1×1 и
+Node-тесты: **17/17** — размеры/конечные байты всех 23 эффектов, 1×1 и
 прозрачный пиксель, детерминизм Riemersma и палитра, ordered только из
 палитры, порядок/disable pipeline без мутации входа, 13 палитр и отсутствие
 алиасов.
@@ -230,8 +230,8 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 После редизайна интерфейса локально: 484 pytest; затем добавлен тон —
 557 pytest и 12 Node-тестов. Прогон `46177796276` (коммит `f6a9ee9`) — все три
 job **success** (Windows 557 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
-После паритета эффектов: 557 pytest и 17 Node-тестов; прогон `46233973059`
-(коммит `70f2f10`) — все три job **success**, Pages собран.
+После паритета эффектов: 557 pytest и 17 Node-тестов; прогон `46234253052`
+(коммит `394da3e`) — все три job **success**, Pages собран.
 
 ## 7. Скриншоты интерфейса
 

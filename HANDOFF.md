@@ -1,16 +1,14 @@
 # Handoff — состояние проекта на 29.11.2026
 
-**Статус:** Windows-приложение и веб-версия собраны и проверены. 619 pytest
-(полный прогон до wave/mask), 235 точечных после, 640 тестов собрано; 19
-Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки, portable
-`.exe` и GitHub Pages. 29.11 добавлены проекты `.dstudio` v2 со
+**Статус:** Windows-приложение и веб-версия собраны и проверены. CI 1.1 —
+**640 pytest passed** за 117,96 с, 19 Node-тестов, Chromium smoke; локально
+235 точечных; реальные бенчмарки, portable `.exe`, GitHub Pages. 29.11 добавлены проекты `.dstudio` v2 со
 встроенным изображением, автосохранение/восстановление, 16-bit/ICC/DPI/EXIF
 экспорт, слои pipeline и кэш превью. Интерфейс перестроен по референсу
 Dither Boy (рельс страниц, аккордеон параметров, розовая тема, FULL/LIVE/STILL).
 Ниже — точное состояние и направления развития
 **сверх текущего объёма** (проверка установщика на чистой машине и подпись, тайловый 100% для
->24 Мп, Yliluoma, локализация web, 4K WebAssembly); они не блокируют
-текущую версию.
+>24 Мп, Yliluoma, 4K WebAssembly); они не блокируют текущую версию.
 
 ## 1. Где что лежит
 
@@ -20,7 +18,7 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
 - Release 1.1.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
-- Рабочее дерево: **чистое**, коммит 1.1, тег `v1.1.0` запушен.
+- Рабочее дерево: **чистое**, коммит `de8d26c`, тег `v1.1.0` запушен.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -67,8 +65,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` (до wave/mask) → **619 passed, 0 failed, 0 skipped** (226,23 с; GUI-тестов стало
-  больше, поэтому дольше baseline).
+- CI 1.1 → **640 passed, 0 failed, 0 skipped** (117,96 с, Windows, Python 3.11).
 - Интерфейс: рельс страниц (Параметры/Библиотека/Pipeline), аккордеон параметров
   со сбросом группы, розовая тема с проверенным контрастом, режимы FULL/LIVE/STILL,
   QSplitter, фокус-режим, панель зума и undo/redo.

@@ -12,8 +12,8 @@
 | Эффектов | 31 (desktop), 30 (web) |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 20 |
-| Автотестов Python | 640 собрано; **619 passed** — последний полный прогон до wave/mask; **235 точечных passed** после |
-| Время полного pytest | 226,23 с — до wave/mask; полный прогон после изменений не запускался по просьбе |
+| Автотестов Python | **640 passed** в CI 1.1 (Windows, Python 3.11); локально после wave/mask — **235 точечных** |
+| Время полного pytest | 117,96 с — CI 1.1, Windows, Python 3.11 |
 | Node-тесты веб-алгоритмов | 19 passed |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
@@ -55,7 +55,7 @@
 | Batch: папка, шаблон, CSV, отмена | Implemented | `core/batch.py`, `gui/dialogs.py`, `cli.py` | `test_batch.py` | Последовательно, без параллелизма |
 | CLI `render/batch/presets/effects/selftest/uismoke/gui` | Implemented | `cli.py` | `test_cli.py` | Русский вывод зависит от кодовой страницы |
 | Портативная сборка PyInstaller | Implemented | `tools/build_exe.ps1` | `selftest`, `uismoke` на текущей сборке | `dist` пересобран 29.11.2026 |
-| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.1.0, SHA256 | Опубликован в Release v1.0.0 |
+| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.1.0, SHA256 | Опубликован в Release v1.1.0 |
 | Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.1.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
 | Веб-версия | Implemented | `docs/app/*` | Node 19, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
@@ -66,7 +66,8 @@
 
 ## Что проверено в этот раз
 
-1. `pytest -q` (до wave/mask) → **619 passed** за 226,23 с.
+1. CI 1.1 (`46262058565`, коммит `de8d26c`) → **640 passed** за 117,96 с;
+   локальный полный прогон после wave/mask не запускался по просьбе.
 2. `pytest tests/test_export.py -q` → 10 passed; 16-bit PNG/TIFF разобраны по
    чанкам/тегам, ICC/DPI/EXIF проверены через Pillow.
 3. `pytest tests/test_autosave.py tests/test_project.py tests/test_gui.py -q` → 33 passed.
@@ -85,7 +86,7 @@
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
     на 30 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
-    Полный прогон не запускался по просьбе.
+    Полный прогон локально не запускался по просьбе; CI дал 640 passed.
 
 ## Известные проблемы
 
@@ -101,7 +102,8 @@
    а не «паритет во всём».
 7. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
 8. **Английская локализация** есть для desktop; веб-версия и лендинг пока на русском.
-9. **CI 46250004882** прошёл для релизного коммита (Windows 614, Node 19); правки локализации, wave/mask и текста ещё не пушились, для 640 CI не запускался.
+9. **CI 46262058565** для коммита `de8d26c` — success: desktop 640 passed,
+   Node 19, Chromium smoke, version consistency.
 
 ## Что не делалось и почему
 

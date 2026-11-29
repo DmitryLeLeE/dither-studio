@@ -110,7 +110,7 @@
     "235 targeted после": "235 targeted after",
     "19 Node tests · browser smoke · visual_check": "19 Node tests · browser smoke · visual_check",
     "Windows 10 · Python 3.11.9 · Numba · Qt offscreen": "Windows 10 · Python 3.11.9 · Numba · Qt offscreen",
-    "619 passed (до wave/mask) 235 targeted после 19 Node tests · browser smoke · visual_check Windows 10 · Python 3.11.9 · Numba · Qt offscreen": "619 passed (before wave/mask) · 235 targeted after\n19 Node tests · browser smoke · visual_check\nWindows 10 · Python 3.11.9 · Numba · Qt offscreen",
+    "640 passed in CI · 117.96 s 235 targeted locally after wave/mask 19 Node tests · browser smoke · visual_check Windows 10 · Python 3.11.9 · Numba · Qt offscreen": "640 passed in CI · 117.96 s\n235 targeted locally after wave/mask\n19 Node tests · browser smoke · visual_check\nWindows 10 · Python 3.11.9 · Numba · Qt offscreen",
     "Собрать или скачать": "Build or download",
     "Исходники": "Source code",
     "Python 3.11, зависимости только в локальном": "Python 3.11, dependencies only in the local",

@@ -18,9 +18,10 @@ $env:QT_QPA_PLATFORM = "offscreen"
   --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
 
-На текущей машине: **619 passed, 0 failed, 0 skipped** за 226,23 секунды
-(Windows 10, Python 3.11.9, 8 ядер, Numba JIT, Qt offscreen). Время выросло
-после добавления GUI-тестов экспорта, проектов, автосейва и слоёв pipeline.
+CI 1.1 (Windows, Python 3.11.9, Qt offscreen): **640 passed, 0 failed,
+0 skipped** за 117,96 секунды. Локально после wave/mask полный прогон не
+запускался по просьбе; точечно прошли 235 тестов. Время выросло после
+добавления GUI-тестов экспорта, проектов, автосейва и слоёв pipeline.
 
 ## 2. Что покрыто
 
@@ -267,12 +268,13 @@ job **success** (Windows 557 pytest, Ubuntu 12 Node, Chromium smoke с тоно�
 job **success**: Windows 614 pytest, Node 19, Chromium smoke, версии. Pages
 задеплоен из того же коммита.
 
-Локально после добавления EN-локализации и правок текста: **619 passed,
-0 failed, 0 skipped** за 226,23 с. После wave/mask собран 640 тестов; полный
-прогон не запускался по просьбе, точечно прошли 235 тестов (wave/mask 8,
-effects 171, GUI 20, layers/pipeline/project 31, i18n 5). Веб-версия и
-лендинг проверены Playwright на `?lang=en`: 0 русских текстовых узлов и
-0 русских title/aria-label/placeholder/alt на всех 30 эффектах.
+Исторический локальный прогон до wave/mask: 619 passed за 226,23 с.
+CI 1.1 (`46262058565`, коммит `de8d26c`) прогнал **640 passed за 117,96 с**.
+Локально после wave/mask полный прогон не запускался по просьбе; точечно
+прошли 235 тестов (wave/mask 8, effects 171, GUI 20,
+layers/pipeline/project 31, i18n 5). Веб-версия и лендинг проверены
+Playwright на `?lang=en`: 0 русских текстовых узлов и 0 русских
+title/aria-label/placeholder/alt на всех 30 эффектах.
 
 ## 7. Скриншоты интерфейса
 

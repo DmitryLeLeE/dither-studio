@@ -89,13 +89,13 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Web-версия: 22 эффекта, 12 пресетов; новый макет (рельс, аккордеон, три темы,
   FULL/LIVE/STILL, правая колонка, блок тона). Playwright smoke 28.11.2026:
   стартовый VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение,
-  включение тона меняет холст, экспорт PNG 126 891 байт, ошибок консоли нет;
-  `node --test` (алгоритмы + тон) — 12/12; `visual_check` 390/1440 — PASS,
+  включение тона меняет холст, экспорт PNG 141 457 байт, ошибок консоли нет;
+  `node --test` (алгоритмы + тон) — 17/17; `visual_check` 390/1440 — PASS,
   вылет 0 px, tap-target ≥44 px.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 - CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
-  прогон `46177796276` (коммит `f6a9ee9`) — все три job **success**,
-  Pages собран из `f6a9ee9`.
+  прогон `46233973059` (коммит `70f2f10`) — все три job **success**,
+  Pages собран из `70f2f10`.
 
 ## 4. Что дальше (по приоритету)
 

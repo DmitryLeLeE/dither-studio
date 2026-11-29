@@ -18,8 +18,8 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - GitHub: <https://github.com/DmitryLeLeE/dither-studio>
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
-- Release: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v0.1.0>
-- Рабочее дерево: **есть незакоммиченные правки 29.11** (commit/push не делались).
+- Release 1.0.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.0.0>
+- Рабочее дерево: **чистое**, коммит `d6b19af`, тег `v1.0.0` запушен.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -94,9 +94,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   `node --test` — 19/19; `visual_check` 390/1440 — PASS.
 - CSV/JSON: `benchmarks/results/benchmark_2026-11-29_122807.*` и
   `preview_cache_2026-11-29_122817.*`.
-- CI: version + Windows/pytest + Ubuntu/Node + Chromium smoke; последний
-  зелёный прогон — `46235881354` на коммите `89e1129` (557 тестов). Правки
-  29.11 не запушены, для них CI ещё не запускался.
+- CI: version + Windows/614 pytest + Ubuntu/Node 19 + Chromium smoke; прогон
+  `46250004882` на коммите `d6b19af` — success, Pages задеплоен.
 - Установщик: скрипт и `.iss` готовы, Inno Setup 6 отсутствует → **BLOCKED**.
 
 ## 4. Что дальше (по приоритету)
@@ -158,6 +157,6 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
 русский UI, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
 нет TIFF/16-bit/ICC/проектов/batch. CI включает Windows pytest, Node и
-Chromium browser smoke; текущие правки не запушены.
+Chromium browser smoke; всё запушено, CI `46250004882` success.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

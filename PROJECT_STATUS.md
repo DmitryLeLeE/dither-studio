@@ -8,13 +8,13 @@
 
 | Показатель | Значение |
 |---|---|
-| Версия | 1.0.0 (рабочая ветка, локальные правки) |
+| Версия | **1.0.0** — релиз [v1.0.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.0.0) |
 | Эффектов | 30 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 20 |
 | Автотестов Python | **614 passed, 0 failed, 0 skipped** |
 | Время полного pytest | 189,30 с (Windows 10, Python 3.11.9, 8 ядер, Qt offscreen) |
-| Node-тесты веб-алгоритмов | 18 passed |
+| Node-тесты веб-алгоритмов | 19 passed |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -55,12 +55,12 @@
 | Batch: папка, шаблон, CSV, отмена | Implemented | `core/batch.py`, `gui/dialogs.py`, `cli.py` | `test_batch.py` | Последовательно, без параллелизма |
 | CLI `render/batch/presets/effects/selftest/uismoke/gui` | Implemented | `cli.py` | `test_cli.py` | Русский вывод зависит от кодовой страницы |
 | Портативная сборка PyInstaller | Implemented | `tools/build_exe.ps1` | `selftest`, `uismoke` на текущей сборке | `dist` пересобран 29.11.2026 |
-| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | скрипт проверен, CI job не запускался | Артефакт не публиковался |
+| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.0.0, SHA256 | Опубликован в Release v1.0.0 |
 | Установщик Inno Setup + `.dstudio` | BLOCKED | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | скрипт вернул exit 2 с инструкцией | Inno Setup 6 не установлен |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
-| Веб-версия | Implemented | `docs/app/*` | Node 18, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
+| Веб-версия | Implemented | `docs/app/*` | Node 19, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/gallery/` | `visual_check` PASS 390/1440 | 12 карточек, исходник синтетический |
-| CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | предыдущие прогоны зелёные | Новые правки не push → для них CI не запускался |
+| CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | прогон `46250004882` — success | Pages задеплоен, Release собран вручную |
 | GPU / сеть / телеметрия | Not used | — | — | Сознательно вне области |
 
 ## Что проверено в этот раз
@@ -94,13 +94,13 @@
    а не «паритет во всём».
 8. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
 9. **Английской локализации** нет.
-10. **CI для текущих правок** не запускался: push запрещён без разрешения.
+10. **CI 46250004882** прошёл (Windows 614, Node 19, Chromium smoke); зависимость от Node 20 в actions — только предупреждение.
 
 ## Что не делалось и почему
 
 - Не создавались фиктивные кнопки и пресеты: все пункты меню подключены к коду.
 - Не выдавались похожие алгоритмы за разные.
-- Не публиковался релиз и не делался push без разрешения.
+- Релиз 1.0.0 опубликован по явному разрешению; до этого push не делался.
 - Не заявлялось о поддержке Photoshop/ACES/профилей печати: проверка была
   структурной (Pillow + разбор формата), не в Adobe.
 - Не добавлялись сторонние фотографии в галерею: исходник сгенерирован кодом,

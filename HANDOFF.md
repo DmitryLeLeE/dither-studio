@@ -153,8 +153,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 проверенного установщика и подписи, 100% для >24 Мп — превью
 (до 24 Мп полный рендер), маски шагов только прямоугольник/эллипс (без полигонов/кисти), наивная CMYK-модель,
 blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, web/landing
-только русский, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
+RU/EN, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
 нет TIFF/16-bit/ICC/проектов/batch. CI включает Windows pytest, Node и
-Chromium browser smoke. Релиз `d6b19af` запушен, CI `46250004882` success; правки локализации и текста ниже — локальные.
+Chromium browser smoke. Релиз 1.1.0 запушен, CI 1.1 — 640 passed; текущая ветка — `main`.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

@@ -191,7 +191,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Чек-лист перед передачей
 
-- [x] `pytest -q` — 619 passed.
+- [x] CI 1.1 — 640 passed; локально 235 точечных после wave/mask.
 - [x] Node-тесты — 19 passed.
 - [x] `tools\check_version.py` — версии совпадают.
 - [x] `tools\build_exe.ps1` пересобрал `dist`; `selftest` и `uismoke` прошли.

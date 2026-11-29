@@ -96,8 +96,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   вылет 0 px, tap-target ≥44 px.
 - CSV/JSON бенчмарка: `benchmarks/results/benchmark_2026-11-27_192518.*`.
 - CI: push/PR запускает Windows/pytest, Ubuntu/Node и Chromium browser smoke;
-  прогон `46234253052` (коммит `394da3e`) — все три job **success**,
-  Pages собран из `394da3e`.
+  прогон `46235881354` (коммит `89e1129`) — все три job **success**,
+  Pages собран из `89e1129`.
 
 ## 4. Что дальше (по приоритету)
 

@@ -230,8 +230,8 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 После редизайна интерфейса локально: 484 pytest; затем добавлен тон —
 557 pytest и 12 Node-тестов. Прогон `46177796276` (коммит `f6a9ee9`) — все три
 job **success** (Windows 557 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
-После паритета эффектов: 557 pytest и 18 Node-тестов; прогон `46234253052`
-(коммит `394da3e`) — все три job **success**, Pages собран.
+После паритета эффектов и редизайна: 557 pytest и 18 Node-тестов; прогон
+`46235881354` (коммит `89e1129`) — все три job **success**, Pages собран.
 
 ## 7. Скриншоты интерфейса
 

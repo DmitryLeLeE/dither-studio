@@ -7,19 +7,20 @@ means adding it to the tuple at the bottom of its module and nothing else.
 
 from __future__ import annotations
 
-from . import colorops, dither, glitch, halftone, retro
+from . import colorops, distort, dither, glitch, halftone, retro
 from .base import Effect
 
-CATEGORY_ORDER = ("Dithering", "Halftone", "Retro", "Glitch", "Color")
+CATEGORY_ORDER = ("Dithering", "Halftone", "Retro", "Glitch", "Distort", "Color")
 CATEGORY_LABELS = {
     "Dithering": "Дизеринг",
     "Halftone": "Растр",
     "Retro": "Retro",
     "Glitch": "Glitch",
+    "Distort": "Искажение",
     "Color": "Цвет",
 }
 
-_MODULES = (dither, halftone, retro, glitch, colorops)
+_MODULES = (dither, halftone, retro, glitch, distort, colorops)
 
 EFFECTS: dict[str, Effect] = {}
 for _module in _MODULES:

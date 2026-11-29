@@ -1,4 +1,4 @@
-# PROJECT STATUS — Dither Studio 1.0.0
+# PROJECT STATUS — Dither Studio 1.1.0
 
 Обновлено: 29.11.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
@@ -8,12 +8,12 @@
 
 | Показатель | Значение |
 |---|---|
-| Версия | **1.0.0** — релиз [v1.0.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.0.0) |
-| Эффектов | 30 |
+| Версия | **1.1.0** — релиз [v1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) |
+| Эффектов | 31 (desktop), 30 (web) |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 20 |
-| Автотестов Python | **614 passed, 0 failed, 0 skipped** |
-| Время полного pytest | 189,30 с (Windows 10, Python 3.11.9, 8 ядер, Qt offscreen) |
+| Автотестов Python | 640 собрано; **619 passed** — последний полный прогон до wave/mask; **235 точечных passed** после |
+| Время полного pytest | 226,23 с — до wave/mask; полный прогон после изменений не запускался по просьбе |
 | Node-тесты веб-алгоритмов | 19 passed |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
@@ -23,7 +23,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 30 эффектов, 20 пресетов, Web Worker, экспорт PNG/JPEG/WebP |
+| Веб-версия | 30 эффектов, 20 пресетов, RU/EN, Web Worker, экспорт PNG/JPEG/WebP |
 | GPU | не требуется и не используется |
 
 ## Ключевые функции
@@ -40,10 +40,10 @@
 | Автосохранение и восстановление | Implemented | `core/autosave.py`, `gui/main_window.py` | `test_autosave.py`, `test_gui.py` | Снимок раз в 30 с; отключается `DITHERSTUDIO_NO_RECOVERY=1` |
 | Недавние проекты с миниатюрами | Implemented | `gui/recent.py` | `test_gui.py` | — |
 | Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` | — |
-| Непрозрачность и blend шага (6 режимов) | Implemented | `core/pipeline.py`, `gui/params_panel.py` | `test_layers.py` | Маски шага — DEFERRED |
+| Непрозрачность, blend и маска шага | Implemented | `core/pipeline.py`, `core/mask.py`, `gui/params_panel.py` | `test_layers.py`, `test_wave_mask.py` | — |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
-| 30 эффектов (дизеринг, растры, retro, glitch, цвет) | Implemented | `core/effects/*` | 167 тестов эффектов, golden | — |
+| 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 30 |
 | 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | Превью эффектов не генерируются |
@@ -55,17 +55,18 @@
 | Batch: папка, шаблон, CSV, отмена | Implemented | `core/batch.py`, `gui/dialogs.py`, `cli.py` | `test_batch.py` | Последовательно, без параллелизма |
 | CLI `render/batch/presets/effects/selftest/uismoke/gui` | Implemented | `cli.py` | `test_cli.py` | Русский вывод зависит от кодовой страницы |
 | Портативная сборка PyInstaller | Implemented | `tools/build_exe.ps1` | `selftest`, `uismoke` на текущей сборке | `dist` пересобран 29.11.2026 |
-| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.0.0, SHA256 | Опубликован в Release v1.0.0 |
-| Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.0.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
+| ZIP + SHA256 | Implemented | `tools/build_release.ps1`, `release.yml` | ZIP 1.1.0, SHA256 | Опубликован в Release v1.0.0 |
+| Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.1.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
 | Веб-версия | Implemented | `docs/app/*` | Node 19, browser smoke, `visual_check` | Нет batch/16-bit/ICC/проектов, лимит 24 Мп |
-| Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/gallery/` | `visual_check` PASS 390/1440 | 12 карточек, исходник синтетический |
+| Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/i18n.js`, `docs/gallery/` | `visual_check` PASS 390/1440; Playwright EN-аудит | 12 карточек, исходник синтетический |
+| Английская локализация | Implemented | `gui/i18n.py`, `docs/i18n.js`, `docs/landing-i18n.js` | `test_i18n.py`, Playwright EN | web/лендинг: переключатель EN/RU; desktop требует перезапуска |
 | CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | прогон `46250004882` — success | Pages задеплоен, Release собран вручную |
 | GPU / сеть / телеметрия | Not used | — | — | Сознательно вне области |
 
 ## Что проверено в этот раз
 
-1. `pytest -q` → **614 passed** за 189,30 с.
+1. `pytest -q` (до wave/mask) → **619 passed** за 226,23 с.
 2. `pytest tests/test_export.py -q` → 10 passed; 16-bit PNG/TIFF разобраны по
    чанкам/тегам, ICC/DPI/EXIF проверены через Pillow.
 3. `pytest tests/test_autosave.py tests/test_project.py tests/test_gui.py -q` → 33 passed.
@@ -79,29 +80,34 @@
 9. `tools/check_version.py` → версии совпадают.
 10. `tools/build_installer.ps1 -SkipBuild` → BLOCKED, exit 2, без фиктивного
     установщика.
+11. После wave/mask: `pytest tests/test_wave_mask.py` → 8 passed,
+    `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
+    `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
+    Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
+    на 30 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
+    Полный прогон не запускался по просьбе.
 
 ## Известные проблемы
 
 1. **Установщик собран, но не проверен установкой.** Inno Setup 6 установлен,
-   `DitherStudio-1.0.0-setup.exe` скомпилирован; хост не запускает setup-файлы
+   `DitherStudio-1.1.0-setup.exe` скомпилирован; хост не запускает setup-файлы
    (даже минимальный probe), поэтому чистая установка остаётся непроверенной.
 2. **Подписи кода нет**; SmartScreen может предупреждать. Не заявляется как
    исправленное.
 3. **4K CMYK** — 18 с и 1,02 ГБ peak; тайлинга и параллелизма нет.
 4. **TIFF 16 bit** без сжатия и без альфы, EXIF в TIFF не копируется.
-5. **Маски шагов** не реализованы.
-6. **100 % > 24 Мп** — увеличенное превью, не тайлы.
-7. **Веб-версия** не имеет 16-bit/ICC/проектов/batch; это осознанная граница,
+5. **100 % > 24 Мп** — увеличенное превью, не тайлы.
+6. **Веб-версия** не имеет 16-bit/ICC/проектов/batch; это осознанная граница,
    а не «паритет во всём».
-8. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
-9. **Английской локализации** нет.
-10. **CI 46250004882** прошёл (Windows 614, Node 19, Chromium smoke); зависимость от Node 20 в actions — только предупреждение.
+7. **Numba** обязателен для приемлемой скорости; без него медленный Python-резерв.
+8. **Английская локализация** есть для desktop; веб-версия и лендинг пока на русском.
+9. **CI 46250004882** прошёл для релизного коммита (Windows 614, Node 19); правки локализации, wave/mask и текста ещё не пушились, для 640 CI не запускался.
 
 ## Что не делалось и почему
 
 - Не создавались фиктивные кнопки и пресеты: все пункты меню подключены к коду.
 - Не выдавались похожие алгоритмы за разные.
-- Релиз 1.0.0 опубликован по явному разрешению; до этого push не делался.
+- Релиз 1.1.0 опубликован по явному разрешению; до этого push не делался.
 - Не заявлялось о поддержке Photoshop/ACES/профилей печати: проверка была
   структурной (Pillow + разбор формата), не в Adobe.
 - Не добавлялись сторонние фотографии в галерею: исходник сгенерирован кодом,

@@ -31,11 +31,13 @@ from ..core.accelerate import acceleration_label
 from ..core.batch import BatchOptions
 from ..core.errors import DitherStudioError, ParamError, PipelineError, ProjectError
 from ..core.image import ImageData
+from ..core.mask import StepMask
 from ..core.pipeline import BLEND_KEYS, Pipeline, RenderCache
 from ..core.presets import get_preset, save_user_preset
 from ..core.project import Project
 from ..core.tint import Tint, tint_from_values
 from .dialogs import AboutDialog, BatchDialog, ExportDialog, SavePresetDialog
+from .i18n import current_language, localize_widget_tree, set_language, tr
 from .icons import app_icon, make_icon
 from .library import LibraryWidget
 from .params_panel import ParamsPanel
@@ -56,6 +58,8 @@ _FULL_PREVIEW_MAX_PIXELS = 24_000_000
 
 
 def _plural_steps(count: int) -> str:
+    if current_language() == "en":
+        return "step" if count == 1 else "steps"
     if count % 10 == 1 and count % 100 != 11:
         return "шаг"
     if 2 <= count % 10 <= 4 and not 12 <= count % 100 <= 14:
@@ -67,6 +71,13 @@ class MainWindow(QMainWindow):
     def __init__(self, settings: QSettings | None = None) -> None:
         super().__init__()
         self.settings = settings or QSettings("Mitra", "DitherStudio")
+        language = os.environ.get("DITHER_LANG") or str(
+            self.settings.value("ui/language", "ru")
+        )
+        if language not in {"ru", "en"}:
+            language = "ru"
+        set_language(language)
+        self._language = language
         self._theme = str(self.settings.value("theme", DEFAULT_THEME))
         if self._theme not in THEMES:
             self._theme = DEFAULT_THEME
@@ -143,6 +154,7 @@ class MainWindow(QMainWindow):
         self._autosave_timer.timeout.connect(self._autosave_tick)
         self._autosave_timer.start()
         QTimer.singleShot(900, self._check_recovery)
+        localize_widget_tree(self)
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self) -> None:
@@ -183,9 +195,13 @@ class MainWindow(QMainWindow):
 
         self.preview = PreviewWidget()
         self.stage_bar = StageBar(self._render_mode)
+        self.stage_bar.compareToggled.connect(self.toggle_compare)
+        self.preview.maskChanged.connect(self._mask_dragged)
+        self.preview.guideMoved.connect(self._guide_moved)
         self.canvas_host = CanvasHost(self.preview, self.stage_bar)
 
         self.sidebar = Sidebar()
+        self.sidebar.languageChanged.connect(self._language_changed)
         self.sidebar.setMinimumWidth(272)
         self.sidebar.setMaximumWidth(400)
 
@@ -323,6 +339,16 @@ class MainWindow(QMainWindow):
         self._dirty = True
         self._update_title()
         self._request_auto()
+
+    def _language_changed(self, code: str) -> None:
+        if code == current_language():
+            return
+        self.settings.setValue("ui/language", code)
+        if code == "en":
+            title, message = "Language", "The interface language will change after restart."
+        else:
+            title, message = "Язык", "Язык интерфейса изменится после перезапуска."
+        QMessageBox.information(self, title, message)
 
     def set_render_mode(self, key: str) -> None:
         if key not in {"full", "live", "still"}:
@@ -481,6 +507,7 @@ class MainWindow(QMainWindow):
         self.pipeline_panel.orderChanged.connect(self.reorder_steps)
         self.params_panel.paramsChanged.connect(self.params_changed)
         self.params_panel.stepOptionsChanged.connect(self.set_step_options)
+        self.params_panel.maskChanged.connect(self.set_step_mask)
         self.params_panel.resetRequested.connect(self.reset_params)
         self.params_panel.resetGroupRequested.connect(self.reset_param_group)
         self.params_panel.committed.connect(self._preview_committed)
@@ -548,7 +575,7 @@ class MainWindow(QMainWindow):
 
     # -------------------------------------------------------------- image
     def open_image(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Открыть изображение", self._start_dir(), _IMAGE_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, "Открыть изображение", self._start_dir(), tr(_IMAGE_FILTER))
         if path:
             self.open_image_path(path)
 
@@ -667,7 +694,7 @@ class MainWindow(QMainWindow):
         self._status_image.setText("Нет изображения")
 
     def open_project(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Открыть проект", self._start_dir(), _PROJECT_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, "Открыть проект", self._start_dir(), tr(_PROJECT_FILTER))
         if path:
             self.open_project_path(path)
 
@@ -723,7 +750,7 @@ class MainWindow(QMainWindow):
                     QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
                 )
                 if answer == QMessageBox.StandardButton.Yes:
-                    image_path, _ = QFileDialog.getOpenFileName(self, "Выбрать изображение", self._start_dir(), _IMAGE_FILTER)
+                    image_path, _ = QFileDialog.getOpenFileName(self, "Выбрать изображение", self._start_dir(), tr(_IMAGE_FILTER))
                     if image_path:
                         self._dirty = True
                         self._load_image(Path(image_path))
@@ -802,7 +829,7 @@ class MainWindow(QMainWindow):
             if self.project_path
             else str((self.image_path.with_suffix(".dstudio")) if self.image_path else Path.home() / "untitled.dstudio")
         )
-        path, _ = QFileDialog.getSaveFileName(self, "Сохранить проект", default, _PROJECT_FILTER)
+        path, _ = QFileDialog.getSaveFileName(self, "Сохранить проект", default, tr(_PROJECT_FILTER))
         if not path:
             return False
         project_path = Path(path)
@@ -856,6 +883,7 @@ class MainWindow(QMainWindow):
             step = None
         self.pipeline_panel.select_step(uid if step is not None else None)
         self.params_panel.set_step(step)
+        self._sync_preview_overlays()
         self._update_actions()
 
     def add_effect(self, type_id: str) -> None:
@@ -964,7 +992,80 @@ class MainWindow(QMainWindow):
             return
         self._dirty = True
         self._update_title()
+        self._sync_preview_overlays()
         self._request_auto()
+
+    def set_step_mask(self, mask: StepMask | dict | None) -> None:
+        """Set or clear the selected step's region mask."""
+
+        uid = self._selected_uid
+        if uid is None:
+            return
+        try:
+            step = self.pipeline.get(uid)
+        except PipelineError:
+            return
+        try:
+            if isinstance(mask, dict):
+                mask = StepMask.from_dict(mask)
+            if mask is not None and not isinstance(mask, StepMask):
+                return
+        except (TypeError, ValueError):
+            return
+        current = step.mask.to_dict() if step.mask is not None else None
+        requested = mask.to_dict() if mask is not None else None
+        if current == requested:
+            return
+        self._snapshot(coalesce=True, uid=uid)
+        step.mask = None if mask is None else mask.copy()
+        self.params_panel.set_mask_values(step.mask)
+        self._sync_preview_overlays()
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+
+    def _mask_dragged(self, values: dict) -> None:
+        self.set_step_mask(values)
+
+    def _guide_moved(self, position: float) -> None:
+        uid = self._selected_uid
+        if uid is None:
+            return
+        try:
+            step = self.pipeline.get(uid)
+        except PipelineError:
+            return
+        if step.effect != "distort.wave":
+            return
+        value = float(min(1.0, max(0.0, position)))
+        if abs(float(step.params.get("position", 0.5)) - value) < 1e-6:
+            return
+        self._snapshot(coalesce=True, uid=uid)
+        step.params["position"] = value
+        self.params_panel.refresh_values()
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+
+    def _sync_preview_overlays(self) -> None:
+        if not hasattr(self, "preview"):
+            return
+        step = None
+        if self._selected_uid is not None:
+            try:
+                step = self.pipeline.get(self._selected_uid)
+            except PipelineError:
+                step = None
+        mask = step.mask.to_dict() if step is not None and step.mask is not None else None
+        wave = None
+        if step is not None and step.effect == "distort.wave" and mask is None:
+            wave = {
+                "direction": "horizontal"
+                if step.params.get("axis") == "horizontal"
+                else "vertical",
+                "position": float(step.params.get("position", 0.5)),
+            }
+        self.preview.set_overlays(mask=mask, wave=wave)
 
     def set_step_options(self, values: dict) -> None:
         """Blend mode and opacity of the selected step."""
@@ -1256,15 +1357,16 @@ class MainWindow(QMainWindow):
         result_q = qimage_from_imagedata(result.image)
         original_q = qimage_from_imagedata(result.original)
         self.preview.set_images(result_q, original_q, self.image.size if self.image else result.image.size)
+        self._sync_preview_overlays()
         if result.full:
-            mode = "полный рендер 100%"
+            mode = tr("полный рендер 100%")
         elif self._preview_limited and self.preview.zoom >= 0.999:
-            mode = "рендер 100% — показано превью (> 24 Мп)"
+            mode = tr("рендер 100% — показано превью (> 24 Мп)")
         else:
-            mode = f"рендер {result.scale * 100:.0f}%"
+            mode = tr("рендер {scale}%").format(scale=f"{result.scale * 100:.0f}")
         self._status_image.setText(
             f"{result.image.width}×{result.image.height} · "
-            f"{mode} · {result.elapsed * 1000:.0f} мс"
+            f"{mode} · {result.elapsed * 1000:.0f} {tr('мс')}"
         )
         self._update_zoom_label()
         self._update_actions()
@@ -1498,6 +1600,12 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------- view
     def toggle_compare(self, checked: bool) -> None:
         self.preview.set_compare(bool(checked))
+        if hasattr(self, "act_compare"):
+            self.act_compare.blockSignals(True)
+            self.act_compare.setChecked(bool(checked))
+            self.act_compare.blockSignals(False)
+        if hasattr(self, "stage_bar"):
+            self.stage_bar.set_compare(bool(checked))
 
     def set_preview_quality(self, value: int) -> None:
         if value == self.preview_max:
@@ -1542,7 +1650,7 @@ class MainWindow(QMainWindow):
         elif self.project_path:
             name = self.project_path.stem
         else:
-            name = "без изображения"
+            name = "no image" if current_language() == "en" else "без изображения"
         marker = " *" if self._dirty else ""
         self.setWindowTitle(f"Dither Studio — {name}{marker}")
         if hasattr(self, "_doc_title"):
@@ -1554,7 +1662,7 @@ class MainWindow(QMainWindow):
                     f"{_plural_steps(len(self.pipeline))}"
                 )
             else:
-                self._doc_dims.setText("откройте файл или перетащите его в окно")
+                self._doc_dims.setText(tr("откройте файл или перетащите его в окно"))
 
     # ------------------------------------------------------------- autosave
     def _autosave_tick(self) -> None:

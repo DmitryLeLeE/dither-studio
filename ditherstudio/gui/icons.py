@@ -192,11 +192,11 @@ def _draw(p: QPainter, name: str, color: str) -> None:
 
 
 def brand_pixmap(size: int, color: str | None = None, *, filled: bool = False) -> QPixmap:
-    """Our own mark: a dithered tile, drawn at any size.
+    """Our own mark: a chunky pixel heart, drawn at any size.
 
-    The pattern is a 5×5 Bayer-like threshold grid, so the logo reads as a
-    halftone gradient — the same idea as the app icon, without copying the
-    reference brand.
+    Six columns and five rows make a heart that survives a 16 px taskbar
+    icon.  The small gaps between cells keep the dithered, pixel-art feel
+    without turning the mark into a noisy grid.
     """
 
     color = color or COLORS["accent"]
@@ -205,33 +205,38 @@ def brand_pixmap(size: int, color: str | None = None, *, filled: bool = False) -
     painter = QPainter(pixmap)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
     if filled:
-        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setPen(QPen(QColor(COLORS["line_soft"]), max(1.0, size * 0.008)))
         painter.setBrush(QColor(COLORS["surface"]))
-        painter.drawRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22)
-    cells = 5
-    gap = max(1.0, size * 0.055)
-    cell = (size - gap * 2) / cells
-    bayer = (
-        (0, 8, 2, 10, 5),
-        (12, 4, 14, 6, 9),
-        (3, 11, 1, 9, 7),
-        (15, 7, 13, 5, 11),
-        (6, 10, 4, 12, 8),
-    )
+        painter.drawRoundedRect(
+            QRectF(0.5, 0.5, size - 1, size - 1), size * 0.22, size * 0.22
+        )
+    cells = (".##.##", "######", "######", ".####.", "..##..")
+    margin = size * 0.10
+    cell_w = (size - margin * 2) / 6
+    cell_h = (size - margin * 2) / 5
+    gap = max(0.0, size * 0.012)
     painter.setPen(Qt.PenStyle.NoPen)
-    for row in range(cells):
-        for col in range(cells):
-            value = (row + col) / (2.0 * (cells - 1)) if cells > 1 else 1.0
-            threshold = bayer[row][col] / 16.0
-            if value + 0.35 < threshold:
+    for row, line in enumerate(cells):
+        for column, mark in enumerate(line):
+            if mark != "#":
                 continue
             tint = QColor(color)
-            tint.setAlphaF(min(1.0, 0.35 + value))
+            if row == 0 and column in (1, 2):
+                tint = tint.lighter(135)
+            elif row == 1 and column == 0:
+                tint = tint.lighter(125)
+            elif row == 4:
+                tint = tint.darker(125)
             painter.setBrush(tint)
             painter.drawRoundedRect(
-                QRectF(gap + col * cell, gap + row * cell, cell - gap * 0.55, cell - gap * 0.55),
-                cell * 0.18,
-                cell * 0.18,
+                QRectF(
+                    margin + column * cell_w + gap / 2,
+                    margin + row * cell_h + gap / 2,
+                    cell_w - gap,
+                    cell_h - gap,
+                ),
+                max(1.0, cell_w * 0.10),
+                max(1.0, cell_w * 0.10),
             )
     painter.end()
     return pixmap
@@ -247,21 +252,6 @@ def brand_icon(size: int = 64) -> QIcon:
 
 
 def app_icon() -> QIcon:
-    """Programmatic application icon: a dithered gradient tile."""
+    """Application icon: the same pixel heart on a warm cream tile."""
 
-    size = 256
-    pixmap = QPixmap(size, size)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(COLORS["accent"]))
-    painter.drawRoundedRect(QRectF(0, 0, size, size), 44, 44)
-    painter.end()
-    tile = brand_pixmap(int(size * 0.84), COLORS["on_accent"])
-    composed = QPixmap(size, size)
-    composed.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(composed)
-    painter.drawPixmap(int(size * 0.08), int(size * 0.08), tile)
-    painter.end()
-    return QIcon(composed)
+    return QIcon(brand_pixmap(256, COLORS["accent"], filled=True))

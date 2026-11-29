@@ -1133,6 +1133,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   .docinfo { grid-area: doc; justify-self: stretch; align-items: flex-start; text-align: left; }
   .topbar-actions { grid-area: actions; }
   .topbar-actions .btn.ghost { display: none; }
+  .topbar-actions .btn.ghost.lang-btn { display: inline-flex; }
   .stage-top { flex-wrap: nowrap; }
   .stage-name, .stage-info { display: none; }
   .stage { height: 56vh; }

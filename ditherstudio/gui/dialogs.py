@@ -32,6 +32,7 @@ from ..core.pipeline import Pipeline
 from ..core.presets import BUILTIN_PRESETS, get_preset, load_user_presets
 from ..version import APP_NAME, __version__
 from .params_panel import ColorButton
+from .i18n import localize_widget_tree, preset_name, tr
 from .theme import COLORS
 
 _FORMATS = (
@@ -239,6 +240,7 @@ class ExportDialog(QDialog):
 
         self._restore_settings(format_hint)
         self._format_changed()
+        localize_widget_tree(self)
 
     # -- persistence -------------------------------------------------------
     def _restore_settings(self, format_hint: str | None) -> None:
@@ -284,9 +286,9 @@ class ExportDialog(QDialog):
         suffix = self._suffix()
         path, _ = QFileDialog.getSaveFileName(
             self,
-            "Сохранить результат",
+            tr("Сохранить результат"),
             self._path_edit.text(),
-            f"{fmt} (*{suffix});;Все файлы (*.*)",
+            f"{fmt} (*{suffix});;{tr('Все файлы (*.*)')}",
         )
         if path:
             if not Path(path).suffix:
@@ -378,8 +380,14 @@ class ExportDialog(QDialog):
         channels = 4 if self._alpha.isChecked() and fmt in _ALPHA_FORMATS else 3
         megabytes = size[0] * size[1] * channels * (depth // 8) / (1024 * 1024)
         self._summary.setText(
-            f"Полное разрешение: {size[0]}×{size[1]} px · {depth} бит · "
-            f"≈ {megabytes:.0f} МБ без сжатия"
+            tr(
+                "Полное разрешение: {width}×{height} px · {depth} бит · "
+                "≈ {mb:.0f} МБ без сжатия",
+                width=size[0],
+                height=size[1],
+                depth=depth,
+                mb=megabytes,
+            )
         )
         notes = []
         if depth == 16 and fmt == "TIFF":
@@ -492,6 +500,7 @@ class SavePresetDialog(QDialog):
         save.setObjectName("Accent")
         save.clicked.connect(self._accept)
         layout.addWidget(buttons)
+        localize_widget_tree(self)
 
     def _accept(self) -> None:
         if not self._name.text().strip():
@@ -556,7 +565,7 @@ class BatchDialog(QDialog):
         self._mode = QComboBox()
         self._mode.addItem("Текущий pipeline", None)
         for preset in BUILTIN_PRESETS + tuple(load_user_presets()):
-            self._mode.addItem(f"Пресет: {preset.name}", preset.key)
+            self._mode.addItem(f"{tr('Пресет:')} {preset_name(preset)}", preset.key)
         form.addRow("Обработка", self._mode)
 
         self._recursive = QCheckBox("Включая подпапки")
@@ -609,20 +618,21 @@ class BatchDialog(QDialog):
         cancel.clicked.connect(self.reject)
         start.clicked.connect(self._accept)
         layout.addWidget(buttons)
+        localize_widget_tree(self)
 
     def _browse_source_file(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self,
             "Изображение",
             str(Path.home()),
-            "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)",
+            tr("Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)"),
         )
         if path:
             self._source.setText(path)
             self._fill_default_output(Path(path))
 
     def _browse_source_folder(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Папка с изображениями", str(Path.home()))
+        path = QFileDialog.getExistingDirectory(self, tr("Папка с изображениями"), str(Path.home()))
         if path:
             self._source.setText(path)
             self._fill_default_output(Path(path))
@@ -696,7 +706,7 @@ class BatchDialog(QDialog):
 class AboutDialog(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"О программе {APP_NAME}")
+        self.setWindowTitle(f"{tr('О программе')} {APP_NAME}")
         self.setMinimumWidth(480)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 22, 22, 22)
@@ -704,16 +714,19 @@ class AboutDialog(QDialog):
         title = QLabel(APP_NAME)
         title.setObjectName("EffectTitle")
         layout.addWidget(title)
-        version = QLabel(f"Версия {__version__} · Windows · CPU")
+        version = QLabel(tr("Версия {version} · Windows · CPU", version=__version__))
         version.setObjectName("Muted")
         layout.addWidget(version)
         body = QLabel(
-            "Профессиональная обработка изображений: дизеринг, растры, "
-            "retro-графика и glitch-арт.\n\n"
-            f"Ускорение: {acceleration_label()}.\n"
-            "GPU не требуется. Оригинальные файлы не изменяются.\n\n"
-            "Документация: docs/USER_GUIDE.md, docs/ALGORITHMS.md, "
-            "PROJECT_STATUS.md."
+            tr(
+                "Профессиональная обработка изображений: дизеринг, растры, "
+                "retro-графика и glitch-арт.\n\n"
+                "Ускорение: {acceleration}.\n"
+                "GPU не требуется. Оригинальные файлы не изменяются.\n\n"
+                "Документация: docs/USER_GUIDE.md, docs/ALGORITHMS.md, "
+                "PROJECT_STATUS.md.",
+                acceleration=acceleration_label(),
+            )
         )
         body.setWordWrap(True)
         body.setObjectName("Muted")
@@ -722,3 +735,4 @@ class AboutDialog(QDialog):
         buttons.rejected.connect(self.reject)
         buttons.accepted.connect(self.accept)
         layout.addWidget(buttons)
+        localize_widget_tree(self)

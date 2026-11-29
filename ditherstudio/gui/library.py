@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from ..core.effects import EFFECTS, grouped_effects
 from ..core.presets import BUILTIN_PRESETS, delete_user_preset, load_user_presets
+from .i18n import effect_description, effect_name, category_label, preset_description, preset_name, tr
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import PageHeader, SwatchStrip
@@ -126,10 +127,10 @@ class LibraryWidget(QWidget):
 
     def _add_effect_item(self, parent: QTreeWidgetItem, type_id: str, color: str) -> QTreeWidgetItem:
         effect = EFFECTS[type_id]
-        child = QTreeWidgetItem([effect.name])
+        child = QTreeWidgetItem([effect_name(effect)])
         child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
-        child.setData(0, Qt.ItemDataRole.UserRole + 1, effect.description)
-        child.setToolTip(0, effect.description or effect.name)
+        child.setData(0, Qt.ItemDataRole.UserRole + 1, effect_description(effect))
+        child.setToolTip(0, effect_description(effect) or effect_name(effect))
         child.setIcon(0, _dot_icon(color))
         parent.addChild(child)
         return child
@@ -154,24 +155,24 @@ class LibraryWidget(QWidget):
         favorite_effects = [EFFECTS[key] for key in EFFECTS if key in self._favorites]
         recent_effects = [EFFECTS[key] for key in self._recent if key in EFFECTS]
         if favorite_effects:
-            parent = self._group("Избранное", f"{len(favorite_effects)}")
+            parent = self._group(tr("Избранное"), f"{len(favorite_effects)}")
             for effect in favorite_effects:
                 self._add_effect_item(parent, effect.type_id, COLORS["accent"])
                 total += 1
         if recent_effects:
-            parent = self._group("Недавние", f"{len(recent_effects)}")
+            parent = self._group(tr("Недавние"), f"{len(recent_effects)}")
             for effect in recent_effects:
                 self._add_effect_item(parent, effect.type_id, COLORS["faint"])
                 total += 1
         for category, label, effects in grouped_effects():
             color = CATEGORY_COLORS.get(category, COLORS["accent"])
-            parent = self._group(label, f"{len(effects)}")
+            parent = self._group(category_label(label), f"{len(effects)}")
             for effect in effects:
                 child = self._add_effect_item(parent, effect.type_id, color)
                 total += 1
                 if effect.type_id == current_type:
                     self._tree.setCurrentItem(child)
-        self._header.set_hint(f"{total} эффектов")
+        self._header.set_hint(f"{total} {tr('эффект') if total == 1 else tr('эффектов')}")
         self._effect_selection_changed()
 
     def refresh_icons(self) -> None:
@@ -213,7 +214,7 @@ class LibraryWidget(QWidget):
         self._favorite.setEnabled(bool(type_id))
         if type_id:
             effect = EFFECTS.get(type_id)
-            self._detail.setText(effect.description if effect else "")
+            self._detail.setText(effect_description(effect) if effect else "")
             self._favorite.blockSignals(True)
             self._favorite.setChecked(type_id in self._favorites)
             self._favorite.blockSignals(False)
@@ -298,7 +299,7 @@ class PresetsPanel(QWidget):
         header = QWidget()
         header_layout = QHBoxLayout(header)
         header_layout.setContentsMargins(16, 14, 12, 8)
-        self._title = QLabel("Пресеты")
+        self._title = QLabel(tr("Пресеты"))
         self._title.setObjectName("PageTitle")
         header_layout.addWidget(self._title)
         header_layout.addStretch(1)
@@ -355,7 +356,7 @@ class PresetsPanel(QWidget):
         current_key = current_item.data(Qt.ItemDataRole.UserRole) if current_item else None
         self._list.clear()
         presets = self._all_presets()
-        self._title.setText(f"Пресеты · {len(presets)}")
+        self._title.setText(f"{tr('Пресеты')} · {len(presets)}")
         for preset in presets:
             colors: list[str] = []
             try:
@@ -377,9 +378,9 @@ class PresetsPanel(QWidget):
             item = QListWidgetItem()
             item.setData(Qt.ItemDataRole.UserRole, preset.key)
             item.setData(Qt.ItemDataRole.UserRole + 1, preset.builtin)
-            item.setData(Qt.ItemDataRole.UserRole + 2, f"{preset.name} {preset.category} {preset.description}")
-            item.setToolTip(preset.description)
-            widget = _PresetRow(preset.name, preset.category, colors)
+            item.setData(Qt.ItemDataRole.UserRole + 2, f"{preset_name(preset)} {category_label(preset.category)} {preset_description(preset)}")
+            item.setToolTip(preset_description(preset))
+            widget = _PresetRow(preset_name(preset), category_label(preset.category), colors)
             item.setSizeHint(widget.sizeHint())
             self._list.addItem(item)
             self._list.setItemWidget(item, widget)
@@ -422,8 +423,8 @@ class PresetsPanel(QWidget):
             return
         answer = QMessageBox.question(
             self,
-            "Удалить пресет",
-            f"Удалить пользовательский пресет «{preset.name}»?",
+            tr("Удалить пресет"),
+            tr("Удалить пользовательский пресет «{name}»?", name=preset_name(preset)),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:

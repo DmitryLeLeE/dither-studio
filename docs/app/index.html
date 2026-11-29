@@ -11,22 +11,14 @@
   <meta property="og:description" content="30 эффектов дизеринга, растра, retro и glitch в браузере. Изображение не покидает ваш компьютер.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="../screenshot-main.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FBE9EF'/%3E%3Cg fill='%23A62B58'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
     <symbol id="ds-tile" viewBox="0 0 64 64">
-      <rect width="64" height="64" rx="12" fill="#FBE9EF"/>
-      <g fill="#A62B58">
-        <rect x="10" y="10" width="10" height="10"/>
-        <rect x="27" y="10" width="10" height="10"/>
-        <rect x="44" y="10" width="10" height="10"/>
-        <rect x="18" y="27" width="10" height="10"/>
-        <rect x="35" y="27" width="10" height="10"/>
-        <rect x="10" y="44" width="10" height="10"/>
-        <rect x="44" y="44" width="10" height="10"/>
-      </g>
+      <rect width="64" height="64" rx="14" fill="#FFF6F8"/>
+      <path d="M12 7h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z" fill="#D94A7C"/>
     </symbol>
   </svg>
 
@@ -43,6 +35,7 @@
     <div class="topbar-actions">
       <button class="btn" id="openBtn" type="button">Открыть</button>
       <button class="btn accent" id="headerExport" type="button" disabled>Экспорт</button>
+      <button class="btn ghost lang-btn" id="langBtn" type="button" data-lang-toggle>EN</button>
       <a class="btn ghost" href="../">На сайт</a>
     </div>
   </header>
@@ -228,7 +221,7 @@
       </div>
       <div class="sb-block">
         <div class="sb-title">Оформление</div>
-        <p class="sb-note">Розовая тема — фирменная. Других тем нет.</p>
+        <p class="sb-note">Розовая тема. Другие темы отключены.</p>
       </div>
       <div class="sb-block">
         <button class="btn wide ghost" id="resetAllBtn" type="button">Сбросить всё</button>
@@ -289,6 +282,7 @@
   <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/*" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
+  <script src="../i18n.js"></script>
   <script src="algorithms.js"></script>
   <script src="tint.js"></script>
   <script src="app.js"></script>

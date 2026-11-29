@@ -12,12 +12,14 @@ from PySide6.QtGui import (
     QCursor,
     QImage,
     QPainter,
+    QPainterPath,
     QPen,
     QPixmap,
 )
 from PySide6.QtWidgets import QWidget
 
 from ..core.image import ImageData
+from .i18n import tr
 from .theme import COLORS
 
 
@@ -45,6 +47,8 @@ def _checker_brush() -> QBrush:
 
 class PreviewWidget(QWidget):
     zoomChanged = Signal(float)
+    maskChanged = Signal(dict)
+    guideMoved = Signal(float)
 
     MIN_ZOOM = 0.02
     MAX_ZOOM = 32.0
@@ -65,6 +69,12 @@ class PreviewWidget(QWidget):
         self._split = 0.5
         self._dragging_pan = False
         self._dragging_split = False
+        self._mask: dict | None = None
+        self._wave: dict | None = None
+        self._drag_mask: str | None = None
+        self._drag_guide = False
+        self._mask_start: dict | None = None
+        self._press_norm: QPointF | None = None
         self._last_mouse = QPointF()
         self._bottom_inset = 0
         self._checker = _checker_brush()
@@ -97,6 +107,8 @@ class PreviewWidget(QWidget):
         self._pan = QPointF(0.0, 0.0)
         self._fit_mode = True
         self._split = 0.5
+        self._mask = None
+        self._wave = None
         self.update()
 
     @property
@@ -119,6 +131,19 @@ class PreviewWidget(QWidget):
     def set_compare(self, enabled: bool) -> None:
         self._compare = bool(enabled)
         self.update()
+
+    def set_overlays(self, *, mask: dict | None = None, wave: dict | None = None) -> None:
+        """Show the selected step's mask and/or wave axis on the canvas."""
+
+        self._mask = dict(mask) if mask else None
+        self._wave = dict(wave) if wave else None
+        self.update()
+
+    def mask_overlay(self) -> dict | None:
+        return dict(self._mask) if self._mask else None
+
+    def wave_overlay(self) -> dict | None:
+        return dict(self._wave) if self._wave else None
 
     @property
     def compare(self) -> bool:
@@ -238,7 +263,56 @@ class PreviewWidget(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(QColor(COLORS["line"]), 1))
         painter.drawRect(rect.adjusted(-0.5, -0.5, 0.5, 0.5))
+        self._paint_overlays(painter, rect)
         painter.end()
+
+    def _paint_overlays(self, painter: QPainter, rect: QRectF) -> None:
+        if self._mask is not None:
+            mask = self._mask
+            shape_rect = QRectF(
+                rect.left() + rect.width() * float(mask["x"]),
+                rect.top() + rect.height() * float(mask["y"]),
+                rect.width() * float(mask["w"]),
+                rect.height() * float(mask["h"]),
+            )
+            accent = QColor(COLORS["accent"])
+            fill = QColor(accent)
+            fill.setAlpha(22)
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            path = QPainterPath()
+            if mask.get("shape") == "ellipse":
+                path.addEllipse(shape_rect)
+            else:
+                path.addRect(shape_rect)
+            painter.fillPath(path, fill)
+            pen = QPen(accent, 1.5, Qt.PenStyle.DashLine)
+            painter.setPen(pen)
+            painter.drawPath(path)
+            painter.setPen(QPen(accent, 2))
+            painter.setBrush(QColor(COLORS["surface"]))
+            handle_y = shape_rect.center().y()
+            painter.drawRect(QRectF(shape_rect.right() - 4, handle_y - 6, 8, 12))
+            painter.restore()
+        if self._wave is not None:
+            direction = self._wave.get("direction", "vertical")
+            position = float(self._wave.get("position", 0.5))
+            accent = QColor(COLORS["accent"])
+            painter.save()
+            painter.setPen(QPen(accent, 1.5, Qt.PenStyle.DashLine))
+            if direction == "horizontal":
+                y = rect.top() + rect.height() * position
+                painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
+                painter.setBrush(QColor(COLORS["surface"]))
+                painter.setPen(QPen(accent, 2))
+                painter.drawRect(QRectF(rect.center().x() - 6, y - 4, 12, 8))
+            else:
+                x = rect.left() + rect.width() * position
+                painter.drawLine(QPointF(x, rect.top()), QPointF(x, rect.bottom()))
+                painter.setBrush(QColor(COLORS["surface"]))
+                painter.setPen(QPen(accent, 2))
+                painter.drawRect(QRectF(x - 4, rect.center().y() - 6, 8, 12))
+            painter.restore()
 
     def _paint_empty(self, painter: QPainter) -> None:
         painter.setPen(QColor(COLORS["muted"]))
@@ -248,7 +322,7 @@ class PreviewWidget(QWidget):
         painter.drawText(
             self.viewport_rect(),
             Qt.AlignmentFlag.AlignCenter,
-            "Откройте изображение\nили перетащите файл сюда",
+            tr("Откройте изображение\nили перетащите файл сюда"),
         )
 
     # -- interaction ------------------------------------------------------
@@ -276,6 +350,31 @@ class PreviewWidget(QWidget):
                 self._dragging_split = True
                 self.setCursor(QCursor(Qt.CursorShape.SplitHCursor))
                 return
+            if self._wave is not None and self._near_wave(position):
+                self._drag_guide = True
+                self.setCursor(self._wave_cursor())
+                return
+            if self._mask is not None:
+                hit = self._mask_hit(position)
+                if hit is not None:
+                    self._drag_mask = hit
+                    self._mask_start = dict(self._mask)
+                    self._press_norm = self._normalized(position)
+                    return
+                norm = self._normalized(position)
+                if norm is not None:
+                    self._drag_mask = "draw"
+                    self._mask_start = {
+                        "shape": self._mask.get("shape", "rect"),
+                        "x": norm.x(),
+                        "y": norm.y(),
+                        "w": 0.001,
+                        "h": 0.001,
+                        "feather": self._mask.get("feather", 0.0),
+                        "invert": self._mask.get("invert", False),
+                    }
+                    self._press_norm = norm
+                    return
             self._dragging_pan = True
             self._last_mouse = position
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
@@ -292,6 +391,39 @@ class PreviewWidget(QWidget):
                 self._split = float(min(0.98, max(0.02, (position.x() - rect.left()) / rect.width())))
                 self.update()
             return
+        if self._drag_guide and self._wave is not None:
+            norm = self._normalized(position)
+            if norm is not None:
+                value = norm.y() if self._wave.get("direction") == "horizontal" else norm.x()
+                value = float(min(1.0, max(0.0, value)))
+                self._wave["position"] = value
+                self.guideMoved.emit(value)
+                self.update()
+            return
+        if self._drag_mask and self._mask is not None and self._press_norm is not None:
+            norm = self._normalized(position)
+            if norm is not None:
+                start = self._mask_start or dict(self._mask)
+                if self._drag_mask == "right":
+                    width = float(min(1.0 - start["x"], max(0.02, norm.x() - start["x"])))
+                    self._mask["w"] = width
+                elif self._drag_mask == "draw":
+                    x0 = float(min(self._press_norm.x(), norm.x()))
+                    y0 = float(min(self._press_norm.y(), norm.y()))
+                    x1 = float(max(self._press_norm.x(), norm.x()))
+                    y1 = float(max(self._press_norm.y(), norm.y()))
+                    self._mask["x"] = max(0.0, min(0.999, x0))
+                    self._mask["y"] = max(0.0, min(0.999, y0))
+                    self._mask["w"] = max(0.001, min(1.0 - self._mask["x"], x1 - x0))
+                    self._mask["h"] = max(0.001, min(1.0 - self._mask["y"], y1 - y0))
+                else:
+                    dx = norm.x() - self._press_norm.x()
+                    dy = norm.y() - self._press_norm.y()
+                    self._mask["x"] = float(min(1.0 - start["w"], max(0.0, start["x"] + dx)))
+                    self._mask["y"] = float(min(1.0 - start["h"], max(0.0, start["y"] + dy)))
+                self.maskChanged.emit(dict(self._mask))
+                self.update()
+            return
         if self._dragging_pan:
             delta = position - self._last_mouse
             self._last_mouse = position
@@ -301,12 +433,22 @@ class PreviewWidget(QWidget):
             return
         if self._compare and self.has_image and abs(position.x() - self._split_screen_x()) <= 14:
             self.setCursor(QCursor(Qt.CursorShape.SplitHCursor))
+        elif self._wave is not None and self._near_wave(position):
+            self.setCursor(self._wave_cursor())
+        elif self._mask is not None and self._mask_hit(position) == "right":
+            self.setCursor(QCursor(Qt.CursorShape.SizeHorCursor))
+        elif self._mask is not None and self._mask_hit(position) == "move":
+            self.setCursor(QCursor(Qt.CursorShape.SizeAllCursor))
         else:
             self.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
         self._dragging_pan = False
         self._dragging_split = False
+        self._drag_mask = None
+        self._drag_guide = False
+        self._mask_start = None
+        self._press_norm = None
         self.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
 
     def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
@@ -315,3 +457,54 @@ class PreviewWidget(QWidget):
     def _split_screen_x(self) -> float:
         rect = self._image_rect()
         return rect.left() + rect.width() * self._split
+
+    def _normalized(self, position: QPointF) -> QPointF | None:
+        rect = self._image_rect()
+        if rect.width() <= 0 or rect.height() <= 0 or not rect.contains(position):
+            return None
+        return QPointF(
+            (position.x() - rect.left()) / rect.width(),
+            (position.y() - rect.top()) / rect.height(),
+        )
+
+    def _mask_rect_screen(self) -> QRectF | None:
+        if self._mask is None:
+            return None
+        rect = self._image_rect()
+        return QRectF(
+            rect.left() + rect.width() * float(self._mask["x"]),
+            rect.top() + rect.height() * float(self._mask["y"]),
+            rect.width() * float(self._mask["w"]),
+            rect.height() * float(self._mask["h"]),
+        )
+
+    def _mask_hit(self, position: QPointF) -> str | None:
+        shape_rect = self._mask_rect_screen()
+        if shape_rect is None:
+            return None
+        if abs(position.x() - shape_rect.right()) <= 12 and (
+            shape_rect.top() - 10 <= position.y() <= shape_rect.bottom() + 10
+        ):
+            return "right"
+        if shape_rect.contains(position):
+            return "move"
+        return None
+
+    def _wave_line_screen(self) -> tuple[bool, float]:
+        rect = self._image_rect()
+        assert self._wave is not None
+        if self._wave.get("direction") == "horizontal":
+            return True, rect.top() + rect.height() * float(self._wave.get("position", 0.5))
+        return False, rect.left() + rect.width() * float(self._wave.get("position", 0.5))
+
+    def _near_wave(self, position: QPointF) -> bool:
+        horizontal, value = self._wave_line_screen()
+        if horizontal:
+            return abs(position.y() - value) <= 12
+        return abs(position.x() - value) <= 12
+
+    def _wave_cursor(self) -> QCursor:
+        horizontal, _value = self._wave_line_screen()
+        return QCursor(
+            Qt.CursorShape.SizeVerCursor if horizontal else Qt.CursorShape.SizeHorCursor
+        )

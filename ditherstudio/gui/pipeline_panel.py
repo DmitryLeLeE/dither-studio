@@ -16,8 +16,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core.effects import CATEGORY_LABELS, get_effect, grouped_effects
+from ..core.effects import get_effect, grouped_effects
 from ..core.pipeline import Pipeline
+from .i18n import category_label, effect_description, effect_name, tr
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import PageHeader
@@ -69,7 +70,7 @@ class PipelinePanel(QWidget):
         row = QHBoxLayout()
         row.setContentsMargins(14, 0, 14, 8)
         self._add_button = QToolButton()
-        self._add_button.setText("Добавить эффект")
+        self._add_button.setText(tr("Добавить эффект"))
         self._add_button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         self._add_button.setIcon(make_icon("add", COLORS["accent"], 48))
         self._add_button.setIconSize(QSize(14, 14))
@@ -107,7 +108,7 @@ class PipelinePanel(QWidget):
         layout.addLayout(buttons)
 
         self._empty = QLabel(
-            "Pipeline пуст.\nДобавьте эффект из библиотеки или кнопкой «Добавить эффект»."
+            tr("Pipeline пуст.\nДобавьте эффект из библиотеки или кнопкой «Добавить эффект».")
         )
         self._empty.setObjectName("Faint")
         self._empty.setWordWrap(True)
@@ -127,10 +128,10 @@ class PipelinePanel(QWidget):
     def _fill_add_menu(self) -> None:
         self._add_menu.clear()
         for category, label, effects in grouped_effects():
-            submenu = self._add_menu.addMenu(label)
+            submenu = self._add_menu.addMenu(category_label(label))
             for effect in effects:
-                action = submenu.addAction(effect.name)
-                action.setToolTip(effect.description)
+                action = submenu.addAction(effect_name(effect))
+                action.setToolTip(effect_description(effect))
                 action.triggered.connect(lambda checked=False, type_id=effect.type_id: self.addRequested.emit(type_id))
 
     def set_pipeline(self, pipeline: Pipeline, selected_uid: str | None = None) -> None:
@@ -144,7 +145,7 @@ class PipelinePanel(QWidget):
         for index, step in enumerate(self._pipeline):
             effect = get_effect(step.effect)
             color = CATEGORY_COLORS.get(effect.category, COLORS["muted"])
-            item = QListWidgetItem(f"{index + 1:02d}   {effect.name}")
+            item = QListWidgetItem(f"{index + 1:02d}   {effect_name(effect)}")
             item.setData(Qt.ItemDataRole.UserRole, step.uid)
             item.setFlags(
                 Qt.ItemFlag.ItemIsEnabled
@@ -154,7 +155,7 @@ class PipelinePanel(QWidget):
             )
             item.setCheckState(Qt.CheckState.Checked if step.enabled else Qt.CheckState.Unchecked)
             item.setIcon(_dot_icon(color))
-            item.setToolTip(f"{CATEGORY_LABELS.get(effect.category, effect.category)} · {effect.description}")
+            item.setToolTip(f"{category_label(effect.category)} · {effect_description(effect)}")
             if not step.enabled:
                 item.setForeground(QColor(COLORS["faint"]))
             self._list.addItem(item)

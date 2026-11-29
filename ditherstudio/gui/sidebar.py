@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from ..core.tint import TINT_MODES, Tint
 from ..version import __version__
+from .i18n import LANGUAGES, current_language, tr
 from .icons import make_icon
 from .library import PresetsPanel
 from .params_panel import ColorButton
@@ -56,6 +57,7 @@ class Sidebar(QWidget):
     themeResetRequested = Signal()
     resetAllRequested = Signal()
     tintChanged = Signal(dict)
+    languageChanged = Signal(str)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -88,7 +90,7 @@ class Sidebar(QWidget):
         word.setObjectName("BrandWord")
         word.setAlignment(Qt.AlignmentFlag.AlignCenter)
         brand_layout.addWidget(word)
-        version = QLabel(f"v{__version__} · web и desktop")
+        version = QLabel(f"v{__version__} · {tr('web и desktop')}")
         version.setObjectName("Faint")
         version.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version.setStyleSheet("font-size: 11px;")
@@ -228,6 +230,27 @@ class Sidebar(QWidget):
         layout.addWidget(appearance)
         layout.addWidget(Divider())
 
+        # -- language ------------------------------------------------------
+        language = QWidget()
+        language_layout = QVBoxLayout(language)
+        language_layout.setContentsMargins(12, 12, 12, 12)
+        language_layout.setSpacing(7)
+        language_title = QLabel("Язык")
+        language_title.setObjectName("SectionLabel")
+        language_layout.addWidget(language_title)
+        self._language = QComboBox()
+        for key, title in LANGUAGES:
+            self._language.addItem(title, key)
+        self._language.setCurrentIndex(max(0, self._language.findData(current_language())))
+        self._language.currentIndexChanged.connect(self._language_changed)
+        language_layout.addWidget(self._language)
+        language_note = QLabel("Применится после перезапуска.")
+        language_note.setObjectName("Faint")
+        language_note.setWordWrap(True)
+        language_layout.addWidget(language_note)
+        layout.addWidget(language)
+        layout.addWidget(Divider())
+
         reset_all = QPushButton("Сбросить всё")
         reset_all.setObjectName("Ghost")
         reset_all.setToolTip("Вернуть тему, палитру и параметры к значениям по умолчанию")
@@ -237,6 +260,17 @@ class Sidebar(QWidget):
         footer_layout.setContentsMargins(10, 6, 10, 10)
         footer_layout.addWidget(reset_all)
         layout.addWidget(footer)
+
+    def _language_changed(self, *_args) -> None:
+        code = str(self._language.currentData() or "ru")
+        self.languageChanged.emit(code)
+
+    def set_language_choice(self, code: str) -> None:
+        index = self._language.findData(code)
+        if index >= 0:
+            self._language.blockSignals(True)
+            self._language.setCurrentIndex(index)
+            self._language.blockSignals(False)
 
     def _tint_changed(self, *_args) -> None:
         enabled = self._tint_switch.isChecked()

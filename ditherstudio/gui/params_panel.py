@@ -12,6 +12,7 @@ from typing import Any, Callable
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QColorDialog,
     QFrame,
@@ -26,11 +27,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ..core.effects import CATEGORY_LABELS, get_effect
+from ..core.effects import get_effect
 from ..core.palettes import PALETTE_CHOICES, PALETTES
 from ..core.params import Param
+from ..core.mask import StepMask
 from ..core.pipeline import BLEND_MODES, Step
 from .icons import make_icon
+from .i18n import category_label, choice_label, effect_description, effect_name, param_label, tr
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import SwatchStrip, ToggleSwitch
 
@@ -118,7 +121,7 @@ class SectionBand(QFrame):
         layout.addWidget(label)
         layout.addStretch(1)
         self._reset = QToolButton()
-        self._reset.setToolTip("Сбросить группу")
+        self._reset.setToolTip(tr("Сбросить группу"))
         self._reset.setAutoRaise(True)
         self._reset.setFixedSize(20, 20)
         self._reset.setIcon(make_icon("reset", band_text, 40))
@@ -164,7 +167,7 @@ class ParamRow(QWidget):
         top = QHBoxLayout()
         top.setContentsMargins(0, 0, 0, 0)
         top.setSpacing(8)
-        title = param.label or param.key
+        title = param_label(param.label or param.key)
         if param.suffix:
             title = f"{title}, {param.suffix}"
         self.label = QLabel(title)
@@ -195,7 +198,7 @@ class ParamRow(QWidget):
         if param.kind == "choice":
             combo = QComboBox()
             for choice_value, label in param.choices:
-                combo.addItem(label, choice_value)
+                combo.addItem(choice_label(label), choice_value)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             combo.currentIndexChanged.connect(self._emit)
             combo.activated.connect(lambda _index: self.committed.emit())
@@ -210,7 +213,7 @@ class ParamRow(QWidget):
             box.setSpacing(4)
             combo = QComboBox()
             for choice_value, label in PALETTE_CHOICES:
-                combo.addItem(label, choice_value)
+                combo.addItem(choice_label(label), choice_value)
             combo.setCurrentIndex(max(0, combo.findData(value)))
             combo.setMinimumWidth(150)
             strip = SwatchStrip(_palette_colors(value))
@@ -412,6 +415,7 @@ class ParamsPanel(QWidget):
     resetGroupRequested = Signal(list)
     committed = Signal()
     stepOptionsChanged = Signal(dict)
+    maskChanged = Signal(object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -491,6 +495,8 @@ class ParamsPanel(QWidget):
                 row.set_value(self._step.params.get(param.key, param.default))
         self._sync_visibility()
         self._refresh_reset_state()
+        if hasattr(self, "_mask_enabled"):
+            self._set_mask_controls(self._step.mask)
 
     def _refresh_reset_state(self) -> None:
         if self._step is None:
@@ -538,8 +544,8 @@ class ParamsPanel(QWidget):
         step = self._step
         if step is None:
             self._badge.hide()
-            self._title.setText("Параметры")
-            self._description.setText("Выберите шаг pipeline, чтобы настроить его.")
+            self._title.setText(tr("Параметры"))
+            self._description.setText(tr("Выберите шаг pipeline, чтобы настроить его."))
             self._scroll.hide()
             self._empty.show()
             self._loading = False
@@ -549,13 +555,13 @@ class ParamsPanel(QWidget):
         effect = get_effect(step.effect)
         category_color = CATEGORY_COLORS.get(effect.category, COLORS["accent"])
         self._badge.show()
-        self._badge.setText(CATEGORY_LABELS.get(effect.category, effect.category))
+        self._badge.setText(category_label(effect.category))
         self._badge.setStyleSheet(
             f"color: {category_color}; background: transparent;"
             "border: none; padding: 2px 0; font-size: 9pt; font-weight: 600;"
         )
-        self._title.setText(effect.name)
-        self._description.setText(effect.description)
+        self._title.setText(effect_name(effect))
+        self._description.setText(effect_description(effect))
         self._fit_wrapped_labels()
         self._layer = self._build_layer(step)
         self._content_layout.insertWidget(0, self._layer)
@@ -567,7 +573,7 @@ class ParamsPanel(QWidget):
         ordered += [name for name in groups if name not in _GROUP_ORDER]
         for name in ordered:
             color = _GROUP_COLORS.get(name) or category_color
-            group = ParamGroup(name, color)
+            group = ParamGroup(tr(name), color)
             group.resetRequested.connect(self._reset_group)
             for param in groups[name]:
                 value = step.params.get(param.key, param.default)
@@ -601,18 +607,18 @@ class ParamsPanel(QWidget):
         layout.setContentsMargins(10, 9, 10, 10)
         layout.setSpacing(7)
 
-        caption = QLabel("ШАГ PIPELINE")
+        caption = QLabel(tr("ШАГ PIPELINE"))
         caption.setObjectName("SectionLabel")
         layout.addWidget(caption)
 
         blend_row = QHBoxLayout()
         blend_row.setSpacing(8)
-        blend_label = QLabel("Смешивание")
+        blend_label = QLabel(tr("Смешивание"))
         blend_label.setObjectName("Muted")
         blend_row.addWidget(blend_label, 1)
         self._blend = QComboBox()
         for key, label in BLEND_MODES:
-            self._blend.addItem(label, key)
+            self._blend.addItem(choice_label(label), key)
         self._blend.setCurrentIndex(max(0, self._blend.findData(step.blend)))
         self._blend.currentIndexChanged.connect(self._layer_emit)
         blend_row.addWidget(self._blend)
@@ -620,7 +626,7 @@ class ParamsPanel(QWidget):
 
         opacity_row = QHBoxLayout()
         opacity_row.setSpacing(8)
-        opacity_label = QLabel("Непрозрачность")
+        opacity_label = QLabel(tr("Непрозрачность"))
         opacity_label.setObjectName("Muted")
         opacity_row.addWidget(opacity_label, 1)
         self._opacity_value = QLabel(f"{step.opacity * 100:.0f}%")
@@ -634,7 +640,140 @@ class ParamsPanel(QWidget):
         self._opacity.setValue(int(round(step.opacity * 100)))
         self._opacity.valueChanged.connect(self._opacity_changed)
         layout.addWidget(self._opacity)
+
+        mask_caption = QLabel(tr("МАСКА"))
+        mask_caption.setObjectName("SectionLabel")
+        layout.addWidget(mask_caption)
+        self._mask_enabled = QCheckBox(tr("Только в маске"))
+        self._mask_enabled.setToolTip(
+            tr("Применить шаг только внутри области; остальное оставить как было.")
+        )
+        layout.addWidget(self._mask_enabled)
+
+        mask_shape_row = QHBoxLayout()
+        mask_shape_row.setSpacing(8)
+        mask_shape_label = QLabel(tr("Форма"))
+        mask_shape_label.setObjectName("Muted")
+        mask_shape_row.addWidget(mask_shape_label, 1)
+        self._mask_shape = QComboBox()
+        self._mask_shape.addItem(tr("Прямоугольник"), "rect")
+        self._mask_shape.addItem(tr("Эллипс"), "ellipse")
+        mask_shape_row.addWidget(self._mask_shape)
+        layout.addLayout(mask_shape_row)
+
+        feather_row = QHBoxLayout()
+        feather_row.setSpacing(8)
+        feather_label = QLabel(tr("Край"))
+        feather_label.setObjectName("Muted")
+        feather_row.addWidget(feather_label, 1)
+        self._mask_feather_value = QLabel("0%")
+        self._mask_feather_value.setObjectName("Value")
+        self._mask_feather_value.setMinimumWidth(40)
+        self._mask_feather_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        feather_row.addWidget(self._mask_feather_value)
+        layout.addLayout(feather_row)
+        self._mask_feather = QSlider(Qt.Orientation.Horizontal)
+        self._mask_feather.setRange(0, 100)
+        layout.addWidget(self._mask_feather)
+
+        mask_action_row = QHBoxLayout()
+        mask_action_row.setSpacing(6)
+        self._mask_half = QPushButton(tr("Половина"))
+        self._mask_half.setObjectName("Chip")
+        self._mask_half.clicked.connect(self._mask_make_half)
+        mask_action_row.addWidget(self._mask_half)
+        self._mask_invert = QCheckBox(tr("Инверсия"))
+        mask_action_row.addWidget(self._mask_invert)
+        mask_action_row.addStretch(1)
+        layout.addLayout(mask_action_row)
+
+        self._mask_hint = QLabel(tr("Тяните рамку и правый край прямо на холсте."))
+        self._mask_hint.setObjectName("Faint")
+        self._mask_hint.setWordWrap(True)
+        layout.addWidget(self._mask_hint)
+
+        mask = step.mask if step.mask is not None else None
+        self._set_mask_controls(mask)
+        self._mask_enabled.toggled.connect(self._mask_toggled)
+        self._mask_shape.currentIndexChanged.connect(self._mask_emit)
+        self._mask_feather.valueChanged.connect(self._mask_feather_changed)
+        self._mask_invert.toggled.connect(self._mask_emit)
         return box
+
+    def _set_mask_controls(self, mask: StepMask | None) -> None:
+        mask = mask or StepMask(x=0.1, y=0.1, w=0.8, h=0.8)
+        widgets = (
+            self._mask_enabled,
+            self._mask_shape,
+            self._mask_feather,
+            self._mask_invert,
+        )
+        for widget in widgets:
+            widget.blockSignals(True)
+        self._mask_enabled.setChecked(self._step is not None and self._step.mask is not None)
+        self._mask_shape.setCurrentIndex(max(0, self._mask_shape.findData(mask.shape)))
+        self._mask_feather.setValue(int(round(mask.feather * 100)))
+        self._mask_invert.setChecked(mask.invert)
+        for widget in widgets:
+            widget.blockSignals(False)
+        self._mask_feather_value.setText(f"{int(round(mask.feather * 100))}%")
+        self._update_mask_enabled()
+
+    def set_mask_values(self, mask: StepMask | None) -> None:
+        self._set_mask_controls(mask)
+
+    def _mask_seed(self) -> StepMask:
+        if self._step is not None and self._step.mask is not None:
+            mask = self._step.mask.copy()
+            mask.shape = str(self._mask_shape.currentData() or mask.shape)
+            mask.feather = self._mask_feather.value() / 100.0
+            mask.invert = self._mask_invert.isChecked()
+            return mask
+        return StepMask(
+            shape=str(self._mask_shape.currentData() or "rect"),
+            feather=self._mask_feather.value() / 100.0,
+            invert=self._mask_invert.isChecked(),
+        )
+
+    def _mask_toggled(self, enabled: bool) -> None:
+        self._update_mask_enabled()
+        if self._loading:
+            return
+        self.maskChanged.emit(self._mask_seed() if enabled else None)
+
+    def _mask_make_half(self) -> None:
+        if not self._mask_enabled.isChecked():
+            self._mask_enabled.setChecked(True)
+        mask = StepMask(
+            shape=str(self._mask_shape.currentData() or "rect"),
+            x=0.0,
+            y=0.0,
+            w=0.5,
+            h=1.0,
+            feather=self._mask_feather.value() / 100.0,
+            invert=self._mask_invert.isChecked(),
+        )
+        self.maskChanged.emit(mask)
+
+    def _mask_emit(self, *_args) -> None:
+        if self._loading or not self._mask_enabled.isChecked():
+            return
+        self.maskChanged.emit(self._mask_seed())
+
+    def _mask_feather_changed(self, value: int) -> None:
+        self._mask_feather_value.setText(f"{value}%")
+        self._mask_emit()
+
+    def _update_mask_enabled(self) -> None:
+        enabled = self._mask_enabled.isChecked()
+        for widget in (
+            self._mask_shape,
+            self._mask_feather,
+            self._mask_invert,
+        ):
+            widget.setEnabled(enabled)
+        self._mask_half.setEnabled(True)
+        self._mask_hint.setVisible(enabled)
 
     def _opacity_changed(self, value: int) -> None:
         if hasattr(self, "_opacity_value"):

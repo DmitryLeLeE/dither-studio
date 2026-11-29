@@ -4,6 +4,8 @@
   'use strict';
 
   const A = window.DSA;
+const i18n = () => window.DS_I18N;
+const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const $ = (selector, root) => (root || document).querySelector(selector);
   const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
@@ -252,8 +254,10 @@
 
   function formatPixels(count) {
     if (!count) return '0';
-    if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(2)} Мп`;
-    if (count >= 1000) return `${(count / 1000).toFixed(0)} Кп`;
+    const million = i18n() && i18n().language === 'en' ? 'MP' : 'Мп';
+    const thousand = i18n() && i18n().language === 'en' ? 'KP' : 'Кп';
+    if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(2)} ${million}`;
+    if (count >= 1000) return `${(count / 1000).toFixed(0)} ${thousand}`;
     return String(count);
   }
 
@@ -267,6 +271,7 @@
   }
 
   function stepsLabel(count) {
+    if (window.DS_I18N) return window.DS_I18N.steps(count);
     return `${count} ${plural(count, ['шаг', 'шага', 'шагов'])}`;
   }
 
@@ -307,7 +312,7 @@
   /* -------------------------------------------------------------- сообщения */
   function announce(message, error) {
     const toast = $('#toast');
-    toast.textContent = message;
+    toast.textContent = T(message);
     toast.classList.toggle('error', Boolean(error));
     toast.hidden = false;
     clearTimeout(state.toastTimer);
@@ -318,7 +323,7 @@
   }
 
   function setStatus(text) {
-    $('#statusText').textContent = text;
+    $('#statusText').textContent = T(text);
   }
 
   function setEngine(label) {
@@ -326,14 +331,14 @@
   }
 
   function setSpeed(milliseconds) {
-    $('#speedStatus').textContent = milliseconds == null ? '— мс' : `${Math.round(milliseconds)} мс`;
+    $('#speedStatus').textContent = milliseconds == null ? T('— мс') : T(`${Math.round(milliseconds)} мс`);
   }
 
   function setBusy(value, label, done, total) {
     state.busy = value;
     const badge = $('#renderBadge');
     badge.hidden = !value;
-    if (value) badge.textContent = label || 'Рендер…';
+    if (value) badge.textContent = T(label || 'Рендер…');
     const progress = $('#progress');
     if (value && total) {
       progress.hidden = false;
@@ -1154,7 +1159,7 @@
       const entries = A.effectIds
         .map((id) => [id, A.effects[id]])
         .filter(([, effect]) => effect.category === category)
-        .filter(([, effect]) => !query || effect.name.toLowerCase().includes(query) || effect.description.toLowerCase().includes(query));
+        .filter(([, effect]) => !query || T(effect.name).toLowerCase().includes(query) || T(effect.description).toLowerCase().includes(query));
       if (!entries.length) return;
       const group = document.createElement('div');
       group.className = 'library-group';

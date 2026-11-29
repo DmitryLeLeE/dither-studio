@@ -77,6 +77,7 @@ CATEGORY_COLORS = {
     "Halftone": "#3F6E6B",
     "Retro": "#6B5477",
     "Glitch": "#8A3F4E",
+    "Distort": "#8B4A6A",
     "Color": "#4F6338",
 }
 
@@ -386,7 +387,8 @@ QToolButton#StageButton {
     border-radius: 5px;
     padding: 3px;
 }
-QToolButton#StageButton:hover {
+QToolButton#StageButton:hover,
+QToolButton#StageButton:checked {
     background: $surface_2;
 }
 QToolButton#StageButton:focus {

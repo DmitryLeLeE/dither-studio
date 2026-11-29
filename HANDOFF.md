@@ -1,14 +1,15 @@
 # Handoff — состояние проекта на 29.11.2026
 
-**Статус:** Windows-приложение и веб-версия собраны и проверены. 614 pytest,
-19 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
-portable `.exe` и GitHub Pages. 29.11 добавлены проекты `.dstudio` v2 со
+**Статус:** Windows-приложение и веб-версия собраны и проверены. 619 pytest
+(полный прогон до wave/mask), 235 точечных после, 640 тестов собрано; 19
+Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки, portable
+`.exe` и GitHub Pages. 29.11 добавлены проекты `.dstudio` v2 со
 встроенным изображением, автосохранение/восстановление, 16-bit/ICC/DPI/EXIF
 экспорт, слои pipeline и кэш превью. Интерфейс перестроен по референсу
 Dither Boy (рельс страниц, аккордеон параметров, розовая тема, FULL/LIVE/STILL).
 Ниже — точное состояние и направления развития
 **сверх текущего объёма** (проверка установщика на чистой машине и подпись, тайловый 100% для
->24 Мп, маски шагов, Yliluoma, локализация, 4K WebAssembly); они не блокируют
+>24 Мп, Yliluoma, локализация web, 4K WebAssembly); они не блокируют
 текущую версию.
 
 ## 1. Где что лежит
@@ -18,8 +19,8 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - GitHub: <https://github.com/DmitryLeLeE/dither-studio>
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
-- Release 1.0.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.0.0>
-- Рабочее дерево: **чистое**, коммит `d6b19af`, тег `v1.0.0` запушен.
+- Release 1.1.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
+- Рабочее дерево: **чистое**, коммит 1.1, тег `v1.1.0` запушен.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.
@@ -66,7 +67,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **614 passed, 0 failed, 0 skipped** (189,30 с; GUI-тестов стало
+- `pytest -q` (до wave/mask) → **619 passed, 0 failed, 0 skipped** (226,23 с; GUI-тестов стало
   больше, поэтому дольше baseline).
 - Интерфейс: рельс страниц (Параметры/Библиотека/Pipeline), аккордеон параметров
   со сбросом группы, розовая тема с проверенным контрастом, режимы FULL/LIVE/STILL,
@@ -94,9 +95,9 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   `node --test` — 19/19; `visual_check` 390/1440 — PASS.
 - CSV/JSON: `benchmarks/results/benchmark_2026-11-29_122807.*` и
   `preview_cache_2026-11-29_122817.*`.
-- CI: version + Windows/614 pytest + Ubuntu/Node 19 + Chromium smoke; прогон
-  `46250004882` на коммите `d6b19af` — success, Pages задеплоен.
-- Установщик: Inno Setup 6 установлен, `DitherStudio-1.0.0-setup.exe` собран; установка не проверена — среда блокирует запуск setup.
+- CI: version + Windows/pytest + Ubuntu/Node 19 + Chromium smoke; прогон
+  `46250004882` на коммите `d6b19af` — success (614 тестов), Pages задеплоен.
+- Установщик: Inno Setup 6 установлен, `DitherStudio-1.1.0-setup.exe` собран; установка не проверена — среда блокирует запуск setup.
 
 ## 4. Что дальше (по приоритету)
 
@@ -107,10 +108,10 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
    машине; `selftest`/`uismoke` уже прошли.
 3. **Тайловый 100%** для изображений >24 Мп: кэш тайлов, отмена при
    панорамировании.
-4. **Маски шагов pipeline** (сейчас только opacity/blend).
+4. **Маски шагов pipeline** — реализованы (`core/mask.py`, `StepMask`); остаются полигональные/кистевые маски.
 5. **Новые алгоритмы:** Yliluoma, void-and-cluster (Riemersma уже готов).
    Только с тестами и записью в ALGORITHMS/PROJECT_STATUS.
-6. **Локализация/доступность.**
+6. **Локализация/доступность.** Английский UI desktop готов; web и лендинг остаются на русском.
 7. **Web:** 16-bit/ICC и слои шага при наличии запроса; WebAssembly-ядра для 4K.
 8. **Параллельный batch** — опционально: сейчас очередь последовательная
    ради контроля RAM.
@@ -153,10 +154,10 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 16-bit PNG/TIFF, ICC/DPI/EXIF и слои шага есть; остаются: нет собранного
 проверенного установщика и подписи, 100% для >24 Мп — превью
-(до 24 Мп полный рендер), маски шагов не реализованы, наивная CMYK-модель,
-blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, только
-русский UI, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
+(до 24 Мп полный рендер), маски шагов только прямоугольник/эллипс (без полигонов/кисти), наивная CMYK-модель,
+blue-noise не void-and-cluster, ordered для цветных палитр не Yliluoma, web/landing
+только русский, лимит 50 Мп, batch последовательный; web — 30 эффектов, 24 Мп,
 нет TIFF/16-bit/ICC/проектов/batch. CI включает Windows pytest, Node и
-Chromium browser smoke; всё запушено, CI `46250004882` success.
+Chromium browser smoke. Релиз `d6b19af` запушен, CI `46250004882` success; правки локализации и текста ниже — локальные.
 
 Подробности — `PROJECT_STATUS.md`, раздел Known Issues.

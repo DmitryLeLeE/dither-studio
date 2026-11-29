@@ -3,22 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dither Studio — мастерская дизеринга, растров и glitch-арта</title>
-  <meta name="description" content="Dither Studio — Windows-приложение и веб-версия для дизеринга, растров, retro graphics и glitch art. 30 эффектов, 13 палитр, 20 пресетов, pipeline, проекты .dstudio, экспорт 16-bit PNG/TIFF с ICC и DPI.">
+  <title>Dither Studio — дизеринг, растры и глитч на Windows и в браузере</title>
+  <meta name="description" content="Dither Studio — дизеринг, растры, плёночные эффекты и глитч. Windows и браузер: 31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт 16-bit PNG/TIFF с ICC и DPI.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/">
   <meta property="og:title" content="Dither Studio">
-  <meta property="og:description" content="Рабочая мастерская обработки изображений: дизеринг, растры, retro и glitch. Windows и браузер.">
+  <meta property="og:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и версия для браузера. 31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт 16 бит.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="screenshot-main.png">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23FBE9EF'/%3E%3Cg fill='%23A62B58'%3E%3Crect x='10' y='10' width='10' height='10'/%3E%3Crect x='27' y='10' width='10' height='10'/%3E%3Crect x='44' y='10' width='10' height='10'/%3E%3Crect x='18' y='27' width='10' height='10'/%3E%3Crect x='35' y='27' width='10' height='10'/%3E%3Crect x='10' y='44' width='10' height='10'/%3E%3Crect x='44' y='44' width='10' height='10'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
+  <script src="i18n.js" defer></script>
+  <script src="landing-i18n.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="./" aria-label="Dither Studio — на главную">
-      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#FFF6F8"/><path d="M12 7h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z" fill="#D94A7C"/></svg>
+      </span>
       <span>Dither<br>Studio</span>
     </a>
     <nav class="nav-desktop" aria-label="Основная навигация">
@@ -29,6 +33,7 @@
       <a href="#status">Статус</a>
       <a href="app/">Веб-версия</a>
       <a class="nav-cta" href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
+      <button class="nav-lang" type="button" data-lang-toggle>EN</button>
     </nav>
     <details class="nav-mobile">
       <summary>Меню</summary>
@@ -40,6 +45,7 @@
         <a href="#status">Статус</a>
         <a href="app/">Веб-версия</a>
         <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a>
+        <button class="nav-lang" type="button" data-lang-toggle>EN</button>
       </nav>
     </details>
   </header>
@@ -47,20 +53,18 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Windows-приложение · веб без установки</p>
-        <h1>Пиксели под контролем.<br>Шум — по правилам.</h1>
+        <h1>Дизеринг, растры<br>и цифровой сбой.</h1>
         <p class="lead">
-          Dither Studio — мастерская обработки изображений: дизеринг, растры,
-          retro graphics и glitch art. Соберите цепочку эффектов, настройте
-          каждый шаг, сравните с оригиналом, сохраните проект и экспортируйте
+          Соберите цепочку дизеринга, растров, retro-эффектов и глитча.
+          Сравните с оригиналом, сохраните проект и экспортируйте
           в полном разрешении.
         </p>
         <div class="actions">
           <a class="button primary" href="app/">Открыть веб-версию</a>
           <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать ZIP · 118 МБ</a>
         </div>
-        <p class="fineprint">30 эффектов в Windows, 20 пресетов. Портативная сборка без Python; установщик 1.0.0 — 83 МБ.</p>
-        <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому →</a></p>
+        <p class="fineprint">31 эффект в Windows, 30 в браузере, 20 пресетов. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
+        <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a></p>
       </div>
       <figure class="hero-shot">
         <img src="screenshot-main.png" width="1500" height="940" alt="Главное окно Dither Studio: упорядоченный дизеринг, split-сравнение, параметры шага и pipeline">
@@ -68,8 +72,8 @@
       </figure>
     </section>
 
-    <section class="stats" aria-label="Ключевые показатели">
-      <div><strong>30</strong><span>эффектов</span></div>
+    <section class="stats" aria-label="Цифры проекта">
+      <div><strong>31</strong><span>эффектов</span></div>
       <div><strong>13</strong><span>палитр</span></div>
       <div><strong>20</strong><span>пресетов</span></div>
       <div><strong>16-bit</strong><span>PNG/TIFF экспорт</span></div>
@@ -78,12 +82,11 @@
 
     <section class="section web-strip">
       <div>
-        <p class="eyebrow">Без установки</p>
         <h2>Веб-версия</h2>
         <p class="muted">Загрузите изображение, соберите pipeline, сравните с оригиналом и скачайте результат. Рендер идёт в Web Worker, файл не уходит на сервер.</p>
         <div class="actions">
-          <a class="button primary" href="app/">Открыть Dither Studio Web</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/WEB.md">Как это устроено</a>
+          <a class="button primary" href="app/">Открыть в браузере</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/WEB.md">Архитектура</a>
         </div>
       </div>
       <figure class="web-shot">
@@ -94,9 +97,8 @@
 
     <section id="features" class="section">
       <div class="section-head">
-        <p class="eyebrow">Не заглушки</p>
-        <h2>Что внутри</h2>
-        <p>Каждый пункт подключён к реальному коду и проверен тестом или прогоном.</p>
+        <h2>Эффекты и инструменты</h2>
+        <p>31 эффект в Windows, 30 в браузере, 20 пресетов, экспорт до 16 бит.</p>
       </div>
       <div class="grid">
         <article class="card">
@@ -116,8 +118,16 @@
           <p>Slice, смещение блоков, сортировка пикселей, сдвиг каналов, шум и настоящее повреждение JPEG-потока с безопасным откатом.</p>
         </article>
         <article class="card">
+          <h3>Искажение</h3>
+          <p>«Волна / линия» с подвижной осью: тяните линию на холсте, меняйте режим волны или прямого сдвига, амплитуду, длину волны, фазу и затухание.</p>
+        </article>
+        <article class="card">
+          <h3>Маска шага</h3>
+          <p>Шаг применяется только внутри прямоугольника или эллипса: мягкий край, инверсия, «Половина» и перетаскивание правого края. Снаружи остаётся предыдущий результат.</p>
+        </article>
+        <article class="card">
           <h3>Pipeline</h3>
-          <p>Порядок, включение, дублирование, непрозрачность шага и режимы смешивания. Пресеты и JSON-сериализация; кэш префикса ускоряет правку последнего шага.</p>
+          <p>Порядок, включение, дублирование, непрозрачность, режимы смешивания и маска шага. Пресеты и JSON-сериализация; кэш префикса ускоряет правку последнего шага.</p>
         </article>
         <article class="card">
           <h3>Проект <code>.dstudio</code></h3>
@@ -128,7 +138,7 @@
           <p>PNG/JPEG/TIFF/WebP/BMP, 8 и 16 бит для PNG/TIFF, ICC sRGB, DPI, копирование EXIF, изменение размера, оценка объёма и отмена.</p>
         </article>
         <article class="card">
-          <h3>Надёжность</h3>
+          <h3>Сохранность</h3>
           <p>Атомарная запись, запрет перезаписи без подтверждения, автосохранение и восстановление после сбоя, фоновая обработка с отменой.</p>
         </article>
         <article class="card">
@@ -140,9 +150,8 @@
 
     <section id="gallery" class="section gallery">
       <div class="section-head">
-        <p class="eyebrow">Результаты движка</p>
-        <h2>До и после</h2>
-        <p>Каждое изображение обработано Dither Studio; параметры указаны под карточкой. Демонстрационный исходник сгенерирован кодом, чтобы не тащить в репозиторий чужие фотографии. Тяните разделитель.</p>
+        <h2>Один кадр, двенадцать обработок</h2>
+        <p>Параметры — под каждой карточкой. Исходник сгенерирован кодом; разделитель можно тянуть.</p>
       </div>
       <div class="ba-grid">
         <article class="ba-card">
@@ -319,9 +328,8 @@
 
     <section class="section split">
       <div>
-        <p class="eyebrow">Рабочий процесс</p>
-        <h2>Pipeline — главный инструмент</h2>
-        <p class="muted">Эффекты складываются в цепочку: каждый шаг можно выключить, продублировать, переименовать, изменить его порядок, непрозрачность и режим смешивания. Undo/redo, пресеты и JSON.</p>
+        <h2>Порядок шагов</h2>
+        <p class="muted">Эффекты складываются в цепочку: каждый шаг можно выключить, продублировать, переименовать, изменить его порядок, непрозрачность, режим смешивания и маску области. Маска — прямоугольник или эллипс с мягким краем; «Половина» и перетаскивание правого края дают интерактивный split. Undo/redo, пресеты и JSON.</p>
         <p class="muted">Проект хранит не только настройки: изображение, миниатюра и манифест лежат внутри <code>.dstudio</code>. Автосохранение раз в 30 секунд и восстановление после сбоя.</p>
       </div>
       <figure class="web-shot">
@@ -332,9 +340,8 @@
 
     <section id="screens" class="section gallery">
       <div class="section-head">
-        <p class="eyebrow">Реальный интерфейс</p>
         <h2>Экраны</h2>
-        <p>Скриншоты сняты с этой версии приложения. Розовая тема, библиотека, экспорт.</p>
+        <p>Скриншоты сняты с этой версии приложения. Розовая тема, библиотека, маска шага и экспорт.</p>
       </div>
       <div class="shots">
         <figure>
@@ -344,6 +351,10 @@
         <figure>
           <img src="screenshot-library.png" width="1500" height="940" alt="Библиотека эффектов с поиском и избранным" loading="lazy">
           <figcaption><strong>Библиотека</strong><span>поиск, категории, избранное</span></figcaption>
+        </figure>
+        <figure>
+          <img src="screenshot-mask.png" width="1400" height="900" alt="Маска шага: половина кадра в фильтре, рамка и ручка правого края" loading="lazy">
+          <figcaption><strong>Маска</strong><span>половина кадра · край · инверсия</span></figcaption>
         </figure>
         <figure>
           <img src="screenshot-export.png" width="640" height="879" alt="Диалог экспорта: формат, глубина, DPI, профиль, EXIF" loading="lazy">
@@ -358,18 +369,19 @@
 
     <section class="section status">
       <div class="section-head">
-        <p class="eyebrow">Честный статус</p>
-        <h2>Что уже есть и чего нет</h2>
+        <h2>Статус текущей сборки</h2>
       </div>
       <div class="status-grid">
         <div class="status-box ok">
           <h3>Работает</h3>
           <ul>
-            <li>30 эффектов, 13 палитр, 20 пресетов</li>
+            <li>31 эффект в Windows, 30 в браузере, 13 палитр, 20 пресетов</li>
             <li>Проекты <code>.dstudio</code> со встроенным изображением</li>
             <li>Автосохранение и восстановление</li>
             <li>16-bit PNG/TIFF, ICC sRGB, DPI, EXIF</li>
-            <li>Непрозрачность и режимы смешивания шага</li>
+            <li>Непрозрачность, режимы смешивания и маска шага</li>
+            <li>«Волна / линия» с подвижной осью на холсте</li>
+            <li>Русский и английский интерфейс</li>
             <li>Полный экспорт, batch, CSV, undo/redo</li>
           </ul>
         </div>
@@ -380,7 +392,6 @@
             <li>Тайловый 100% для изображений &gt; 24 Мп</li>
             <li>Маски для отдельных шагов</li>
             <li>Yliluoma и void-and-cluster</li>
-            <li>Английская локализация</li>
           </ul>
         </div>
       </div>
@@ -388,14 +399,14 @@
 
     <section class="section split">
       <div>
-        <p class="eyebrow">Проверяемость</p>
-        <h2>Цифры, а не обещания</h2>
+        <h2>Проверки и бенчмарки</h2>
         <p class="muted">Полный набор тестов: Python-движок, Node-тесты веб-алгоритмов и браузерный smoke. Бенчмарки 720p/1080p/4K лежат в репозитории вместе с CSV/JSON.</p>
         <p class="muted">4K Game Boy: 1.95 с обработка, 2.82 с экспорт, 411 МБ peak. 4K CMYK: 15.61 / 16.54 с, 788 МБ.</p>
       </div>
-      <div class="terminal" role="img" aria-label="Результат тестов">
-        <div class="terminal-top"><span></span><span></span><span></span><b>pytest -q</b></div>
-        <pre>614 passed, 0 failed, 0 skipped
+      <div class="test-log" role="img" aria-label="Результат тестов">
+        <p class="test-log-title">pytest -q</p>
+        <pre>619 passed (до wave/mask)
+235 targeted после
 19 Node tests · browser smoke · visual_check
 Windows 10 · Python 3.11.9 · Numba · Qt offscreen</pre>
       </div>
@@ -403,8 +414,7 @@ Windows 10 · Python 3.11.9 · Numba · Qt offscreen</pre>
 
     <section id="run" class="section run">
       <div class="section-head">
-        <p class="eyebrow">Запуск</p>
-        <h2>Из исходников или из архива</h2>
+        <h2>Собрать или скачать</h2>
       </div>
       <div class="run-grid">
         <div>
@@ -417,8 +427,8 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
         </div>
         <div>
           <h3>Готовая сборка</h3>
-          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-1.0.0-win64.zip</a><br><span class="muted">118 МБ архив · ~298 МБ распакованная · Windows 10/11 x64 · без Python</span></p>
-          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.0.0/DitherStudio-1.0.0-setup.exe">DitherStudio-1.0.0-setup.exe</a><br><span class="muted">установщик · 83 МБ · .dstudio · без администратора по умолчанию</span></p>
+          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-1.1.0-win64.zip</a><br><span class="muted">118 МБ архив · ~298 МБ распакованная · Windows 10/11 x64 · без Python</span></p>
+          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe">DitherStudio-1.1.0-setup.exe</a><br><span class="muted">установщик · 83 МБ · .dstudio · без администратора по умолчанию</span></p>
           <p class="muted">Распакуйте весь архив и запустите <code>DitherStudio.exe</code>. Один <code>.exe</code> без <code>_internal</code> не работает. Сборка не подписана — SmartScreen может предупредить.</p>
         </div>
         <div>
@@ -433,8 +443,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 
     <section class="section docs">
       <div class="section-head">
-        <p class="eyebrow">Документация</p>
-        <h2>Всё, что нужно для проверки</h2>
+        <h2>Документация</h2>
       </div>
       <div class="doc-links">
         <a href="https://github.com/DmitryLeLeE/dither-studio/blob/main/README.md">README</a>

@@ -6,18 +6,18 @@
 
 <https://github.com/DmitryLeLeE/dither-studio/releases/latest>
 
-- `DitherStudio-1.0.0-win64.zip` — 123 675 579 байт (≈118 МБ), Windows 10/11 x64;
-- `DitherStudio-1.0.0-setup.exe` — 86 769 869 байт (≈83 МБ), установщик Inno Setup;
-- SHA-256 ZIP: `854fe9ac12d98980c7d53fe51198f5aaaa514169602a6f21a10253513ce0544a`;
-- SHA-256 setup: `522d68e90ff864cf66aebcacda0d05ec14894aca8a64dddedb644c6a0f34cd89`;
+- `DitherStudio-1.1.0-win64.zip` — 123 741 858 байт (≈118 МБ), Windows 10/11 x64;
+- `DitherStudio-1.1.0-setup.exe` — 86 827 009 байт (≈82,8 МБ), установщик Inno Setup;
+- SHA-256 ZIP: `7debfb739c5ff445a6453ee1124bd5032c51a1fe3563fdbdd3bf470007f3bc79`;
+- SHA-256 setup: `a215cf43390398a06481b3dfe56e6d47a79fe1c1979d5e4db443be4e63d9e869`;
 - оба файла перечислены в `SHA256SUMS.txt`;
 - распакованная папка — 298 МБ, Python не требуется;
 - распаковывать **весь архив**, а не только `.exe`.
 
-Релиз 1.0.0 опубликован 29.11.2026:
-<https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.0.0>.
-Локальная копия — `release\DitherStudio-1.0.0-win64.zip`, тот же SHA-256.
-Содержит розовую тему, `retro.film` и 20 пресетов; `dist` проверен
+Релиз 1.1.0 опубликован 29.11.2026:
+<https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>.
+Локальная копия — `release\DitherStudio-1.1.0-win64.zip`, тот же SHA-256.
+Содержит розовую тему, 31 эффект (включая wave/mask), `retro.film` и 20 пресетов; `dist` проверен
 `selftest`/`uismoke`.
 
 ## Web-версия
@@ -177,7 +177,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Ограничения
 
-- Установщик `DitherStudio-1.0.0-setup.exe` (82,8 МБ, SHA-256
+- Установщик `DitherStudio-1.1.0-setup.exe` (82,8 МБ, SHA-256
   `522D68E9...CD89`) опубликован. Проверить установку в этой среде не удалось:
   хост не запускает ни один Inno Setup, включая минимальный probe-инсталлятор;
   это ограничение среды, а не ошибка компиляции.
@@ -191,13 +191,13 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 ## Чек-лист перед передачей
 
-- [x] `pytest -q` — 614 passed.
+- [x] `pytest -q` — 619 passed.
 - [x] Node-тесты — 19 passed.
 - [x] `tools\check_version.py` — версии совпадают.
 - [x] `tools\build_exe.ps1` пересобрал `dist`; `selftest` и `uismoke` прошли.
-- [x] `tools\build_release.ps1` и `release.yml` написаны; ZIP 1.0.0 опубликован в Release.
+- [x] `tools\build_release.ps1` и `release.yml` написаны; ZIP 1.1.0 опубликован в Release.
 - [x] `tools\build_installer.ps1 -SkipBuild` собрал setup 82,8 МБ без фиктивного файла.
-- [x] Inno Setup 6 установлен, `DitherStudio-1.0.0-setup.exe` собран.
+- [x] Inno Setup 6 установлен, `DitherStudio-1.1.0-setup.exe` собран.
 - [ ] Установка/удаление и ассоциация проверены на чистой машине (среда блокирует запуск setup).
 - [ ] Сертификат и подпись `.exe`/установщика.
 - [x] `dist` пересобран после правок 29.11, `selftest`/`uismoke` прошли.

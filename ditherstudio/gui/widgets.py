@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from .icons import brand_pixmap, make_icon
+from .i18n import tr
 from .theme import COLORS
 
 
@@ -36,7 +37,7 @@ class BrandMark(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-        pixmap = brand_pixmap(self._size, COLORS["accent"])
+        pixmap = brand_pixmap(self._size, COLORS["accent"], filled=True)
         painter.drawPixmap(0, 0, pixmap)
         painter.end()
 
@@ -138,6 +139,7 @@ class StageBar(QFrame):
     modeChanged = Signal(str)
     undoClicked = Signal()
     redoClicked = Signal()
+    compareToggled = Signal(bool)
 
     def __init__(self, mode: str = "live", parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -154,7 +156,11 @@ class StageBar(QFrame):
         self._zoom_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._zoom_in = self._stage_button("add", "Увеличить (Ctrl++)", self.zoomInClicked)
         self._fit = self._stage_button("fit", "Вписать (F)", self.fitClicked)
-        for widget in (self._zoom_out, self._zoom_label, self._zoom_in, self._fit):
+        self._compare = self._stage_button("compare", tr("Сравнить (C)"), self.compareToggled)
+        self._compare.clicked.disconnect()
+        self._compare.setCheckable(True)
+        self._compare.clicked.connect(self._compare_clicked)
+        for widget in (self._zoom_out, self._zoom_label, self._zoom_in, self._fit, self._compare):
             layout.addWidget(widget)
 
         layout.addStretch(1)
@@ -188,6 +194,14 @@ class StageBar(QFrame):
     def set_mode(self, key: str) -> None:
         self.modes.set_value(key)
 
+    def _compare_clicked(self, _checked: bool = False) -> None:
+        self.compareToggled.emit(self._compare.isChecked())
+
+    def set_compare(self, enabled: bool) -> None:
+        self._compare.blockSignals(True)
+        self._compare.setChecked(bool(enabled))
+        self._compare.blockSignals(False)
+
     def mode(self) -> str:
         return self.modes.value()
 
@@ -200,6 +214,7 @@ class StageBar(QFrame):
             (self._zoom_out, "remove"),
             (self._zoom_in, "add"),
             (self._fit, "fit"),
+            (self._compare, "compare"),
             (self._undo, "undo"),
             (self._redo, "redo"),
         ):

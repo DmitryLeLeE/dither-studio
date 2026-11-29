@@ -18,6 +18,7 @@ from .effects import get_effect
 from .effects.base import RenderContext
 from .errors import PipelineError, RenderCancelled
 from .image import ImageData
+from .mask import StepMask
 from ..version import PIPELINE_FORMAT_VERSION
 
 PIPELINE_FORMAT = "ditherstudio.pipeline"
@@ -77,6 +78,7 @@ class Step:
     uid: str = field(default_factory=_new_uid)
     opacity: float = 1.0
     blend: str = "normal"
+    mask: StepMask | None = None
 
     def __post_init__(self) -> None:
         try:
@@ -95,6 +97,11 @@ class Step:
             raise PipelineError("opacity шага должен быть в диапазоне 0..1")
         if self.blend not in BLEND_KEYS:
             raise PipelineError(f"Неизвестный режим смешивания: {self.blend}")
+        if self.mask is not None and not isinstance(self.mask, StepMask):
+            try:
+                self.mask = StepMask.from_dict(self.mask)
+            except (TypeError, ValueError) as exc:
+                raise PipelineError(f"Маска шага: {exc}") from exc
         self.params = effect.normalize(self.params)
 
     @property
@@ -113,13 +120,14 @@ class Step:
             "params": copy.deepcopy(self.params),
             "opacity": float(self.opacity),
             "blend": self.blend,
+            "mask": None if self.mask is None else self.mask.to_dict(),
         }
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "Step":
         if not isinstance(data, Mapping):
             raise PipelineError("Шаг pipeline должен быть объектом")
-        allowed = {"uid", "effect", "enabled", "params", "opacity", "blend"}
+        allowed = {"uid", "effect", "enabled", "params", "opacity", "blend", "mask"}
         unknown = set(data) - allowed
         if unknown:
             raise PipelineError(f"Неизвестные поля шага: {', '.join(sorted(unknown))}")
@@ -138,6 +146,7 @@ class Step:
             uid=str(uid),
             opacity=data.get("opacity", 1.0),
             blend=data.get("blend", "normal"),
+            mask=data.get("mask"),
         )
 
     def copy(self) -> "Step":
@@ -148,6 +157,7 @@ class Step:
             uid=_new_uid(),
             opacity=self.opacity,
             blend=self.blend,
+            mask=None if self.mask is None else self.mask.copy(),
         )
 
 
@@ -408,7 +418,19 @@ class Pipeline:
                 raise PipelineError(f"Эффект {effect.name} вернул не ImageData")
             if result.size != image.size:
                 raise PipelineError(f"Эффект {effect.name} изменил размер изображения")
-            if step.opacity < 0.999 or step.blend != "normal":
+            if step.mask is not None:
+                alpha = step.mask.alpha(current.width, current.height)
+                alpha = alpha * float(step.opacity)
+                mixed = blend_arrays(current.rgb, result.rgb, step.blend, 1.0)
+                result = result.with_rgb(
+                    np.clip(
+                        current.rgb * (1.0 - alpha[:, :, None])
+                        + mixed * alpha[:, :, None],
+                        0.0,
+                        1.0,
+                    ).astype(np.float32)
+                )
+            elif step.opacity < 0.999 or step.blend != "normal":
                 result = result.with_rgb(
                     blend_arrays(current.rgb, result.rgb, step.blend, step.opacity)
                 )

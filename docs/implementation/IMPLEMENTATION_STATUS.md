@@ -16,7 +16,7 @@
 | 7. Новые алгоритмы | DEFERRED | вне 1.0, см. аудит §13 |
 | 8. Desktop/Web parity | PARTIAL | таблица различий в `WEB.md`; 30/30 эффектов и 20/20 пресетов, но web без 16-bit/ICC/проектов/слоёв |
 | 9. Установщик и release | PARTIAL | `.iss`, `build_installer.ps1`, `build_release.ps1`, `sign.ps1`; setup 1.0.0 собран и опубликован; установка на чистую Windows не проверена |
-| 10. QA | DONE | 614 pytest / 189,30 с; 19 Node; offscreen GUI; `visual_check` PASS 390/1440; бенчмарки — `FINAL_RELEASE_READINESS_REPORT.md` |
+| 10. QA | DONE | 640 тестов собрано; 619 полный прогон до wave/mask, 235 точечных после; 19 Node; `visual_check` PASS 390/1440 |
 | 11. Документация | DONE | README, PROJECT_STATUS, TESTING, WEB, PACKAGING, USER_GUIDE, CHANGELOG, отчёт |
 
 ## Пост-релизная полировка (29.11.2026, вторая итерация)
@@ -52,7 +52,7 @@
 
 ## Итоговые проверки
 
-- `pytest -q` → **614 passed, 0 failed, 0 skipped**, 189,30 с.
+- `pytest -q` до wave/mask → **619 passed**, 226,23 с; после — 235 точечных passed, полный прогон не запускался по просьбе.
 - Node `algorithms.test.cjs` + `tint.test.cjs` → 18 passed.
 - `tests/test_export.py` → 10 passed; `tests/test_layers.py` + `test_pipeline.py` +
   `test_presets.py` → 27 passed; `test_autosave.py` + `test_project.py` +

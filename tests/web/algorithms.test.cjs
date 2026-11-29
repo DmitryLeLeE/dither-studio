@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 22 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 22);
+test('all 23 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 23);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });
@@ -116,7 +116,7 @@ test('13 palettes are available and no effect is an alias', () => {
 
 test('new print, retro and glitch effects are deterministic', () => {
   const image = gradient(48, 36);
-  for (const id of ['halftone.riso', 'retro.lcd', 'glitch.datamosh']) {
+  for (const id of ['halftone.riso', 'retro.lcd', 'glitch.datamosh', 'glitch.jpeg']) {
     const params = A.defaults(id);
     const first = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });
     const second = A.applyPipeline(image, [{ effect: id, params, enabled: true }], { scale: 1 });

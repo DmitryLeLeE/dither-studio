@@ -124,9 +124,8 @@
     jpeg_damage: {
       label: 'JPEG Damage',
       steps: [
-        ['glitch.datamosh', { block: 28, intensity: 0.5, smear: 0.35, seed: 12 }],
-        ['glitch.channel_shift', { dx: 2, dy: -2 }],
-        ['dither.ordered', { matrix: 2, palette: '1bit', strength: 0.35, pixel: 2 }]
+        ['glitch.jpeg', { quality: 30, corruption: 0.01, seed: 12 }],
+        ['glitch.channel_shift', { dx: 2, dy: -2 }]
       ]
     }
   };

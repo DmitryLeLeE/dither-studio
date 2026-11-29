@@ -1070,6 +1070,65 @@
     return { width, height, data: out };
   }
 
+  function jpegDamage(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(img.data);
+    const quality = clamp(Number(params.quality) || 35, 1, 95);
+    const severity = clamp(1 - quality / 100, 0, 1);
+    const corruption = clamp(Number(params.corruption) || 0, 0, 0.08);
+    const random = makeRng(Number(params.seed) || 12);
+    const block = 8;
+    for (let by = 0; by < height; by += block) {
+      for (let bx = 0; bx < width; bx += block) {
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let count = 0;
+        const yEnd = Math.min(height, by + block);
+        const xEnd = Math.min(width, bx + block);
+        for (let y = by; y < yEnd; y += 1) {
+          for (let x = bx; x < xEnd; x += 1) {
+            const i = (y * width + x) * 4;
+            r += out[i];
+            g += out[i + 1];
+            b += out[i + 2];
+            count += 1;
+          }
+        }
+        r /= count;
+        g /= count;
+        b /= count;
+        for (let y = by; y < yEnd; y += 1) {
+          for (let x = bx; x < xEnd; x += 1) {
+            const i = (y * width + x) * 4;
+            const flatten = 1 - severity * 0.55;
+            const ring = Math.sin((x - bx) * 1.9) * Math.sin((y - by) * 1.9) * severity * 22;
+            out[i] = clamp(r + (out[i] - r) * flatten + ring, 0, 255);
+            out[i + 1] = clamp(g + (out[i + 1] - g) * flatten + ring, 0, 255);
+            out[i + 2] = clamp(b + (out[i + 2] - b) * flatten + ring, 0, 255);
+          }
+        }
+        if (corruption > 0 && random() < corruption * 6) {
+          const targetX = Math.floor(random() * Math.max(1, width / block)) * block;
+          const targetY = Math.floor(random() * Math.max(1, height / block)) * block;
+          for (let y = 0; y < Math.min(block, height - by); y += 1) {
+            for (let x = 0; x < Math.min(block, width - bx); x += 1) {
+              const dst = ((by + y) * width + bx + x) * 4;
+              const sy = Math.min(height - 1, targetY + y);
+              const sx = Math.min(width - 1, targetX + x);
+              const src = (sy * width + sx) * 4;
+              out[dst] = out[src];
+              out[dst + 1] = out[src + 1];
+              out[dst + 2] = out[src + 2];
+            }
+          }
+        }
+      }
+    }
+    return { width, height, data: out };
+  }
+
   const effects = {
     'dither.error_diffusion': {
       name: 'Диффузия ошибки',
@@ -1284,6 +1343,16 @@
         { key: 'seed', label: 'Зерно', type: 'int', default: 21, min: 0, max: 99999, step: 1 }
       ],
       apply: datamosh
+    },
+    'glitch.jpeg': {
+      name: 'JPEG-повреждение', category: 'Glitch',
+      description: 'Блочные артефакты сжатия, ringing и потерянные макроблоки.',
+      params: [
+        { key: 'quality', label: 'Качество', type: 'range', default: 30, min: 1, max: 95, step: 1 },
+        { key: 'corruption', label: 'Повреждение', type: 'range', default: 0.01, min: 0, max: 0.08, step: 0.005 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 12, min: 0, max: 99999, step: 1 }
+      ],
+      apply: jpegDamage
     },
     'color.grayscale': {
       name: 'Ч/б', category: 'Цвет',

@@ -250,11 +250,12 @@ class VTHeffect(Effect):
     type_id = "retro.vhs"
     name = "VHS / видеомагнитофон"
     category = "Retro"
-    description = "Дрожание строк, растекание цвета, полосы трекинга и шум ленты."
+    description = "Дрожание строк, задержка цвета, полосы трекинга, головка и выпадения."
     params = (
         Param("jitter", "Дрожание, px", "float", 2.0, 0.0, 30.0, 0.5),
-        Param("chroma_bleed", "Растекание цвета", "float", 2.0, 0.0, 20.0, 0.5),
+        Param("chroma_bleed", "Задержка цвета, px", "float", 2.0, 0.0, 20.0, 0.5),
         Param("tracking", "Трекинг", "float", 0.35, 0.0, 1.0, 0.05),
+        Param("dropout", "Выпадения", "float", 0.35, 0.0, 1.0, 0.05),
         Param("noise", "Шум", "float", 0.08, 0.0, 0.5, 0.01),
         Param("seed", "Зерно", "seed", 7, 0, 2_147_483_647),
     )
@@ -264,20 +265,33 @@ class VTHeffect(Effect):
         height, width = image.height, image.width
         rng = np.random.default_rng(int(params["seed"]))
         jitter = ctx.px_float(float(params["jitter"]))
+        tracking = float(params["tracking"])
+
+        # Time-base error: slow wobble plus per-line noise.
+        ys = np.arange(height, dtype=np.float32)
         offsets = np.zeros(height, dtype=np.float32)
         if jitter > 0:
-            ys = np.arange(height, dtype=np.float32)
-            offsets += jitter * 0.35 * np.sin(ys * 0.11 + 0.7)
-            offsets += rng.normal(0.0, jitter * 0.18, height).astype(np.float32)
-        band_mask = np.zeros(height, dtype=np.float32)
-        if params["tracking"] > 0:
+            offsets += jitter * (
+                0.55 * np.sin(ys / max(1.0, height) * np.pi * 4.0 + 0.7)
+                + 0.18 * np.sin(ys * 0.37 + 1.1)
+            )
+            offsets += rng.normal(0.0, jitter * 0.10, height).astype(np.float32)
+        band_gain = np.zeros(height, dtype=np.float32)
+        if tracking > 0:
             for _ in range(int(rng.integers(2, 6))):
-                center = int(rng.integers(0, max(1, height)))
-                thickness = int(max(2, rng.integers(2, max(3, height // 12))))
-                start = max(0, center - thickness // 2)
+                thickness = int(max(2, rng.integers(2, max(3, height // 10))))
+                start = int(rng.integers(0, max(1, height - thickness)))
                 end = min(height, start + thickness)
-                band_mask[start:end] = np.maximum(band_mask[start:end], rng.random())
-                offsets[start:end] += float(params["tracking"]) * width * 0.08 * rng.normal()
+                strength = tracking * width * float(rng.uniform(0.025, 0.09))
+                offsets[start:end] += strength * (1.0 if rng.random() < 0.5 else -1.0)
+                band_gain[start:end] = np.maximum(
+                    band_gain[start:end], float(rng.uniform(0.25, 1.0))
+                )
+
+        # Head-switching noise lives in the last few percent of the frame.
+        switch_rows = max(2, int(round(height * 0.035)))
+        if switch_rows < height:
+            offsets[-switch_rows:] += tracking * width * 0.10 * rng.normal()
         shifted = np.empty_like(image.rgb)
         for channel in range(3):
             shifted[:, :, channel] = shift_rows(image.rgb[:, :, channel], offsets)
@@ -285,17 +299,38 @@ class VTHeffect(Effect):
 
         y, i, q = yiq_from_rgb(shifted)
         bleed = ctx.px_float(float(params["chroma_bleed"]))
-        if bleed >= 1.0:
-            radius = int(round(bleed))
+        if bleed >= 0.5:
+            # Colour-under: chroma lags behind luma and smears horizontally.
+            i = shift_plane(i, bleed * 0.9, 0.0)
+            q = shift_plane(q, bleed * 0.9, 0.0)
+            radius = max(1, int(round(bleed * 0.5)))
             i = box_blur_plane(i, radius, passes=2)
             q = box_blur_plane(q, radius, passes=2)
         result = rgb_from_yiq(y, i, q)
-        if band_mask.any():
-            result = result + (band_mask * float(params["tracking"]) * 0.12)[:, None, None]
+        if band_gain.any():
+            result += (band_gain * tracking * 0.14)[:, None, None]
+
+        if switch_rows < height:
+            band = result[-switch_rows:]
+            band *= 0.82
+            band += rng.normal(0.0, 0.28, band.shape).astype(np.float32)
+            band[:, :, 0] += 0.05
+
+        dropout = float(params["dropout"])
+        count = int(width * height * 0.00004 * (0.2 + dropout * 8.0))
+        for _ in range(count):
+            y0 = int(rng.integers(0, max(1, height - switch_rows)))
+            x0 = int(rng.integers(0, width))
+            length = int(rng.integers(1, max(2, width // 30)))
+            x1 = min(width, x0 + length)
+            value = float(rng.uniform(0.65, 1.0))
+            result[y0, x0:x1] = result[y0, x0:x1] * 0.25 + value * 0.75
+
         noise_amount = float(params["noise"])
         if noise_amount > 0:
-            noise = rng.normal(0.0, noise_amount, (height, width, 1)).astype(np.float32)
-            result = result + noise
+            grain = rng.normal(0.0, noise_amount, (height, width, 1)).astype(np.float32)
+            result = result + grain
+            result[:, :, 1:] += rng.normal(0.0, noise_amount * 0.35, (height, width, 2))
         ctx.report(1.0)
         return self._result(image, result)
 
@@ -353,6 +388,72 @@ class CRTScreenEffect(Effect):
         return self._result(image, result)
 
 
+class LCDEffect(Effect):
+    type_id = "retro.lcd"
+    name = "LCD-экран (Game Boy)"
+    category = "Retro"
+    description = "Крупные пиксели DMG, сетка матрицы, послесвечение и зелёное свечение."
+    params = (
+        Param(
+            "block",
+            "Пиксель, px",
+            "float",
+            3.0,
+            2.0,
+            24.0,
+            0.5,
+            help="Размер пикселя при ширине 1000 px",
+        ),
+        Param("grid", "Сетка", "float", 0.25, 0.0, 1.0, 0.05),
+        Param("ghost", "Послесвечение", "float", 0.15, 0.0, 1.0, 0.05),
+        Param("glow", "Свечение", "float", 0.25, 0.0, 1.0, 0.05),
+    )
+
+    #: Classic DMG palette, dark to light.
+    _DMG = np.array(
+        [[15, 56, 15], [48, 98, 48], [139, 172, 15], [155, 188, 15]], dtype=np.float32
+    ) / 255.0
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        block = max(2, int(round(ctx.px_float(float(params["block"]), minimum=2.0))))
+        pad_y = (-height) % block
+        pad_x = (-width) % block
+        padded = np.pad(image.rgb, ((0, pad_y), (0, pad_x), (0, 0)), mode="edge")
+        ph, pw = padded.shape[:2]
+        cells = padded.reshape(ph // block, block, pw // block, block, 3).mean(axis=(1, 3))
+        lum = luminance(cells)
+        index = np.clip(np.rint((1.0 - lum) * 3.0), 0, 3).astype(np.int32)
+        pixels = self._DMG[index]
+        result = np.repeat(np.repeat(pixels, block, axis=0), block, axis=1)[:height, :width]
+
+        ghost = float(params["ghost"])
+        if ghost > 0.0:
+            delayed = np.empty_like(result)
+            for channel in range(3):
+                delayed[:, :, channel] = shift_plane(
+                    result[:, :, channel], -block * 0.75, 0.0
+                )
+            result = result * (1.0 - ghost) + delayed * ghost
+
+        grid = float(params["grid"])
+        if grid > 0.0:
+            ys = (np.arange(height) % block)[:, None]
+            xs = (np.arange(width) % block)[None, :]
+            line = ((ys == 0) | (xs == 0)).astype(np.float32)
+            result *= 1.0 - line[:, :, None] * grid * 0.75
+
+        glow = float(params["glow"])
+        if glow > 0.0:
+            bright = np.clip(luminance(result) - 0.45, 0.0, 1.0)
+            radius = max(1, block)
+            halo = box_blur_plane(bright, radius, passes=2)
+            result = result + halo[:, :, None] * glow * np.array([0.45, 0.85, 0.25])
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
 EFFECTS = (
     ScanlinesEffect(),
     CRTMaskEffect(),
@@ -363,4 +464,5 @@ EFFECTS = (
     DuotoneEffect(),
     VTHeffect(),
     CRTScreenEffect(),
+    LCDEffect(),
 )

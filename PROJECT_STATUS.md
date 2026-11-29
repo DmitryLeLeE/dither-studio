@@ -10,10 +10,10 @@
 | Показатель | Значение |
 |---|---|
 | Версия | 0.1.0 |
-| Эффектов | 26 |
+| Эффектов | 29 |
 | Встроенных палитр | 13 |
 | Встроенных пресетов | 12 |
-| Автотестов | 508 passed, 0 failed, 0 skipped |
+| Автотестов | 557 passed, 0 failed, 0 skipped |
 | Время тестов | ~40 с (Windows 10, Python 3.11.9, 8 ядер) |
 | Бенчмарк 4K Game Boy | 1.95 с обработка, 2.82 с экспорт, 411 МБ peak |
 | Бенчмарк 4K CMYK | 15.61 с обработка, 16.54 с экспорт, 788 МБ peak |
@@ -57,7 +57,7 @@
 | Zoom/pan, fit, 100% | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | OK | 100% до 24 Мп — полный рендер; больше — увеличенное превью, тайлов нет |
 | Drag & drop изображений/проектов | Implemented | `gui/main_window.py` | ручной прогон | OK | — |
 | CLI `render/presets/effects/batch/selftest/uismoke` | Implemented | `cli.py` | `test_cli.py` (5), `test_batch.py` (10) | OK | Русский вывод зависит от кодовой страницы консоли |
-| Unit/edge/regression tests | Implemented | `tests/` | 508 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
+| Unit/edge/regression tests | Implemented | `tests/` | 557 | 0 failed, 0 skipped | Покрытие не измерялось отдельным инструментом |
 | Бенчмарки 720p/1080p/4K | Implemented | `benchmarks/benchmark.py` | реальный прогон | CSV/JSON сохранены | Числа зависят от машины |
 | Документация (README, ARCHITECTURE, ALGORITHMS, USER_GUIDE, TESTING, PACKAGING, ROADMAP, CHANGELOG, DECISIONS, STATUS) | Implemented | корень проекта | ручная проверка | OK | — |
 | Портативная сборка `.exe` (one-folder) | Implemented | `tools/build_exe.ps1`, `tools/launcher.py`, `tools/make_icon.py` | ручная: `selftest`, `uismoke`, обычный запуск | 298 МБ, selftest exit 0, GUI 1280×800, окно с заголовком | Нет подписи кода; первый JIT дольше |
@@ -68,7 +68,7 @@
 | 16-bit экспорт и ICC-профиль | Planned | — | — | — | — |
 | Yliluoma / void-and-cluster | Planned | — | — | — | — |
 | Английская локализация | Planned | — | — | — | — |
-| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 508 pytest; Linux: 12 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
+| CI на GitHub Actions | Implemented | `.github/workflows/ci.yml` | push/PR/manual | Windows: 557 pytest; Linux: 12 Node; Chromium: smoke | Установка зависимостей и Chromium в CI занимает минуты |
 | GPU-рендер | Not used | — | — | — | Сознательно вне области |
 | Сетевые функции | Not used | — | — | — | Приложение полностью локальное |
 
@@ -76,12 +76,12 @@
 
 Выполнено 27.11.2026:
 
-1. `pytest -q` → **508 passed**.
+1. `pytest -q` → **557 passed**.
 2. `tools/make_golden.py` → 12 golden-файлов, хеши совпадают при повторном прогоне.
 3. `benchmarks/benchmark.py` → 6 сценариев, CSV/JSON в `benchmarks/results/`.
 4. Ручной запуск GUI offscreen: открытие изображения, 3 эффекта, превью 0.3 с,
    скриншот; экспорт через CLI.
-5. Проверка, что все 26 эффектов применяются к 1×1, чёрному, белому, серому,
+5. Проверка, что все 29 эффектов применяются к 1×1, чёрному, белому, серому,
    прозрачному и нечётным размерам.
 6. Пакетная обработка: 3 файла + вложенная папка, повторный запуск пропускает
    существующие, CSV-отчёт, повреждённый файл не останавливает очередь, CLI
@@ -125,7 +125,7 @@
 12. **DPI/метаданные** не сохраняются при экспорте.
 13. **Numba** обязателен для приемлемой скорости; без него включается медленный
     Python-резерв (корректный, но непригодный для 4K).
-14. **Web-версия** — 19 эффектов из 26, лимит 24 Мп, нет batch/TIFF/ICC и
+14. **Web-версия** — 19 эффектов из 29, лимит 24 Мп, нет batch/TIFF/ICC и
     JPEG-corruption. Tap-target основных контролов на мобильном — 44 px.
 
 ## Что не делалось и почему

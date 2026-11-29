@@ -251,8 +251,11 @@ class JPEGDamageEffect(Effect):
                     data[int(position)] ^= int(bit)
             try:
                 decoded = _decode_jpeg(bytes(data))
-                ctx.report(1.0)
-                return self._result(image, decoded)
+                deviation = float(decoded.std())
+                original = float(image.rgb.std())
+                if deviation >= original * 0.55 and float(decoded.mean()) > 0.02:
+                    ctx.report(1.0)
+                    return self._result(image, decoded)
             except (UnidentifiedImageError, OSError, ValueError):
                 ctx.check_cancel()
         # Too much damage for the decoder: return a clean recompression so a
@@ -264,6 +267,78 @@ class JPEGDamageEffect(Effect):
         return self._result(image, decoded)
 
 
+class DatamoshEffect(Effect):
+    type_id = "glitch.datamosh"
+    name = "Датамош"
+    category = "Glitch"
+    description = (
+        "Макроблоки съезжают по общему вектору движения, цвет размазывается "
+        "хвостом — как при потерянных I-кадрах в сжатом видео."
+    )
+    params = (
+        Param(
+            "block",
+            "Макроблок, px",
+            "float",
+            40.0,
+            8.0,
+            160.0,
+            4.0,
+            help="Размер блока при ширине 1000 px",
+        ),
+        Param("intensity", "Смещение", "float", 0.6, 0.0, 2.0, 0.05),
+        Param("smear", "Хвост цвета", "float", 0.6, 0.0, 1.0, 0.05),
+        Param("direction", "Направление", "choice", "horizontal", choices=_DIRECTIONS),
+        Param("seed", "Зерно", "seed", 11, 0, 2_147_483_647),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        rng = np.random.default_rng(int(params["seed"]))
+        block = max(4, ctx.px(int(params["block"])))
+        vertical = params["direction"] == "vertical"
+        source = np.transpose(image.rgb, (1, 0, 2)) if vertical else image.rgb
+        sh, sw = source.shape[:2]
+        result = source.copy()
+        max_shift = max(1, int(round(block * float(params["intensity"]))))
+        by = 0
+        while by < sh:
+            bh = min(block, sh - by)
+            # One motion vector per macroblock row keeps the shift coherent.
+            dy = int(rng.integers(-max_shift, max_shift + 1)) if not vertical else 0
+            dx = int(rng.integers(-max_shift, max_shift + 1)) if vertical else 0
+            bx = 0
+            while bx < sw:
+                bw = min(block, sw - bx)
+                local_dx = dx + int(rng.integers(-max_shift, max_shift + 1))
+                local_dy = dy + int(rng.integers(-max_shift, max_shift + 1))
+                sy = (by + local_dy) % sh
+                sx = (bx + local_dx) % sw
+                rows = (np.arange(sy, sy + bh) % sh)
+                cols = (np.arange(sx, sx + bw) % sw)
+                result[by : by + bh, bx : bx + bw] = result[np.ix_(rows, cols)]
+                bx += block
+            by += block
+            ctx.check_cancel()
+
+        smear = float(params["smear"])
+        if smear > 0.0:
+            for step in range(1, 4):
+                trail = np.empty_like(result)
+                distance = block * smear * 1.6 * step
+                for channel in range(3):
+                    trail[:, :, channel] = shift_plane(
+                        result[:, :, channel], distance, 0.0
+                    )
+                result = result * (1.0 - 0.32 * smear / step) + trail * (0.32 * smear / step)
+
+        if vertical:
+            result = np.transpose(result, (1, 0, 2))
+        ctx.report(1.0)
+        return self._result(image, result)
+
+
 EFFECTS = (
     ChannelShiftEffect(),
     SliceEffect(),
@@ -271,4 +346,5 @@ EFFECTS = (
     PixelSortEffect(),
     NoiseEffect(),
     JPEGDamageEffect(),
+    DatamoshEffect(),
 )

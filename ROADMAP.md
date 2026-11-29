@@ -16,7 +16,7 @@
 | 5 | Glitch: slice, block, pixel sort, channel shift, noise, JPEG | Implemented |
 | 6 | GUI: превью, pipeline, параметры, пресеты, экспорт, undo/redo, фоновые задачи | Implemented |
 | 6a | Редизайн интерфейса по референсу Dither Boy: рельс страниц, аккордеон параметров, три темы, FULL/LIVE/STILL, правая колонка | Implemented |
-| 7 | Tests: unit, edge cases, regression, CLI, GUI, 508 тестов | Implemented |
+| 7 | Tests: unit, edge cases, regression, CLI, GUI, 557 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
 | 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 19 эффектов, pipeline, экспорт | Implemented |

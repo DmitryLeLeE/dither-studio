@@ -346,3 +346,128 @@ def test_repeated_application_is_valid(photo):
     first = effect.apply(photo, params, RenderContext())
     second = effect.apply(first, params, RenderContext())
     assert_valid_image(second, photo.height, photo.width)
+
+
+def test_spatial_parameters_scale_with_image_size():
+    from ditherstudio.core.effects._utils import px, size_unit
+
+    assert size_unit(1000, 500) == pytest.approx(1.0)
+    assert size_unit(2000, 1000) == pytest.approx(2.0)
+    assert px(10, 1000, 500) == pytest.approx(10.0)
+    assert px(10, 2000, 1000) == pytest.approx(20.0)
+    assert px(0.1, 100, 100, minimum=2.0) == pytest.approx(2.0)
+
+
+def test_am_coverage_is_size_independent():
+    effect = get_effect("halftone.am")
+    params = effect.normalize({"cell": 10.0, "samples": 1, "dot_gain": 0.0})
+    for size in (128, 512):
+        image = ImageData(np.full((size, size, 3), 0.5, dtype=np.float32))
+        out = effect.apply(image, params, RenderContext())
+        coverage = 1.0 - float(out.rgb.mean())
+        assert coverage == pytest.approx(0.5, abs=0.02)
+
+
+def test_cmyk_gcr_and_ink_limit_change_output():
+    effect = get_effect("halftone.cmyk")
+    photo = ImageData(np.full((64, 64, 3), 0.5, dtype=np.float32))
+    neutral = effect.apply(photo, effect.normalize({"samples": 1, "black": 1.0}), RenderContext())
+    assert np.isfinite(neutral.rgb).all()
+    # A neutral input must stay neutral after GCR separations.
+    spread = neutral.rgb.max(axis=2) - neutral.rgb.min(axis=2)
+    assert float(spread.mean()) < 0.03
+    cmy = effect.apply(photo, effect.normalize({"samples": 1, "black": 0.0}), RenderContext())
+    assert not np.array_equal(cmy.rgb, neutral.rgb)
+    red = ImageData(np.tile(np.array([1.0, 0.0, 0.0], dtype=np.float32), (32, 32, 1)))
+    low_limit = effect.apply(
+        red, effect.normalize({"samples": 1, "black": 0.0, "ink_limit": 100.0}), RenderContext()
+    )
+    high_limit = effect.apply(
+        red, effect.normalize({"samples": 1, "black": 0.0, "ink_limit": 300.0}), RenderContext()
+    )
+    assert float(low_limit.rgb.mean()) > float(high_limit.rgb.mean())
+
+
+def test_riso_keeps_paper_white_and_prints_black():
+    effect = get_effect("halftone.riso")
+    params = effect.normalize(
+        {"grain": 0.0, "paper": "#F5EFE2", "dot_gain": 0.0, "second_density": 1.0}
+    )
+    white = ImageData(np.ones((64, 64, 3), dtype=np.float32))
+    paper = effect.apply(white, params, RenderContext())
+    np.testing.assert_allclose(
+        paper.rgb[0, 0], np.array([0.9608, 0.9373, 0.8863], dtype=np.float32), atol=0.01
+    )
+    black = ImageData(np.zeros((64, 64, 3), dtype=np.float32))
+    ink = effect.apply(black, params, RenderContext())
+    assert float(ink.rgb.mean()) < 0.2
+    assert float(ink.rgb.mean()) < float(paper.rgb.mean())
+
+
+def test_riso_is_deterministic_and_bounded(photo):
+    effect = get_effect("halftone.riso")
+    params = effect.normalize({"cell": 8.0, "grain": 0.3, "misregistration": 2.0})
+    first = effect.apply(photo, params, RenderContext())
+    second = effect.apply(photo, params, RenderContext())
+    np.testing.assert_array_equal(first.rgb, second.rgb)
+    assert_valid_image(first, photo.height, photo.width)
+
+
+def test_lcd_quantizes_to_dmg_palette():
+    effect = get_effect("retro.lcd")
+    params = effect.normalize({"block": 4.0, "grid": 0.0, "ghost": 0.0, "glow": 0.0})
+    gradient = np.repeat(
+        np.linspace(0.0, 1.0, 64, dtype=np.float32)[None, :, None], 64, axis=0
+    ).repeat(3, axis=2)
+    image = ImageData(gradient)
+    out = effect.apply(image, params, RenderContext())
+    unique = np.unique(np.round(out.rgb.reshape(-1, 3), 3), axis=0)
+    assert len(unique) <= 4
+    palette = {tuple(row) for row in np.round(effect._DMG, 3)}
+    assert {tuple(row) for row in unique}.issubset(palette)
+
+
+def test_lcd_deterministic_and_bounded(photo):
+    effect = get_effect("retro.lcd")
+    params = effect.normalize({"block": 6.0, "grid": 0.3, "ghost": 0.2, "glow": 0.4})
+    first = effect.apply(photo, params, RenderContext())
+    second = effect.apply(photo, params, RenderContext())
+    np.testing.assert_array_equal(first.rgb, second.rgb)
+    assert_valid_image(first, photo.height, photo.width)
+
+
+def test_vhs_head_switch_band_is_noisier(photo):
+    effect = get_effect("retro.vhs")
+    params = effect.normalize({"jitter": 0.0, "chroma_bleed": 0.0, "tracking": 0.0, "noise": 0.0, "dropout": 1.0, "seed": 5})
+    out = effect.apply(photo, params, RenderContext())
+    base = float(np.abs(out.rgb - photo.rgb).mean())
+    assert base > 0.0
+    quiet = effect.apply(
+        photo,
+        effect.normalize({"jitter": 0.0, "chroma_bleed": 0.0, "tracking": 0.0, "noise": 0.0, "dropout": 0.0, "seed": 5}),
+        RenderContext(),
+    )
+    assert float(np.abs(out.rgb - quiet.rgb).mean()) > 0.0002
+    assert float(np.abs(out.rgb - quiet.rgb).max()) > 0.05
+
+
+def test_datamosh_is_deterministic_and_moves_blocks(photo):
+    effect = get_effect("glitch.datamosh")
+    params = effect.normalize({"block": 24.0, "intensity": 1.0, "smear": 0.6, "seed": 9})
+    first = effect.apply(photo, params, RenderContext())
+    second = effect.apply(photo, params, RenderContext())
+    np.testing.assert_array_equal(first.rgb, second.rgb)
+    assert_valid_image(first, photo.height, photo.width)
+    assert float(np.abs(first.rgb - photo.rgb).mean()) > 0.01
+    quiet = effect.apply(photo, effect.normalize({"intensity": 0.0, "smear": 0.0}), RenderContext())
+    assert float(np.abs(first.rgb - quiet.rgb).mean()) > 0.005
+
+
+def test_datamosh_vertical_direction(photo):
+    effect = get_effect("glitch.datamosh")
+    out = effect.apply(
+        photo,
+        effect.normalize({"direction": "vertical", "block": 30.0, "seed": 2}),
+        RenderContext(),
+    )
+    assert_valid_image(out, photo.height, photo.width)

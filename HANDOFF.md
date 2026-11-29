@@ -1,6 +1,6 @@
 # Handoff — состояние проекта на 28.11.2026
 
-**Статус:** Windows-приложение и веб-версия собраны и проверены. 508 pytest,
+**Статус:** Windows-приложение и веб-версия собраны и проверены. 557 pytest,
 6 Node-тестов web-алгоритмов, Playwright smoke, реальные бенчмарки,
 portable `.exe` и GitHub Pages. Интерфейс перестроен по референсу Dither Boy
 (рельс страниц, аккордеон параметров, три темы, режимы FULL/LIVE/STILL).
@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 ## 3. Проверенное состояние
 
-- `pytest -q` → **508 passed, 0 failed, 0 skipped** (~85 с).
+- `pytest -q` → **557 passed, 0 failed, 0 skipped** (~85 с).
 - Интерфейс: рельс страниц (Параметры/Библиотека/Pipeline), аккордеон параметров
   со сбросом группы, три темы (тёмная/кремовая/розовая) с мгновенным
   переключением, режимы FULL/LIVE/STILL, панель зума и undo/redo на холсте,
@@ -72,7 +72,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
   генератор — `tools\screenshot_ui.py`.
 - Формат экспорта из правой колонки подставляется в диалог (тест
   `test_export_dialog_preselects_format`).
-- 26 эффектов (8 ядер диффузии + Riemersma), 13 палитр, 12 пресетов.
+- 29 эффектов (8 ядер диффузии + Riemersma), 13 палитр, 12 пресетов.
 - 4K Game Boy: 1.95 с обработка / 2.82 с экспорт / 411 МБ peak.
 - 4K CMYK: 15.61 с / 16.54 с / 788 МБ peak.
 - GUI offscreen: открытие 1200×800, пресет VHS, превью 535 мс, screenshot
@@ -85,7 +85,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 - Полный 100%: для изображений до 24 Мп `1:1` запускает `render_full` в фоне,
   `RenderResult.full=True`; тест на 2400×1800, скриншот `docs/screenshot-100.png`.
   Для >24 Мп — превью.
-- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 508 тестов.
+- Riemersma: 720p 1-bit — 0.757 с; 1×1, 1×17, 17×1, 3×2 и alpha; 557 тестов.
 - Web-версия: 19 эффектов, 8 пресетов; новый макет (рельс, аккордеон, три темы,
   FULL/LIVE/STILL, правая колонка, блок тона). Playwright smoke 28.11.2026:
   стартовый VHS+scanlines 1200×800, добавление эффекта → 3 шага, сравнение,

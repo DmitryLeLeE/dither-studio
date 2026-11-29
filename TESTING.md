@@ -18,7 +18,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
   --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
 
-На текущей машине: **508 passed, 0 failed, 0 skipped** за ~85 секунд
+На текущей машине: **557 passed, 0 failed, 0 skipped** за ~85 секунд
 (Windows 10, Python 3.11.9, 8 ядер, Numba JIT).
 
 ## 2. Что покрыто
@@ -29,7 +29,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 | `test_color.py` | 11 | sRGB↔linear, Oklab round-trip, hex, палитры, nearest, median cut, blue-noise спектр |
 | `test_params.py` | 8 | типы, диапазоны, неизвестные ключи, bool vs int, цвет, палитра, defaults |
 | `test_pipeline.py` | 12 | редактирование, порядок, сериализация, ошибки формата/версии/uid, прогресс, отмена |
-| `test_effects.py` | 141 | все 26 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, формы, каналы, сортировка, JPEG |
+| `test_effects.py` | 163 | все 29 эффектов: форма, диапазон, детерминизм, 1×1, альфа; тон-репродукция растра, CMYK GCR, Riso, LCD, VHS, датамош, JPEG |
 | `test_edge_cases.py` | 241 | каждый эффект на 1×1, 1×17, 17×1, 2×3, 3×2, 37×29, чёрном, белом, сером; прозрачный PNG; цепочки |
 | `test_presets.py` | 6 | валидность и различимость 12 пресетов, пользовательские пресеты |
 | `test_project.py` | 7 | round-trip, относительные пути, версии, отказ перезаписи, тон |
@@ -228,8 +228,8 @@ Start-Process .\dist\DitherStudio\DitherStudio.exe `
 Реальный прогон 28.11.2026: run `46121395677` — все три job **success**
 (Windows 478 pytest, Ubuntu 6 Node, Ubuntu Chromium browser smoke).
 После редизайна интерфейса локально: 484 pytest; затем добавлен тон —
-508 pytest и 12 Node-тестов. Прогон `46177796276` (коммит `f6a9ee9`) — все три
-job **success** (Windows 508 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
+557 pytest и 12 Node-тестов. Прогон `46177796276` (коммит `f6a9ee9`) — все три
+job **success** (Windows 557 pytest, Ubuntu 12 Node, Chromium smoke с тоном).
 
 ## 7. Скриншоты интерфейса
 

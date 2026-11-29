@@ -5,6 +5,23 @@ from __future__ import annotations
 import numpy as np
 
 
+def size_unit(width: int, height: int, reference: float = 1000.0) -> float:
+    """Scale factor for spatial parameters.
+
+    Effects describe distances in pixels *at a 1000 px reference size*, so the
+    same preset looks identical on a 800 px preview and a 4000 px export.  The
+    old absolute-pixel behaviour made dots and scanlines vanish on large photos.
+    """
+
+    return max(1.0, float(max(int(width), int(height)))) / float(reference)
+
+
+def px(value: float, width: int, height: int, *, minimum: float = 1.0) -> float:
+    """Convert a reference-size distance to pixels of this image."""
+
+    return max(float(minimum), float(value) * size_unit(width, height))
+
+
 def box_blur_plane(plane: np.ndarray, radius: int, passes: int = 1) -> np.ndarray:
     """Separable box blur with edge padding (used as a cheap Gaussian)."""
 

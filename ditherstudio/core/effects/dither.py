@@ -13,6 +13,7 @@ from ..errors import RenderCancelled
 from ..image import ImageData
 from ..palettes import resolve_palette
 from ..params import Param
+from ._utils import px
 from .base import Effect, RenderContext, color_param_to_rgb
 
 _PALETTE_PARAMS = (
@@ -56,6 +57,38 @@ _STRENGTH_PARAM = Param(
     0.05,
     help="0 — без дизеринга, 1 — полная передача ошибки",
 )
+
+_PIXEL_PARAM = Param(
+    "pixel",
+    "Пиксель, px",
+    "float",
+    1.0,
+    1.0,
+    16.0,
+    0.5,
+    help="Размер точки при ширине 1000 px; 1 — попиксельно",
+)
+
+
+def _pixel_block(width: int, height: int, value: float) -> int:
+    return max(1, int(round(px(float(value), width, height))))
+
+
+def _block_down(rgb: np.ndarray, block: int) -> np.ndarray:
+    if block <= 1:
+        return rgb
+    height, width = rgb.shape[:2]
+    pad_y = (-height) % block
+    pad_x = (-width) % block
+    padded = np.pad(rgb, ((0, pad_y), (0, pad_x), (0, 0)), mode="edge")
+    ph, pw = padded.shape[:2]
+    return padded.reshape(ph // block, block, pw // block, block, 3).mean(axis=(1, 3))
+
+
+def _block_up(rgb: np.ndarray, block: int, height: int, width: int) -> np.ndarray:
+    if block <= 1:
+        return rgb[:height, :width]
+    return np.repeat(np.repeat(rgb, block, axis=0), block, axis=1)[:height, :width]
 
 
 # name -> (offsets, weights, divisor)
@@ -166,6 +199,7 @@ class ErrorDiffusionEffect(Effect):
         *_PALETTE_PARAMS,
         _SPACE_PARAM,
         _STRENGTH_PARAM,
+        _PIXEL_PARAM,
         Param(
             "serpentine",
             "Серпантин",
@@ -177,12 +211,15 @@ class ErrorDiffusionEffect(Effect):
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        palette = _resolve(params, image.rgb)
+        height, width = image.rgb.shape[:2]
+        block = _pixel_block(width, height, params["pixel"])
+        source = _block_down(image.rgb, block)
+        palette = _resolve(params, source)
         algorithm = params["algorithm"]
         if algorithm == "riemersma":
             ctx.report(0.05)
             result, completed = riemersma(
-                image.rgb,
+                source,
                 palette,
                 queue=16,
                 use_lab=params["space"] == "oklab",
@@ -196,7 +233,7 @@ class ErrorDiffusionEffect(Effect):
             weights = np.array(raw_weights, dtype=np.float32) / float(divisor)
             ctx.report(0.05)
             result, completed = error_diffuse(
-                image.rgb,
+                source,
                 palette,
                 offsets_x=ox,
                 offsets_y=oy,
@@ -209,7 +246,7 @@ class ErrorDiffusionEffect(Effect):
         if not completed:
             raise RenderCancelled
         ctx.report(1.0)
-        return self._result(image, result)
+        return self._result(image, _block_up(result, block, height, width))
 
 
 class OrderedEffect(Effect):
@@ -231,23 +268,25 @@ class OrderedEffect(Effect):
         *_PALETTE_PARAMS,
         _SPACE_PARAM,
         _STRENGTH_PARAM,
+        _PIXEL_PARAM,
     )
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        palette = _resolve(params, image.rgb)
         height, width = image.rgb.shape[:2]
+        block = _pixel_block(width, height, params["pixel"])
+        source = _block_down(image.rgb, block)
+        palette = _resolve(params, source)
+        sh, sw = source.shape[:2]
         matrix = bayer_matrix(int(params["matrix"]))
-        tiled = np.tile(matrix, (int(np.ceil(height / matrix.shape[0])), int(np.ceil(width / matrix.shape[1]))))
-        tiled = tiled[:height, :width]
+        tiled = np.tile(matrix, (int(np.ceil(sh / matrix.shape[0])), int(np.ceil(sw / matrix.shape[1]))))
+        tiled = tiled[:sh, :sw]
         levels = max(1, palette.shape[0] - 1)
         amplitude = float(params["strength"]) / levels
         offsets = (tiled * amplitude)[:, :, None]
-        result = _palette_offset_dither(
-            image.rgb, offsets, palette, params["space"], ctx.cancel
-        )
+        result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
         ctx.report(1.0)
-        return self._result(image, result)
+        return self._result(image, _block_up(result, block, height, width))
 
 
 class BlueNoiseEffect(Effect):
@@ -262,20 +301,22 @@ class BlueNoiseEffect(Effect):
         *_PALETTE_PARAMS,
         _SPACE_PARAM,
         _STRENGTH_PARAM,
+        _PIXEL_PARAM,
     )
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        palette = _resolve(params, image.rgb)
         height, width = image.rgb.shape[:2]
-        noise = tile_noise(load_blue_noise(), height, width)
+        block = _pixel_block(width, height, params["pixel"])
+        source = _block_down(image.rgb, block)
+        palette = _resolve(params, source)
+        sh, sw = source.shape[:2]
+        noise = tile_noise(load_blue_noise(), sh, sw)
         levels = max(1, palette.shape[0] - 1)
         offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
-        result = _palette_offset_dither(
-            image.rgb, offsets, palette, params["space"], ctx.cancel
-        )
+        result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
         ctx.report(1.0)
-        return self._result(image, result)
+        return self._result(image, _block_up(result, block, height, width))
 
 
 class RandomDitherEffect(Effect):
@@ -287,22 +328,24 @@ class RandomDitherEffect(Effect):
         *_PALETTE_PARAMS,
         _SPACE_PARAM,
         _STRENGTH_PARAM,
+        _PIXEL_PARAM,
         Param("seed", "Зерно", "seed", 1, 0, 2_147_483_647),
     )
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        palette = _resolve(params, image.rgb)
         height, width = image.rgb.shape[:2]
+        block = _pixel_block(width, height, params["pixel"])
+        source = _block_down(image.rgb, block)
+        palette = _resolve(params, source)
+        sh, sw = source.shape[:2]
         rng = np.random.default_rng(int(params["seed"]))
-        noise = rng.random((height, width), dtype=np.float32)
+        noise = rng.random((sh, sw), dtype=np.float32)
         levels = max(1, palette.shape[0] - 1)
         offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
-        result = _palette_offset_dither(
-            image.rgb, offsets, palette, params["space"], ctx.cancel
-        )
+        result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
         ctx.report(1.0)
-        return self._result(image, result)
+        return self._result(image, _block_up(result, block, height, width))
 
 
 class ThresholdEffect(Effect):

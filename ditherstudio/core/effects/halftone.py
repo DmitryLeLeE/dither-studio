@@ -20,6 +20,7 @@ from ..errors import RenderCancelled
 from ..image import ImageData
 from ..params import Param
 from .base import Effect, RenderContext, color_param_to_rgb
+from ._utils import px, shift_plane
 
 _SHAPES = (
     ("round", "Круг"),
@@ -141,7 +142,7 @@ _COMMON = (
         2.0,
         64.0,
         0.5,
-        help="Период точки в пикселях полного разрешения",
+        help="Период точки при ширине 1000 px; масштабируется под изображение",
     ),
     Param("angle", "Угол, °", "float", 45.0, 0.0, 180.0, 1.0),
     Param("shape", "Форма точки", "choice", "round", choices=_SHAPES),
@@ -171,7 +172,7 @@ class AMHalftoneEffect(Effect):
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        cell = max(2.0, float(params["cell"]) * max(ctx.scale, 0.05))
+        cell = px(params["cell"], image.width, image.height, minimum=2.0)
         tone = 1.0 - luminance(image.rgb)
         gain = float(params["dot_gain"])
         tone = np.clip(tone ** (1.0 / (1.0 + gain)), 0.0, 1.0)
@@ -203,16 +204,45 @@ class CMYKHalftoneEffect(Effect):
     name = "CMYK-растр"
     category = "Halftone"
     description = (
-        "Четыре цветоделённые формы с классическими углами 15/75/0/45° и "
-        "субтрактивным синтезом. Даёт цветную печатную розетку."
+        "Цветоделение с генерацией чёрного и пределом краски, четыре растровые "
+        "формы под углами 15/75/0/45° и субтрактивный синтез с розеткой."
     )
     params = (
-        Param("cell", "Ячейка растра, px", "float", 7.0, 2.0, 64.0, 0.5),
+        Param(
+            "cell",
+            "Ячейка растра, px",
+            "float",
+            10.0,
+            3.0,
+            64.0,
+            0.5,
+            help="Период точки при ширине 1000 px",
+        ),
         Param("angle_c", "Угол Cyan, °", "float", _CYAN, 0.0, 180.0, 1.0),
         Param("angle_m", "Угол Magenta, °", "float", _MAGENTA, 0.0, 180.0, 1.0),
         Param("angle_y", "Угол Yellow, °", "float", _YELLOW, 0.0, 180.0, 1.0),
         Param("angle_k", "Угол Black, °", "float", _BLACK, 0.0, 180.0, 1.0),
-        Param("dot_gain", "Прирост точки", "float", 0.0, 0.0, 1.0, 0.05),
+        Param(
+            "black",
+            "Генерация чёрного",
+            "float",
+            0.7,
+            0.0,
+            1.0,
+            0.05,
+            help="0 — только CMY, 1 — максимальная замена CMY чёрным",
+        ),
+        Param(
+            "ink_limit",
+            "Предел краски, %",
+            "float",
+            300.0,
+            100.0,
+            400.0,
+            10.0,
+            help="Суммарная краска C+M+Y+K; лишнее убирается из CMY",
+        ),
+        Param("dot_gain", "Прирост точки", "float", 0.1, 0.0, 1.0, 0.05),
         Param(
             "samples",
             "Сглаживание",
@@ -223,32 +253,51 @@ class CMYKHalftoneEffect(Effect):
         Param("paper", "Цвет бумаги", "color", "#FFFFFF"),
     )
 
+    #: How strongly each ink absorbs red, green and blue (0 = no absorption).
+    _ABSORPTION = {
+        "c": (1.0, 0.16, 0.04),
+        "m": (0.10, 1.0, 0.10),
+        "y": (0.04, 0.12, 1.0),
+        "k": (1.0, 1.0, 1.0),
+    }
+
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        rgb = image.rgb
+        rgb = np.clip(image.rgb, 0.0, 1.0)
         height, width = image.height, image.width
-        cell = max(2.0, float(params["cell"]) * max(ctx.scale, 0.05))
+        cell = px(params["cell"], width, height, minimum=3.0)
         samples = int(params["samples"])
         gain = float(params["dot_gain"])
 
-        max_rgb = rgb.max(axis=2)
-        k = 1.0 - max_rgb
-        denominator = np.maximum(1e-6, 1.0 - k)
-        c = np.clip((1.0 - rgb[:, :, 0] - k) / denominator, 0.0, 1.0)
-        m = np.clip((1.0 - rgb[:, :, 1] - k) / denominator, 0.0, 1.0)
-        y = np.clip((1.0 - rgb[:, :, 2] - k) / denominator, 0.0, 1.0)
+        c0 = 1.0 - rgb[:, :, 0]
+        m0 = 1.0 - rgb[:, :, 1]
+        y0 = 1.0 - rgb[:, :, 2]
+        k = np.minimum(np.minimum(c0, m0), y0) * float(params["black"])
         k = np.clip(k, 0.0, 1.0)
+        denominator = np.maximum(1e-6, 1.0 - k)
+        c = np.clip((c0 - k) / denominator, 0.0, 1.0)
+        m = np.clip((m0 - k) / denominator, 0.0, 1.0)
+        y = np.clip((y0 - k) / denominator, 0.0, 1.0)
+
+        limit = float(params["ink_limit"]) / 100.0
+        total = c + m + y + k
+        overflow = total > limit
+        if np.any(overflow):
+            cmy = np.maximum(c + m + y, 1e-6)
+            scale = np.clip((limit - k) / cmy, 0.0, 1.0)
+            c = np.where(overflow, c * scale, c)
+            m = np.where(overflow, m * scale, m)
+            y = np.where(overflow, y * scale, y)
 
         paper = color_param_to_rgb(params["paper"])
         result = np.ones((height, width, 3), dtype=np.float32) * paper[None, None, :]
-
-        # R is affected by C and K, G by M and K, B by Y and K.
-        channels = (
-            (c, "angle_c", 0),
-            (m, "angle_m", 1),
-            (y, "angle_y", 2),
+        plates = (
+            (c, "angle_c", "c"),
+            (m, "angle_m", "m"),
+            (y, "angle_y", "y"),
+            (k, "angle_k", "k"),
         )
-        for index, (density, angle_key, channel) in enumerate(channels):
+        for index, (density, angle_key, key) in enumerate(plates):
             ctx.check_cancel()
             effective = np.clip(density ** (1.0 / (1.0 + gain)), 0.0, 1.0)
             coverage = _am_coverage(
@@ -261,22 +310,11 @@ class CMYKHalftoneEffect(Effect):
                 samples=samples,
                 cancel=ctx.cancel,
             )
-            result[:, :, channel] *= 1.0 - coverage
+            absorption = np.asarray(self._ABSORPTION[key], dtype=np.float32)
+            result *= 1.0 - coverage[:, :, None] * absorption[None, None, :]
             ctx.report((index + 1) / 4.0, "CMYK: цветоделение")
-        effective_k = np.clip(k ** (1.0 / (1.0 + gain)), 0.0, 1.0)
-        coverage_k = _am_coverage(
-            height,
-            width,
-            cell=cell,
-            angle=float(params["angle_k"]),
-            shape="round",
-            tone=effective_k,
-            samples=samples,
-            cancel=ctx.cancel,
-        )
-        result *= (1.0 - coverage_k)[:, :, None]
         ctx.report(1.0)
-        return self._result(image, result)
+        return self._result(image, np.clip(result, 0.0, 1.0))
 
 
 class FMHalftoneEffect(Effect):
@@ -307,4 +345,94 @@ class FMHalftoneEffect(Effect):
         return self._result(image, result)
 
 
-EFFECTS = (AMHalftoneEffect(), CMYKHalftoneEffect(), FMHalftoneEffect())
+class RisoEffect(Effect):
+    type_id = "halftone.riso"
+    name = "Riso: две краски"
+    category = "Halftone"
+    description = (
+        "Две краски на бумаге: основная форма держит полутона, вторая добавляет "
+        "плотность и оттенок. Сдвиг приводки и зерно дают живой ризограф."
+    )
+    params = (
+        Param(
+            "cell",
+            "Ячейка растра, px",
+            "float",
+            6.0,
+            2.0,
+            48.0,
+            0.5,
+            help="Период точки при ширине 1000 px",
+        ),
+        Param("angle1", "Угол краски 1, °", "float", 15.0, 0.0, 180.0, 1.0),
+        Param("angle2", "Угол краски 2, °", "float", 75.0, 0.0, 180.0, 1.0),
+        Param("dot_gain", "Прирост точки", "float", 0.15, 0.0, 1.0, 0.05),
+        Param(
+            "second_density",
+            "Плотность краски 2",
+            "float",
+            0.5,
+            0.0,
+            1.0,
+            0.05,
+            help="Сколько второй краски ложится в тени",
+        ),
+        Param("misregistration", "Сдвиг приводки, px", "float", 1.2, 0.0, 8.0, 0.1),
+        Param("grain", "Зерно бумаги", "float", 0.15, 0.0, 1.0, 0.02),
+        Param("ink1", "Краска 1", "color", "#E2452F"),
+        Param("ink2", "Краска 2", "color", "#1F4E8C"),
+        Param("paper", "Бумага", "color", "#F5EFE2"),
+    )
+
+    def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
+        ctx.check_cancel()
+        height, width = image.height, image.width
+        cell = px(params["cell"], width, height, minimum=2.0)
+        samples = 2
+        gain = float(params["dot_gain"])
+        tone = np.clip(1.0 - luminance(image.rgb), 0.0, 1.0)
+        noise = tile_noise(load_blue_noise(), height, width)
+        grain = float(params["grain"])
+        if grain > 0.0:
+            tone = np.clip(tone + (noise - 0.5) * grain * 0.35, 0.0, 1.0)
+        tone = np.clip(tone ** (1.0 / (1.0 + gain)), 0.0, 1.0)
+
+        coverage1 = _am_coverage(
+            height,
+            width,
+            cell=cell,
+            angle=float(params["angle1"]),
+            shape="round",
+            tone=tone,
+            samples=samples,
+            cancel=ctx.cancel,
+        )
+        second = float(params["second_density"])
+        coverage2 = _am_coverage(
+            height,
+            width,
+            cell=cell,
+            angle=float(params["angle2"]),
+            shape="round",
+            tone=np.clip(tone ** 1.35 * second, 0.0, 1.0),
+            samples=samples,
+            cancel=ctx.cancel,
+        )
+        dx = float(params["misregistration"])
+        if dx > 0.0:
+            coverage1 = shift_plane(coverage1, -dx * 0.5, dx * 0.2)
+            coverage2 = shift_plane(coverage2, dx * 0.8, -dx * 0.3)
+
+        paper = color_param_to_rgb(params["paper"])
+        ink1 = color_param_to_rgb(params["ink1"])
+        ink2 = color_param_to_rgb(params["ink2"])
+        result = np.ones((height, width, 3), dtype=np.float32) * paper[None, None, :]
+        result *= 1.0 - coverage1[:, :, None] * (1.0 - ink1)[None, None, :]
+        result *= 1.0 - coverage2[:, :, None] * (1.0 - ink2)[None, None, :]
+        if grain > 0.0:
+            result *= (1.0 + (noise - 0.5) * grain * 0.18)[:, :, None]
+        ctx.report(1.0)
+        return self._result(image, np.clip(result, 0.0, 1.0))
+
+
+EFFECTS = (AMHalftoneEffect(), CMYKHalftoneEffect(), FMHalftoneEffect(), RisoEffect())

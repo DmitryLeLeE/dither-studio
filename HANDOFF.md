@@ -18,7 +18,7 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
 - Release 1.1.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
-- Рабочее дерево: **чистое**, коммит `de8d26c`, тег `v1.1.0` запушен.
+- Рабочее дерево: **чистое**, коммит `36a55fa`, тег `v1.1.0` запушен.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.

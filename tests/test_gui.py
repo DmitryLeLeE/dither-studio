@@ -44,6 +44,27 @@ def test_window_editing_and_history(qapp, tmp_path):
     window.close()
 
 
+def test_add_effect_quick_undo_and_mask_menu(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    assert not window._status_undo.isHidden()
+    assert "Добавлен эффект" in window._status_toast.text()
+    window._run_status_action()
+    assert window.pipeline.is_empty
+
+    window.add_effect("dither.ordered")
+    window.params_panel.enable_mask()
+    actions = [action for action in window.stage_bar.mask_menu().actions() if action.isCheckable()]
+    assert len(actions) == 1
+    assert "01" in actions[0].text()
+    actions[0].trigger()
+    assert window.params_panel.step is not None
+    assert window.params_panel.step.mask is not None
+    assert window._selected_uid == window.pipeline[0].uid
+    window._dirty = False
+    window.close()
+
+
 def test_qimage_conversion(qapp):
     image = make_photo(20, 30)
     qimage = qimage_from_imagedata(image)

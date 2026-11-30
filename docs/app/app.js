@@ -263,13 +263,25 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* -------------------------------------------------------------- сообщения */
-  function announce(message, error) {
+  function announce(message, error, action) {
     const toast = $('#toast');
     toast.textContent = T(message);
     toast.classList.toggle('error', Boolean(error));
+    toast.classList.toggle('has-action', Boolean(action));
+    if (action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'toast-action';
+      button.textContent = T(action.label || 'Отменить');
+      button.addEventListener('click', () => {
+        toast.hidden = true;
+        if (typeof action.run === 'function') action.run();
+      });
+      toast.appendChild(button);
+    }
     toast.hidden = false;
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+    state.toastTimer = setTimeout(() => { toast.hidden = true; }, action ? 7000 : 4200);
     const dot = $('#statusDot');
     dot.classList.toggle('error', Boolean(error));
     if (error) setStatus(message);
@@ -1325,7 +1337,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     refreshAfterPipeline();
     setPage('params');
     if (window.DSPRO && window.DSPRO.addRecentEffect) window.DSPRO.addRecentEffect(id);
-    announce(`Добавлен шаг: ${A.effects[id].name}`);
+    announce(`Добавлен шаг: ${A.effects[id].name}`, false, {
+      label: 'Отменить',
+      run: undo
+    });
   }
 
   function clearPipeline(silent) {
@@ -2158,6 +2173,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     serializePipeline,
     makeStep,
     currentStep,
+    selectStep,
     applyPreset,
     refreshAfterPipeline,
     renderLibrary,

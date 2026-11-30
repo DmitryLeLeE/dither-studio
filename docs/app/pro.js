@@ -35,6 +35,7 @@
 
   let maskEditUid = null;
   let maskLassoArmed = false;
+  let maskDrawHide = false;
   let polyPending = [];
   let overlayDrag = null;
   let exportBusy = false;
@@ -187,6 +188,38 @@
     return { width, height };
   }
 
+  function maskShapeLabel(shape) {
+    if (shape === 'poly') return T('Произвольная форма');
+    if (shape === 'ellipse') return T('Эллипс');
+    return T('Прямоугольник');
+  }
+
+  function refreshMaskSelect() {
+    const select = $('#maskSelect');
+    if (!select) return;
+    const steps = state.pipeline || [];
+    const masked = [];
+    steps.forEach((step, index) => {
+      if (step.mask) masked.push({ step, index });
+    });
+    select.textContent = '';
+    const head = document.createElement('option');
+    head.value = '';
+    head.textContent = masked.length ? `${T('Маски')} · ${masked.length}` : T('Маски');
+    select.appendChild(head);
+    masked.forEach(({ step, index }) => {
+      const option = document.createElement('option');
+      const effect = A.effects[step.effect];
+      const name = effect ? effect.name : step.effect;
+      option.value = step.uid;
+      option.textContent = `${String(index + 1).padStart(2, '0')} · ${name} · ${maskShapeLabel(step.mask.shape)}`;
+      select.appendChild(option);
+    });
+    const current = steps.find((step) => step.uid === state.selected);
+    select.value = current && current.mask ? current.uid : '';
+    select.disabled = masked.length === 0;
+  }
+
   function renderStepOptions(panel, step) {
     const wrap = el('div', 'step-options');
 
@@ -265,6 +298,7 @@
       shape.addEventListener('change', () => {
         step.mask = clampMask(Object.assign({}, step.mask, { shape: shape.value }));
         maskLassoArmed = false;
+        maskDrawHide = false;
         APP.pushHistory();
         APP.scheduleRender('commit');
         APP.renderParams();
@@ -344,6 +378,7 @@
       draw.addEventListener('click', () => {
         maskEditUid = step.uid;
         maskLassoArmed = true;
+        maskDrawHide = true;
         polyPending = [];
         if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         announce(step.mask.shape === 'poly'
@@ -356,6 +391,7 @@
       half.addEventListener('click', () => {
         step.mask = clampMask({ shape: step.mask.shape, x: 0, y: 0, w: 0.5, h: 1, feather: step.mask.feather, invert: step.mask.invert });
         maskLassoArmed = false;
+        maskDrawHide = false;
         APP.pushHistory();
         APP.refreshAfterPipeline();
       });
@@ -374,6 +410,7 @@
       show.addEventListener('click', () => {
         maskEditUid = maskEditUid === step.uid ? null : step.uid;
         maskLassoArmed = false;
+        maskDrawHide = false;
         show.textContent = maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку';
         drawOverlay();
       });
@@ -383,6 +420,7 @@
         step.mask = null;
         maskEditUid = null;
         maskLassoArmed = false;
+        maskDrawHide = false;
         polyPending = [];
         APP.pushHistory();
         APP.refreshAfterPipeline();
@@ -391,7 +429,7 @@
       actions.append(draw, half, invert, show, clear);
       maskCard.appendChild(actions);
       maskCard.appendChild(el('p', 'dlg-note', step.mask.shape === 'poly'
-        ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки и рамку можно двигать; Shift — пропорции, Alt — от центра.'
+        ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Щелчок по ребру добавляет точку; точки можно двигать, Shift — пропорции, Alt — от центра.'
         : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область.'));
     }
 
@@ -399,6 +437,7 @@
       step.mask = enable.checked ? clampMask(maskDefaults()) : null;
       maskEditUid = enable.checked ? step.uid : null;
       maskLassoArmed = false;
+      maskDrawHide = false;
       polyPending = [];
       APP.pushHistory();
       APP.refreshAfterPipeline();
@@ -409,6 +448,7 @@
     panel.appendChild(wrap);
     if (step.mask && maskEditUid == null) maskEditUid = step.uid;
     if (!step.mask && maskEditUid === step.uid) maskEditUid = null;
+    refreshMaskSelect();
     window.setTimeout(drawOverlay, 0);
   }
 
@@ -484,11 +524,33 @@
       const vy = vertices[index][1] * rect.height;
       if (Math.hypot(point.cssX - vx, point.cssY - vy) <= 11) return { kind: 'mask-vertex', index };
     }
-    for (let index = 0; index < MASK_HANDLES.length; index += 1) {
-      const [name, fx, fy] = MASK_HANDLES[index];
-      const hx = (mask.x + mask.w * fx) * rect.width;
-      const hy = (mask.y + mask.h * fy) * rect.height;
-      if (Math.hypot(point.cssX - hx, point.cssY - hy) <= 10) return { kind: 'mask-handle', handle: name };
+    if (mask.shape === 'poly') {
+      for (let index = 0; index < vertices.length; index += 1) {
+        const start = vertices[index];
+        const end = vertices[(index + 1) % vertices.length];
+        const ax = start[0] * rect.width;
+        const ay = start[1] * rect.height;
+        const bx = end[0] * rect.width;
+        const by = end[1] * rect.height;
+        const dx = bx - ax;
+        const dy = by - ay;
+        const lengthSq = dx * dx + dy * dy;
+        if (!lengthSq) continue;
+        const t = ((point.cssX - ax) * dx + (point.cssY - ay) * dy) / lengthSq;
+        if (t <= 0.05 || t >= 0.95) continue;
+        const nx = ax + t * dx;
+        const ny = ay + t * dy;
+        if (Math.hypot(point.cssX - nx, point.cssY - ny) <= 8) {
+          return { kind: 'mask-edge', index, t };
+        }
+      }
+    } else {
+      for (let index = 0; index < MASK_HANDLES.length; index += 1) {
+        const [name, fx, fy] = MASK_HANDLES[index];
+        const hx = (mask.x + mask.w * fx) * rect.width;
+        const hy = (mask.y + mask.h * fy) * rect.height;
+        if (Math.hypot(point.cssX - hx, point.cssY - hy) <= 10) return { kind: 'mask-handle', handle: name };
+      }
     }
     let inside;
     if (mask.shape === 'poly') {
@@ -555,50 +617,54 @@
     if (showMask) {
       const mask = step.mask;
       overlay.removeAttribute('data-cursor');
-      ctx.save();
-      ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
-      ctx.beginPath();
-      ctx.rect(0, 0, width, height);
-      maskPath(ctx, mask, width, height, false);
-      ctx.fill('evenodd');
-      ctx.restore();
-
-      // Marching ants: dark hairline plus a white dash reads on any photo.
-      maskPath(ctx, mask, width, height, true);
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-      ctx.lineWidth = Math.max(1, 1.4 * scale);
-      ctx.stroke();
-      ctx.save();
-      ctx.setLineDash([4 * scale, 4 * scale]);
-      ctx.strokeStyle = '#FFFFFF';
-      ctx.lineWidth = Math.max(1, 1.2 * scale);
-      ctx.stroke();
-      ctx.restore();
-
-      const handleSize = 9 * scale;
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#A62B58';
-      ctx.lineWidth = Math.max(1, 1.6 * scale);
-      MASK_HANDLES.forEach(([, fx, fy]) => {
-        const hx = (mask.x + mask.w * fx) * width;
-        const hy = (mask.y + mask.h * fy) * height;
+      if (!maskDrawHide) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
         ctx.beginPath();
-        ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
-        ctx.fill();
-        ctx.stroke();
-      });
-      if (mask.shape === 'poly') {
-        ctx.fillStyle = '#A62B58';
-        maskPoints(mask).forEach((point) => {
-          ctx.beginPath();
-          ctx.arc(point[0] * width, point[1] * height, 3.6 * scale, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
+        ctx.rect(0, 0, width, height);
+        maskPath(ctx, mask, width, height, false);
+        ctx.fill('evenodd');
+        ctx.restore();
 
-      if (overlayDrag && overlayDrag.kind && overlayDrag.kind.indexOf('mask-') === 0 &&
-          overlayDrag.kind !== 'mask-lasso') {
-        drawMaskHud(ctx, mask, width, height, scale);
+        // Marching ants: dark hairline plus a white dash reads on any photo.
+        maskPath(ctx, mask, width, height, true);
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+        ctx.lineWidth = Math.max(1, 1.4 * scale);
+        ctx.stroke();
+        ctx.save();
+        ctx.setLineDash([4 * scale, 4 * scale]);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = Math.max(1, 1.2 * scale);
+        ctx.stroke();
+        ctx.restore();
+
+        if (mask.shape !== 'poly') {
+          const handleSize = 9 * scale;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#A62B58';
+          ctx.lineWidth = Math.max(1, 1.6 * scale);
+          MASK_HANDLES.forEach(([, fx, fy]) => {
+            const hx = (mask.x + mask.w * fx) * width;
+            const hy = (mask.y + mask.h * fy) * height;
+            ctx.beginPath();
+            ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+            ctx.fill();
+            ctx.stroke();
+          });
+        }
+        if (mask.shape === 'poly') {
+          ctx.fillStyle = '#A62B58';
+          maskPoints(mask).forEach((point) => {
+            ctx.beginPath();
+            ctx.arc(point[0] * width, point[1] * height, 3.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        if (overlayDrag && overlayDrag.kind && overlayDrag.kind.indexOf('mask-') === 0 &&
+            overlayDrag.kind !== 'mask-lasso') {
+          drawMaskHud(ctx, mask, width, height, scale);
+        }
       }
 
       if (overlayDrag && overlayDrag.kind === 'mask-lasso' && overlayDrag.points.length > 1) {
@@ -748,14 +814,30 @@
       } else {
         const hit = maskHit(step.mask, point);
         if (hit) {
+          let mask = Object.assign({}, step.mask);
+          let index = hit.index;
+          if (hit.kind === 'mask-edge') {
+            const points = maskPoints(step.mask);
+            const startPoint = points[hit.index];
+            const endPoint = points[(hit.index + 1) % points.length];
+            const inserted = [
+              startPoint[0] + (endPoint[0] - startPoint[0]) * hit.t,
+              startPoint[1] + (endPoint[1] - startPoint[1]) * hit.t
+            ];
+            points.splice(hit.index + 1, 0, inserted);
+            mask = clampMask(Object.assign({}, step.mask, { points }));
+            step.mask = mask;
+            index = hit.index + 1;
+            APP.scheduleRender('auto');
+          }
           overlayDrag = Object.assign({
             startX: point.x,
             startY: point.y,
             startCssX: point.cssX,
             startCssY: point.cssY,
             moved: false,
-            mask: Object.assign({}, step.mask)
-          }, hit);
+            mask
+          }, hit.kind === 'mask-edge' ? { kind: 'mask-vertex', index } : hit);
         } else {
           startMaskGesture(step, point, step.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
         }
@@ -875,6 +957,7 @@
       const points = simplifyPolygon(polyPending, rect || { width: 1, height: 1 });
       step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
       maskLassoArmed = false;
+      maskDrawHide = false;
       APP.pushHistory();
       APP.scheduleRender('commit');
       APP.renderParams();
@@ -916,6 +999,7 @@
         let cursor = 'crosshair';
         if (hit && hit.kind === 'mask-handle') cursor = MASK_CURSORS[hit.handle] || 'default';
         else if (hit && hit.kind === 'mask-vertex') cursor = 'crosshair';
+        else if (hit && hit.kind === 'mask-edge') cursor = 'crosshair';
         else if (hit) cursor = 'move';
         $('#overlay').style.cursor = cursor;
       }
@@ -1011,6 +1095,7 @@
         if (step && step.mask) {
           step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
           maskLassoArmed = false;
+          maskDrawHide = false;
           APP.pushHistory();
           APP.scheduleRender('commit');
           APP.renderParams();
@@ -1018,12 +1103,15 @@
       } else {
         polyPending = [[drag.startX, drag.startY]];
       }
+      refreshMaskSelect();
       drawOverlay();
       return;
     }
+    maskDrawHide = false;
     APP.pushHistory();
     APP.scheduleRender('commit');
     APP.renderParams();
+    refreshMaskSelect();
     drawOverlay();
   }
 
@@ -1040,9 +1128,11 @@
       return;
     }
     if (event.key === 'Escape') {
-      if (polyPending.length || maskLassoArmed || (overlayDrag && overlayDrag.kind === 'mask-lasso')) {
+      if (polyPending.length || maskLassoArmed || maskDrawHide ||
+          (overlayDrag && overlayDrag.kind === 'mask-lasso')) {
         polyPending = [];
         maskLassoArmed = false;
+        maskDrawHide = false;
         overlayDrag = null;
         drawOverlay();
         event.preventDefault();
@@ -2265,6 +2355,28 @@
       }
     });
     document.addEventListener('keydown', maskKeydown);
+
+    const maskSelect = $('#maskSelect');
+    if (maskSelect) {
+      maskSelect.addEventListener('change', () => {
+        const uid = maskSelect.value;
+        if (!uid) {
+          maskEditUid = null;
+          drawOverlay();
+          return;
+        }
+        const step = (state.pipeline || []).find((entry) => String(entry.uid) === String(uid));
+        if (!step || !step.mask) return;
+        maskEditUid = step.uid;
+        maskDrawHide = false;
+        APP.selectStep(step.uid);
+        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+        drawOverlay();
+        const effect = A.effects[step.effect];
+        announce(`Маска: ${effect ? effect.name : step.effect}`);
+      });
+      refreshMaskSelect();
+    }
 
     document.addEventListener('ds-language', () => {
       APP.renderLibrary();

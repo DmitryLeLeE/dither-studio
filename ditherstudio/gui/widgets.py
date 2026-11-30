@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QMenu,
     QSizePolicy,
     QToolButton,
     QVBoxLayout,
@@ -139,6 +140,7 @@ class StageBar(QFrame):
     modeChanged = Signal(str)
     undoClicked = Signal()
     redoClicked = Signal()
+    maskSelected = Signal(str)
     compareToggled = Signal(bool)
 
     def __init__(self, mode: str = "live", parent: QWidget | None = None) -> None:
@@ -170,6 +172,18 @@ class StageBar(QFrame):
         self.modes.changed.connect(self.modeChanged.emit)
         layout.addWidget(self.modes)
         layout.addStretch(1)
+
+        self._mask_menu = QMenu(self)
+        self._mask = QToolButton()
+        self._mask.setObjectName("StageButton")
+        self._mask.setText(tr("Маска"))
+        self._mask.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self._mask.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._mask.setMenu(self._mask_menu)
+        self._mask.setToolTip(tr("Маски шагов: выбрать и редактировать на холсте"))
+        self._mask.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._mask.setMinimumWidth(92)
+        layout.addWidget(self._mask)
 
         self._undo = self._stage_button("undo", "Отменить (Ctrl+Z)", self.undoClicked)
         self._redo = self._stage_button("redo", "Повторить (Ctrl+Y)", self.redoClicked)
@@ -208,6 +222,13 @@ class StageBar(QFrame):
     def set_history(self, can_undo: bool, can_redo: bool) -> None:
         self._undo.setEnabled(can_undo)
         self._redo.setEnabled(can_redo)
+
+    def mask_menu(self) -> QMenu:
+        return self._mask_menu
+
+    def set_mask_count(self, count: int) -> None:
+        self._mask.setText(tr("Маска") if count <= 0 else f"{tr('Маска')} · {count}")
+        self._mask.setToolTip(tr("Маски шагов: выбрать и редактировать на холсте"))
 
     def refresh_icons(self) -> None:
         for button, name in (

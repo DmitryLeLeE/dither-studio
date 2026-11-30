@@ -701,6 +701,20 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   border-bottom: 1px solid var(--line);
 }
 .stage-gap { flex: 1 1 auto; }
+.mask-select {
+  max-width: 220px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface_2);
+  color: var(--text);
+  font-size: 11px;
+}
+.mask-select:disabled { opacity: .55; }
+@media (max-width: 900px) {
+  .mask-select { max-width: 132px; height: 34px; font-size: 12px; }
+}
 .check {
   position: relative;
   display: inline-flex;
@@ -1019,6 +1033,20 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   z-index: 60;
 }
 .toast.error { border-color: var(--danger); color: var(--danger); }
+.toast.has-action { display: flex; align-items: center; gap: 12px; }
+.toast-action {
+  flex: 0 0 auto;
+  min-height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.toast-action:hover { background: var(--accent_soft); }
 
 /* ------------------------------------------------------------- диалог помощи */
 .help-dialog {
@@ -1671,8 +1699,8 @@ body.focus-mode .stage { grid-area: stage; }
   .recent-item { min-height: 52px; }
 }
 @media (max-width: 900px) { .chip { min-height: 44px; } }
-.toast { top: 62px; bottom: auto; }
-@media (max-width: 900px) { .toast { top: calc(var(--topbar-h) + 10px); bottom: auto; } }
+.toast { top: 102px; bottom: auto; }
+@media (max-width: 900px) { .toast { top: calc(var(--topbar-h) + 52px); bottom: auto; } }
 .opt-row > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .opt-row > div > input[type="range"] { flex: 1 1 auto; min-width: 0; }
 .opt-row > div > .opt-value { min-width: 34px; }

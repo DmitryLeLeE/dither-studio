@@ -132,6 +132,7 @@ class PreviewWidget(QWidget):
         self._poly_pending: list[QPointF] = []
         self._poly_cursor: QPointF | None = None
         self._mask_draw_mode = False
+        self._draw_hide_mask = False
         self._drag_hint: str | None = None
         self._press_norm: QPointF | None = None
         self._last_mouse = QPointF()
@@ -181,6 +182,7 @@ class PreviewWidget(QWidget):
         self._poly_cursor = None
         self._drag_hint = None
         self._press_norm = None
+        self._draw_hide_mask = False
 
     @property
     def has_image(self) -> bool:
@@ -211,6 +213,7 @@ class PreviewWidget(QWidget):
         if self._mask is None:
             self._reset_mask_gesture()
             self._mask_draw_mode = False
+            self._draw_hide_mask = False
         self.update()
 
     def mask_overlay(self) -> dict | None:
@@ -225,6 +228,7 @@ class PreviewWidget(QWidget):
         if self._mask is None:
             return
         self._mask_draw_mode = True
+        self._draw_hide_mask = True
         self._lasso = []
         self._poly_pending = []
         self._poly_cursor = None
@@ -380,7 +384,7 @@ class PreviewWidget(QWidget):
         return path
 
     def _paint_overlays(self, painter: QPainter, rect: QRectF) -> None:
-        if self._mask is not None:
+        if self._mask is not None and not self._draw_hide_mask:
             mask = self._mask
             path = self._mask_path_screen(mask, rect)
             accent = QColor(COLORS["accent"])
@@ -403,19 +407,20 @@ class PreviewWidget(QWidget):
 
             painter.setPen(QPen(accent, 1.4))
             painter.setBrush(QColor(COLORS["surface"]))
-            for name, fx, fy in _HANDLES:
-                center = QPointF(
-                    rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
-                    rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
-                )
-                painter.drawRect(
-                    QRectF(
-                        center.x() - _HANDLE_SIZE / 2.0,
-                        center.y() - _HANDLE_SIZE / 2.0,
-                        _HANDLE_SIZE,
-                        _HANDLE_SIZE,
+            if not _is_poly(mask):
+                for name, fx, fy in _HANDLES:
+                    center = QPointF(
+                        rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
+                        rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
                     )
-                )
+                    painter.drawRect(
+                        QRectF(
+                            center.x() - _HANDLE_SIZE / 2.0,
+                            center.y() - _HANDLE_SIZE / 2.0,
+                            _HANDLE_SIZE,
+                            _HANDLE_SIZE,
+                        )
+                    )
             if _is_poly(mask):
                 painter.setPen(QPen(accent, 1.6))
                 painter.setBrush(QColor(COLORS["accent"]))
@@ -577,6 +582,26 @@ class PreviewWidget(QWidget):
                         self._drag_handle = hit[2:]
                         self._mask_start = dict(self._mask)
                         self._press_norm = norm
+                    elif hit.startswith("e:") and norm is not None:
+                        _prefix, edge_text, t_text = hit.split(":")
+                        edge = int(edge_text)
+                        t = float(t_text)
+                        points = _points_of(self._mask)
+                        start_point = points[edge]
+                        end_point = points[(edge + 1) % len(points)]
+                        inserted = QPointF(
+                            start_point.x() + (end_point.x() - start_point.x()) * t,
+                            start_point.y() + (end_point.y() - start_point.y()) * t,
+                        )
+                        points.insert(edge + 1, inserted)
+                        payload = self._polygon_payload(points, dict(self._mask))
+                        if payload is None:
+                            return
+                        self._mask = payload
+                        self.maskChanged.emit(dict(self._mask))
+                        self._mask_start = dict(payload)
+                        self._drag_vertex = edge + 1
+                        self._press_norm = norm
                     else:
                         self._drag_mask = "move"
                         self._mask_start = dict(self._mask)
@@ -603,6 +628,7 @@ class PreviewWidget(QWidget):
         else:
             self._drag_mask = "draw"
         self._mask_draw_mode = False
+        self._draw_hide_mask = True
         self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
 
     def _add_polygon_point(self, norm: QPointF) -> None:
@@ -626,6 +652,7 @@ class PreviewWidget(QWidget):
         points = self._simplify(self._poly_pending)
         self._poly_pending = []
         self._poly_cursor = None
+        self._draw_hide_mask = False
         self._emit_polygon(points, simplify=False)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
@@ -861,21 +888,13 @@ class PreviewWidget(QWidget):
             for point in _points_of(source)
         ]
 
-    def _emit_polygon(
-        self,
-        points: list[QPointF],
-        source: dict | None = None,
-        *,
-        simplify: bool = True,
-    ) -> None:
-        if simplify:
-            points = self._simplify(points)
+    def _polygon_payload(self, points: list[QPointF], source: dict | None = None) -> dict | None:
         if len(points) < 3:
-            return
+            return None
         x0, y0, x1, y1 = _bbox(points)
         box = self._clamp_box(x0, y0, x1 - x0, y1 - y0)
         start = source or self._mask_start or self._mask or {}
-        self._mask = {
+        return {
             "shape": "poly",
             "x": box[0],
             "y": box[1],
@@ -885,7 +904,21 @@ class PreviewWidget(QWidget):
             "invert": bool(start.get("invert", False)) if isinstance(start, dict) else False,
             "points": [[point.x(), point.y()] for point in points],
         }
-        self._set_hint(box)
+
+    def _emit_polygon(
+        self,
+        points: list[QPointF],
+        source: dict | None = None,
+        *,
+        simplify: bool = True,
+    ) -> None:
+        if simplify:
+            points = self._simplify(points)
+        payload = self._polygon_payload(points, source)
+        if payload is None:
+            return
+        self._mask = payload
+        self._set_hint((payload["x"], payload["y"], payload["w"], payload["h"]))
         self.maskChanged.emit(dict(self._mask))
 
     def _set_hint(self, box: tuple[float, float, float, float]) -> None:
@@ -936,12 +969,15 @@ class PreviewWidget(QWidget):
             self._lasso = []
             if len(points) >= 3 and self._polygon_area(points) > 1e-6:
                 self._emit_polygon(points)
+                self._draw_hide_mask = False
             elif self._press_norm is not None:
                 self._poly_pending = [QPointF(self._press_norm)]
                 self._poly_cursor = QPointF(self._press_norm)
             self.update()
         self._dragging_pan = False
         self._dragging_split = False
+        if self._drag_mask == "draw":
+            self._draw_hide_mask = False
         self._drag_mask = None
         self._drag_guide = False
         self._drag_handle = None
@@ -966,10 +1002,12 @@ class PreviewWidget(QWidget):
                     self._finish_polygon()
                     return
             if event.key() == Qt.Key.Key_Escape:
-                if self._poly_pending or self._lasso:
+                if self._poly_pending or self._lasso or self._mask_draw_mode or self._draw_hide_mask:
                     self._poly_pending = []
                     self._poly_cursor = None
                     self._lasso = []
+                    self._mask_draw_mode = False
+                    self._draw_hide_mask = False
                     self._update_cursor(self._last_mouse)
                     self.update()
                     return
@@ -1034,6 +1072,8 @@ class PreviewWidget(QWidget):
             if hit is not None:
                 if hit.startswith("v:"):
                     self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+                elif hit.startswith("e:"):
+                    self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
                 elif hit.startswith("h:"):
                     self.setCursor(QCursor(_HANDLE_CURSORS.get(hit[2:], Qt.CursorShape.ArrowCursor)))
                 else:
@@ -1073,17 +1113,33 @@ class PreviewWidget(QWidget):
         rect = self._image_rect()
         mask = self._mask
         if _is_poly(mask):
-            for index, point in enumerate(_points_of(mask)):
-                center = self._screen_point(rect, point)
+            points = _points_of(mask)
+            screen = [self._screen_point(rect, point) for point in points]
+            for index, center in enumerate(screen):
                 if math.hypot(position.x() - center.x(), position.y() - center.y()) <= 8.0:
                     return f"v:{index}"
-        for name, fx, fy in _HANDLES:
-            center = QPointF(
-                rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
-                rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
-            )
-            if math.hypot(position.x() - center.x(), position.y() - center.y()) <= _HIT_RADIUS:
-                return f"h:{name}"
+            for index in range(len(screen)):
+                start = screen[index]
+                end = screen[(index + 1) % len(screen)]
+                dx = end.x() - start.x()
+                dy = end.y() - start.y()
+                length_sq = dx * dx + dy * dy
+                if length_sq <= 0:
+                    continue
+                t = ((position.x() - start.x()) * dx + (position.y() - start.y()) * dy) / length_sq
+                if t <= 0.04 or t >= 0.96:
+                    continue
+                nearest = QPointF(start.x() + t * dx, start.y() + t * dy)
+                if math.hypot(position.x() - nearest.x(), position.y() - nearest.y()) <= 7.0:
+                    return f"e:{index}:{t:.6f}"
+        else:
+            for name, fx, fy in _HANDLES:
+                center = QPointF(
+                    rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
+                    rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
+                )
+                if math.hypot(position.x() - center.x(), position.y() - center.y()) <= _HIT_RADIUS:
+                    return f"h:{name}"
         if self._mask_path_screen(mask, rect).contains(position):
             return "move"
         return None

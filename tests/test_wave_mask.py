@@ -246,6 +246,69 @@ def test_mask_panel_switches_to_polygon_and_edits_pixels(qapp):
     panel.deleteLater()
 
 
+def test_preview_polygon_edge_inserts_vertex(qapp):
+    from PySide6.QtCore import QPoint, QPointF, Qt
+    from PySide6.QtGui import QImage
+    from PySide6.QtTest import QTest
+
+    from ditherstudio.gui.preview import PreviewWidget
+
+    preview = PreviewWidget()
+    preview.resize(500, 360)
+    image = QImage(120, 80, QImage.Format.Format_RGB888)
+    image.fill(0)
+    preview.set_images(image, image, (120, 80))
+    polygon = {
+        "shape": "poly",
+        "x": 0.2,
+        "y": 0.2,
+        "w": 0.5,
+        "h": 0.5,
+        "points": [[0.2, 0.2], [0.7, 0.2], [0.7, 0.7], [0.2, 0.7]],
+    }
+    preview.set_overlays(mask=polygon)
+    preview.show()
+    qapp.processEvents()
+    rect = preview._image_rect()
+    edge = QPointF(rect.left() + rect.width() * 0.45, rect.top() + rect.height() * 0.2)
+    assert str(preview._mask_hit(edge)).startswith("e:")
+    seen = []
+    preview.maskChanged.connect(seen.append)
+    start = QPoint(int(edge.x()), int(edge.y()))
+    QTest.mousePress(preview, Qt.MouseButton.LeftButton, pos=start)
+    QTest.mouseMove(preview, QPoint(start.x(), start.y() - 8))
+    QTest.mouseRelease(preview, Qt.MouseButton.LeftButton, pos=QPoint(start.x(), start.y() - 8))
+    assert seen
+    assert len(seen[-1]["points"]) == 5
+    assert seen[-1]["y"] < polygon["y"]
+
+
+def test_preview_draw_hides_existing_mask(qapp):
+    from PySide6.QtCore import QPoint, Qt
+    from PySide6.QtGui import QImage
+    from PySide6.QtTest import QTest
+
+    from ditherstudio.gui.preview import PreviewWidget
+
+    preview = PreviewWidget()
+    preview.resize(500, 360)
+    image = QImage(120, 80, QImage.Format.Format_RGB888)
+    image.fill(0)
+    preview.set_images(image, image, (120, 80))
+    preview.set_overlays(mask={"shape": "rect", "x": 0.2, "y": 0.2, "w": 0.5, "h": 0.5})
+    preview.show()
+    qapp.processEvents()
+    preview.start_mask_draw()
+    assert preview._draw_hide_mask
+    rect = preview._image_rect()
+    start = QPoint(int(rect.left() + 8), int(rect.top() + 8))
+    QTest.mousePress(preview, Qt.MouseButton.LeftButton, pos=start)
+    for dx, dy in ((25, 8), (35, 28), (12, 34), (4, 16)):
+        QTest.mouseMove(preview, QPoint(start.x() + dx, start.y() + dy))
+    QTest.mouseRelease(preview, Qt.MouseButton.LeftButton, pos=QPoint(start.x() + 4, start.y() + 16))
+    assert not preview._draw_hide_mask
+
+
 def test_mask_controls_emit_half_and_feather(qapp):
     from ditherstudio.core.pipeline import Step
     from ditherstudio.gui.params_panel import ParamsPanel

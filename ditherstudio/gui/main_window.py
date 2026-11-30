@@ -30,6 +30,7 @@ from ..core import autosave
 from ..core.accelerate import acceleration_label
 from ..core.batch import BatchOptions
 from ..core.errors import DitherStudioError, ParamError, PipelineError, ProjectError
+from ..core.effects import get_effect
 from ..core.image import ImageData
 from ..core.mask import StepMask
 from ..core.pipeline import BLEND_KEYS, Pipeline, RenderCache
@@ -37,7 +38,7 @@ from ..core.presets import get_preset, save_user_preset
 from ..core.project import Project
 from ..core.tint import Tint, tint_from_values
 from .dialogs import AboutDialog, BatchDialog, ExportDialog, SavePresetDialog
-from .i18n import current_language, localize_widget_tree, set_language, tr
+from .i18n import current_language, effect_name, localize_widget_tree, set_language, tr
 from .icons import app_icon, make_icon
 from .library import LibraryWidget
 from .params_panel import ParamsPanel
@@ -196,6 +197,7 @@ class MainWindow(QMainWindow):
         self.preview = PreviewWidget()
         self.stage_bar = StageBar(self._render_mode)
         self.stage_bar.compareToggled.connect(self.toggle_compare)
+        self.stage_bar.maskSelected.connect(self._select_mask_step)
         self.preview.maskChanged.connect(self._mask_dragged)
         self.preview.guideMoved.connect(self._guide_moved)
         self.params_panel.maskDrawRequested.connect(self.preview.start_mask_draw)
@@ -237,6 +239,21 @@ class MainWindow(QMainWindow):
         self._progress.hide()
         self.status.addWidget(self._status_image, 1)
         self.status.addPermanentWidget(self._progress)
+        self._status_toast = QLabel("")
+        self._status_toast.setObjectName("Muted")
+        self._status_toast.hide()
+        self._status_undo = QPushButton(tr("Отменить"))
+        self._status_undo.setObjectName("Chip")
+        self._status_undo.setFixedHeight(22)
+        self._status_undo.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._status_undo.hide()
+        self._status_undo.clicked.connect(self._run_status_action)
+        self._status_action = None
+        self._status_timer = QTimer(self)
+        self._status_timer.setSingleShot(True)
+        self._status_timer.timeout.connect(self._hide_status_action)
+        self.status.addPermanentWidget(self._status_toast)
+        self.status.addPermanentWidget(self._status_undo)
         self.status.addPermanentWidget(self._status_zoom)
         self.status.addPermanentWidget(self._status_backend)
 
@@ -904,6 +921,10 @@ class MainWindow(QMainWindow):
         self.preview_panel_refresh()
         self.request_preview()
         self._update_title()
+        from ..core.effects import get_effect
+
+        label = effect_name(get_effect(step.effect))
+        self._show_status_action(tr("Добавлен эффект: {name}").format(name=label), self.undo)
 
     def remove_step(self, uid: str) -> None:
         try:
@@ -1052,6 +1073,7 @@ class MainWindow(QMainWindow):
     def _sync_preview_overlays(self) -> None:
         if not hasattr(self, "preview"):
             return
+        self._refresh_mask_menu()
         step = None
         if self._selected_uid is not None:
             try:
@@ -1068,6 +1090,57 @@ class MainWindow(QMainWindow):
                 "position": float(step.params.get("position", 0.5)),
             }
         self.preview.set_overlays(mask=mask, wave=wave)
+
+    def _refresh_mask_menu(self) -> None:
+        if not hasattr(self, "stage_bar"):
+            return
+        signature = tuple((step.uid, step.mask is not None) for step in self.pipeline)
+        signature += (self._selected_uid,)
+        if signature == getattr(self, "_mask_menu_signature", None):
+            return
+        self._mask_menu_signature = signature
+        menu = self.stage_bar.mask_menu()
+        menu.clear()
+        count = 0
+        for index, step in enumerate(self.pipeline):
+            if step.mask is None:
+                continue
+            count += 1
+            label = f"{index + 1:02d} · {effect_name(get_effect(step.effect))}"
+            action = menu.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(step.uid == self._selected_uid)
+            action.triggered.connect(
+                lambda checked=False, uid=step.uid: self._select_mask_step(uid)
+            )
+        self.stage_bar.set_mask_count(count)
+        if count == 0:
+            empty = menu.addAction(tr("Масок пока нет"))
+            empty.setEnabled(False)
+        menu.addSeparator()
+        add = menu.addAction(tr("Добавить маску текущему шагу"))
+        add.setEnabled(self._selected_uid is not None)
+        add.triggered.connect(self._enable_mask_for_selected)
+
+    def _select_mask_step(self, uid: str) -> None:
+        try:
+            step = self.pipeline.get(uid)
+        except PipelineError:
+            return
+        if step.mask is None:
+            return
+        self._select_step(uid)
+        self.set_page("params")
+        self.preview.setFocus(Qt.FocusReason.OtherFocusReason)
+        self.status.showMessage(
+            tr("Маска: {name}").format(name=effect_name(get_effect(step.effect))), 4000
+        )
+
+    def _enable_mask_for_selected(self) -> None:
+        if self._selected_uid is None:
+            return
+        self.params_panel.enable_mask()
+        self.preview.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def set_step_options(self, values: dict) -> None:
         """Blend mode and opacity of the selected step."""
@@ -1241,6 +1314,7 @@ class MainWindow(QMainWindow):
     def undo(self) -> None:
         if not self._undo:
             return
+        self._hide_status_action()
         self._redo.append({"pipeline": self.pipeline.to_dict(), "selected": self._selected_uid})
         state = self._undo.pop()
         self._restore_state(state)
@@ -1249,6 +1323,7 @@ class MainWindow(QMainWindow):
     def redo(self) -> None:
         if not self._redo:
             return
+        self._hide_status_action()
         self._undo.append({"pipeline": self.pipeline.to_dict(), "selected": self._selected_uid})
         state = self._redo.pop()
         self._restore_state(state)
@@ -1400,6 +1475,27 @@ class MainWindow(QMainWindow):
         self._loading_progress = False
         self._progress.hide()
         self.status.clearMessage()
+
+    def _show_status_action(self, text: str, action, timeout_ms: int = 7000) -> None:
+        """Transient status-bar prompt with an inline action (e.g. Undo)."""
+
+        self._status_action = action
+        self._status_toast.setText(text)
+        self._status_toast.show()
+        self._status_undo.show()
+        self._status_timer.start(timeout_ms)
+
+    def _run_status_action(self) -> None:
+        action = self._status_action
+        self._hide_status_action()
+        if action is not None:
+            action()
+
+    def _hide_status_action(self) -> None:
+        self._status_timer.stop()
+        self._status_action = None
+        self._status_toast.hide()
+        self._status_undo.hide()
 
     # ------------------------------------------------------------- export
     def export_result(self) -> None:

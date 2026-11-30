@@ -780,6 +780,14 @@ class ParamsPanel(QWidget):
     def set_mask_values(self, mask: StepMask | None) -> None:
         self._set_mask_controls(mask)
 
+    def enable_mask(self) -> None:
+        """Turn the step mask on (creating a default one) from the stage bar."""
+
+        if self._step is None or not hasattr(self, "_mask_enabled"):
+            return
+        if not self._mask_enabled.isChecked():
+            self._mask_enabled.setChecked(True)
+
     def _mask_seed(self) -> StepMask:
         if self._step is not None and self._step.mask is not None:
             mask = self._step.mask.copy()
@@ -876,7 +884,8 @@ class ParamsPanel(QWidget):
         if shape == "poly":
             text = tr(
                 "Обведите область мышью или расставьте точки щелчками, Enter — замкнуть. "
-                "Shift — пропорции, Alt — от центра, стрелки — сдвиг на 1 px."
+                "Щелчок по ребру добавляет точку. Shift — пропорции, Alt — от центра, "
+                "стрелки — сдвиг на 1 px."
             )
         else:
             text = tr(

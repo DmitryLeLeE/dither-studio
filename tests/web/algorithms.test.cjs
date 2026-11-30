@@ -31,8 +31,10 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 33 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 33);
+test('every registered effect keeps dimensions and writes finite bytes', () => {
+  // Число эффектов не хардкодим: реестр — источник правды, а полноту
+  // покрытия проверяет parity.test.cjs (desktop-фикстуры + allowlist).
+  assert.ok(A.effectIds.length >= 33, `эффектов ${A.effectIds.length}, ожидалось не меньше 33`);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });

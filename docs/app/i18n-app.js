@@ -315,6 +315,12 @@
     'Шагу': 'To step',
     'Объединить': 'Merge',
     'Снять': 'Clear',
+    'Все': 'All',
+    'Выделить все маски (Ctrl+A)': 'Select every mask (Ctrl+A)',
+    'Убрать из объединённой маски': 'Remove from the merged mask',
+    'Тяните союз на холсте, чтобы сдвинуть все области сразу. Отдельную рамку части не тянут — она правится в своей маске.': 'Drag the merged mask on the canvas to move all areas at once. A single part is not resized here: edit it in its own mask.',
+    'Объединённая маска удалена: частей не осталось': 'The merged mask was deleted: no parts left',
+    'Часть убрана из объединённой маски': 'The part was removed from the merged mask',
     'Объединённая': 'Merged',
     'союз': 'union',
     'Показать на холсте': 'Show on canvas',
@@ -379,6 +385,11 @@
     [/^Шагу назначена «(.*)»$/, (m) => `The step got “${m[1]}”`],
     [/^Шагу назначена объединённая маска из (\d+) областей$/, (m) => `The step got a merged mask made of ${m[1]} areas`],
     [/^«(.*)»: областей (\d+)$/, (m) => `“${m[1]}”: ${m[2]} areas`],
+    [/^«(.*)» уже собрана из этих масок$/, (m) => `“${m[1]}” is already built from these masks`],
+    [/^Шагу назначена уже собранная «(.*)»$/, (m) => `The step got the already built “${m[1]}”`],
+    [/^Убрать «(.*)» из объединённой маски$/, (m) => `Remove “${m[1]}” from the merged mask`],
+    [/^Удалено масок: (\d+)$/, (m) => `Masks deleted: ${m[1]}`],
+    [/^Удалено масок: (\d+), шагов освобождено: (\d+)$/, (m) => `Masks deleted: ${m[1]}, steps freed: ${m[2]}`],
     [/^(рамка|эллипс|контур|объединённая)(?: · частей: (\d+))? · шагов: (\d+)$/, (m) => {
       const names = { 'рамка': 'box', 'эллипс': 'ellipse', 'контур': 'outline', 'объединённая': 'merged' };
       const parts = m[2] ? ` · ${m[2]} parts` : '';

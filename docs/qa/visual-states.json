@@ -1,128 +1,7 @@
 {
- "date": "2026-11-30 22:07",
+ "date": "2026-11-30 22:32",
  "url": "http://127.0.0.1:8131/app/?lang=ru",
  "viewports": [
-  {
-   "name": "desktop",
-   "width": 1440,
-   "height": 900,
-   "shots": [
-    {
-     "title": "Стартовый экран с примером",
-     "file": "2.3-desktop-01-start.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Импорт фотографии",
-     "file": "2.3-desktop-02-import.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Один эффект в pipeline",
-     "file": "2.3-desktop-03-one-effect.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Pipeline из трёх шагов",
-     "file": "2.3-desktop-04-pipeline.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Библиотека эффектов",
-     "file": "2.3-desktop-05-library.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Маски: выделено несколько, все видны на холсте",
-     "file": "2.3-desktop-05b-mask-selection.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Объединённая маска из выделенных",
-     "file": "2.3-desktop-05c-mask-union.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Объединённая маска назначена шагу",
-     "file": "2.3-desktop-05d-mask-union-step.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Поиск по библиотеке",
-     "file": "2.3-desktop-06-library-search.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Прозрачность на тёмном фоне холста",
-     "file": "2.3-desktop-07-mat-dark.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Прозрачность на розовом фоне холста",
-     "file": "2.3-desktop-08-mat-pink.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Сравнение до и после",
-     "file": "2.3-desktop-09-compare.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Масштаб 1:1",
-     "file": "2.3-desktop-10-zoom-100.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Окно экспорта: пресеты и основные поля",
-     "file": "2.3-desktop-11-export.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Окно экспорта: пресет «Печать» и дополнительные поля",
-     "file": "2.3-desktop-12-export-advanced.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    },
-    {
-     "title": "Окно проекта",
-     "file": "2.3-desktop-13-project.png",
-     "overflowX": 0,
-     "offenders": [],
-     "smallTargets": []
-    }
-   ],
-   "errors": [],
-   "seconds": 33.4
-  },
   {
    "name": "mobile",
    "width": 390,
@@ -165,27 +44,9 @@
     }
    ],
    "errors": [],
-   "seconds": 6.7
+   "seconds": 6.8
   }
  ],
- "functional": [
-  {
-   "check": "Экспорт PNG",
-   "file": "alpha-900x600.png",
-   "bytes": 202646,
-   "png": true,
-   "size": [
-    900,
-    600
-   ]
-  },
-  {
-   "check": "Экспорт SVG",
-   "file": "alpha-900x600.svg",
-   "bytes": 161501,
-   "svg": true,
-   "has_image_tag": false
-  }
- ],
+ "functional": [],
  "problems": []
 }

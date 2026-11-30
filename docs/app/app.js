@@ -375,8 +375,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       toast.appendChild(button);
     }
     toast.hidden = false;
+    // На телефоне подсказка короче и снимается касанием: иначе она висит над
+    // панелью управления и мешает следующим действиям.
+    const narrow = window.matchMedia('(max-width: 900px)').matches;
+    toast.onclick = () => { toast.hidden = true; };
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => { toast.hidden = true; }, action ? 7000 : 4200);
+    state.toastTimer = setTimeout(() => { toast.hidden = true; }, action ? 7000 : (narrow ? 2400 : 4200));
     const dot = $('#statusDot');
     dot.classList.toggle('error', Boolean(error));
     if (error) setStatus(message);
@@ -2024,7 +2028,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function addMask() {
     const lib = maskLib();
     if (!lib) return null;
-    const mask = lib.createMask(state.masks, { shape: 'rect', x: 0.2, y: 0.2, w: 0.6, h: 0.6, feather: 0.12, invert: false });
+    // Новая маска встаёт со сдвигом, чтобы не накрыть предыдущую целиком.
+    const offset = Math.min(0.18, 0.06 * state.masks.length);
+    const x = 0.15 + offset;
+    const y = 0.15 + offset;
+    const mask = lib.createMask(state.masks, {
+      shape: 'rect',
+      x,
+      y,
+      w: Math.min(0.55, 1 - x),
+      h: Math.min(0.5, 1 - y),
+      feather: 0.12,
+      invert: false
+    });
     state.masks.push(mask);
     const step = state.pipeline.find((entry) => entry.uid === state.selected);
     if (step) {
@@ -2085,16 +2101,33 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     window.DSPRO.setMaskOutlines(show);
   }
 
-  function toggleMaskSelection(maskId, exclusive) {
+  function toggleMaskSelection(maskId, mode) {
     const id = Number(maskId);
     const current = Array.isArray(state.selectedMasks) ? state.selectedMasks.slice() : [];
     const has = current.includes(id);
     let next;
-    if (exclusive) next = has && current.length === 1 ? [] : [id];
-    else if (has) next = current.filter((value) => value !== id);
-    else next = current.concat([id]);
+    if (mode === 'exclusive') {
+      next = has && current.length === 1 ? [] : [id];
+    } else if (mode === 'range' && state.maskPrimary != null) {
+      const order = state.masks.map((mask) => mask.id);
+      const from = order.indexOf(state.maskPrimary);
+      const to = order.indexOf(id);
+      if (from >= 0 && to >= 0) next = order.slice(Math.min(from, to), Math.max(from, to) + 1);
+      else next = current.concat([id]);
+    } else if (has) {
+      next = current.filter((value) => value !== id);
+    } else {
+      next = current.concat([id]);
+    }
     state.selectedMasks = next;
-    state.maskPrimary = next.length ? next[next.length - 1] : null;
+    if (mode !== 'range') state.maskPrimary = next.length ? id : null;
+    else if (!next.includes(state.maskPrimary) && next.length) state.maskPrimary = next[0];
+    renderMaskLibrary();
+  }
+
+  function selectAllMasks() {
+    state.selectedMasks = state.masks.map((mask) => mask.id);
+    state.maskPrimary = state.selectedMasks.length ? state.selectedMasks[state.selectedMasks.length - 1] : null;
     renderMaskLibrary();
   }
 
@@ -2102,6 +2135,65 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selectedMasks = [];
     state.maskPrimary = null;
     renderMaskLibrary();
+  }
+
+  /* Удалить все выделенные маски одним действием и одной записью в истории. */
+  function removeSelectedMasks() {
+    const lib = maskLib();
+    if (!lib) return;
+    const selected = maskSelection();
+    if (!selected.length) return;
+    let freed = 0;
+    for (const mask of selected) {
+      freed += lib.stepsUsing(state.pipeline, mask.id).length;
+      state.masks = lib.removeMask(state.masks, state.pipeline, mask.id);
+    }
+    for (const mask of selected) {
+      const refreshed = lib.refreshGroups(state.masks, mask.id);
+      for (const id of refreshed.removed) state.masks = lib.removeMask(state.masks, state.pipeline, id);
+    }
+    state.selectedMasks = [];
+    state.maskPrimary = null;
+    pushHistory();
+    refreshAfterPipeline();
+    announce(freed
+      ? `Удалено масок: ${selected.length}, шагов освобождено: ${freed}`
+      : `Удалено масок: ${selected.length}`);
+  }
+
+  /* Убрать одну исходную маску из объединённой; если частей не осталось —
+   * союз удаляется вместе со ссылками на шагах. */
+  function removeUnionSource(groupId, sourceId) {
+    const lib = maskLib();
+    if (!lib) return;
+    const result = lib.removeSource(state.masks, groupId, sourceId);
+    if (!result.ok) return;
+    if (result.removed) {
+      state.masks = lib.removeMask(state.masks, state.pipeline, groupId);
+      state.selectedMasks = (state.selectedMasks || []).filter((id) => id !== groupId);
+      if (state.maskPrimary === groupId) state.maskPrimary = null;
+    } else {
+      // Состав изменился в библиотеке — обновляем геометрию у шагов, которые
+      // на союз ссылаются, иначе в карточке останется старая копия.
+      const group = lib.findMask(state.masks, groupId);
+      for (const step of lib.stepsUsing(state.pipeline, groupId)) {
+        lib.assignToStep(step, group);
+      }
+    }
+    pushHistory();
+    refreshAfterPipeline();
+    announce(result.removed ? 'Объединённая маска удалена: частей не осталось' : 'Часть убрана из объединённой маски');
+  }
+
+  /* Готовый союз для набора масок: тот же состав переиспользуем, а не плодим. */
+  function unionForSelection(selected) {
+    const lib = maskLib();
+    const ids = selected.map((mask) => mask.id);
+    const existing = lib.findGroupBySources(state.masks, ids);
+    if (existing) return { mask: existing, reused: true };
+    const mask = lib.combineMasks(state.masks, ids);
+    state.masks.push(mask);
+    return { mask, reused: false };
   }
 
   /* Объединить выделенные маски в одну: один эффект покрывает все области. */
@@ -2112,14 +2204,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       announce('Выделите две маски или больше', true);
       return null;
     }
-    const ids = selected.map((mask) => mask.id);
-    const group = lib.combineMasks(state.masks, ids);
-    state.masks.push(group);
+    const built = unionForSelection(selected);
+    const group = built.mask;
     state.selectedMasks = [group.id];
     state.maskPrimary = group.id;
     pushHistory();
     renderMaskLibrary();
-    announce(`«${group.name}»: областей ${lib.partsOf(group).length}`);
+    announce(built.reused
+      ? `«${group.name}» уже собрана из этих масок`
+      : `«${group.name}»: областей ${lib.partsOf(group).length}`);
     return group;
   }
 
@@ -2141,18 +2234,73 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       return;
     }
     let mask = selected[0];
+    let reused = false;
     if (selected.length > 1) {
-      mask = lib.combineMasks(state.masks, selected.map((entry) => entry.id));
-      state.masks.push(mask);
+      const built = unionForSelection(selected);
+      mask = built.mask;
+      reused = built.reused;
       state.selectedMasks = [mask.id];
       state.maskPrimary = mask.id;
     }
     lib.assignToStep(step, mask);
     pushHistory();
     refreshAfterPipeline();
-    announce(selected.length > 1
-      ? `Шагу назначена объединённая маска из ${selected.length} областей`
-      : `Шагу назначена «${mask.name}»`);
+    if (selected.length > 1) {
+      announce(reused
+        ? `Шагу назначена уже собранная «${mask.name}»`
+        : `Шагу назначена объединённая маска из ${selected.length} областей`);
+    } else {
+      announce(`Шагу назначена «${mask.name}»`);
+    }
+  }
+
+  /* Миниатюра формы: 40×40, чтобы маску узнавать до щелчка. */
+  function maskThumb(mask) {
+    const size = 40;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const canvas = document.createElement('canvas');
+    canvas.className = 'mask-lib-thumb';
+    canvas.width = Math.round(size * ratio);
+    canvas.height = Math.round(size * ratio);
+    canvas.setAttribute('aria-hidden', 'true');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+    ctx.scale(ratio, ratio);
+    const parts = window.DSA_MASKS ? window.DSA_MASKS.partsOf(mask) : [mask];
+    const trace = (part) => {
+      const x = Number(part.x) || 0;
+      const y = Number(part.y) || 0;
+      const w = Math.max(0.001, Number(part.w) || 0.001);
+      const h = Math.max(0.001, Number(part.h) || 0.001);
+      if (part.shape === 'poly' && Array.isArray(part.points) && part.points.length >= 3) {
+        part.points.forEach((point, index) => {
+          const px = Number(point[0]) * size;
+          const py = Number(point[1]) * size;
+          if (index === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+      } else if (part.shape === 'ellipse') {
+        ctx.ellipse((x + w / 2) * size, (y + h / 2) * size, (w * size) / 2, (h * size) / 2, 0, 0, Math.PI * 2);
+      } else {
+        ctx.rect(x * size, y * size, Math.max(1, w * size), Math.max(1, h * size));
+      }
+    };
+    ctx.fillStyle = 'rgba(166, 43, 88, 0.18)';
+    parts.forEach((part) => {
+      ctx.beginPath();
+      trace(part);
+      ctx.fill();
+    });
+    ctx.strokeStyle = 'rgba(166, 43, 88, 0.8)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 2]);
+    parts.forEach((part) => {
+      ctx.beginPath();
+      trace(part);
+      ctx.stroke();
+    });
+    return canvas;
   }
 
   function renderMaskLibrary() {
@@ -2201,7 +2349,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     clear.textContent = 'Снять';
     clear.disabled = !selected.length;
     clear.addEventListener('click', clearMaskSelection);
-    tools.append(assign, merge, clear);
+    const selectAll = document.createElement('button');
+    selectAll.type = 'button';
+    selectAll.className = 'link-btn';
+    selectAll.textContent = 'Все';
+    selectAll.title = 'Выделить все маски (Ctrl+A)';
+    selectAll.disabled = !state.masks.length;
+    selectAll.addEventListener('click', selectAllMasks);
+    tools.append(assign, merge, selectAll, clear);
     host.appendChild(tools);
 
     if (!state.masks.length) {
@@ -2234,6 +2389,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       row.setAttribute('aria-current', String(active));
       const parts = isGroup ? lib.partsOf(mask).length : 0;
 
+      const selectionMode = (event) => (event.shiftKey ? 'range' : (event.ctrlKey || event.metaKey ? 'exclusive' : 'toggle'));
+
       const check = document.createElement('label');
       check.className = 'mask-lib-check';
       const box = document.createElement('input');
@@ -2242,17 +2399,20 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       box.setAttribute('aria-label', `Выделить маску «${mask.name}»`);
       box.addEventListener('click', (event) => {
         event.stopPropagation();
-        toggleMaskSelection(mask.id, false);
+        toggleMaskSelection(mask.id, selectionMode(event) === 'toggle' ? 'toggle' : selectionMode(event));
       });
       check.appendChild(box);
       row.appendChild(check);
+      row.appendChild(maskThumb(mask));
 
       const text = document.createElement('span');
       text.className = 'mask-lib-text';
+      const metaText = `${labels[geometry.shape] || geometry.shape}${isGroup ? ` · частей: ${parts}` : ''} · шагов: ${count}`;
+      text.title = `${mask.name} · ${metaText}`;
       text.innerHTML = `
         <span class="mask-lib-name">${escapeHtml(mask.name)}${isGroup ? ' <b class="mask-lib-union">союз</b>' : ''}</span>
-        <span class="mask-lib-meta">${labels[geometry.shape] || geometry.shape}${isGroup ? ` · частей: ${parts}` : ''} · шагов: ${count}</span>`;
-      text.addEventListener('click', (event) => toggleMaskSelection(mask.id, event.ctrlKey || event.metaKey));
+        <span class="mask-lib-meta">${metaText}</span>`;
+      text.addEventListener('click', (event) => toggleMaskSelection(mask.id, selectionMode(event)));
       row.appendChild(text);
 
       const preview = document.createElement('button');
@@ -3689,6 +3849,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       } else if (meta && event.key === '-') {
         event.preventDefault();
         zoomBy(1 / 1.25);
+      } else if (state.page === 'mask' && meta && key === 'a') {
+        event.preventDefault();
+        selectAllMasks();
+      } else if (state.page === 'mask' && (event.key === 'Delete' || event.key === 'Backspace')) {
+        // На странице «Маска» Delete убирает выделенные маски, а не эффект.
+        event.preventDefault();
+        removeSelectedMasks();
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         // На странице «Маска» Delete не должен сносить эффект: там идёт правка контура.
         if (state.page === 'mask') return;
@@ -3762,6 +3929,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     currentStep,
     selectStep,
     removeStep,
+    addMask,
+    removeUnionSource,
     applyPreset,
     refreshAfterPipeline,
     renderLibrary,

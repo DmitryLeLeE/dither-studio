@@ -243,14 +243,62 @@ check('refreshGroups убирает группу, если части не ос�
   assert.equal(result.removed[0], group.id);
 });
 
-check('assignToStep кладёт в шаг объединённую геометрию', () => {
-  const masks = [M.createMask([], rect(0.1)), M.createMask([], rect(0.6))];
+check('assignToStep кладёт в шаг объединённую геометрию', () => {  const masks = [M.createMask([], rect(0.1)), M.createMask([], rect(0.6))];
   const group = M.combineMasks(masks, [1, 2]);
   const step = { uid: 1, mask: null, maskId: null };
   M.assignToStep(step, group);
   assert.equal(step.maskId, group.id);
   assert.equal(step.mask.shape, 'group');
   assert.equal(step.mask.parts.length, 2);
+});
+
+check('findGroupBySources находит тот же союз в любом порядке', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  const found = M.findGroupBySources(masks, [masks[1].id, masks[0].id]);
+  assert.equal(found && found.id, group.id);
+  assert.equal(M.findGroupBySources(masks, [masks[0].id]), null);
+  assert.equal(M.findGroupBySources(masks, [masks[0].id, 999]), null);
+});
+
+check('removeSource убирает часть и пересчитывает рамку', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  const before = group.w;
+  const result = M.removeSource(masks, group.id, masks[1].id);
+  assert.equal(result.ok, true);
+  assert.equal(result.removed, false);
+  assert.equal(group.sourceIds.length, 1);
+  assert.equal(group.parts.length, 1);
+  assert.ok(group.w < before, 'рамка сузилась до оставшейся части');
+});
+
+check('removeSource сообщает, что союз опустел', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  M.removeSource(masks, group.id, masks[0].id);
+  const last = M.removeSource(masks, group.id, masks[1].id);
+  assert.equal(last.ok, true);
+  assert.equal(last.removed, true);
+});
+
+check('removeSource игнорирует чужую маску', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  const result = M.removeSource(masks, group.id, 777);
+  assert.equal(result.ok, false);
 });
 
 console.log(`проверок пройдено: ${passes}`);

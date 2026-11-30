@@ -376,16 +376,41 @@
     }
 
     if (isGroupMask(host.mask)) {
-      const parts = window.DSA_MASKS.partsOf(host.mask);
+      const lib = window.DSA_MASKS;
+      const parts = lib.partsOf(host.mask);
+      const record = host.maskId != null ? (state.masks || []).find((mask) => mask.id === host.maskId) : null;
+      const sourceIds = record && Array.isArray(record.sourceIds) ? record.sourceIds : [];
+      const entries = sourceIds.length
+        ? sourceIds.map((id) => {
+          const source = (state.masks || []).find((mask) => mask.id === id);
+          return {
+            id,
+            name: source ? source.name : `маска ${id}`,
+            shape: source ? source.shape : 'rect'
+          };
+        })
+        : parts.map((part, index) => ({ id: null, name: `часть ${index + 1}`, shape: part.shape }));
       card.appendChild(el('p', 'dlg-note',
-        `Объединённая маска: областей — ${parts.length}. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама.`));
+        `Объединённая маска: областей — ${entries.length}. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама.`));
       const chips = el('div', 'mask-part-chips');
-      parts.forEach((part, index) => {
-        chips.appendChild(el('span', 'mask-part-chip', `${index + 1} · ${maskShapeLabel(part.shape)}`));
+      entries.forEach((entry, index) => {
+        const chip = el('span', 'mask-part-chip', `${index + 1} · ${entry.name}`);
+        chip.title = maskShapeLabel(entry.shape);
+        if (entry.id != null && entries.length > 1) {
+          const dropPart = el('button', 'mask-part-drop', '✕');
+          dropPart.type = 'button';
+          dropPart.title = 'Убрать из объединённой маски';
+          dropPart.setAttribute('aria-label', `Убрать «${entry.name}» из объединённой маски`);
+          dropPart.addEventListener('click', () => {
+            if (APP.removeUnionSource) APP.removeUnionSource(record.id, entry.id);
+          });
+          chip.appendChild(dropPart);
+        }
+        chips.appendChild(chip);
       });
       card.appendChild(chips);
       card.appendChild(el('p', 'dlg-note',
-        'Рамку объединённой маски не тянут: выделяйте и правьте исходные маски на странице «Маска».'));
+        'Тяните союз на холсте, чтобы сдвинуть все области сразу. Отдельную рамку части не тянут — она правится в своей маске.'));
       return card;
     }
 
@@ -638,6 +663,11 @@
   }
 
   function renderStepOptions(panel, step) {
+    // После undo/redo шаги пересоздаются с новыми uid: ссылка на старый
+    // «редактируемый шаг» иначе навсегда остаётся мёртвой и маску не сдвинуть.
+    if (maskEditUid && maskEditUid !== 'global' && !(state.pipeline || []).some((entry) => entry.uid === maskEditUid)) {
+      maskEditUid = null;
+    }
     const wrap = el('div', 'step-options');
 
     /* --- слой: непрозрачность и режим смешивания ------------------------ */
@@ -1155,6 +1185,20 @@
     if (event.button != null && event.button !== 0) return;
     const point = overlayPoint(event);
     if (!point) return;
+    if (host.mask && maskEditUid === host.uid && isGroupMask(host.mask)) {
+      // Союз двигаем целиком: отдельные части живут в своих масках.
+      overlayDrag = {
+        kind: 'group-move',
+        startX: point.x,
+        startY: point.y,
+        startCssX: point.cssX,
+        startCssY: point.cssY,
+        mask: clampMask(host.mask),
+        moved: false
+      };
+      event.preventDefault();
+      return;
+    }
     if (host.mask && maskEditUid === host.uid && !isGroupMask(host.mask)) {
       if (polyPending.length) {
         const first = polyPending[0];
@@ -1331,18 +1375,37 @@
     const host = maskHost();
     if (!host || !host.mask || maskEditUid !== host.uid) return false;
     const image = imageSize();
-    const dx = dxPx / image.width;
-    const dy = dyPx / image.height;
-    host.mask = maskWithBox(host.mask, {
-      x: clamp(host.mask.x + dx, 0, 1 - host.mask.w),
-      y: clamp(host.mask.y + dy, 0, 1 - host.mask.h),
-      w: host.mask.w,
-      h: host.mask.h
-    });
+    host.mask = translateMask(host.mask, dxPx / image.width, dyPx / image.height);
     APP.pushHistory();
     APP.scheduleRender('commit');
     drawOverlay();
     return true;
+  }
+
+  /* Сдвиг маски: одиночная едет рамкой, объединённая — всеми частями сразу. */
+  function translateMask(mask, dx, dy) {
+    if (isGroupMask(mask)) {
+      const box = window.DSA_MASKS.boundingBox(mask.parts);
+      const shiftX = clamp(dx, -box.x, 1 - (box.x + box.w));
+      const shiftY = clamp(dy, -box.y, 1 - (box.y + box.h));
+      const parts = mask.parts.map((part) => Object.assign({}, part, {
+        x: Number(part.x) + shiftX,
+        y: Number(part.y) + shiftY
+      }));
+      return Object.assign({}, mask, {
+        parts,
+        x: box.x + shiftX,
+        y: box.y + shiftY,
+        w: box.w,
+        h: box.h
+      });
+    }
+    return maskWithBox(mask, {
+      x: clamp(mask.x + dx, 0, 1 - mask.w),
+      y: clamp(mask.y + dy, 0, 1 - mask.h),
+      w: mask.w,
+      h: mask.h
+    });
   }
 
   function overlayMove(event) {
@@ -1352,6 +1415,10 @@
     const point = overlayPoint(event);
     if (!point) return;
     if (!overlayDrag) {
+      if (host.mask && maskEditUid === host.uid && isGroupMask(host.mask)) {
+        $('#overlay').style.cursor = 'move';
+        return;
+      }
       if (host.mask && maskEditUid === host.uid && !isGroupMask(host.mask)) {
         if (polyPending.length) {
           $('#overlay').style.cursor = 'crosshair';
@@ -1365,6 +1432,15 @@
         else if (hit) cursor = 'move';
         $('#overlay').style.cursor = cursor;
       }
+      return;
+    }
+    if (overlayDrag.kind === 'group-move') {
+      const moved = Math.hypot(point.cssX - overlayDrag.startCssX, point.cssY - overlayDrag.startCssY);
+      if (moved > 2) overlayDrag.moved = true;
+      host.mask = translateMask(overlayDrag.mask, point.x - overlayDrag.startX, point.y - overlayDrag.startY);
+      APP.scheduleRender('auto');
+      $('#overlay').style.cursor = 'grabbing';
+      drawOverlay();
       return;
     }
     if (overlayDrag.kind === 'wave') {

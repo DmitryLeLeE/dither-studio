@@ -139,24 +139,55 @@
     const result = { updated: 0, removed: [] };
     for (const mask of masks || []) {
       if (!isGroup(mask) || !Array.isArray(mask.sourceIds) || !mask.sourceIds.includes(Number(changedId))) continue;
-      const parts = [];
-      const sourceIds = [];
-      for (const id of mask.sourceIds) {
-        const source = findMask(masks, id);
-        if (!source) continue;
-        sourceIds.push(source.id);
-        parts.push(...partsOf(source));
-      }
-      if (!parts.length) {
+      if (!rebuildGroup(masks, mask)) {
         result.removed.push(mask.id);
         continue;
       }
-      mask.sourceIds = sourceIds;
-      mask.parts = parts;
-      Object.assign(mask, boundingBox(parts));
       result.updated += 1;
     }
     return result;
+  }
+
+  /* Пересобрать части группы по её sourceIds. false — частей не осталось. */
+  function rebuildGroup(masks, group) {
+    if (!isGroup(group) || !Array.isArray(group.sourceIds)) return false;
+    const parts = [];
+    const sourceIds = [];
+    for (const id of group.sourceIds) {
+      const source = findMask(masks, id);
+      if (!source) continue;
+      sourceIds.push(source.id);
+      parts.push(...partsOf(source));
+    }
+    if (!parts.length) return false;
+    group.sourceIds = sourceIds;
+    group.parts = parts;
+    Object.assign(group, boundingBox(parts));
+    return true;
+  }
+
+  /* Группа, собранная ровно из этих масок, — чтобы «Шагу» не плодил дубли. */
+  function findGroupBySources(masks, ids) {
+    const wanted = (ids || []).map((id) => Number(id)).sort((a, b) => a - b);
+    if (wanted.length < 2) return null;
+    return (masks || []).find((mask) => {
+      if (!isGroup(mask) || !Array.isArray(mask.sourceIds)) return false;
+      if (mask.sourceIds.length !== wanted.length) return false;
+      const actual = mask.sourceIds.map((id) => Number(id)).sort((a, b) => a - b);
+      return actual.every((id, index) => id === wanted[index]);
+    }) || null;
+  }
+
+  /* Убрать одну исходную маску из союза. removed — союз опустел и его надо
+   * удалить (шаги, которые на него ссылаются, снимут маску через removeMask). */
+  function removeSource(masks, groupId, sourceId) {
+    const group = findMask(masks, groupId);
+    if (!isGroup(group) || !Array.isArray(group.sourceIds)) return { ok: false, removed: false };
+    const target = Number(sourceId);
+    if (!group.sourceIds.includes(target)) return { ok: false, removed: false };
+    group.sourceIds = group.sourceIds.filter((id) => id !== target);
+    const kept = rebuildGroup(masks, group);
+    return { ok: true, removed: !kept };
   }
 
   /* Убрать часть, которой больше нет, из группы (без полной пересборки). */
@@ -260,6 +291,9 @@
     combineMasks,
     cloneMask,
     refreshGroups,
+    rebuildGroup,
+    findGroupBySources,
+    removeSource,
     dropPart,
     findMask,
     assignToStep,

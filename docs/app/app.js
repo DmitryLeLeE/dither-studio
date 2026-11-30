@@ -2271,7 +2271,29 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function commitParam() {
     pushHistory();
     refreshPresetState();
+    // Параметры одного шага видны в двух местах: в инспекторе и в раскрытом
+    // слое списка. После правки обновляем вторую копию, чтобы числа не врали.
+    syncParamCopies();
     scheduleRender('commit');
+  }
+
+  function syncParamCopies() {
+    if (state.inspectorMode && !state.syncingParams) {
+      state.syncingParams = true;
+      try {
+        renderParams();
+      } finally {
+        state.syncingParams = false;
+      }
+    }
+    if (state.expandedStep && !state.syncingParams) {
+      state.syncingParams = true;
+      try {
+        renderPipelineList();
+      } finally {
+        state.syncingParams = false;
+      }
+    }
   }
 
   /* Файл палитры читается один раз на страницу: обработчик не зависит от того,

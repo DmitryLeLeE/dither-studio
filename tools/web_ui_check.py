@@ -18,10 +18,28 @@ from __future__ import annotations
 
 import argparse
 import sys
+import time
+import urllib.request
+from pathlib import Path
+from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
 
-URL = "http://127.0.0.1:8123/app/?lang=ru"
+ROOT = Path(__file__).resolve().parents[1]
+PORT = 8769
+URL = f"http://127.0.0.1:{PORT}/app/?lang=ru"
+
+
+def wait_for_server(port: int = PORT, timeout: float = 20.0) -> None:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
+                if response.status == 200:
+                    return
+        except Exception:
+            time.sleep(0.25)
+    raise RuntimeError("local web server did not start")
 
 
 def check_inspector(page, errors, problems):
@@ -205,6 +223,18 @@ def main() -> int:
     if args.chromium:
         launch['executable_path'] = args.chromium
     problems: list[str] = []
+    server = Popen(
+        [sys.executable, str(ROOT / 'tools' / 'serve_web.py'), '--port', str(PORT)],
+        stdout=DEVNULL,
+        stderr=DEVNULL,
+        cwd=str(ROOT),
+    )
+    try:
+        wait_for_server()
+    except RuntimeError:
+        server.terminate()
+        print('web ui check: FAIL — сервер не поднялся')
+        return 1
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(**launch)
 
@@ -234,6 +264,8 @@ def main() -> int:
         if mobile['overflow'] > 1:
             problems.append(f"горизонтальный вылет {mobile['overflow']} px")
         browser.close()
+    server.terminate()
+    server.wait(timeout=10)
 
     if problems:
         print('web ui check: FAIL')

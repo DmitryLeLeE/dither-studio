@@ -214,6 +214,8 @@ kbd {
 }
 
 /* Правая колонка внутри диалога «Ещё» */
+/* В меню «Ещё» импорт и экспорт не дублируются: они в шапке. */
+#moreBody .sb-export, #moreBody .sb-logo { display: none; }
 #moreBody .sidebar {
   display: flex;
   flex-direction: column;

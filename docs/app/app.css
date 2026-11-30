@@ -2015,3 +2015,319 @@ body.focus-mode .stage { grid-area: stage; }
   input[type=range] { min-height: 24px; }
   .compare-range { min-height: 24px; }
 }
+
+/* ============================================================ 2.3 — холст */
+/* Рабочая область отделена от розового интерфейса нейтральной подложкой:
+ * изображение оценивается на нейтральном фоне, а не на фирменном оттенке.
+ * Фон холста — только визуализация: класс на #canvasShell не влияет ни на
+ * обработку, ни на экспорт. */
+:root {
+  --mat: #E6E2E3;
+  --mat_line: #CFC9CB;
+  --mat_light: #F5F3F4;
+  --mat_dark: #1F1C1D;
+  --mat_dark_line: #0E0C0D;
+  --mat_pink: #F2DEE6;
+  --check_n_a: #FFFFFF;
+  --check_n_b: #E2DEDF;
+  --ok: #2E7D53;
+  --warn: #8A5A12;
+  --info: #2F6E6B;
+}
+
+.stage { background: var(--mat); }
+.stage-top { box-shadow: 0 1px 0 rgba(255, 255, 255, .65) inset; }
+.stage-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  color: var(--faint);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.stage-field-label { letter-spacing: 0; }
+.stage-select {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface_2);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+.stage-select:hover { border-color: var(--muted); }
+.stage-top .compare-range { width: 128px; }
+
+.canvas-shell {
+  background-color: var(--mat);
+  background-image: none;
+  box-shadow: inset 0 0 0 1px rgba(44, 22, 29, .07);
+}
+/* Шахматка живёт под самим изображением, а не по всей рабочей области:
+ * так видно реальную альфу и не рябит весь холст. */
+#canvas {
+  background-color: var(--check_n_a);
+  background-image:
+    linear-gradient(45deg, var(--check_n_b) 25%, transparent 25%, transparent 75%, var(--check_n_b) 75%),
+    linear-gradient(45deg, var(--check_n_b) 25%, transparent 25%, transparent 75%, var(--check_n_b) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 10px 10px;
+}
+#canvasShell[data-mat="checker"] { background-color: var(--mat); }
+#canvasShell[data-mat="gray"] #canvas { background-color: #C9C4C6; background-image: none; }
+#canvasShell[data-mat="light"] #canvas { background-color: #FBFAFA; background-image: none; }
+#canvasShell[data-mat="gray"] { background-color: var(--mat); }
+#canvasShell[data-mat="light"] { background-color: var(--mat_light); }
+#canvasShell[data-mat="dark"] { background-color: var(--mat_dark); }
+#canvasShell[data-mat="dark"] #canvas { background-color: #141112; background-image: none; }
+#canvasShell[data-mat="dark"] .canvas-toolbar,
+#canvasShell[data-mat="dark"] .empty-state {
+  border-color: #3A3436;
+  background: #2A2527;
+  color: #E9E2E4;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+}
+#canvasShell[data-mat="dark"] .empty-state h2 { color: #FFF7F9; }
+#canvasShell[data-mat="dark"] .tb-btn,
+#canvasShell[data-mat="dark"] .zoom-value,
+#canvasShell[data-mat="dark"] .canvas-labels span { color: #D9CFD2; }
+#canvasShell[data-mat="dark"] .tb-btn:hover:not(:disabled),
+#canvasShell[data-mat="dark"] .zoom-value:hover { background: #3A3436; color: #FFF; }
+#canvasShell[data-mat="dark"] .seg { background: #1B1819; }
+#canvasShell[data-mat="dark"] .seg-btn { color: #B9ADB0; }
+#canvasShell[data-mat="dark"] .seg-btn:hover { color: #FFF; }
+#canvasShell[data-mat="dark"] .canvas-labels span { border-color: #3A3436; background: #2A2527; }
+#canvasShell[data-mat="dark"] .render-badge { border-color: #3A3436; background: #2A2527; color: #D9CFD2; }
+#canvasShell[data-mat="pink"] {
+  background-color: var(--mat_pink);
+  background-image: none;
+}
+
+#canvas {
+  /* Фон задаётся правилами выше: шахматка или ровная подложка выбранного
+   * режима. Сам холст прозрачен для альфа-канала результата. */
+  box-shadow: 0 10px 26px rgba(44, 22, 29, .20), 0 1px 0 rgba(255, 255, 255, .5) inset;
+  outline: 1px solid rgba(44, 22, 29, .16);
+  outline-offset: 0;
+}
+#canvasShell[data-mat="dark"] #canvas { outline-color: rgba(255, 255, 255, .18); }
+
+/* Кнопки холста: подписи режимов читаются словами, а не аббревиатурами. */
+.mode-seg .seg-btn {
+  height: 30px;
+  padding: 0 10px;
+  font: 600 11px var(--sans);
+  letter-spacing: 0;
+}
+.tb-text {
+  width: 36px;
+  font: 600 10.5px var(--mono);
+  letter-spacing: 0;
+}
+.canvas-labels span { color: var(--text); font: 600 10px var(--sans); }
+.canvas-toolbar { box-shadow: 0 10px 26px rgba(44, 22, 29, .18); }
+
+/* ============================================== 2.3 — библиотека эффектов */
+.library-list { display: flex; flex-direction: column; }
+.library-group h3 {
+  margin: 10px 2px 5px;
+  color: var(--muted);
+  font: 600 10.5px var(--sans);
+  text-transform: none;
+}
+.library-group:first-child h3 { margin-top: 4px; }
+.library-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  align-items: stretch;
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.library-item:hover { border-color: var(--line_soft); background: var(--surface_2); }
+.library-item.is-applied { background: var(--accent_soft); border-color: var(--line_soft); }
+.library-item .effect-btn {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 5px 4px 5px 6px;
+  background: transparent;
+  border: 0;
+}
+.library-item .effect-btn:hover { background: transparent; border-color: transparent; }
+.library-item .fx-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 5px;
+  border-color: var(--line);
+  background: var(--surface_3);
+}
+.fx-text { gap: 2px; }
+.fx-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.fx-desc {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fx-web {
+  margin-left: 4px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--faint);
+  font: 600 8.5px var(--sans);
+  vertical-align: 1px;
+}
+.fx-star {
+  align-self: center;
+  justify-self: center;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--line);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.library-item:hover .fx-star { color: var(--muted); }
+.fx-star:hover { background: var(--surface_3); color: var(--accent); }
+.fx-star[aria-pressed="true"] { color: var(--accent); }
+.fx-applied-dot {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 2px;
+  height: 22px;
+  margin-top: -11px;
+  border-radius: 0 2px 2px 0;
+  background: var(--accent);
+}
+@media (max-width: 900px) {
+  .library-item .effect-btn { min-height: 62px; }
+  .library-item .fx-thumb { width: 48px; height: 48px; }
+  .fx-star { width: 44px; height: 44px; font-size: 17px; }
+  .fx-desc { font-size: 11px; }
+}
+
+/* ================================================== 2.3 — окно экспорта */
+.export-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.export-presets .chip { min-height: 28px; font-size: 11px; }
+.export-presets .chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on_accent);
+}
+.export-group { margin: 0 0 12px; }
+.export-group-head {
+  margin: 0 0 6px;
+  color: var(--faint);
+  font: 600 10px var(--sans);
+  letter-spacing: .02em;
+  text-transform: none;
+}
+.export-group .dlg-grid { margin-bottom: 0; }
+.export-adv {
+  margin: 2px 0 12px;
+  border-top: 1px solid var(--line_soft);
+  padding-top: 8px;
+}
+.export-adv > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font: 600 11px var(--sans);
+  padding: 4px 0;
+  list-style: none;
+}
+.export-adv > summary::-webkit-details-marker { display: none; }
+.export-adv > summary::before { content: "▸ "; color: var(--faint); }
+.export-adv[open] > summary::before { content: "▾ "; }
+.export-adv-body { padding: 4px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.export-adv-body .dlg-grid { margin-bottom: 0; }
+/* Цветовые поля — свотч, а не растянутая на полширины пустая рамка. */
+.field input[type="color"],
+.export-adv-body input[type="color"] {
+  width: 64px;
+  min-width: 64px;
+}
+.export-group .check { margin-top: 2px; }
+.export-group + .export-group { margin-top: 0; }
+
+/* Ширина левой панели: ручка на границе, значение запоминается. */
+.shell { position: relative; }
+.splitter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--rail-w) + var(--side-w) - 3px);
+  width: 7px;
+  z-index: 5;
+  cursor: ew-resize;
+  background: transparent;
+}
+.splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: transparent;
+  transition: background .14s;
+}
+.splitter:hover::after,
+.splitter:focus-visible::after,
+.splitter[data-dragging]::after { background: var(--accent); }
+.splitter:focus-visible { outline: 0; }
+@media (max-width: 900px) { .splitter { display: none; } }
+body.focus-mode .splitter { display: none; }
+
+.doc-title { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.dirty-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent_soft);
+}
+
+/* Мобильная строка холста: новые группы (фон, 1:1, режимы словами) не
+   должны вылезать за экран — панель переносится на две строки. */
+@media (max-width: 900px) {
+  .stage-field { min-height: 44px; }
+  .stage-select { min-height: 44px; font-size: 12px; }
+  .stage-top .compare-range:disabled { display: none; }
+  .canvas-toolbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    justify-content: flex-start;
+    padding: 6px;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .canvas-toolbar .zoombox { flex: 1 1 auto; justify-content: center; }
+  .canvas-toolbar .histbox { flex: 0 0 auto; margin-left: auto; }
+  .canvas-toolbar .mode-seg { order: 3; flex: 1 1 100%; }
+  .mode-seg .seg-btn { flex: 1 1 0; height: 44px; padding: 0 6px; font-size: 12px; }
+  .mode-seg .seg-btn + .seg-btn { border-left: 1px solid var(--line_soft); }
+  .tb-text { width: 44px; }
+  .export-presets .chip { min-height: 44px; }
+}
+

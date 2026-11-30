@@ -15,6 +15,7 @@ release/
 benchmarks/results/tmp/
 tests/tmp/
 tmp*/
+.tmp/
 pip-install.log
 benchmark_run.log
 *.log

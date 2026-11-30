@@ -1569,8 +1569,41 @@
     currentExportSettings = readExportSettings();
   }
 
+  /* Быстрые сценарии экспорта: пресет выставляет те же поля, которые читает
+   * существующий движок. Никаких отдельных «демо»-настроек — только значения. */
+  const EXPORT_PRESETS = {
+    web: { format: 'png', depth: '8', quality: 92, alpha: 'background', background: '#ffffff', dpi: '72', dpiSource: false, icc: true, exif: false },
+    social: { format: 'jpeg', quality: 88, alpha: 'background', background: '#ffffff', dpi: '72', dpiSource: false, icc: true, exif: false },
+    print: { format: 'tiff', depth: '16', alpha: 'background', background: '#ffffff', dpi: '300', dpiSource: false, icc: true, exif: true },
+    alpha: { format: 'png', depth: '8', alpha: 'keep', dpiSource: true, icc: true, exif: false },
+    vector: { format: 'svg', alpha: 'keep', dpiSource: true }
+  };
+
+  function markExportPreset(name) {
+    $$('#exportPresets [data-export-preset]').forEach((chip) => {
+      chip.setAttribute('aria-pressed', String(chip.dataset.exportPreset === name));
+    });
+  }
+
+  function applyExportPreset(name) {
+    const preset = EXPORT_PRESETS[name];
+    if (!preset) return;
+    if (preset.format) $('#exportFormat').value = preset.format;
+    if (preset.depth) $('#exportDepth').value = preset.depth;
+    if (preset.quality != null) $('#exportQuality').value = String(preset.quality);
+    if (preset.alpha) $('#exportAlpha').value = preset.alpha;
+    if (preset.background) $('#exportBackground').value = preset.background;
+    if (preset.dpi) $('#exportDpi').value = preset.dpi;
+    if (preset.dpiSource != null) $('#exportDpiSource').checked = preset.dpiSource;
+    if (preset.icc != null) $('#exportIcc').checked = preset.icc;
+    if (preset.exif != null) $('#exportExif').checked = preset.exif;
+    updateExportFields();
+    markExportPreset(name);
+  }
+
   function openExport() {
     if (!state.sourceCanvas) return;
+    markExportPreset(null);
     $('#exportFormat').value = currentExportSettings.format || 'png';
     $('#exportDepth').value = String(currentExportSettings.depth || 8);
     $('#exportQuality').value = String(currentExportSettings.quality || 92);
@@ -1879,7 +1912,7 @@
         ? ` · ${info.paths} путей, ${info.colors} цветов`
         : '';
       announce(`Экспорт: ${settings.width}×${settings.height}, ${formatBytes(encoded.bytes.length)}${vectorNote}`);
-      setStatus(`Экспорт готов · ${settings.width}×${settings.height} · ${encoded.ext.toUpperCase()}${vectorNote}`);
+      setStatus(`Экспорт готов · ${filename} · ${formatBytes(encoded.bytes.length)}`);
       const dialog = $('#exportDialog');
       if (dialog && dialog.open) dialog.close();
     } catch (error) {
@@ -2034,6 +2067,7 @@
     state.projectId = opts.id || state.projectId || ('p' + Date.now().toString(36));
     state.savedAt = opts.savedAt === undefined ? Date.now() : opts.savedAt;
     APP.pushHistory();
+    state.touchedAt = state.savedAt;
     APP.refreshAfterPipeline();
     APP.updateActions();
     drawOverlay();
@@ -2082,6 +2116,7 @@
       state.projectId = id;
       state.projectName = name;
       state.savedAt = Date.now();
+      state.touchedAt = state.savedAt;
       APP.updateActions();
       renderRecent();
       announce(`Проект сохранён: ${name}.dstudio`);
@@ -2807,13 +2842,22 @@
 
     $('#exportConfirm').addEventListener('click', runExport);
     $('#exportCancel').addEventListener('click', () => $('#exportDialog').close());
+    // Ручная правка полей снимает подсветку пресета: интерфейс не должен
+    // утверждать, что активен сценарий, параметры которого уже изменены.
+    const manualExportChange = () => {
+      markExportPreset(null);
+      updateExportFields();
+    };
     ['#exportFormat', '#exportDepth', '#exportAlpha', '#exportIcc', '#exportExif', '#exportDpiSource'].forEach((selector) => {
       const node = $(selector);
-      if (node) node.addEventListener('change', updateExportFields);
+      if (node) node.addEventListener('change', manualExportChange);
     });
-    $('#exportQuality').addEventListener('input', updateExportFields);
-    $('#exportBackground').addEventListener('input', updateExportFields);
-    $('#exportDpi').addEventListener('input', updateExportFields);
+    $$('#exportPresets [data-export-preset]').forEach((chip) => {
+      chip.addEventListener('click', () => applyExportPreset(chip.dataset.exportPreset));
+    });
+    $('#exportQuality').addEventListener('input', manualExportChange);
+    $('#exportBackground').addEventListener('input', manualExportChange);
+    $('#exportDpi').addEventListener('input', manualExportChange);
     const widthInput = $('#exportWidth');
     const heightInput = $('#exportHeight');
     widthInput.addEventListener('input', () => {

@@ -29,7 +29,7 @@
       <span class="brand-web">WEB</span>
     </a>
     <div class="docinfo">
-      <span id="docName">Нет изображения</span>
+      <span class="doc-title"><span class="dirty-dot" id="dirtyDot" hidden title="Несохранённые изменения" aria-label="Несохранённые изменения"></span><span id="docName">Нет изображения</span></span>
       <span id="docDims">загрузите файл или откройте пример</span>
     </div>
     <div class="topbar-actions">
@@ -195,6 +195,8 @@
       </div>
     </aside>
 
+    <div class="splitter" id="sideSplitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ширина левой панели" title="Потяните, чтобы изменить ширину панели; двойной щелчок — вернуть исходную"></div>
+
     <section class="stage" aria-label="Холст">
       <div class="stage-top">
         <label class="check" for="compareChk">
@@ -207,6 +209,16 @@
         <button class="chip tiny" id="blinkBtn" type="button" aria-pressed="false" title="Мигать оригиналом и результатом">Мигание</button>
         <span class="diff-stats" id="diffStats" hidden></span>
         <span class="stage-gap"></span>
+        <label class="stage-field" title="Фон холста: только просмотр, на обработку и экспорт не влияет">
+          <span class="stage-field-label">Фон</span>
+          <select id="matSelect" class="stage-select" aria-label="Фон холста">
+            <option value="checker">Шахматка</option>
+            <option value="gray">Нейтральный</option>
+            <option value="light">Светлый</option>
+            <option value="dark">Тёмный</option>
+            <option value="pink">Розовый</option>
+          </select>
+        </label>
         <select id="maskSelect" class="mask-select" aria-label="Маски шагов">
           <option value="">Маски</option>
         </select>
@@ -247,14 +259,15 @@
             <button class="tb-btn" id="zoomInBtn" type="button" title="Увеличить" aria-label="Увеличить">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
             </button>
-            <button class="tb-btn" id="fitBtn" type="button" title="По размеру окна" aria-label="По размеру окна">
+            <button class="tb-btn" id="fitBtn" type="button" title="Вписать в окно" aria-label="Вписать в окно">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4.6h4.4"/><path d="M20 9V4.6h-4.4"/><path d="M4 15v4.4h4.4"/><path d="M20 15v4.4h-4.4"/></svg>
             </button>
+            <button class="tb-btn tb-text" id="zoom100Btn" type="button" title="Масштаб 1:1 — один пиксель экрана на пиксель изображения" aria-label="Масштаб 100 %">1:1</button>
           </div>
-          <div class="seg" id="modeSeg" role="group" aria-label="Режим рендера">
-            <button class="seg-btn" type="button" data-mode="full" aria-pressed="false" title="Полный рендер 1:1">FULL</button>
-            <button class="seg-btn" type="button" data-mode="live" aria-pressed="true" title="Пересчёт на каждое изменение">LIVE</button>
-            <button class="seg-btn" type="button" data-mode="still" aria-pressed="false" title="Пересчёт по отпусканию слайдера">STILL</button>
+          <div class="seg mode-seg" id="modeSeg" role="group" aria-label="Режим рендера">
+            <button class="seg-btn" type="button" data-mode="full" aria-pressed="false" title="Полный рендер 1:1: изображение считается в настоящем разрешении, пока режим включён. Точнее, но медленнее.">Полный</button>
+            <button class="seg-btn" type="button" data-mode="live" aria-pressed="true" title="Живой превью: пересчёт на каждое движение ползунка, в размере окна. Быстро и наглядно.">Живой</button>
+            <button class="seg-btn" type="button" data-mode="still" aria-pressed="false" title="По отпусканию: пересчёт, когда ползунок отпущен. Экономит вычисления на больших изображениях.">По отпусканию</button>
           </div>
           <div class="histbox">
             <button class="tb-btn" id="updateBtn" type="button" title="Обновить превью" hidden>
@@ -354,6 +367,8 @@
     <span class="status-text" id="statusText">Загрузите изображение или откройте пример.</span>
     <span class="progress" id="progress" hidden><i id="progressBar"></i></span>
     <span class="status-gap"></span>
+    <span class="stat stat-zoom" title="Масштаб холста"><span id="zoomStatusBar">100%</span></span>
+    <span class="stat stat-mode" id="statMode" title="Режим рендера">Живой</span>
     <span class="stat" title="Время рендера"><span id="speedStatus">— мс</span></span>
     <span class="stat" title="Вычислитель"><span id="engineStatus">Web Worker</span></span>
     <span class="stat stat-local" title="Файлы не покидают браузер">локально</span>
@@ -389,86 +404,109 @@
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
-      <div class="dlg-grid">
-        <label class="field"><span>Формат</span>
-          <select id="exportFormat">
-            <option value="png">PNG</option>
-            <option value="jpeg">JPEG</option>
-            <option value="tiff">TIFF</option>
-            <option value="webp">WebP</option>
-            <option value="bmp">BMP</option>
-            <option value="pdf">PDF</option>
-            <option value="svg">SVG</option>
-          </select>
-        </label>
-        <label class="field" id="depthField"><span>Глубина</span>
-          <select id="exportDepth">
-            <option value="8">8 бит</option>
-            <option value="16">16 бит</option>
-          </select>
-        </label>
+      <div class="export-presets" id="exportPresets" role="group" aria-label="Быстрые пресеты экспорта">
+        <button class="chip" type="button" data-export-preset="web">Веб</button>
+        <button class="chip" type="button" data-export-preset="social">Соцсети</button>
+        <button class="chip" type="button" data-export-preset="print">Печать</button>
+        <button class="chip" type="button" data-export-preset="alpha">PNG с альфой</button>
+        <button class="chip" type="button" data-export-preset="vector">SVG</button>
       </div>
-      <label class="field" id="channelsField" hidden>
-        <span>Каналы</span>
-        <select id="exportChannels">
-          <option value="none">Нет</option>
-          <option value="cmyk">CMYK — 4 формы</option>
-          <option value="rgb">RGB — 3 формы</option>
-        </select>
-      </label>
-      <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски.</p>
-      <label class="field" id="qualityField"><span>Качество <b id="exportQualityValue">92</b></span>
-        <input type="range" id="exportQuality" min="30" max="100" value="92">
-      </label>
-      <div class="dlg-grid" id="vectorFields" hidden>
-        <label class="field"><span>Метод</span>
-          <select id="exportSvgMode">
-            <option value="region">Контуры — компактно</option>
-            <option value="pixel">Пиксели — точно</option>
-            <option value="shape">Фигуры — круги</option>
-          </select>
-        </label>
-        <label class="field"><span>Цветов</span>
-          <input type="number" id="exportSvgColors" min="2" max="256" step="1" value="16">
-        </label>
-      </div>
-      <div class="dlg-grid" id="vectorFields2" hidden>
-        <label class="field"><span>Упрощение, px</span>
-          <input type="number" id="exportSvgSimplify" min="0" max="20" step="0.1" value="0.6">
-        </label>
-        <label class="field"><span>Мин. область, px</span>
-          <input type="number" id="exportSvgMinRegion" min="0" max="64" step="1" value="4">
-        </label>
-      </div>
-      <div class="dlg-grid">
-        <label class="field" id="alphaField"><span>Прозрачность</span>
-          <select id="exportAlpha">
-            <option value="keep">Сохранять альфу</option>
-            <option value="background">Фон</option>
-          </select>
-        </label>
-        <label class="field" id="backgroundField"><span>Цвет фона</span>
-          <input type="color" id="exportBackground" value="#ffffff">
-        </label>
-      </div>
-      <div class="dlg-grid">
-        <label class="field"><span>DPI</span>
-          <input type="number" id="exportDpi" min="1" max="2400" step="1" value="72">
-        </label>
-        <label class="check"><input type="checkbox" id="exportDpiSource"><span class="check-box" aria-hidden="true"></span><span class="check-text">DPI из источника</span></label>
-      </div>
-      <div class="dlg-grid checks">
-        <label class="check"><input type="checkbox" id="exportIcc" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Профиль sRGB (ICC)</span></label>
-        <label class="check"><input type="checkbox" id="exportExif" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">EXIF (ориентация 1)</span></label>
-      </div>
-      <details class="resize-block">
-        <summary>Изменить размер</summary>
+
+      <section class="export-group">
+        <h3 class="export-group-head">Файл</h3>
+        <div class="dlg-grid">
+          <label class="field"><span>Формат</span>
+            <select id="exportFormat">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+              <option value="tiff">TIFF</option>
+              <option value="webp">WebP</option>
+              <option value="bmp">BMP</option>
+              <option value="pdf">PDF</option>
+              <option value="svg">SVG</option>
+            </select>
+          </label>
+          <label class="field" id="qualityField"><span>Качество <b id="exportQualityValue">92</b></span>
+            <input type="range" id="exportQuality" min="30" max="100" value="92">
+          </label>
+        </div>
+      </section>
+
+      <section class="export-group">
+        <h3 class="export-group-head">Размер</h3>
         <div class="dlg-grid">
           <label class="field"><span>Ширина, px</span><input type="number" id="exportWidth" min="1" max="20000" step="1"></label>
           <label class="field"><span>Высота, px</span><input type="number" id="exportHeight" min="1" max="20000" step="1"></label>
         </div>
         <label class="check"><input type="checkbox" id="exportKeepAspect" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Сохранять пропорции</span></label>
+      </section>
+
+      <section class="export-group">
+        <h3 class="export-group-head">Прозрачность и фон</h3>
+        <div class="dlg-grid">
+          <label class="field" id="alphaField"><span>Прозрачность</span>
+            <select id="exportAlpha">
+              <option value="keep">Сохранять альфу</option>
+              <option value="background">Фон</option>
+            </select>
+          </label>
+          <label class="field" id="backgroundField"><span>Цвет фона</span>
+            <input type="color" id="exportBackground" value="#ffffff">
+          </label>
+        </div>
+      </section>
+
+      <details class="export-adv" id="exportAdvanced">
+        <summary>Дополнительно: глубина, каналы, DPI, профиль, SVG</summary>
+        <div class="export-adv-body">
+          <div class="dlg-grid">
+            <label class="field" id="depthField"><span>Глубина</span>
+              <select id="exportDepth">
+                <option value="8">8 бит</option>
+                <option value="16">16 бит</option>
+              </select>
+            </label>
+            <label class="field"><span>DPI</span>
+              <input type="number" id="exportDpi" min="1" max="2400" step="1" value="72">
+            </label>
+          </div>
+          <label class="field" id="channelsField" hidden>
+            <span>Каналы</span>
+            <select id="exportChannels">
+              <option value="none">Нет</option>
+              <option value="cmyk">CMYK — 4 формы</option>
+              <option value="rgb">RGB — 3 формы</option>
+            </select>
+          </label>
+          <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски.</p>
+          <div class="dlg-grid checks">
+            <label class="check"><input type="checkbox" id="exportDpiSource"><span class="check-box" aria-hidden="true"></span><span class="check-text">DPI из источника</span></label>
+            <label class="check"><input type="checkbox" id="exportIcc" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Профиль sRGB (ICC)</span></label>
+          </div>
+          <label class="check"><input type="checkbox" id="exportExif" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">EXIF (ориентация 1)</span></label>
+          <div class="dlg-grid" id="vectorFields" hidden>
+            <label class="field"><span>Метод</span>
+              <select id="exportSvgMode">
+                <option value="region">Контуры — компактно</option>
+                <option value="pixel">Пиксели — точно</option>
+                <option value="shape">Фигуры — круги</option>
+              </select>
+            </label>
+            <label class="field"><span>Цветов</span>
+              <input type="number" id="exportSvgColors" min="2" max="256" step="1" value="16">
+            </label>
+          </div>
+          <div class="dlg-grid" id="vectorFields2" hidden>
+            <label class="field"><span>Упрощение, px</span>
+              <input type="number" id="exportSvgSimplify" min="0" max="20" step="0.1" value="0.6">
+            </label>
+            <label class="field"><span>Мин. область, px</span>
+              <input type="number" id="exportSvgMinRegion" min="0" max="64" step="1" value="4">
+            </label>
+          </div>
+        </div>
       </details>
+
       <dl class="export-meta">
         <div><dt>Результат</dt><dd id="exportInfo">—</dd></div>
         <div><dt>Оценка размера</dt><dd id="exportEstimate">—</dd></div>
@@ -587,9 +625,10 @@
         <div>
           <h3>Режимы рендера</h3>
           <ul>
-            <li><b>LIVE</b> — превью пересчитывается на каждое изменение.</li>
-            <li><b>STILL</b> — только по отпусканию слайдера или кнопке «Обновить».</li>
-            <li><b>FULL</b> — полный рендер 1:1 до 24 Мп, пока режим включён.</li>
+            <li><b>Живой</b> — превью пересчитывается на каждое изменение ползунка.</li>
+            <li><b>По отпусканию</b> — пересчёт, когда ползунок отпущен, или по кнопке «Обновить».</li>
+            <li><b>Полный</b> — рендер 1:1 до 24 Мп, пока режим включён.</li>
+            <li>Режим и текущий масштаб видны в строке состояния справа.</li>
           </ul>
         </div>
         <div>
@@ -607,7 +646,9 @@
         <div>
           <h3>Холст и маски</h3>
           <ul>
-            <li>Колесо мыши — зум к курсору; перетаскивание — панорама.</li>
+            <li>Колесо мыши — зум к курсору; перетаскивание — панорама; <kbd>1:1</kbd> — масштаб 100 %.</li>
+            <li>Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.</li>
+            <li>Ручка на границе левой панели меняет её ширину, двойной щелчок возвращает исходную.</li>
             <li>На телефоне: два пальца — зум, один — панорама, двойной тап — вписать.</li>
             <li>Маска шага: включите её в параметрах, сверните панель ручкой и тяните рамку на холсте.</li>
             <li>Раздел «Маска»: одна общая маска на весь pipeline — включите «Работать только с маской», и все эффекты будут действовать внутри неё.</li>

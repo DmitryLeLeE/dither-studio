@@ -265,7 +265,51 @@
     'Открыть библиотеку': 'Open library',
     'Свернуть панель': 'Collapse panel',
     'Выбрать папку': 'Choose folder',
-    'Выберите файлы или папку': 'Choose files or a folder'
+    'Выберите файлы или папку': 'Choose files or a folder',
+
+    // -- холст: фон, масштаб, режимы рендера ------------------------------
+    'Фон': 'Background',
+    'Фон холста': 'Canvas background',
+    'Фон холста: только просмотр, на обработку и экспорт не влияет': 'Canvas background: a view-only setting, it never affects processing or export',
+    'Шахматка': 'Checkerboard',
+    'Нейтральный': 'Neutral',
+    'Светлый': 'Light',
+    'Тёмный': 'Dark',
+    'Розовый': 'Pink',
+    'Вписать в окно': 'Fit to window',
+    'Масштаб 100 %': 'Zoom 100%',
+    'Масштаб 1:1 — один пиксель экрана на пиксель изображения': '1:1 zoom — one screen pixel per image pixel',
+    'Полный': 'Full',
+    'Живой': 'Live',
+    'Отпускание': 'On release',
+    'По отпусканию': 'On release',
+    'Полный рендер 1:1: изображение считается в настоящем разрешении, пока режим включён. Точнее, но медленнее.': 'Full 1:1 render: the image is computed at real resolution while the mode is on. More accurate, slower.',
+    'Живой превью: пересчёт на каждое движение ползунка, в размере окна. Быстро и наглядно.': 'Live preview: recalculated on every slider move, at window size. Fast and visual.',
+    'По отпусканию: пересчёт, когда ползунок отпущен. Экономит вычисления на больших изображениях.': 'On release: recalculated when the slider is released. Saves work on large images.',
+    'Несохранённые изменения': 'Unsaved changes',
+
+    // -- экспорт: сценарии и разделы --------------------------------------
+    'Быстрые пресеты экспорта': 'Quick export presets',
+    'Веб': 'Web',
+    'Соцсети': 'Social',
+    'Печать': 'Print',
+    'PNG с альфой': 'PNG with alpha',
+    'Прозрачность и фон': 'Transparency and background',
+    'Дополнительно: глубина, каналы, DPI, профиль, SVG': 'Advanced: bit depth, channels, DPI, profile, SVG',
+    'Размер': 'Size',
+
+    // -- справка и подписи новых элементов ---------------------------------
+    '— превью пересчитывается на каждое изменение ползунка.': '— the preview is recalculated on every slider change.',
+    '— пересчёт, когда ползунок отпущен, или по кнопке «Обновить».': '— recalculated when the slider is released, or via the “Refresh” button.',
+    '— рендер 1:1 до 24 Мп, пока режим включён.': '— 1:1 render up to 24 MP while the mode is on.',
+    'Режим и текущий масштаб видны в строке состояния справа.': 'The mode and current zoom show in the status bar on the right.',
+    'Колесо мыши — зум к курсору; перетаскивание — панорама; ': 'Mouse wheel zooms to the cursor; drag pans; ',
+    ' — масштаб 100 %.': ' — 100% zoom.',
+    'Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.': 'The “Background” field changes the canvas backdrop: checkerboard, neutral, light, dark, pink. It never affects processing or export.',
+    'Ручка на границе левой панели меняет её ширину, двойной щелчок возвращает исходную.': 'The handle on the left panel edge resizes it; double-click restores the original width.',
+    'Масштаб холста': 'Canvas zoom',
+    'Ширина левой панели': 'Left panel width',
+    'Потяните, чтобы изменить ширину панели; двойной щелчок — вернуть исходную': 'Drag to resize the panel; double-click to restore the default width'
   }, [
     [/^Проект сохранён: (.*)$/, (m) => `Project saved: ${m[1]}`],
     [/^Не удалось сохранить проект: (.*)$/, (m) => `Could not save the project: ${m[1]}`],
@@ -303,6 +347,13 @@
     [/^Шаг удалён: (.*)$/, (m) => `Step deleted: ${m[1]}`],
     [/^Маска холста · (.*)$/, (m) => `Canvas mask · ${m[1]}`],
     [/^Маски · (\d+)$/, (m) => `Masks · ${m[1]}`],
+    [/^Фон холста: (.*)$/, (m) => `Canvas background: ${({
+      'Шахматка': 'checkerboard',
+      'Нейтральный': 'neutral',
+      'Светлый': 'light',
+      'Тёмный': 'dark',
+      'Розовый': 'pink'
+    })[m[1]] || m[1]}`],
     [/^Эффектов в pipeline: (\d+)\. Маска применяется ко всем сразу, маски шагов действуют поверх неё\.$/, (m) => `Effects in the pipeline: ${m[1]}. The mask applies to all of them; step masks layer on top.`]
   ]);
 })();

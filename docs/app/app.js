@@ -212,6 +212,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     split: 50,
     mode: 'live',
     dirty: false,
+    touchedAt: 0,
+    canvasMat: 'checker',
     zoom: null,
     effectiveScale: 1,
     page: 'params',
@@ -444,6 +446,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         ? T(`Сохранён ${new Date(state.savedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`)
         : 'Не сохранён на диск';
     }
+    const dirtyDot = $('#dirtyDot');
+    if (dirtyDot) {
+      const unsaved = hasImage && state.touchedAt > (state.savedAt || 0) && state.touchedAt > 0;
+      dirtyDot.hidden = !unsaved;
+      dirtyDot.title = unsaved ? 'Несохранённые изменения' : '';
+    }
     const step = currentStep();
     const maskBadge = $('#maskBadge');
     if (maskBadge) maskBadge.hidden = !(step && step.mask);
@@ -656,6 +664,121 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function resetZoom() {
     state.zoom = null;
     applyZoom();
+    centerCanvas();
+  }
+
+  /* 1:1 — один пиксель изображения на пиксель экрана; после смены масштаба
+   * холст возвращается в центр, иначе он «уезжает» в угол прокрутки. */
+  function setZoom100() {
+    if (!state.sourceCanvas) return;
+    state.zoom = 1;
+    applyZoom();
+    centerCanvas();
+  }
+
+  function centerCanvas() {
+    const shell = $('#canvasScroll');
+    const canvas = $('#canvas');
+    if (!shell || !canvas || !canvas.dataset.ready) return;
+    shell.scrollLeft = Math.max(0, (canvas.offsetWidth - shell.clientWidth) / 2);
+    shell.scrollTop = Math.max(0, (canvas.offsetHeight - shell.clientHeight) / 2);
+  }
+
+  /* Фон холста — только визуализация: класс на #canvasShell меняет шахматку
+   * или подложку, обработка и экспорт о нём не знают. */
+  const MAT_KEY = 'ds.canvasMat';
+  const MAT_MODES = ['checker', 'gray', 'light', 'dark', 'pink'];
+
+  function applyCanvasMat(value, persist) {
+    const shell = $('#canvasShell');
+    if (!shell) return;
+    const mat = MAT_MODES.includes(value) ? value : 'checker';
+    state.canvasMat = mat;
+    shell.dataset.mat = mat;
+    shell.classList.toggle('mat-dark', mat === 'dark');
+    const select = $('#matSelect');
+    if (select && select.value !== mat) select.value = mat;
+    if (persist !== false) {
+      try { window.localStorage.setItem(MAT_KEY, mat); } catch (error) { /* приватный режим */ }
+    }
+  }
+
+  function readCanvasMat() {
+    try {
+      const stored = window.localStorage.getItem(MAT_KEY);
+      return MAT_MODES.includes(stored) ? stored : 'checker';
+    } catch (error) {
+      return 'checker';
+    }
+  }
+
+  /* Ширина левой панели: 240–460 px, значение живёт в localStorage.
+   * Двойной щелчок по ручке или Enter возвращают исходные 300 px. */
+  const SIDE_KEY = 'ds.sideWidth';
+  const SIDE_MIN = 240;
+  const SIDE_MAX = 460;
+  const SIDE_DEFAULT = 300;
+
+  function setSideWidth(width, persist) {
+    const value = Math.round(clamp(width, SIDE_MIN, SIDE_MAX));
+    document.documentElement.style.setProperty('--side-w', `${value}px`);
+    if (persist) {
+      try { window.localStorage.setItem(SIDE_KEY, String(value)); } catch (error) { /* приватный режим */ }
+    }
+    return value;
+  }
+
+  function wireSideSplitter() {
+    const handle = $('#sideSplitter');
+    const rail = $('#rail');
+    try {
+      const stored = Number(window.localStorage.getItem(SIDE_KEY));
+      if (stored >= SIDE_MIN && stored <= SIDE_MAX) setSideWidth(stored, false);
+    } catch (error) { /* приватный режим */ }
+    if (!handle) return;
+    let dragging = false;
+    const railWidth = () => (rail ? rail.getBoundingClientRect().width : 52);
+    const move = (event) => {
+      if (!dragging) return;
+      setSideWidth(event.clientX - railWidth(), false);
+      applyZoom();
+    };
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      handle.removeAttribute('data-dragging');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      const width = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || SIDE_DEFAULT;
+      setSideWidth(width, true);
+      applyZoom();
+    };
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      dragging = true;
+      handle.setAttribute('data-dragging', '');
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      event.preventDefault();
+    });
+    handle.addEventListener('dblclick', () => {
+      setSideWidth(SIDE_DEFAULT, true);
+      applyZoom();
+    });
+    handle.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 40 : 16;
+      if (event.key === 'Enter' || event.key === 'Home') {
+        event.preventDefault();
+        setSideWidth(SIDE_DEFAULT, true);
+        applyZoom();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || SIDE_DEFAULT;
+      setSideWidth(current + (event.key === 'ArrowRight' ? step : -step), true);
+      applyZoom();
+    });
   }
 
   function compareSource(result) {
@@ -978,8 +1101,29 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (original) {
         const split = Math.max(1, Math.min(result.width - 1, Math.round((result.width * state.split) / 100)));
         context.drawImage(original, 0, 0, original.width, original.height, 0, 0, split, result.height);
-        context.fillStyle = 'rgba(232, 177, 92, .92)';
+        // Разделитель — фирменный розовый, чтобы «до/после» читалось как часть
+        // интерфейса, а не как случайная жёлтая линия на изображении.
+        context.fillStyle = 'rgba(166, 43, 88, .95)';
         context.fillRect(split - 1, 0, 2, result.height);
+        context.fillStyle = 'rgba(255, 255, 255, .75)';
+        context.fillRect(split + 1, 0, 1, result.height);
+        const grip = Math.max(5, Math.round(Math.min(result.width, result.height) * 0.018));
+        const gy = Math.round(result.height / 2);
+        context.beginPath();
+        context.arc(split + 0.5, gy, grip, 0, Math.PI * 2);
+        context.fillStyle = 'rgba(255, 255, 255, .92)';
+        context.fill();
+        context.lineWidth = Math.max(1, Math.round(grip / 5));
+        context.strokeStyle = 'rgba(166, 43, 88, .95)';
+        context.stroke();
+        context.strokeStyle = 'rgba(166, 43, 88, .95)';
+        context.lineWidth = Math.max(1, Math.round(grip / 5));
+        context.beginPath();
+        context.moveTo(split - grip * 0.4, gy - grip * 0.32);
+        context.lineTo(split - grip * 0.4, gy + grip * 0.32);
+        context.moveTo(split + grip * 0.4, gy - grip * 0.32);
+        context.lineTo(split + grip * 0.4, gy + grip * 0.32);
+        context.stroke();
       }
     }
     canvas.dataset.ready = '1';
@@ -1458,6 +1602,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $$('#modeSeg .seg-btn').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.mode === state.mode));
     });
+    const statMode = $('#statMode');
+    if (statMode) {
+      const active = document.querySelector('#modeSeg .seg-btn[aria-pressed="true"]');
+      statMode.textContent = active ? active.textContent : '';
+      statMode.title = active ? (active.getAttribute('title') || '') : '';
+    }
     updateActions();
   }
 
@@ -1592,6 +1742,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.history.push(snapshot);
     if (state.history.length > 60) state.history.shift();
     state.historyIndex = state.history.length - 1;
+    state.touchedAt = Date.now();
     updateActions();
   }
 
@@ -1749,19 +1900,25 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       heading.innerHTML = `<i></i>${escapeHtml(T(title))}`;
       group.appendChild(heading);
       entries.forEach(([id, effect]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'effect-btn';
-        button.dataset.effect = id;
-        button.title = effect.description;
         const starred = favorites.has(id);
-        button.innerHTML = `
-          <img class="fx-thumb" data-thumb="${id}" alt="" width="28" height="28" loading="lazy">
-          <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}${effect.webOnly ? ' · <b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span></span>
-          <span class="fx-star" role="button" tabindex="0" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</span>`;
-        button.addEventListener('pointerenter', () => scheduleLibraryPreview(id));
-        button.addEventListener('focus', () => scheduleLibraryPreview(id));
-        group.appendChild(button);
+        const applied = state.pipeline.some((step) => step.effect === id);
+        const row = document.createElement('div');
+        row.className = `library-item${applied ? ' is-applied' : ''}`;
+        row.innerHTML = `
+          <button class="effect-btn" type="button" data-effect="${id}" title="${escapeHtml(effect.description)}">
+            <img class="fx-thumb" data-thumb="${id}" alt="" width="44" height="44" loading="lazy">
+            <span class="fx-text">
+              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span>
+              <span class="fx-desc">${escapeHtml(effect.description)}</span>
+            </span>
+          </button>
+          <button class="fx-star" type="button" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</button>`;
+        const main = row.querySelector('[data-effect]');
+        if (main) {
+          main.addEventListener('pointerenter', () => scheduleLibraryPreview(id));
+          main.addEventListener('focus', () => scheduleLibraryPreview(id));
+        }
+        group.appendChild(row);
         count += 1;
       });
       list.appendChild(group);
@@ -3210,6 +3367,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#zoomOutBtn').addEventListener('click', () => zoomBy(1 / 1.25));
     $('#fitBtn').addEventListener('click', resetZoom);
     $('#zoomStatus').addEventListener('click', resetZoom);
+    const zoom100Btn = $('#zoom100Btn');
+    if (zoom100Btn) zoom100Btn.addEventListener('click', setZoom100);
+
+    applyCanvasMat(readCanvasMat(), false);
+    const matSelect = $('#matSelect');
+    if (matSelect) {
+      matSelect.addEventListener('change', () => {
+        applyCanvasMat(matSelect.value, true);
+        announce(`Фон холста: ${matSelect.options[matSelect.selectedIndex].textContent.toLowerCase()}`);
+      });
+    }
+    wireSideSplitter();
 
     $$('#modeSeg .seg-btn').forEach((button) => {
       button.addEventListener('click', () => setMode(button.dataset.mode));

@@ -1250,11 +1250,13 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .paltools {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 3px 0 0;
 }
 .paltool {
   font: 9.5px var(--mono);
+  white-space: nowrap;
   padding: 3px 6px;
   border: 1px solid var(--line);
   border-radius: 4px;

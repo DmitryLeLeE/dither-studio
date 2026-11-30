@@ -54,6 +54,7 @@
     state.favorites = store.readJson('favorites.effects', []);
     state.recentEffects = store.readJson('recent.effects', []);
     state.customPresets = store.readJson('presets.custom', {});
+    APP.loadUserPalettes();
     currentExportSettings = Object.assign({}, DEFAULT_EXPORT, store.readJson('export.settings', {}));
     state.exportSettings = currentExportSettings;
     Object.entries(state.customPresets).forEach(([id, preset]) => {

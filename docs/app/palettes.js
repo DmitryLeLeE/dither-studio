@@ -187,7 +187,56 @@
     return `${colors.length} ${colors.length === 1 ? 'цвет' : 'цветов'}`;
   }
 
+  /* --------------------------------------------------- свои палитры */
+
+  const PALETTE_NAME_LIMIT = 40;
+
+  function cleanName(name) {
+    return String(name || '').replace(/\s+/g, ' ').trim().slice(0, PALETTE_NAME_LIMIT) || 'Своя палитра';
+  }
+
+  function makePaletteId(seed) {
+    const base = String(seed || 'paleta').toLowerCase().replace(/[^a-zа-я0-9]+/gi, '-').replace(/^-+|-+$/g, '');
+    return `${base || 'paleta'}-${Date.now().toString(36)}`;
+  }
+
+  /* Добавляет палитру или заменяет одноимённую (имя — ключ для человека). */
+  function upsertPalette(list, name, colors) {
+    const palette = {
+      id: makePaletteId(name),
+      name: cleanName(name),
+      colors: unique(colors || [])
+    };
+    if (!palette.colors.length) throw PaletteError('Пустая палитра: сохранять нечего');
+    const others = (list || []).filter((item) => item.name.toLowerCase() !== palette.name.toLowerCase());
+    const previous = (list || []).find((item) => item.name.toLowerCase() === palette.name.toLowerCase());
+    if (previous) palette.id = previous.id;
+    return others.concat([palette]);
+  }
+
+  function removePalette(list, id) {
+    return (list || []).filter((item) => item.id !== id);
+  }
+
+  function findPalette(list, id) {
+    return (list || []).find((item) => item.id === id) || null;
+  }
+
+  /* Ищет свою палитру, совпадающую с текущим набором цветов (для подсветки). */
+  function matchPalette(list, colors) {
+    const target = unique(colors || []).join(',');
+    if (!target) return null;
+    return (list || []).find((item) => unique(item.colors || []).join(',') === target) || null;
+  }
+
   root.DSA_PALETTES = {
+    PALETTE_NAME_LIMIT,
+    cleanName,
+    makePaletteId,
+    upsertPalette,
+    removePalette,
+    findPalette,
+    matchPalette,
     MAX_COLORS,
     PaletteError,
     parseHexList,

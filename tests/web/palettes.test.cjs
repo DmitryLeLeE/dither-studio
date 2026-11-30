@@ -134,6 +134,43 @@ check('пустое изображение и мусор дают понятны
   assert.throws(() => P.extractPalette(empty, 4), /видимых пикселей/);
 });
 
+check('свои палитры: слияние, замена одноимённой, удаление и поиск', () => {
+  let list = P.upsertPalette([], 'Mitra Cinema', ['#111111', '#F7F4EC', '#E2452F']);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].name, 'Mitra Cinema');
+  assert.deepEqual(Array.from(list[0].colors), ['#111111', '#F7F4EC', '#E2452F']);
+  const firstId = list[0].id;
+
+  // то же имя — заменяем, id сохраняется
+  list = P.upsertPalette(list, '  mitra   cinema ', ['#000000', '#FFFFFF']);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].id, firstId);
+  assert.equal(list[0].name.toLowerCase(), 'mitra cinema');
+  assert.deepEqual(Array.from(list[0].colors), ['#000000', '#FFFFFF']);
+
+  // вторая палитра
+  list = P.upsertPalette(list, 'Winter', ['#0B1020', '#9FB4D9']);
+  assert.equal(list.length, 2);
+  const winter = P.findPalette(list, list[1].id);
+  assert.equal(winter.name, 'Winter');
+
+  // поиск по набору цветов
+  assert.equal(P.matchPalette(list, ['#000000', '#FFFFFF']).name.toLowerCase(), 'mitra cinema');
+  assert.equal(P.matchPalette(list, ['#123456']), null);
+
+  // удаление
+  list = P.removePalette(list, winter.id);
+  assert.equal(list.length, 1);
+  assert.equal(P.findPalette(list, winter.id), null);
+});
+
+check('свои палитры: пустая палитра и имя по умолчанию', () => {
+  assert.throws(() => P.upsertPalette([], 'пусто', []), /Пустая палитра/);
+  const list = P.upsertPalette([], '   ', ['#101010']);
+  assert.equal(list[0].name, 'Своя палитра');
+  assert.ok(list[0].id.startsWith('paleta-') || list[0].id.length > 3);
+});
+
 check('csv и описание для интерфейса', () => {
   assert.equal(P.toCsv(['#FF0000', '#ff0000', '#00FF00']), '#FF0000,#00FF00');
   assert.equal(P.describe(['#000000', '#FFFFFF']), '2 цветов');

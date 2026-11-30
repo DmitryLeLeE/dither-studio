@@ -130,6 +130,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const thumbCache = Object.create(null);
   // Куда применять импортированную палитру: заполняется при отрисовке строки.
   let paletteImportTarget = null;
+  // Свои палитры: имя + цвета, живут в localStorage рядом с прочими настройками.
+  let userPalettes = [];
   let thumbQueue = null;
 
   const state = {
@@ -1236,6 +1238,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   let libraryPreviewGeneration = 0;
   let libraryPreviewSource = null;
 
+  function loadUserPalettes() {
+    const store = window.DSSTORE;
+    const saved = store && store.readJson ? store.readJson('palettes.custom', []) : [];
+    userPalettes = (Array.isArray(saved) ? saved : []).filter(
+      (item) => item && item.id && typeof item.name === 'string' && Array.isArray(item.colors) && item.colors.length
+    );
+    return userPalettes;
+  }
+
+  function saveUserPalettes(list) {
+    userPalettes = Array.isArray(list) ? list : [];
+    const store = window.DSSTORE;
+    if (store && store.writeJson) store.writeJson('palettes.custom', userPalettes);
+    return userPalettes;
+  }
+
   function previewSourceImage() {
     if (libraryPreviewSource) return libraryPreviewSource;
     const source = state.sourceCanvas || state.result;
@@ -1801,7 +1819,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         option.textContent = optionLabel;
         select.appendChild(option);
       });
-      select.value = String(value);
+      if (userPalettes.length) {
+        const group = document.createElement('optgroup');
+        group.label = 'Свои палитры';
+        userPalettes.forEach((item) => {
+          const option = document.createElement('option');
+          option.value = `user:${item.id}`;
+          option.textContent = item.name;
+          group.appendChild(option);
+        });
+        select.appendChild(group);
+      }
+      // Движок знает только «свою палитру» (custom), поэтому выбранная своя
+      // палитра определяется сравнением набора цветов.
+      const matchedPalette = DSA_PALETTES
+        ? DSA_PALETTES.matchPalette(userPalettes, customColors())
+        : null;
+      const initialValue = String(value) === 'custom' && matchedPalette
+        ? `user:${matchedPalette.id}`
+        : String(value);
+      select.value = initialValue;
       paintStrip(String(value));
       const name = document.createElement('span');
       name.className = 'pval';
@@ -1810,15 +1847,23 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       name.textContent = paletteLabel(value);
       head.appendChild(name);
       select.addEventListener('change', () => {
-        step.params[param.key] = select.value;
-        name.textContent = paletteLabel(select.value);
-        paintStrip(select.value);
+        const chosen = select.value;
+        if (chosen.startsWith('user:')) {
+          const palette = DSA_PALETTES.findPalette(userPalettes, chosen.slice(5));
+          if (palette) {
+            applyPalette(palette.colors, palette.name);
+            return;
+          }
+        }
+        step.params[param.key] = chosen;
+        name.textContent = paletteLabel(chosen);
+        paintStrip(chosen);
         onParamInput();
         commitParam();
       });
       const tools = document.createElement('div');
       tools.className = 'paltools';
-      const applyCustom = (colors, note) => {
+      const applyPalette = (colors, label) => {
         const list = DSA_PALETTES.unique(colors).slice(0, 32);
         if (!list.length) {
           announce('Палитра пустая — нечего применить.', true);
@@ -1831,10 +1876,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         }
         step.params.custom_palette = DSA_PALETTES.toCsv(list);
         step.params[param.key] = 'custom';
-        select.value = 'custom';
-        name.textContent = 'Своя палитра';
+        name.textContent = label;
         paintStrip('custom');
-        announce(`${note}: ${DSA_PALETTES.describe(list)}`);
+        announce(`${label}: ${DSA_PALETTES.describe(list)}`);
         onParamInput();
         commitParam();
         // Перерисовываем панель: иначе поле «Своя палитра» показывает старое значение.
@@ -1844,7 +1888,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const extract = document.createElement('button');
         extract.type = 'button';
         extract.className = 'paltool';
-        extract.textContent = 'Из изображения';
+        extract.textContent = 'Из картинки';
         extract.title = 'Взять палитру из текущего результата (median cut)';
         extract.addEventListener('click', () => {
           const source = state.result || (state.sourceCanvas ? state.sourceCanvas : null);
@@ -1854,7 +1898,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           }
           try {
             const colors = DSA_PALETTES.extractPalette(source, 8);
-            applyCustom(colors, 'Палитра из изображения');
+            applyPalette(colors, 'Палитра из изображения');
           } catch (error) {
             announce(`Не удалось извлечь палитру: ${error.message}`, true);
           }
@@ -1864,13 +1908,47 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         load.className = 'paltool';
         load.textContent = 'GPL…';
         load.title = 'Загрузить палитру GIMP/Inkscape (.gpl) или список hex';
-        paletteImportTarget = applyCustom;
+        paletteImportTarget = applyPalette;
         wirePaletteInput();
         load.addEventListener('click', () => {
           const input = $('#paletteFileInput');
           if (input) input.click();
         });
-        tools.append(extract, load);
+        const save = document.createElement('button');
+        save.type = 'button';
+        save.className = 'paltool';
+        save.textContent = 'В список';
+        save.title = 'Сохранить текущую свою палитру под именем';
+        save.addEventListener('click', () => {
+          const colors = customColors();
+          if (!colors.length) {
+            announce('Сначала возьмите палитру из изображения или из файла.', true);
+            return;
+          }
+          const suggested = matchedPalette ? matchedPalette.name : 'Моя палитра';
+          const answer = window.prompt('Название палитры', suggested);
+          if (answer === null) return;
+          try {
+            saveUserPalettes(DSA_PALETTES.upsertPalette(userPalettes, answer, colors));
+            announce(`Палитра сохранена: ${DSA_PALETTES.cleanName(answer)}`);
+            renderParams();
+          } catch (error) {
+            announce(`Не удалось сохранить палитру: ${error.message}`, true);
+          }
+        });
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'paltool';
+        remove.textContent = 'Удалить';
+        remove.title = 'Убрать свою палитру из списка';
+        remove.hidden = !matchedPalette;
+        remove.addEventListener('click', () => {
+          if (!matchedPalette) return;
+          saveUserPalettes(DSA_PALETTES.removePalette(userPalettes, matchedPalette.id));
+          announce(`Палитра удалена: ${matchedPalette.name}`);
+          renderParams();
+        });
+        tools.append(extract, load, save, remove);
       }
       row.append(strip, select);
       if (tools.childElementCount) row.appendChild(tools);
@@ -2412,6 +2490,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   window.DSAPP = {
     state,
     A,
+    loadUserPalettes,
+    getUserPalettes: () => userPalettes,
     T,
     $,
     $$,

@@ -702,10 +702,9 @@ def current_language() -> str:
 
 
 def tr(text: str, **values: Any) -> str:
-    if _current != "en":
-        return text
-    translated = UI_EN.get(text, text)
+    translated = text if _current != "en" else UI_EN.get(text, text)
     if values:
+        # Подстановки нужны в обоих языках: иначе в русском интерфейсе видны «{width}».
         try:
             return translated.format(**values)
         except (KeyError, ValueError, IndexError):

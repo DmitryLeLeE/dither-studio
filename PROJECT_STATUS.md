@@ -35,7 +35,7 @@
 | 16-bit PNG (RGB/RGBA) и TIFF (RGB) | Implemented | `core/formats.py`, `core/image.py` | `test_export.py` (разбор чанков/тегов) | TIFF без сжатия и без альфы; Photoshop не проверялся |
 | ICC sRGB, DPI, EXIF, resize при экспорте | Implemented | `core/image.py`, `gui/dialogs.py` | `test_export.py`, `test_gui.py` | Копируется EXIF, но не чужой ICC: пиксели уже в sRGB |
 | Диалог экспорта по формату | Implemented | `gui/dialogs.py` | `test_export.py`, скриншот | — |
-| **Векторный экспорт SVG** (region/pixel/shape) | Implemented | `core/vector.py`, `core/renderer.py::export_svg`, `cli.py` (`svg`) | `tests/test_svg_export.py` (26), `tools/svg_visual_check.py` (0,00 % отличий в Chromium) | GUI-диалога пока нет (CLI+API); 4K — только `pixel` с `min_region 8` |
+| **Векторный экспорт SVG** (region/pixel/shape) | Implemented | `core/vector.py`, `core/renderer.py::export_svg`, `cli.py` (`svg`), `gui/dialogs.py` + `gui/worker.py` (`SvgManager`) | `tests/test_svg_export.py` (26), `tests/test_gui.py` (диалог и экспорт), `tools/svg_visual_check.py` (0,00 % отличий в Chromium) | 4K — только `pixel` с `min_region 8`; прогноза размера файла до экспорта нет |
 | Проект `.dstudio` v2 (ZIP: manifest + image + thumbnail) | Implemented | `core/project.py` | `test_project.py` | Лимит 200 МБ на исходник |
 | Миграция старых JSON-проектов | Implemented | `core/project.py` | `test_project.py` | Ссылка на файл сохраняется как fallback |
 | Автосохранение и восстановление | Implemented | `core/autosave.py`, `gui/main_window.py` | `test_autosave.py`, `test_gui.py` | Снимок раз в 30 с; отключается `DITHERSTUDIO_NO_RECOVERY=1` |

@@ -41,12 +41,20 @@ _FORMATS = (
     ("TIFF", ".tif", "TIFF — для печати, 8/16 бит"),
     ("WEBP", ".webp", "WebP — компактный, альфа, 8 бит"),
     ("BMP", ".bmp", "BMP — без сжатия, без альфы"),
+    ("SVG", ".svg", "SVG — вектор, без потерь при масштабе"),
 )
 
 _QUALITY_FORMATS = {"JPEG", "WEBP"}
-_ALPHA_FORMATS = {"PNG", "WEBP"}
+_ALPHA_FORMATS = {"PNG", "WEBP", "SVG"}
 _BIT_DEPTH_FORMATS = {"PNG", "TIFF"}
 _EXIF_FORMATS = {"PNG", "JPEG", "TIFF"}
+
+#: Методы векторизации: значение, подпись для интерфейса.
+_VECTOR_METHODS = (
+    ("region", "Контуры — области одинакового цвета"),
+    ("pixel", "Пиксели — точные прямоугольники"),
+    ("shape", "Фигуры — точки растра как круги"),
+)
 
 
 class ExportDialog(QDialog):
@@ -133,7 +141,8 @@ class ExportDialog(QDialog):
         layout.addLayout(file_form)
 
         # -- image ---------------------------------------------------------
-        layout.addWidget(_section("Изображение"))
+        self._image_title = _section("Изображение")
+        layout.addWidget(self._image_title)
         image_form = QFormLayout()
         image_form.setSpacing(9)
         self._resize_check = QCheckBox("Изменить размер при экспорте")
@@ -159,6 +168,7 @@ class ExportDialog(QDialog):
         size_widget = QWidget()
         size_widget.setLayout(size_row)
         image_form.addRow("Размер", size_widget)
+        self._size_row = size_widget
         self._depth = QComboBox()
         self._depth.addItem("8 бит на канал", 8)
         self._depth.addItem("16 бит на канал", 16)
@@ -194,6 +204,7 @@ class ExportDialog(QDialog):
         self._profile.addItem("Без профиля", "none")
         colour_form.addRow("Профиль", self._profile)
         layout.addLayout(colour_form)
+        self._colour_form = colour_form
 
         # -- options -------------------------------------------------------
         layout.addWidget(_section("Сохранение"))
@@ -224,6 +235,45 @@ class ExportDialog(QDialog):
         options_form.addRow("", self._open_folder)
         layout.addLayout(options_form)
         self._options_form = options_form
+
+        # -- vector (SVG only) --------------------------------------------
+        self._vector_title = _section("Вектор")
+        layout.addWidget(self._vector_title)
+        vector_form = QFormLayout()
+        vector_form.setSpacing(9)
+        vector_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        self._svg_method = QComboBox()
+        for value, label in _VECTOR_METHODS:
+            self._svg_method.addItem(label, value)
+        self._svg_method.setToolTip(
+            "Контуры — компактные пути; пиксели — точная копия растра; фигуры — точки растра."
+        )
+        vector_form.addRow("Метод", self._svg_method)
+        self._svg_simplify = QDoubleSpinBox()
+        self._svg_simplify.setRange(0.0, 20.0)
+        self._svg_simplify.setDecimals(1)
+        self._svg_simplify.setSingleStep(0.1)
+        self._svg_simplify.setValue(0.6)
+        self._svg_simplify.setSuffix(" px")
+        self._svg_simplify.setFixedWidth(110)
+        vector_form.addRow("Упрощение", self._svg_simplify)
+        self._svg_min_region = QSpinBox()
+        self._svg_min_region.setRange(0, 64)
+        self._svg_min_region.setValue(4)
+        self._svg_min_region.setSuffix(" px")
+        self._svg_min_region.setFixedWidth(110)
+        vector_form.addRow("Мин. область", self._svg_min_region)
+        self._svg_max_colors = QSpinBox()
+        self._svg_max_colors.setRange(2, 256)
+        self._svg_max_colors.setValue(24)
+        self._svg_max_colors.setFixedWidth(110)
+        vector_form.addRow("Цветов", self._svg_max_colors)
+        layout.addLayout(vector_form)
+        self._vector_form = vector_form
+        self._svg_method.currentIndexChanged.connect(self._update_summary)
+        self._svg_simplify.valueChanged.connect(self._update_summary)
+        self._svg_min_region.valueChanged.connect(self._update_summary)
+        self._svg_max_colors.valueChanged.connect(self._update_summary)
 
         self._hint = QLabel("")
         self._hint.setObjectName("Muted")
@@ -338,7 +388,26 @@ class ExportDialog(QDialog):
         exif_ok = fmt in _EXIF_FORMATS
         self._set_row(self._options_form, self._exif, exif_ok)
         self._exif.setEnabled(exif_ok and self._has_exif)
-        self._profile.setEnabled(fmt != "BMP")
+        is_vector = fmt == "SVG"
+        self._vector_title.setVisible(is_vector)
+        for widget in (
+            self._svg_method,
+            self._svg_simplify,
+            self._svg_min_region,
+            self._svg_max_colors,
+        ):
+            self._set_row(self._vector_form, widget, is_vector)
+        self._set_row(self._options_form, self._quality, is_quality)
+        self._set_row(self._options_form, self._png_compress, fmt == "PNG")
+        self._profile.setEnabled(fmt != "BMP" and not is_vector)
+        self._set_row(self._colour_form, self._profile, not is_vector)
+        # Для вектора размер задаётся масштабом документа, а не растеризацией.
+        self._image_title.setVisible(not is_vector)
+        self._set_row(self._image_form, self._resize_check, not is_vector)
+        self._set_row(self._image_form, self._size_row, not is_vector)
+        if is_vector:
+            # Вектор не пишется в 8/16 бит и не копирует EXIF: профиль и глубина не нужны.
+            self._set_row(self._image_form, self._depth, False)
         self._update_summary()
 
     @staticmethod
@@ -376,6 +445,31 @@ class ExportDialog(QDialog):
     def _update_summary(self) -> None:
         fmt = str(self._format.currentData())
         size = self._output_size() or self._image_size
+        if fmt == "SVG":
+            method = str(self._svg_method.currentData())
+            label = dict(_VECTOR_METHODS).get(method, method)
+            self._summary.setText(
+                tr(
+                    "Векторный документ: {width}×{height} px · {label} · "
+                    "упрощение {simplify} px · до {colors} цветов",
+                    width=size[0],
+                    height=size[1],
+                    label=label,
+                    simplify=f"{self._svg_simplify.value():.1f}",
+                    colors=int(self._svg_max_colors.value()),
+                )
+            )
+            notes = [
+                "SVG состоит из путей и фигур: масштабируется без потерь и годится для "
+                "печати, трафарета и лазера.",
+                "«Упрощение 0» даёт попиксельное совпадение с растром ценой размера файла.",
+            ]
+            if method == "shape":
+                notes.append("Точки растра описываются кругами равной площади.")
+            if not self._alpha.isChecked():
+                notes.append("Фон будет залит выбранным цветом.")
+            self._hint.setText(" ".join(notes))
+            return
         depth = int(self._depth.currentData() or 8) if fmt in _BIT_DEPTH_FORMATS else 8
         channels = 4 if self._alpha.isChecked() and fmt in _ALPHA_FORMATS else 3
         megabytes = size[0] * size[1] * channels * (depth // 8) / (1024 * 1024)
@@ -441,11 +535,22 @@ class ExportDialog(QDialog):
             dpi = (float(self._source_dpi[0]), float(self._source_dpi[1]))
         elif not self._dpi_from_source.isChecked():
             dpi = (float(self._dpi.value()), float(self._dpi.value()))
+        vector = None
+        if fmt == "SVG":
+            vector = {
+                "method": str(self._svg_method.currentData() or "region"),
+                "simplify": float(self._svg_simplify.value()),
+                "min_region": int(self._svg_min_region.value()),
+                "max_colors": int(self._svg_max_colors.value()),
+            }
         self._result = {
             "path": path,
             "format": fmt,
+            "vector": vector,
             "quality": int(self._quality.value()),
-            "background": self._background.value,
+            "background": self._background.value if not (
+                fmt == "SVG" and self._alpha.isChecked()
+            ) else None,
             "overwrite": self._overwrite,
             "bit_depth": int(self._depth.currentData() or 8) if fmt in _BIT_DEPTH_FORMATS else 8,
             "dpi": dpi,

@@ -303,6 +303,119 @@ class ExportManager(QObject):
         self._pool.waitForDone(3000)
 
 
+class _SvgTask(QRunnable):
+    """Render the pipeline and write a vector document without blocking the UI."""
+
+    def __init__(
+        self,
+        generation: int,
+        image: ImageData,
+        pipeline: Pipeline,
+        path: Path,
+        options,
+        tint=None,
+        global_mask=None,
+        overwrite: bool = False,
+    ) -> None:
+        super().__init__()
+        self.generation = generation
+        self.image = image
+        self.pipeline = pipeline
+        self.path = path
+        self.options = options
+        self.tint = tint
+        self.global_mask = global_mask
+        self.overwrite = overwrite
+        self.cancel = new_cancel_flag()
+        self.signals = _ExportSignals()
+        self.setAutoDelete(True)
+
+    def run(self) -> None:
+        from ..core.renderer import export_svg
+
+        def progress(fraction: float, message: str) -> None:
+            self.signals.progress.emit(self.generation, int(round(fraction * 100)), message)
+
+        try:
+            result = export_svg(
+                self.image,
+                self.pipeline,
+                self.path,
+                options=self.options,
+                cancel=self.cancel,
+                progress=progress,
+                tint=self.tint,
+                global_mask=self.global_mask,
+                overwrite=self.overwrite,
+            )
+            self.signals.finished.emit(self.generation, result)
+        except RenderCancelled:
+            self.signals.failed.emit(self.generation, "Экспорт отменён")
+        except DitherStudioError as exc:
+            self.signals.failed.emit(self.generation, str(exc))
+        except Exception as exc:  # keep the GUI alive on vectoriser bugs
+            self.signals.failed.emit(self.generation, f"Внутренняя ошибка векторизации: {exc}")
+
+
+class SvgManager(QObject):
+    """Cancellable SVG export with the same signals as :class:`ExportManager`."""
+
+    finished = Signal(int, object)
+    failed = Signal(int, str)
+    progress = Signal(int, int, str)
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self._pool = QThreadPool(self)
+        self._pool.setMaxThreadCount(1)
+        self._generation = 0
+        self._task: _SvgTask | None = None
+
+    def start(
+        self,
+        image: ImageData,
+        pipeline: Pipeline,
+        path: Path,
+        *,
+        options,
+        tint=None,
+        global_mask=None,
+        overwrite: bool = False,
+    ) -> int:
+        if self._task is not None:
+            self._task.cancel[0] = 1
+        self._generation += 1
+        generation = self._generation
+        task = _SvgTask(
+            generation, image, pipeline, path, options, tint, global_mask, overwrite
+        )
+        task.signals.finished.connect(self._on_finished)
+        task.signals.failed.connect(self._on_failed)
+        task.signals.progress.connect(self.progress.emit)
+        self._task = task
+        self._pool.start(task)
+        return generation
+
+    def _on_finished(self, generation: int, result) -> None:
+        if generation == self._generation:
+            self._task = None
+            self.finished.emit(generation, result)
+
+    def _on_failed(self, generation: int, message: str) -> None:
+        if generation == self._generation:
+            self._task = None
+            self.failed.emit(generation, message)
+
+    def cancel(self) -> None:
+        if self._task is not None:
+            self._task.cancel[0] = 1
+
+    def shutdown(self) -> None:
+        self.cancel()
+        self._pool.clear()
+        self._pool.waitForDone(3000)
+
+
 class _LoadSignals(QObject):
     loaded = Signal(int, object)
     failed = Signal(int, str)

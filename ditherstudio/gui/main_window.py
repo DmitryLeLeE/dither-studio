@@ -49,7 +49,13 @@ from .recent import RecentProjects
 from .sidebar import Sidebar
 from .theme import COLORS, DEFAULT_THEME, THEMES, apply_theme
 from .widgets import BrandMark, CanvasHost, IconRail, StageBar
-from .worker import BatchManager, ExportManager, LoadManager, PreviewManager
+from .worker import (
+    BatchManager,
+    ExportManager,
+    LoadManager,
+    PreviewManager,
+    SvgManager,
+)
 
 _IMAGE_FILTER = "Изображения (*.png *.jpg *.jpeg *.tif *.tiff *.webp *.bmp);;Все файлы (*.*)"
 _PROJECT_FILTER = "Проект Dither Studio (*.dstudio);;Все файлы (*.*)"
@@ -131,6 +137,7 @@ class MainWindow(QMainWindow):
 
         self.preview_manager = PreviewManager(self)
         self.export_manager = ExportManager(self)
+        self.svg_manager = SvgManager(self)
         self.load_manager = LoadManager(self)
         self.batch_manager = BatchManager(self)
         self._batch_progress: QProgressDialog | None = None
@@ -551,6 +558,9 @@ class MainWindow(QMainWindow):
         self.export_manager.finished.connect(self._export_finished)
         self.export_manager.failed.connect(self._export_failed)
         self.export_manager.progress.connect(self._show_export_progress)
+        self.svg_manager.finished.connect(self._export_finished)
+        self.svg_manager.failed.connect(self._export_failed)
+        self.svg_manager.progress.connect(self._show_export_progress)
         self.batch_manager.finished.connect(self._batch_finished)
         self.batch_manager.failed.connect(self._batch_failed)
         self.batch_manager.progress.connect(self._batch_update_progress)
@@ -1649,6 +1659,7 @@ class MainWindow(QMainWindow):
             return
         self._export_cancelled = False
         self._export_open_folder = bool(settings.get("open_folder"))
+        self._export_is_svg = settings.get("format") == "SVG"
         self._export_dialog = QProgressDialog("Экспорт в полном разрешении…", "Отмена", 0, 100, self)
         self._export_dialog.setWindowTitle("Экспорт")
         self._export_dialog.setWindowModality(Qt.WindowModality.WindowModal)
@@ -1661,6 +1672,29 @@ class MainWindow(QMainWindow):
         self.act_export.setEnabled(False)
         self.act_batch.setEnabled(False)
         self._update_actions()
+        if self._export_is_svg:
+            from ..core.vector import VectorOptions
+
+            vector = settings.get("vector") or {}
+            options = VectorOptions(
+                mode=str(vector.get("method", "region")),
+                simplify=float(vector.get("simplify", 0.6)),
+                min_region=int(vector.get("min_region", 4)),
+                max_colors=int(vector.get("max_colors", 24)),
+                background=settings["background"],
+                dpi=float(settings["dpi"][0]) if settings.get("dpi") else 96.0,
+            )
+            self._last_export_path = settings["path"]
+            self.svg_manager.start(
+                self.image,
+                self.pipeline.copy(),
+                settings["path"],
+                options=options,
+                tint=self.tint,
+                global_mask=self._active_global_mask(),
+                overwrite=bool(settings["overwrite"]),
+            )
+            return
         source_exif = self.image.meta.get("exif")
         options = {
             "bit_depth": settings["bit_depth"],
@@ -1687,6 +1721,7 @@ class MainWindow(QMainWindow):
     def _cancel_export(self) -> None:
         self._export_cancelled = True
         self.export_manager.cancel()
+        self.svg_manager.cancel()
         if self._export_dialog is not None:
             self._export_dialog.setLabelText("Отмена…")
 
@@ -1699,9 +1734,12 @@ class MainWindow(QMainWindow):
         self._exporting = False
         self._close_export_dialog()
         self._update_actions()
+        extra = ""
+        if getattr(self, "_export_is_svg", False):
+            extra = f" · {result.paths} путей, {result.colors} цветов"
         self._status_image.setText(
             f"Экспорт: {result.path.name} · {result.size[0]}×{result.size[1]} px · "
-            f"{result.elapsed:.2f} c (рендер {result.render_elapsed:.2f} c)"
+            f"{result.elapsed:.2f} c (рендер {result.render_elapsed:.2f} c){extra}"
         )
         self.status.showMessage(
             f"Экспорт завершён: {result.path.name} · {result.elapsed:.2f} c", 8000
@@ -2090,6 +2128,7 @@ class MainWindow(QMainWindow):
         self._save_window()
         self.preview_manager.shutdown()
         self.export_manager.shutdown()
+        self.svg_manager.shutdown()
         self.load_manager.shutdown()
         self.batch_manager.shutdown()
         event.accept()

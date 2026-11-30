@@ -498,6 +498,73 @@ def test_delete_step_button_returns_to_library(qapp, tmp_path):
     window.close()
 
 
+def test_export_dialog_svg_settings_and_gui_export(qapp, tmp_path):
+    """SVG в диалоге экспорта: настройки вектора и рабочий экспорт через менеджер."""
+    from ditherstudio.core.vector import VectorOptions
+
+    window = MainWindow(_settings(tmp_path))
+    source = tmp_path / "photo.png"
+    save_image(make_photo(160, 120), source)
+    window.add_effect("dither.ordered")
+    loop = QEventLoop()
+    window.preview_manager.finished.connect(lambda *_: loop.quit())
+    QTimer.singleShot(30000, loop.quit)
+    window.open_image_path(source)
+    loop.exec()
+    assert window.image is not None
+
+    dialog = ExportDialog(
+        window.image.size,
+        str(source),
+        window,
+        has_alpha=window.image.alpha is not None,
+        settings=_settings(tmp_path),
+    )
+    index = dialog._format.findData("SVG")
+    assert index >= 0, "в диалоге нет формата SVG"
+    dialog._format.setCurrentIndex(index)
+    qapp.processEvents()
+    assert dialog._path_edit.text().lower().endswith(".svg")
+    assert dialog._svg_method.isVisibleTo(dialog)
+    assert dialog._svg_simplify.isVisibleTo(dialog)
+    assert "Векторный документ" in dialog._summary.text()
+
+    target = tmp_path / "dialog.svg"
+    dialog._path_edit.setText(str(target))
+    dialog._svg_method.setCurrentIndex(dialog._svg_method.findData("region"))
+    dialog._svg_min_region.setValue(1)
+    dialog._svg_simplify.setValue(0.0)
+    dialog._accept()
+    payload = dialog.settings()
+    assert payload is not None
+    assert payload["format"] == "SVG"
+    assert payload["vector"]["method"] == "region"
+    assert payload["vector"]["min_region"] == 1
+
+    done = QEventLoop()
+    state: dict = {}
+    window.svg_manager.finished.connect(lambda _gen, res: (state.update(result=res), done.quit()))
+    window.svg_manager.failed.connect(lambda _gen, msg: (state.update(error=msg), done.quit()))
+    QTimer.singleShot(60000, done.quit)
+    window._export_is_svg = True
+    window.svg_manager.start(
+        window.image,
+        window.pipeline.copy(),
+        target,
+        options=VectorOptions(mode="region", background=None, simplify=0.0, min_region=1),
+        overwrite=True,
+    )
+    done.exec()
+    assert "error" not in state, state.get("error")
+    assert target.exists() and target.stat().st_size > 500
+    text = target.read_text(encoding="utf-8")
+    assert text.startswith("<?xml")
+    assert "<path" in text and "<image" not in text
+    assert state["result"].paths >= 1
+    window._dirty = False
+    window.close()
+
+
 def test_library_favorites_and_recent_are_persisted(qapp, tmp_path):
     settings = _settings(tmp_path)
     window = MainWindow(settings)

@@ -1318,6 +1318,29 @@
     return out;
   }
 
+  /* Уровни: чёрная и белая точки растягивают диапазон, гамма двигает середину.
+   * Канал выбирается отдельно — можно поправить только красный, не трогая тон. */
+  function levels(img, params) {
+    const out = clone(img);
+    const black = clamp(Number(params.black != null ? params.black : 0), 0, 0.95);
+    const white = clamp(Number(params.white != null ? params.white : 1), 0.05, 1);
+    const gamma = clamp(Number(params.gamma != null ? params.gamma : 1), 0.2, 5);
+    const channel = params.channel || 'all';
+    const lo = black * 255;
+    const hi = white * 255;
+    const span = Math.max(1e-6, hi - lo);
+    const lut = new Uint8ClampedArray(256);
+    for (let value = 0; value < 256; value += 1) {
+      const t = clamp((value - lo) / span, 0, 1);
+      lut[value] = Math.round(255 * Math.pow(t, 1 / gamma));
+    }
+    const touched = channel === 'all' ? [0, 1, 2] : [channel === 'r' ? 0 : channel === 'g' ? 1 : 2];
+    for (let i = 0; i < out.data.length; i += 4) {
+      for (const offset of touched) out.data[i + offset] = lut[out.data[i + offset]];
+    }
+    return out;
+  }
+
   function grayscale(img, params) {
     const width = img.width;
     const height = img.height;
@@ -2416,6 +2439,17 @@
         { key: 'method', label: 'Метод', type: 'choice', default: 'luminance', options: [['luminance', 'Яркость Rec.709'], ['average', 'Среднее'], ['max', 'Максимум']] }
       ],
       apply: grayscale
+    },
+    'color.levels': {
+      name: 'Уровни', category: 'Цвет', webOnly: true,
+      description: 'Чёрная и белая точки растягивают диапазон, гамма двигает середину; можно править один канал.',
+      params: [
+        { key: 'black', label: 'Чёрная точка', type: 'range', default: 0, min: 0, max: 0.9, step: 0.01 },
+        { key: 'white', label: 'Белая точка', type: 'range', default: 1, min: 0.1, max: 1, step: 0.01 },
+        { key: 'gamma', label: 'Гамма', type: 'range', default: 1, min: 0.2, max: 5, step: 0.05 },
+        { key: 'channel', label: 'Канал', type: 'choice', default: 'all', options: [['all', 'Все каналы'], ['r', 'Красный'], ['g', 'Зелёный'], ['b', 'Синий']] }
+      ],
+      apply: levels
     },
     'color.tone': {
       name: 'Тон', category: 'Цвет',

@@ -181,7 +181,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     recentEffects: [],
     customPresets: {},
     autosaveTimer: null,
-    exportSettings: null
+    exportSettings: null,
+    histSource: 'result'
   };
   let uid = 0;
   let drag = null;
@@ -651,6 +652,128 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (range) range.disabled = !state.compare || !state.result;
   }
 
+  /* ------------------------------------------------------------ гистограмма */
+  /* Гистограмма считается по превью результата: она нужна как индикатор тонов,
+   * а не как точное измерение полного кадра. */
+  function histogramImage() {
+    if (!window.DSA_HIST) return null;
+    if (state.histSource === 'original') {
+      const original = compareSource(state.result);
+      if (!original) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = original.width;
+      canvas.height = original.height;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(original, 0, 0);
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      return { width: image.width, height: image.height, data: image.data };
+    }
+    return state.result || null;
+  }
+
+  function drawHistogramBars(context, bins, color, width, height, scale) {
+    const columns = window.DSA_HIST.columns(bins, width);
+    context.fillStyle = color;
+    for (let x = 0; x < columns.length; x += 1) {
+      const value = Math.min(1, columns[x] / scale);
+      const barHeight = value * (height - 2);
+      if (barHeight <= 0) continue;
+      context.fillRect(x, height - barHeight, 1, barHeight);
+    }
+  }
+
+  function updateHistogram() {
+    const panel = $('#histPanel');
+    const canvas = $('#histCanvas');
+    if (!panel || !canvas || !window.DSA_HIST) return;
+    const image = histogramImage();
+    if (!image) {
+      panel.hidden = true;
+      return;
+    }
+    panel.hidden = false;
+    let histogram;
+    try {
+      histogram = window.DSA_HIST.compute(image);
+    } catch (error) {
+      panel.hidden = true;
+      return;
+    }
+    const context = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    context.clearRect(0, 0, width, height);
+    // Общая шкала по яркости: иначе каналы визуально «перевешивают» друг друга.
+    const peak = Math.max(1, ...window.DSA_HIST.columns(histogram.luma, width));
+    drawHistogramBars(context, histogram.red, 'rgba(214, 74, 124, .38)', width, height, peak);
+    drawHistogramBars(context, histogram.green, 'rgba(74, 160, 124, .38)', width, height, peak);
+    drawHistogramBars(context, histogram.blue, 'rgba(90, 110, 210, .38)', width, height, peak);
+    drawHistogramBars(context, histogram.luma, 'rgba(60, 40, 50, .55)', width, height, peak);
+    const label = $('#histStats');
+    if (label) label.textContent = window.DSA_HIST.describe(histogram.stats);
+    const sourceButton = $('#histSourceBtn');
+    if (sourceButton) sourceButton.setAttribute('aria-pressed', state.histSource === 'original' ? 'true' : 'false');
+    state.lastHistogram = histogram;
+  }
+
+  /* Автоуровни: если выбран шаг «Уровни» — подставляем точки в него,
+   * иначе добавляем новый шаг с найденными значениями. */
+  function applyAutoLevels() {
+    if (!window.DSA_HIST) return;
+    const image = histogramImage();
+    if (!image) return;
+    let histogram;
+    try {
+      histogram = window.DSA_HIST.compute(image);
+    } catch (error) {
+      announce('Не удалось посчитать гистограмму', true);
+      return;
+    }
+    const { black, white } = window.DSA_HIST.suggestLevels(histogram, 0.005);
+    if (white - black < 0.02) {
+      announce('Диапазон тонов уже полный — уровни не нужны', false);
+      return;
+    }
+    const current = state.pipeline.find((step) => step.uid === state.selected);
+    if (current && current.effect === 'color.levels') {
+      pushHistory();
+      current.params.black = black;
+      current.params.white = white;
+      commitParam();
+      renderParams();
+      announce(`Уровни: ${Math.round(black * 255)}…${Math.round(white * 255)}`, false);
+      return;
+    }
+    addEffect('color.levels');
+    const step = state.pipeline[state.pipeline.length - 1];
+    if (step && step.effect === 'color.levels') {
+      step.params.black = black;
+      step.params.white = white;
+      commitParam();
+      renderParams();
+      announce(`Добавлены уровни ${Math.round(black * 255)}…${Math.round(white * 255)}`, false, {
+        label: 'Отменить',
+        run: undo
+      });
+    }
+  }
+
+  function wireHistogram() {
+    const sourceButton = $('#histSourceBtn');
+    if (sourceButton && !sourceButton.dataset.wired) {
+      sourceButton.dataset.wired = '1';
+      sourceButton.addEventListener('click', () => {
+        state.histSource = state.histSource === 'original' ? 'result' : 'original';
+        updateHistogram();
+      });
+    }
+    const autoButton = $('#histAutoBtn');
+    if (autoButton && !autoButton.dataset.wired) {
+      autoButton.dataset.wired = '1';
+      autoButton.addEventListener('click', applyAutoLevels);
+    }
+  }
+
   function draw() {
     const canvas = $('#canvas');
     const result = state.result;
@@ -720,6 +843,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       });
     }
     updateActions();
+    updateHistogram();
   }
 
   /* -------------------------------------------------------------- источник */
@@ -2718,6 +2842,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function boot() {
     readTheme();
+    wireHistogram();
     renderLibrary('');
     renderPresets();
     renderThemes();

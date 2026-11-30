@@ -131,7 +131,7 @@ check('step mode shifts one side of the line', rightMoved && leftKept);
 const flat = apply([{ effect: 'distort.wave', params: { ...wave, amplitude: 0 }, enabled: true }]);
 check('zero amplitude is a no-op', Array.from(flat.data).every((value, index) => value === image.data[index]));
 check('six categories include Distort', A.categories.includes('Distort'));
-check('wave is the 33rd effect', A.effectIds.length === 33 && A.hasEffect('distort.wave'));
+check('wave is registered in Distort', A.hasEffect('distort.wave') && A.effects['distort.wave'].category === 'Distort');
 
 // -- pipeline stays pure ---------------------------------------------------
 const before = Array.from(image.data);

@@ -83,6 +83,7 @@ jobs:
           tests/web/separations.test.cjs
           tests/web/pdf.test.cjs
           tests/web/effects-doc.test.cjs
+          tests/web/histogram.test.cjs
 
   browser:
     name: Browser smoke (Chromium)

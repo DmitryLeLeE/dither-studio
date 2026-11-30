@@ -88,6 +88,17 @@
               <button class="page-act danger" id="deleteStepBtn" type="button" disabled title="Удалить шаг (Delete)">Удалить шаг</button>
             </div>
           </div>
+          <div class="hist-panel" id="histPanel" hidden>
+            <div class="hist-head">
+              <span class="hist-title">Гистограмма</span>
+              <div class="hist-acts">
+                <button class="chip tiny" id="histSourceBtn" type="button" aria-pressed="false" title="Показать гистограмму оригинала">Оригинал</button>
+                <button class="chip tiny" id="histAutoBtn" type="button" title="Подобрать уровни по гистограмме">Автоуровни</button>
+              </div>
+            </div>
+            <canvas id="histCanvas" width="256" height="72" aria-label="Гистограмма яркости и каналов"></canvas>
+            <div class="hist-stats" id="histStats"></div>
+          </div>
           <div class="page-body" id="paramsPanel"></div>
         </section>
 
@@ -590,6 +601,7 @@
   <script src="vector.js"></script>
   <script src="palettes.js"></script>
   <script src="compare.js"></script>
+  <script src="histogram.js"></script>
   <script src="packs.js"></script>
   <script src="project-repair.js"></script>
   <script src="separations.js"></script>

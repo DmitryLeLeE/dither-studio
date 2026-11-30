@@ -1,5 +1,6 @@
 {
  "effects": [
+  "color.levels",
   "pattern.chars",
   "pattern.crosshatch"
  ]

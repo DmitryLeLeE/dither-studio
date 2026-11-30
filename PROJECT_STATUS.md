@@ -50,6 +50,7 @@
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
 | Effect Explorer: миниатюры 31 эффекта, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в web-версии миниатюр нет |
+| Миниатюры эффектов в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js`, `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (7), браузерная проверка (32/32) | Кэш только в памяти страницы; IndexedDB не подключён |
 | Эффект «Штриховка» (`pattern.crosshatch`) и категория «Узор» | Implemented (web) | `docs/app/algorithms.js`, `docs/app/app.js`, `docs/app/app.css` | `tests/web/pattern.test.cjs` (11), `parity.test.cjs`, браузерная проверка | Только веб: в Windows-сборке эффекта нет (метка «веб», предупреждение при сохранении проекта) |
 | Темы и контраст | Implemented | `gui/theme.py` | `test_theme.py` (все пары) | Контраст считается для токенов, не для произвольных inline-цветов |
 | StageBar / QSplitter / фокус-режим | Implemented | `gui/widgets.py`, `gui/main_window.py` | `test_gui.py`, скриншоты | — |

@@ -1200,11 +1200,21 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .chip[aria-pressed="true"] { background: var(--accent_soft); border-color: var(--accent); color: var(--accent); }
 .effect-btn {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 30px;
+  grid-template-columns: 30px minmax(0, 1fr) 30px;
   align-items: center;
   gap: 6px;
   text-align: left;
 }
+.fx-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  object-fit: cover;
+  background: var(--surface_2);
+  border: 1px solid var(--line_soft);
+  image-rendering: auto;
+}
+.fx-thumb:not([src]), .fx-thumb.is-empty { opacity: .25; }
 .fx-glyph { display: grid; place-items: center; color: var(--faint); }
 .effect-btn:hover .fx-glyph { color: var(--accent); }
 .fx-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }

@@ -127,6 +127,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   };
 
+  const thumbCache = Object.create(null);
+  let thumbQueue = null;
+
   const state = {
     sourceCanvas: null,
     sourceName: '',
@@ -1223,6 +1226,34 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* ------------------------------------------------------------ библиотека */
+  /* Миниатюры эффектов: рендер крошечный (28×28), поэтому считаем пачками
+   * по 4 штуки в свободном такте, чтобы не подвешивать ввод и прокрутку.
+   * Кэш живёт в памяти страницы: повторная отрисовка списка мгновенная. */
+  function fillLibraryThumbs() {
+    if (thumbQueue) return;
+    const pending = () => $$('#libraryList .fx-thumb').filter((img) => !img.getAttribute('src'));
+    const step = () => {
+      const items = pending();
+      if (!items.length) {
+        thumbQueue = null;
+        return;
+      }
+      items.slice(0, 4).forEach((img) => {
+        const id = img.dataset.thumb;
+        if (!id) return;
+        try {
+          if (!thumbCache[id]) thumbCache[id] = DSA_THUMBS.toDataUrl(DSA_THUMBS.renderThumb(id, DSA_THUMBS.THUMB_SIZE));
+          if (thumbCache[id]) img.src = thumbCache[id];
+          else img.classList.add('is-empty');
+        } catch (error) {
+          img.classList.add('is-empty');
+        }
+      });
+      thumbQueue = setTimeout(step, 0);
+    };
+    thumbQueue = setTimeout(step, 0);
+  }
+
   function renderLibrary(filter) {
     if (filter != null) state.libraryQuery = String(filter);
     const query = String(state.libraryQuery || '').toLowerCase().trim();
@@ -1252,7 +1283,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         button.title = effect.description;
         const starred = favorites.has(id);
         button.innerHTML = `
-          <span class="fx-glyph" aria-hidden="true">${svgIcon('plus', 12)}</span>
+          <img class="fx-thumb" data-thumb="${id}" alt="" width="28" height="28" loading="lazy">
           <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}${effect.webOnly ? ' · <b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span></span>
           <span class="fx-star" role="button" tabindex="0" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</span>`;
         group.appendChild(button);
@@ -1288,6 +1319,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           : 'Ничего не найдено.';
       list.appendChild(hint);
     }
+    fillLibraryThumbs();
     const counter = $('#effectCount');
     if (counter) counter.textContent = String(A.effectIds.length);
     $$('#libraryFilters [data-filter]').forEach((button) => {

@@ -27,6 +27,11 @@
     'Поиск пресета': 'Search presets',
     'Поиск по имени, описанию и категории': 'Search by name, description and category',
     'Сохранить пресет': 'Save preset',
+    'Узор': 'Pattern',
+    'Штриховка': 'Crosshatch',
+    'Гравировальная сетка линий: тёмные тона — крест, светлые — бумага.': 'Engraving-style hatch grid: dark tones cross, light tones stay paper.',
+    'Только веб-версия: Windows-сборка этот эффект не откроет': 'Web build only: the Windows build will not open this effect',
+    'веб': 'web',
 
     // -- экспорт ----------------------------------------------------------
     'Экспорт': 'Export',

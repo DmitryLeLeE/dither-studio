@@ -3,7 +3,7 @@
 `desktop-effects.json` и `desktop-presets.json` — снимок Python-движка:
 
 - `EFFECTS` — ключи, вид параметра, значение по умолчанию, границы и варианты
-  выбора для всех 31 эффекта;
+  выбора для всех 31 эффекта Windows-сборки;
 - `BUILTIN_PRESETS` — названия и шаги всех 20 пресетов.
 
 `parity.test.cjs` сравнивает с ними `docs/app/algorithms.js` и блок `PRESETS`
@@ -58,10 +58,23 @@ Path('tests/web/desktop-presets.json').write_text(
 "@
 ```
 
+## Эффекты только для веба
+
+Веб-версия может опережать desktop. Такой эффект обязан:
+
+1. иметь `webOnly: true` в `docs/app/algorithms.js`;
+2. быть вписан в `tests/web/web-only-effects.json` — это контракт, а не «забыли»;
+3. получить метку «веб» в интерфейсе и предупреждение при сохранении проекта.
+
+`parity.test.cjs` проверяет три вещи: каждый эффект desktop есть в web; список
+web-only совпадает с фактическим набором лишних эффектов; все они помечены.
+Сейчас в списке один эффект — `pattern.crosshatch` («Штриховка»).
+
 Тест:
 
 ```powershell
 node tests\web\parity.test.cjs
+node tests\web\pattern.test.cjs
 ```
 
 Фикстуры не содержат секретов и изображений — только схему параметров.

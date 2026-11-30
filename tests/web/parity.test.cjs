@@ -26,6 +26,9 @@ const A = context.DSA;
 
 const desktopEffects = JSON.parse(fs.readFileSync(path.join(__dirname, 'desktop-effects.json'), 'utf8'));
 const desktopPresets = JSON.parse(fs.readFileSync(path.join(__dirname, 'desktop-presets.json'), 'utf8'));
+// Эффекты, которых пока нет в Windows-сборке. Список — контракт: добавили эффект
+// только в веб — впишите его сюда и пометьте `webOnly: true` в algorithms.js.
+const webOnlyEffects = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-only-effects.json'), 'utf8')).effects;
 
 const appSource = fs.readFileSync(path.join(root, 'docs', 'app', 'app.js'), 'utf8');
 const start = appSource.indexOf('  const PRESETS = {');
@@ -59,7 +62,19 @@ function check(name, fn) {
 }
 
 check('every desktop effect has a web implementation', () => {
-  assert.equal(same(Object.keys(desktopEffects).sort(), Array.from(A.effectIds).sort()), true);
+  const web = new Set(Array.from(A.effectIds));
+  const missing = Object.keys(desktopEffects).filter((id) => !web.has(id));
+  assert.equal(missing.length, 0, `нет в web: ${missing.join(', ')}`);
+});
+
+check('web-only effects are declared explicitly and flagged', () => {
+  const extra = Array.from(A.effectIds).filter((id) => !(id in desktopEffects)).sort();
+  assert.equal(same(extra, webOnlyEffects.slice().sort()), true, `web-only: ${extra.join(', ')}`);
+  for (const id of webOnlyEffects) {
+    assert.ok(A.effects[id], `web-only эффект ${id} не найден`);
+    assert.equal(A.effects[id].webOnly, true, `${id} должен быть помечен webOnly: true`);
+    assert.ok(id in A.effects, `${id} отсутствует в реестре`);
+  }
 });
 
 for (const [effectId, desktop] of Object.entries(desktopEffects)) {
@@ -112,9 +127,9 @@ check('preset params are accepted by the web defaults', () => {
   }
 });
 
-check('31 effects, 6 categories including Distort', () => {
-  assert.equal(A.effectIds.length, 31);
-  assert.equal(same(Array.from(A.categories), ['Дизеринг', 'Растр', 'Retro', 'Glitch', 'Цвет', 'Distort']), true);
+check('32 effects, 7 categories including Pattern', () => {
+  assert.equal(A.effectIds.length, 32);
+  assert.equal(same(Array.from(A.categories), ['Дизеринг', 'Растр', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']), true);
 });
 
 if (failures) {

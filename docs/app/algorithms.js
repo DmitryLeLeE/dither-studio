@@ -605,6 +605,47 @@
     return { width, height, data: out };
   }
 
+  // Штриховка (crosshatch): гравировальная сетка линий вместо полутонов.
+  // Тёмные тона собираются из двух направлений и уплотнения, светлые — бумага.
+  function crosshatch(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#111111');
+    const paper = hexToRgb(params.paper || '#F7F4EC');
+    const period = Math.max(1, pxSize(Number(params.spacing) || 8, img));
+    const ratio = clamp(Number(params.thickness) || 0.35, 0.05, 0.9);
+    const bands = Math.round(clamp(Number(params.levels) || 3, 2, 4));
+    const angle = ((Number(params.angle) || 0) % 180) * Math.PI / 180;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const period2 = period * 1.6;
+    const periodDense = period * 0.5;
+    const frac = (value) => value - Math.floor(value);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const tone = clamp(1 - luma(img.data[i], img.data[i + 1], img.data[i + 2]), 0, 1);
+        // Света до 8% остаются бумагой: иначе штриховка «садится» даже на белое.
+        const shaded = clamp((tone - 0.08) / 0.92, 0, 1);
+        const band = Math.ceil(shaded * bands - 1e-9);
+        const u = x * cos + y * sin;
+        const v = -x * sin + y * cos;
+        let mask = 0;
+        if (band >= 1 && frac(u / period) < ratio) mask = 1;
+        if (band >= 2 && frac(v / period2) < ratio) mask = 1;
+        if (band >= 3 && frac(u / periodDense) < ratio) mask = 1;
+        // Сплошная краска — только почти чёрное: иначе тени «заливаются» и штриховка исчезает.
+        if (tone >= 0.98) mask = 1;
+        out[i] = mix(paper[0], ink[0], mask);
+        out[i + 1] = mix(paper[1], ink[1], mask);
+        out[i + 2] = mix(paper[2], ink[2], mask);
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
   function halftoneCMYK(img, params) {
     const width = img.width;
     const height = img.height;
@@ -2083,6 +2124,19 @@
       ],
       apply: halftoneFM
     },
+    'pattern.crosshatch': {
+      name: 'Штриховка', category: 'Узор', webOnly: true,
+      description: 'Гравировальная сетка линий: тёмные тона — крест, светлые — бумага.',
+      params: [
+        { key: 'spacing', label: 'Шаг штриховки, px', type: 'range', default: 8, min: 2, max: 40, step: 0.5 },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'thickness', label: 'Толщина линии', type: 'range', default: 0.35, min: 0.05, max: 0.9, step: 0.05 },
+        { key: 'levels', label: 'Плотность тонов', type: 'int', default: 3, min: 2, max: 4, step: 1 },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
+      ],
+      apply: crosshatch
+    },
     'retro.scanlines': {
       name: 'Скан-линии', category: 'Retro',
       description: 'Тёмные строки с регулируемым шагом и плотностью.',
@@ -2328,7 +2382,7 @@
     }
   };
 
-  const categories = ['Дизеринг', 'Растр', 'Retro', 'Glitch', 'Цвет', 'Distort'];
+  const categories = ['Дизеринг', 'Растр', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort'];
   const effectIds = Object.keys(effects);
 
   const LEGACY_EFFECTS = { 'color.palette_map': 'color.palette' };

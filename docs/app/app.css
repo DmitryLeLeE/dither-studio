@@ -1209,6 +1209,12 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .effect-btn:hover .fx-glyph { color: var(--accent); }
 .fx-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-web {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
 .fx-small { color: var(--faint); font: 9.5px var(--mono); }
 .fx-star {
   display: grid;

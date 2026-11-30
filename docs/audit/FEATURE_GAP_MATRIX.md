@@ -10,7 +10,7 @@
 | 2 | Ordered dithering (Bayer 2–16) | FI | хорошее | Нет пользовательских матриц и поворота | P1 | 2 |
 | 3 | Blue noise / random / threshold | FI | хорошее | — | — | — |
 | 4 | Halftone AM / CMYK / Riso / Stochastic | IL | среднее | Мало форм точки, нет угла на канал в UI, муар на мелких сетках | P0 | 2 |
-| 5 | Pattern/bitmap-эффекты (crosshatch, dot/line grid, cellular) | NI | — | Семейство отсутствует | P1 | 2 |
+| 5 | Pattern/bitmap-эффекты (crosshatch, dot/line grid, cellular) | PI (web) | среднее | Есть «Штриховка»; dot/line grid и cellular не сделаны | P1 | 2 |
 | 6 | Glitch (7 шт.) | FI | хорошее | Нет pixel sorting по маске | P1 | 2 |
 | 7 | Retro (11 шт.) | FI | хорошее | — | — | — |
 | 8 | Distort (wave) | FI | хорошее | Один эффект | P2 | 2 |

@@ -27,6 +27,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const CAT_COLORS = {
     'Дизеринг': '#8A5A2E',
     'Растр': '#3F6E6B',
+    'Узор': '#4F6B8A',
     'Retro': '#6B5477',
     'Glitch': '#8A3F4E',
     'Цвет': '#8FD16A',
@@ -1241,7 +1242,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       group.className = 'library-group';
       const heading = document.createElement('h3');
       heading.style.setProperty('--cat', categoryColor(category));
-      heading.innerHTML = `<i></i>${escapeHtml(title)}`;
+      heading.innerHTML = `<i></i>${escapeHtml(T(title))}`;
       group.appendChild(heading);
       entries.forEach(([id, effect]) => {
         const button = document.createElement('button');
@@ -1252,7 +1253,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const starred = favorites.has(id);
         button.innerHTML = `
           <span class="fx-glyph" aria-hidden="true">${svgIcon('plus', 12)}</span>
-          <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}</span></span>
+          <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}${effect.webOnly ? ' · <b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span></span>
           <span class="fx-star" role="button" tabindex="0" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</span>`;
         group.appendChild(button);
         count += 1;

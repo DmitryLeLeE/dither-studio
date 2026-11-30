@@ -1830,10 +1830,23 @@
     announce(opts.message || 'Проект открыт');
   }
 
+  function webOnlySteps() {
+    return (state.pipeline || [])
+      .map((step) => step.effect)
+      .filter((id, index, list) => list.indexOf(id) === index)
+      .filter((id) => A.effects[id] && A.effects[id].webOnly);
+  }
+
   async function saveProjectNow() {
     if (!state.sourceCanvas || !state.sourceBytes) {
       announce('Сначала откройте изображение: проект хранит его внутри.', true);
       return;
+    }
+    const webOnly = webOnlySteps();
+    if (webOnly.length) {
+      const names = webOnly.map((id) => A.effects[id].name).join(', ');
+      const proceed = window.confirm(`В проекте есть эффекты только для веб-версии: ${names}.\nWindows-сборка их не откроет — шаги с ними будут пропущены.\n\nСохранить проект?`);
+      if (!proceed) return;
     }
     const nameInput = $('#projectNameInput');
     const name = safeName(nameInput && nameInput.value ? nameInput.value : (state.projectName || baseName()));

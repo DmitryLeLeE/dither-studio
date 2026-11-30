@@ -192,7 +192,10 @@ class MaskEditor(QWidget):
         for widget in widgets:
             widget.blockSignals(True)
         try:
-            self._shape.setCurrentIndex(max(0, self._shape.findData(mask.shape)))
+            if mask.shape == "group":
+                self._shape.setCurrentIndex(0 if self._shape.count() else -1)
+            else:
+                self._shape.setCurrentIndex(max(0, self._shape.findData(mask.shape)))
             self._feather.setValue(int(round(mask.feather * 100)))
             self._invert.setChecked(mask.invert)
             width, height = self._pixel_canvas()
@@ -212,6 +215,11 @@ class MaskEditor(QWidget):
     def _seed(self) -> StepMask:
         if self._mask is not None:
             mask = self._mask.copy()
+            # Объединённая маска правится только в веб-версии: не разбираем её
+            # на «форму и рамку», иначе части потеряются.
+            if mask.shape == "group":
+                mask.invert = self._invert.isChecked()
+                return mask
             shape = str(self._shape.currentData() or mask.shape)
             if shape == "poly" and not mask.points:
                 mask.shape = "poly"
@@ -314,6 +322,13 @@ class MaskEditor(QWidget):
         self._emit()
 
     def _update_hint(self) -> None:
+        if self._mask is not None and self._mask.shape == "group":
+            count = len(self._mask.parts)
+            self._hint.setText(tr(
+                "Объединённая маска: {count} областей, эффект действует во всех сразу. "
+                "Состав собирается в веб-версии; здесь маску можно включить, выключить или инвертировать."
+            ).format(count=count))
+            return
         if str(self._shape.currentData() or "rect") == "poly":
             text = tr(
                 "Обведите область мышью или расставьте точки щелчками, Enter — замкнуть. "
@@ -329,7 +344,9 @@ class MaskEditor(QWidget):
 
     def _update_enabled(self) -> None:
         enabled = self._switch.isChecked()
-        for widget in (self._shape, self._feather, self._invert, self._draw, *self._spins.values()):
-            widget.setEnabled(enabled)
-        self._half.setEnabled(True)
+        group = self._mask is not None and self._mask.shape == "group"
+        for widget in (self._shape, self._feather, self._draw, *self._spins.values()):
+            widget.setEnabled(enabled and not group)
+        self._invert.setEnabled(enabled)
+        self._half.setEnabled(not group)
         self._hint.setVisible(enabled)

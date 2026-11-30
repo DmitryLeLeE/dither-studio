@@ -236,6 +236,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     libraryMode: 'effects',
     expandedStep: null,
     masks: [],
+    selectedMasks: [],
+    maskPrimary: null,
     inspectorMode: false,
     // Правая колонка видна по умолчанию; «Панель» в шапке освобождает место холсту.
     panelHidden: false,
@@ -341,7 +343,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return state.masks.map((mask) => {
       const lib = maskLib();
       const geometry = lib ? lib.geometryOf(mask) : Object.assign({}, mask);
-      return Object.assign(geometry, { id: mask.id, name: mask.name });
+      const entry = Object.assign(geometry, { id: mask.id, name: mask.name });
+      // Состав объединённой маски нужен истории (undo/redo), в проект он не
+      // попадает: project.js сериализует только маску шага.
+      if (Array.isArray(mask.sourceIds)) entry.sourceIds = mask.sourceIds.slice();
+      return entry;
     });
   }
 
@@ -620,6 +626,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     applyDeckPage(name);
     if (name === 'theme') renderTokenPreview();
     if (name === 'mask' && window.DSPRO && window.DSPRO.renderGlobalMask) window.DSPRO.renderGlobalMask();
+    if (name === 'mask') renderMaskLibrary();
+    syncMaskOutlines();
     document.dispatchEvent(new CustomEvent('ds-page', { detail: { page: name } }));
   }
 
@@ -1762,16 +1770,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const snapshot = state.history[index];
     if (!snapshot) return;
     state.historyIndex = index;
+    const lib = maskLib();
     state.pipeline = snapshot.pipeline.map((step) => {
       const created = makeStep(step.effect, Object.assign({}, step.params));
       created.enabled = step.enabled !== false;
       created.opacity = step.opacity == null ? 1 : step.opacity;
       created.blend = step.blend || 'normal';
-      created.mask = step.mask ? Object.assign({}, step.mask) : null;
+      created.mask = step.mask ? (lib ? lib.geometryOf(step.mask) : Object.assign({}, step.mask)) : null;
+      created.maskId = step.maskId == null ? null : step.maskId;
       return created;
     });
     const selected = state.pipeline[snapshot.selectedIndex];
     state.selected = selected ? selected.uid : null;
+    if (Array.isArray(snapshot.masks) && lib) {
+      state.masks = snapshot.masks.map((mask) => lib.cloneMask(mask));
+      state.selectedMasks = (state.selectedMasks || []).filter((id) => lib.findMask(state.masks, id));
+    }
     if (snapshot.global) {
       state.global.enabled = Boolean(snapshot.global.enabled);
       state.global.mask = snapshot.global.mask ? Object.assign({}, snapshot.global.mask) : null;
@@ -1994,8 +2008,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const lib = maskLib();
     if (!lib) return;
     const author = state.pipeline.find((step) => step.uid === state.selected) || null;
-    if (!author) return;
-    if (lib.syncFromStep(state.masks, state.pipeline, author) > 0) renderMaskLibrary();
+    if (!author || !author.maskId) return;
+    const changed = lib.syncFromStep(state.masks, state.pipeline, author);
+    // Объединённые маски пересобираются из своих частей, если часть изменилась.
+    const refreshed = lib.refreshGroups(state.masks, author.maskId);
+    if (refreshed.removed.length) {
+      for (const id of refreshed.removed) {
+        state.masks = lib.removeMask(state.masks, state.pipeline, id);
+        state.selectedMasks = (state.selectedMasks || []).filter((value) => value !== id);
+      }
+    }
+    if (changed > 0 || refreshed.updated > 0 || refreshed.removed.length) renderMaskLibrary();
   }
 
   function addMask() {
@@ -2036,16 +2059,111 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return;
     const used = lib.stepsUsing(state.pipeline, maskId).length;
     state.masks = lib.removeMask(state.masks, state.pipeline, maskId);
+    // Группы, в которых была удалённая маска, пересобираются без неё.
+    const refreshed = lib.refreshGroups(state.masks, maskId);
+    if (refreshed.removed.length) {
+      for (const id of refreshed.removed) state.masks = lib.removeMask(state.masks, state.pipeline, id);
+    }
+    state.selectedMasks = (state.selectedMasks || []).filter((id) => lib.findMask(state.masks, id));
     pushHistory();
     refreshAfterPipeline();
     announce(used ? `Маска удалена, шагов освобождено: ${used}` : 'Маска удалена');
+  }
+
+  /* Выделение масок: одна — эффект только в ней, несколько — их можно
+   * объединить в одну маску и повесить на шаг. */
+  function maskSelection() {
+    const ids = Array.isArray(state.selectedMasks) ? state.selectedMasks : [];
+    return ids
+      .map((id) => maskLib().findMask(state.masks, id))
+      .filter(Boolean);
+  }
+
+  function syncMaskOutlines() {
+    if (!window.DSPRO || !window.DSPRO.setMaskOutlines) return;
+    const show = state.page === 'mask' ? maskSelection() : [];
+    window.DSPRO.setMaskOutlines(show);
+  }
+
+  function toggleMaskSelection(maskId, exclusive) {
+    const id = Number(maskId);
+    const current = Array.isArray(state.selectedMasks) ? state.selectedMasks.slice() : [];
+    const has = current.includes(id);
+    let next;
+    if (exclusive) next = has && current.length === 1 ? [] : [id];
+    else if (has) next = current.filter((value) => value !== id);
+    else next = current.concat([id]);
+    state.selectedMasks = next;
+    state.maskPrimary = next.length ? next[next.length - 1] : null;
+    renderMaskLibrary();
+  }
+
+  function clearMaskSelection() {
+    state.selectedMasks = [];
+    state.maskPrimary = null;
+    renderMaskLibrary();
+  }
+
+  /* Объединить выделенные маски в одну: один эффект покрывает все области. */
+  function combineSelectedMasks() {
+    const lib = maskLib();
+    const selected = maskSelection();
+    if (!lib || selected.length < 2) {
+      announce('Выделите две маски или больше', true);
+      return null;
+    }
+    const ids = selected.map((mask) => mask.id);
+    const group = lib.combineMasks(state.masks, ids);
+    state.masks.push(group);
+    state.selectedMasks = [group.id];
+    state.maskPrimary = group.id;
+    pushHistory();
+    renderMaskLibrary();
+    announce(`«${group.name}»: областей ${lib.partsOf(group).length}`);
+    return group;
+  }
+
+  /* Назначить шагу выделение: одна маска — только она, несколько — общая
+   * объединённая маска. Так «один эффект на все маски» или «разные эффекты
+   * на разные маски» — два разных пути, оба здесь. */
+  function assignSelectionToStep() {
+    const lib = maskLib();
+    if (!lib) return;
+    const step = state.pipeline.find((entry) => entry.uid === state.selected);
+    if (!step) {
+      announce('Сначала выберите шаг в Pipeline');
+      setPage('pipeline');
+      return;
+    }
+    const selected = maskSelection();
+    if (!selected.length) {
+      announce('Выделите маску: одна — эффект только в ней, несколько — во всех');
+      return;
+    }
+    let mask = selected[0];
+    if (selected.length > 1) {
+      mask = lib.combineMasks(state.masks, selected.map((entry) => entry.id));
+      state.masks.push(mask);
+      state.selectedMasks = [mask.id];
+      state.maskPrimary = mask.id;
+    }
+    lib.assignToStep(step, mask);
+    pushHistory();
+    refreshAfterPipeline();
+    announce(selected.length > 1
+      ? `Шагу назначена объединённая маска из ${selected.length} областей`
+      : `Шагу назначена «${mask.name}»`);
   }
 
   function renderMaskLibrary() {
     const host = $('#maskLibrary');
     if (!host || !maskLib()) return;
     ensureMaskLibrary();
+    if (!Array.isArray(state.selectedMasks)) state.selectedMasks = [];
+    // Удалённые маски не должны оставаться в выделении.
+    state.selectedMasks = state.selectedMasks.filter((id) => maskLib().findMask(state.masks, id));
     host.innerHTML = '';
+
     const title = document.createElement('div');
     title.className = 'mask-lib-head';
     title.innerHTML = `<b>Маски шагов</b><span class="mask-lib-count">${state.masks.length}</span>`;
@@ -2058,44 +2176,110 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     title.appendChild(add);
     host.appendChild(title);
 
+    const selected = maskSelection();
+    const tools = document.createElement('div');
+    tools.className = 'mask-lib-tools';
+    const assign = document.createElement('button');
+    assign.type = 'button';
+    assign.className = 'btn tiny accent';
+    assign.textContent = selected.length > 1 ? `Шагу · объединить ${selected.length}` : 'Шагу';
+    assign.disabled = !selected.length;
+    assign.title = selected.length > 1
+      ? 'Объединить выделенные маски и назначить выбранному шагу'
+      : 'Назначить выделенную маску выбранному шагу: эффект будет работать только в ней';
+    assign.addEventListener('click', assignSelectionToStep);
+    const merge = document.createElement('button');
+    merge.type = 'button';
+    merge.className = 'btn tiny';
+    merge.textContent = selected.length > 1 ? `Объединить (${selected.length})` : 'Объединить';
+    merge.disabled = selected.length < 2;
+    merge.title = 'Собрать одну маску из выделенных областей';
+    merge.addEventListener('click', combineSelectedMasks);
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'link-btn';
+    clear.textContent = 'Снять';
+    clear.disabled = !selected.length;
+    clear.addEventListener('click', clearMaskSelection);
+    tools.append(assign, merge, clear);
+    host.appendChild(tools);
+
     if (!state.masks.length) {
       const hint = document.createElement('p');
       hint.className = 'hint';
       hint.textContent = 'Масок пока нет: «+ Новая» создаст маску и привяжет её к выбранному шагу.';
       host.appendChild(hint);
+      syncMaskOutlines();
       return;
     }
 
+    const hint = document.createElement('p');
+    hint.className = 'hint mask-lib-hint';
+    hint.textContent = selected.length > 1
+      ? 'Выделено несколько масок: они подсвечены на холсте. «Шагу» объединит их в одну, «Объединить» создаст отдельную объединённую маску.'
+      : 'Щёлкните маски, чтобы выделить несколько: эффект можно повесить на одну или на все сразу.';
+    host.appendChild(hint);
+
     state.masks.forEach((mask) => {
+      const lib = maskLib();
+      const isGroup = lib.isGroup(mask);
       const row = document.createElement('div');
       row.className = 'mask-lib-row';
       row.dataset.maskId = String(mask.id);
-      const geometry = maskLib().geometryOf(mask);
-      const labels = { rect: 'рамка', ellipse: 'эллипс', poly: 'контур' };
-      const count = maskLib().stepsUsing(state.pipeline, mask.id).length;
+      if (state.selectedMasks.includes(mask.id)) row.classList.add('is-selected');
+      const geometry = lib.geometryOf(mask);
+      const labels = { rect: 'рамка', ellipse: 'эллипс', poly: 'контур', group: 'объединённая' };
+      const count = lib.stepsUsing(state.pipeline, mask.id).length;
       const active = state.pipeline.some((step) => step.uid === state.selected && step.maskId === mask.id);
       row.setAttribute('aria-current', String(active));
-      row.innerHTML = `
-        <span class="mask-lib-name">${escapeHtml(mask.name)}</span>
-        <span class="mask-lib-meta">${labels[geometry.shape] || geometry.shape} · шагов: ${count}</span>`;
-      const use = document.createElement('button');
-      use.type = 'button';
-      use.className = 'link-btn';
-      use.textContent = 'Шагу';
-      use.title = 'Назначить маску выбранному шагу';
-      use.addEventListener('click', () => assignMaskToStep(mask.id));
+      const parts = isGroup ? lib.partsOf(mask).length : 0;
+
+      const check = document.createElement('label');
+      check.className = 'mask-lib-check';
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = state.selectedMasks.includes(mask.id);
+      box.setAttribute('aria-label', `Выделить маску «${mask.name}»`);
+      box.addEventListener('click', (event) => {
+        event.stopPropagation();
+        toggleMaskSelection(mask.id, false);
+      });
+      check.appendChild(box);
+      row.appendChild(check);
+
+      const text = document.createElement('span');
+      text.className = 'mask-lib-text';
+      text.innerHTML = `
+        <span class="mask-lib-name">${escapeHtml(mask.name)}${isGroup ? ' <b class="mask-lib-union">союз</b>' : ''}</span>
+        <span class="mask-lib-meta">${labels[geometry.shape] || geometry.shape}${isGroup ? ` · частей: ${parts}` : ''} · шагов: ${count}</span>`;
+      text.addEventListener('click', (event) => toggleMaskSelection(mask.id, event.ctrlKey || event.metaKey));
+      row.appendChild(text);
+
+      const preview = document.createElement('button');
+      preview.type = 'button';
+      preview.className = 'icon-btn mask-lib-eye';
+      preview.title = 'Показать на холсте';
+      preview.setAttribute('aria-label', 'Показать маску на холсте');
+      preview.textContent = '◎';
+      preview.addEventListener('mouseenter', () => window.DSPRO && window.DSPRO.previewMask && window.DSPRO.previewMask(mask));
+      preview.addEventListener('mouseleave', () => window.DSPRO && window.DSPRO.previewMask && window.DSPRO.previewMask(null));
+
       const remove = document.createElement('button');
       remove.type = 'button';
-      remove.className = 'link-btn danger';
+      remove.className = 'link-btn danger mask-lib-remove';
       remove.textContent = '✕';
-      remove.title = 'Удалить маску';
-      remove.addEventListener('click', () => dropMask(mask.id));
+      remove.title = isGroup ? 'Удалить объединённую маску' : 'Удалить маску';
+      remove.addEventListener('click', (event) => {
+        event.stopPropagation();
+        dropMask(mask.id);
+      });
       const acts = document.createElement('span');
       acts.className = 'mask-lib-acts';
-      acts.append(use, remove);
+      acts.append(preview, remove);
       row.appendChild(acts);
       host.appendChild(row);
     });
+    syncMaskOutlines();
   }
 
   /* Параметры шага прямо под его строкой: чтобы не уходить на страницу

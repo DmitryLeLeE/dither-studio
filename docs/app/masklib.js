@@ -9,7 +9,8 @@
 (function (root) {
   'use strict';
 
-  const GEOMETRY_KEYS = ['shape', 'x', 'y', 'w', 'h', 'feather', 'invert', 'points'];
+  const GEOMETRY_KEYS = ['shape', 'x', 'y', 'w', 'h', 'feather', 'invert', 'points', 'parts'];
+  const SINGLE_SHAPES = ['rect', 'ellipse', 'poly'];
 
   function MaskError(message) {
     const error = new Error(message);
@@ -17,7 +18,8 @@
     return error;
   }
 
-  /* Копия геометрии без служебных полей (id, name). */
+  /* Копия геометрии без служебных полей (id, name, sourceIds). Для
+   * объединённой маски части копируются рекурсивно. */
   function geometryOf(mask) {
     const source = mask || {};
     const geometry = {};
@@ -25,11 +27,49 @@
       if (source[key] !== undefined) geometry[key] = source[key];
     }
     if (Array.isArray(geometry.points)) geometry.points = geometry.points.map((point) => Object.assign({}, point));
+    if (Array.isArray(geometry.parts)) geometry.parts = geometry.parts.map((part) => geometryOf(part));
     return geometry;
   }
 
+  function isGroup(mask) {
+    return Boolean(mask) && mask.shape === 'group' && Array.isArray(mask.parts) && mask.parts.length > 0;
+  }
+
   function isMask(mask) {
-    return Boolean(mask) && typeof mask === 'object' && (mask.shape === 'rect' || mask.shape === 'ellipse' || mask.shape === 'poly');
+    if (!mask || typeof mask !== 'object') return false;
+    if (SINGLE_SHAPES.includes(mask.shape)) return true;
+    return isGroup(mask);
+  }
+
+  /* Части маски: у объединённой это её части, у одиночной — она сама. */
+  function partsOf(mask) {
+    if (isGroup(mask)) {
+      const parts = [];
+      for (const part of mask.parts) parts.push(...partsOf(part));
+      return parts;
+    }
+    return isMask(mask) ? [geometryOf(mask)] : [];
+  }
+
+  /* Общая рамка набора частей: по ней считаются ручки, номер и попадание. */
+  function boundingBox(parts) {
+    let x0 = 1;
+    let y0 = 1;
+    let x1 = 0;
+    let y1 = 0;
+    for (const part of parts || []) {
+      x0 = Math.min(x0, Number(part.x) || 0);
+      y0 = Math.min(y0, Number(part.y) || 0);
+      x1 = Math.max(x1, (Number(part.x) || 0) + (Number(part.w) || 0));
+      y1 = Math.max(y1, (Number(part.y) || 0) + (Number(part.h) || 0));
+    }
+    if (x1 <= x0 || y1 <= y0) return { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+    return {
+      x: Math.max(0, Math.min(x0, 0.999)),
+      y: Math.max(0, Math.min(y0, 0.999)),
+      w: Math.max(0.001, Math.min(1, x1) - x0),
+      h: Math.max(0.001, Math.min(1, y1) - y0)
+    };
   }
 
   function nextId(masks) {
@@ -59,6 +99,72 @@
   function findMask(masks, id) {
     if (id == null) return null;
     return (masks || []).find((mask) => mask.id === Number(id)) || null;
+  }
+
+  /* Объединённая маска: один эффект работает во всех выбранных областях.
+   * Части хранятся копиями, `sourceIds` помнят, из каких масок собрана
+   * группа, — по ним она обновляется, когда исходную маску правят. */
+  function combineMasks(masks, ids, name) {
+    const wanted = (ids || []).map((id) => Number(id));
+    const selected = (masks || []).filter((mask) => wanted.includes(mask.id));
+    if (selected.length < 2) throw MaskError('combineMasks: нужно минимум две маски');
+    const parts = [];
+    for (const mask of selected) parts.push(...partsOf(mask));
+    const box = boundingBox(parts);
+    return Object.assign(
+      {
+        id: nextId(masks),
+        name: name || uniqueName(masks, 'Объединённая'),
+        shape: 'group',
+        feather: 0,
+        invert: false,
+        parts,
+        sourceIds: selected.map((mask) => mask.id)
+      },
+      box
+    );
+  }
+
+  /* Полная копия записи библиотеки, включая id/name/sourceIds. */
+  function cloneMask(mask) {
+    const copy = Object.assign(geometryOf(mask), { id: mask.id, name: mask.name });
+    if (Array.isArray(mask.sourceIds)) copy.sourceIds = mask.sourceIds.slice();
+    return copy;
+  }
+
+  /* После правки или удаления исходной маски пересобрать группы, которые её
+   * использовали. Возвращает { updated, removed } — removed это id групп,
+   * у которых не осталось ни одной части. */
+  function refreshGroups(masks, changedId) {
+    const result = { updated: 0, removed: [] };
+    for (const mask of masks || []) {
+      if (!isGroup(mask) || !Array.isArray(mask.sourceIds) || !mask.sourceIds.includes(Number(changedId))) continue;
+      const parts = [];
+      const sourceIds = [];
+      for (const id of mask.sourceIds) {
+        const source = findMask(masks, id);
+        if (!source) continue;
+        sourceIds.push(source.id);
+        parts.push(...partsOf(source));
+      }
+      if (!parts.length) {
+        result.removed.push(mask.id);
+        continue;
+      }
+      mask.sourceIds = sourceIds;
+      mask.parts = parts;
+      Object.assign(mask, boundingBox(parts));
+      result.updated += 1;
+    }
+    return result;
+  }
+
+  /* Убрать часть, которой больше нет, из группы (без полной пересборки). */
+  function dropPart(masks, groupId, partMaskId) {
+    const group = findMask(masks, groupId);
+    if (!isGroup(group) || !Array.isArray(group.sourceIds)) return false;
+    group.sourceIds = group.sourceIds.filter((id) => id !== Number(partMaskId));
+    return group.sourceIds.length > 0;
   }
 
   /* Привязать маску к шагу: шаг получает maskId и копию геометрии. */
@@ -145,9 +251,16 @@
   root.DSA_MASKS = {
     geometryOf,
     isMask,
+    isGroup,
+    partsOf,
+    boundingBox,
     nextId,
     uniqueName,
     createMask,
+    combineMasks,
+    cloneMask,
+    refreshGroups,
+    dropPart,
     findMask,
     assignToStep,
     stepsUsing,
@@ -157,6 +270,7 @@
     sameGeometry,
     resolve,
     GEOMETRY_KEYS,
+    SINGLE_SHAPES,
     MaskError
   };
 })(typeof self !== 'undefined' ? self : this);

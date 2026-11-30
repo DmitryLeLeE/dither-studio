@@ -309,7 +309,25 @@
     'Ручка на границе левой панели меняет её ширину, двойной щелчок возвращает исходную.': 'The handle on the left panel edge resizes it; double-click restores the original width.',
     'Масштаб холста': 'Canvas zoom',
     'Ширина левой панели': 'Left panel width',
-    'Потяните, чтобы изменить ширину панели; двойной щелчок — вернуть исходную': 'Drag to resize the panel; double-click to restore the default width'
+    'Потяните, чтобы изменить ширину панели; двойной щелчок — вернуть исходную': 'Drag to resize the panel; double-click to restore the default width',
+
+    // -- маски: выделение и объединение ------------------------------------
+    'Шагу': 'To step',
+    'Объединить': 'Merge',
+    'Снять': 'Clear',
+    'Объединённая': 'Merged',
+    'союз': 'union',
+    'Показать на холсте': 'Show on canvas',
+    'Показать маску на холсте': 'Show the mask on canvas',
+    'Собрать одну маску из выделенных областей': 'Build one mask out of the selected areas',
+    'Назначить выделенную маску выбранному шагу: эффект будет работать только в ней': 'Assign the selected mask to the chosen step: the effect works only inside it',
+    'Объединить выделенные маски и назначить выбранному шагу': 'Merge the selected masks and assign the result to the chosen step',
+    'Щёлкните маски, чтобы выделить несколько: эффект можно повесить на одну или на все сразу.': 'Click masks to select several: an effect can target one mask or all of them at once.',
+    'Выделено несколько масок: они подсвечены на холсте. «Шагу» объединит их в одну, «Объединить» создаст отдельную объединённую маску.': 'Several masks are selected and outlined on the canvas. “To step” merges them into one, “Merge” creates a separate merged mask.',
+    'Рамку объединённой маски не тянут: выделяйте и правьте исходные маски на странице «Маска».': 'The merged mask frame is not dragged: select and edit the source masks on the “Mask” page.',
+    'Выделите две маски или больше': 'Select two masks or more',
+    'Выделите маску: одна — эффект только в ней, несколько — во всех': 'Select a mask: one means the effect applies only there, several mean all of them',
+    'Шагу назначена объединённая маска из': 'The step got a merged mask made of'
   }, [
     [/^Проект сохранён: (.*)$/, (m) => `Project saved: ${m[1]}`],
     [/^Не удалось сохранить проект: (.*)$/, (m) => `Could not save the project: ${m[1]}`],
@@ -354,6 +372,18 @@
       'Тёмный': 'dark',
       'Розовый': 'pink'
     })[m[1]] || m[1]}`],
+    [/^Объединить \((\d+)\)$/, (m) => `Merge (${m[1]})`],
+    [/^Шагу · объединить (\d+)$/, (m) => `To step · merge ${m[1]}`],
+    [/^Выделить маску «(.*)»$/, (m) => `Select the mask “${m[1]}”`],
+    [/^Объединённая маска: областей — (\d+)\. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама\.$/, (m) => `Merged mask: ${m[1]} areas. One effect applies to all of them; the parts are edited in their own masks and the group updates itself.`],
+    [/^Шагу назначена «(.*)»$/, (m) => `The step got “${m[1]}”`],
+    [/^Шагу назначена объединённая маска из (\d+) областей$/, (m) => `The step got a merged mask made of ${m[1]} areas`],
+    [/^«(.*)»: областей (\d+)$/, (m) => `“${m[1]}”: ${m[2]} areas`],
+    [/^(рамка|эллипс|контур|объединённая)(?: · частей: (\d+))? · шагов: (\d+)$/, (m) => {
+      const names = { 'рамка': 'box', 'эллипс': 'ellipse', 'контур': 'outline', 'объединённая': 'merged' };
+      const parts = m[2] ? ` · ${m[2]} parts` : '';
+      return `${names[m[1]] || m[1]}${parts} · steps: ${m[3]}`;
+    }],
     [/^Эффектов в pipeline: (\d+)\. Маска применяется ко всем сразу, маски шагов действуют поверх неё\.$/, (m) => `Effects in the pipeline: ${m[1]}. The mask applies to all of them; step masks layer on top.`]
   ]);
 })();

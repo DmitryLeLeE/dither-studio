@@ -173,3 +173,37 @@ def test_project_missing_embedded_image_is_reported(tmp_path):
         archive.writestr("manifest.json", json.dumps(manifest))
     with pytest.raises(ProjectError, match="нет встроенного изображения"):
         Project.load(path)
+
+def test_project_keeps_merged_mask_parts(tmp_path):
+    """Объединённая маска (несколько областей) переживает сохранение проекта."""
+
+    from ditherstudio.core.mask import StepMask
+
+    image_path = tmp_path / "source.png"
+    _make_image(image_path)
+    pipeline = Pipeline()
+    step = pipeline.add("dither.error_diffusion", {"palette": "gameboy"})
+    step.mask = StepMask(
+        shape="group",
+        parts=[
+            StepMask(shape="rect", x=0.1, y=0.2, w=0.3, h=0.3),
+            StepMask(shape="ellipse", x=0.5, y=0.35, w=0.3, h=0.3),
+        ],
+    )
+    project = Project(pipeline=pipeline, image_path=str(image_path))
+    path = tmp_path / "merged.dstudio"
+    project.save(path)
+
+    loaded = Project.load(path)
+    mask = loaded.pipeline.steps[0].mask
+    assert mask is not None
+    assert mask.shape == "group"
+    assert len(mask.parts) == 2
+    assert mask.parts[0].shape == "rect"
+    assert mask.parts[1].shape == "ellipse"
+    assert loaded.pipeline.to_dict() == pipeline.to_dict()
+    # Альфа объединения покрывает обе области и пуста между ними.
+    alpha = mask.alpha(40, 20)
+    assert alpha[8, 6] > 0.0
+    assert alpha[8, 30] > 0.0
+    assert alpha[18, 20] == 0.0

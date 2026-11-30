@@ -173,6 +173,8 @@
     "Библиотека эффектов с поиском и избранным": "Effect library with search and favourites",
     "Маска шага: половина кадра в фильтре, рамка и ручка правого края": "Step mask: half the frame filtered, with a box and a right-edge handle",
     "Маска холста: рамка и размеры в панели, эффекты действуют только внутри маски": "Canvas mask: the box and its size in the panel; effects apply only inside the mask",
+    "Объединённая маска: две области выделены на холсте, один эффект действует в обеих": "Merged mask: two areas outlined on the canvas, one effect applies to both",
+    "выделение · объединение · один эффект на все": "selection · merging · one effect for all areas",
     "рамка на холсте · край · инверсия": "box on the canvas · feather · invert",
     "Диалог экспорта: формат, глубина, DPI, профиль, EXIF": "Export dialog: format, bit depth, DPI, profile, EXIF",
     "Диалог экспорта: пресеты «Веб», «Соцсети», «Печать», PNG с альфой и SVG, размеры и прозрачность; глубина, каналы, DPI и профиль — в «Дополнительно»": "Export dialog: Web, Social, Print, PNG with alpha and SVG presets; size and transparency up front, bit depth, channels, DPI and profile under “Advanced”",

@@ -1961,6 +1961,22 @@
   }
 
   function maskAlphaField(mask, width, height) {
+    //: Объединённая маска: альфа — максимум по частям, поэтому эффект
+    //: действует во всех выбранных областях одновременно. Инверсия группы
+    //: применяется после объединения, инверсия части — внутри её частной альфы.
+    if (mask && mask.shape === 'group' && Array.isArray(mask.parts) && mask.parts.length) {
+      const union = new Float32Array(width * height);
+      for (const part of mask.parts) {
+        const partAlpha = maskAlphaField(part, width, height);
+        for (let i = 0; i < union.length; i += 1) {
+          if (partAlpha[i] > union[i]) union[i] = partAlpha[i];
+        }
+      }
+      if (mask.invert) {
+        for (let i = 0; i < union.length; i += 1) union[i] = 1 - union[i];
+      }
+      return union;
+    }
     const x = clamp(Number(mask.x) || 0, 0, 0.999);
     const y = clamp(Number(mask.y) || 0, 0, 0.999);
     const w = clamp(Number(mask.w) || 0.001, 0.001, 1 - x);

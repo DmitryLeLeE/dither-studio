@@ -2331,3 +2331,106 @@ body.focus-mode .splitter { display: none; }
   .export-presets .chip { min-height: 44px; }
 }
 
+/* ================================================ 2.4 — выделение и союз масок */
+/* Маска — это область, а не шаг: выделяем несколько, показываем все на холсте,
+   объединяем в одну или вешаем на шаг по одной. */
+.mask-lib-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 8px;
+}
+.mask-lib-tools .btn { flex: 0 0 auto; }
+.mask-lib-tools .link-btn { margin-left: auto; }
+.mask-lib-hint { margin: 0 0 9px; }
+
+.mask-lib-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  background: var(--surface);
+  border-color: var(--line_soft);
+}
+.mask-lib-row:hover { border-color: var(--line); background: var(--surface_2); }
+.mask-lib-row.is-selected {
+  border-color: var(--accent);
+  background: var(--accent_soft);
+  box-shadow: 0 0 0 1px var(--accent) inset;
+}
+.mask-lib-row.is-selected::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 3px;
+  border-radius: 7px 0 0 7px;
+  background: var(--accent);
+}
+.mask-lib-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.mask-lib-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.mask-lib-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  cursor: pointer;
+}
+.mask-lib-name { display: flex; align-items: center; gap: 6px; }
+.mask-lib-union {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+  color: var(--accent);
+  font: 600 8.5px/1.5 var(--sans);
+  letter-spacing: .02em;
+}
+.mask-lib-eye {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  border-radius: 4px;
+}
+.mask-lib-eye:hover { background: var(--surface_3); color: var(--accent); }
+.mask-lib-remove { flex: 0 0 auto; }
+.mask-part-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.mask-part-chip {
+  padding: 2px 6px;
+  border: 1px solid var(--line_soft);
+  border-radius: 4px;
+  background: var(--surface_2);
+  color: var(--muted);
+  font: 600 10px var(--mono);
+}
+@media (max-width: 900px) {
+  .mask-lib-check { width: 44px; height: 44px; }
+  .mask-lib-check input { width: 20px; height: 20px; }
+  .mask-lib-eye { width: 44px; height: 44px; }
+  .mask-lib-row { min-height: 64px; }
+  .mask-lib-tools .btn { min-height: 44px; }
+  .mask-lib-head .link-btn { min-width: 44px; min-height: 44px; }
+  .mask-field input { min-height: 44px; }
+}
+
+

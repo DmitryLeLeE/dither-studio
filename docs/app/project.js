@@ -192,6 +192,31 @@
   //: Mask clamps follow ditherstudio/core/mask.py::StepMask exactly.
   function maskToObject(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    if (value.shape === 'group' && Array.isArray(value.parts) && value.parts.length) {
+      var unionParts = [];
+      value.parts.forEach(function (part) {
+        var clean = maskToObject(part);
+        if (clean) unionParts.push(clean);
+      });
+      if (!unionParts.length) return null;
+      var ux0 = 1, uy0 = 1, ux1 = 0, uy1 = 0;
+      unionParts.forEach(function (part) {
+        ux0 = Math.min(ux0, part.x);
+        uy0 = Math.min(uy0, part.y);
+        ux1 = Math.max(ux1, part.x + part.w);
+        uy1 = Math.max(uy1, part.y + part.h);
+      });
+      return {
+        shape: 'group',
+        x: round6(clamp(ux0, 0, 0.999)),
+        y: round6(clamp(uy0, 0, 0.999)),
+        w: round6(clamp(ux1 - ux0, 0.001, 1 - clamp(ux0, 0, 0.999))),
+        h: round6(clamp(uy1 - uy0, 0.001, 1 - clamp(uy0, 0, 0.999))),
+        feather: round6(clamp(numberOr(value.feather, 0), 0, 1)),
+        invert: Boolean(value.invert),
+        parts: unionParts
+      };
+    }
     var shape = MASK_SHAPES.indexOf(value.shape) >= 0 ? value.shape : 'rect';
     var x = clamp(numberOr(value.x, 0.1), 0, 0.999);
     var y = clamp(numberOr(value.y, 0.1), 0, 0.999);

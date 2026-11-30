@@ -304,3 +304,33 @@ test('posterize dither and duotone tone controls have an effect', () => {
   const contrast = A.applyPipeline(image, [{ effect: 'retro.duotone', params: { shadow: '#000000', highlight: '#FFFFFF', contrast: 2, gamma: 1 }, enabled: true }], { scale: 1 });
   assert.notDeepEqual(Array.from(flat.data), Array.from(contrast.data));
 });
+
+test('merged mask alpha is the pixel-wise maximum of its parts', () => {
+  const width = 20;
+  const height = 10;
+  const left = { shape: 'rect', x: 0, y: 0, w: 0.5, h: 1, feather: 0, invert: false };
+  const right = { shape: 'rect', x: 0.5, y: 0, w: 0.5, h: 1, feather: 0, invert: false };
+  const a = A.maskAlphaField(left, width, height);
+  const b = A.maskAlphaField(right, width, height);
+  const union = A.maskAlphaField({ shape: 'group', parts: [left, right], feather: 0, invert: false }, width, height);
+  assert.equal(union.length, width * height);
+  for (let i = 0; i < union.length; i += 1) {
+    assert.equal(union[i], Math.max(a[i], b[i]), `пиксель ${i}`);
+    assert.ok(union[i] <= 1, 'объединение не складывает альфу');
+  }
+  const inverted = A.maskAlphaField({ shape: 'group', parts: [left, right], invert: true }, width, height);
+  for (let i = 0; i < union.length; i += 1) {
+    assert.ok(Math.abs(inverted[i] - (1 - union[i])) < 1e-6, `инверсия ${i}`);
+  }
+});
+
+test('merged mask covers disjoint areas in one effect pass', () => {
+  const image = gradient(24, 24);
+  const left = { shape: 'rect', x: 0.0, y: 0.0, w: 0.3, h: 1, feather: 0, invert: false };
+  const right = { shape: 'rect', x: 0.7, y: 0.0, w: 0.3, h: 1, feather: 0, invert: false };
+  const mask = { shape: 'group', parts: [left, right], feather: 0, invert: false };
+  const result = A.applyPipeline(image, [{ effect: 'color.grayscale', params: { mode: 'luma' }, enabled: true, mask }], { scale: 1 });
+  const px = (x) => result.data[(12 * 24 + x) * 4];
+  assert.equal(px(2), A.applyPipeline(image, [{ effect: 'color.grayscale', params: { mode: 'luma' }, enabled: true }], { scale: 1 }).data[(12 * 24 + 2) * 4], 'область покрыта');
+  assert.equal(px(12), image.data[(12 * 24 + 12) * 4], 'между областями эффект не применяется');
+});

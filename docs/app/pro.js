@@ -204,7 +204,24 @@
     return boxCorners(Number(mask.x) || 0, Number(mask.y) || 0, Number(mask.w) || 0.001, Number(mask.h) || 0.001);
   }
 
+  function isGroupMask(mask) {
+    return Boolean(mask && window.DSA_MASKS && window.DSA_MASKS.isGroup(mask));
+  }
+
   function clampMask(mask) {
+    const lib = window.DSA_MASKS;
+    if (lib && lib.isGroup(mask)) {
+      const parts = mask.parts.map((part) => clampMask(part));
+      return Object.assign(
+        {
+          shape: 'group',
+          feather: clamp(Number(mask.feather) || 0, 0, 1),
+          invert: Boolean(mask.invert),
+          parts
+        },
+        lib.boundingBox(parts)
+      );
+    }
     const next = Object.assign({}, mask);
     next.shape = ['rect', 'ellipse', 'poly'].includes(next.shape) ? next.shape : 'rect';
     next.x = clamp(Number(next.x) || 0, 0, 0.999);
@@ -258,6 +275,7 @@
   function maskShapeLabel(shape) {
     if (shape === 'poly') return T('Произвольная форма');
     if (shape === 'ellipse') return T('Эллипс');
+    if (shape === 'group') return T('Объединённая');
     return T('Прямоугольник');
   }
 
@@ -354,6 +372,20 @@
         drawOverlay();
       });
       card.appendChild(create);
+      return card;
+    }
+
+    if (isGroupMask(host.mask)) {
+      const parts = window.DSA_MASKS.partsOf(host.mask);
+      card.appendChild(el('p', 'dlg-note',
+        `Объединённая маска: областей — ${parts.length}. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама.`));
+      const chips = el('div', 'mask-part-chips');
+      parts.forEach((part, index) => {
+        chips.appendChild(el('span', 'mask-part-chip', `${index + 1} · ${maskShapeLabel(part.shape)}`));
+      });
+      card.appendChild(chips);
+      card.appendChild(el('p', 'dlg-note',
+        'Рамку объединённой маски не тянут: выделяйте и правьте исходные маски на странице «Маска».'));
       return card;
     }
 
@@ -710,6 +742,10 @@
 
   function maskPath(ctx, mask, width, height, newPath) {
     if (newPath !== false) ctx.beginPath();
+    if (mask.shape === 'group' && Array.isArray(mask.parts)) {
+      for (const part of mask.parts) maskPath(ctx, part, width, height, false);
+      return;
+    }
     if (mask.shape === 'poly') {
       const points = maskPoints(mask);
       points.forEach((point, index) => {
@@ -821,6 +857,17 @@
     ctx.restore();
   }
 
+  /* Выделенные в библиотеке маски: рисуем их контуры всегда, даже когда
+   * ни одна не редактируется, — «при выделении масок их все должно быть видно». */
+  let maskOutlines = [];
+
+  function setMaskOutlines(list) {
+    maskOutlines = (Array.isArray(list) ? list : [])
+      .filter((mask) => mask && window.DSA_MASKS && window.DSA_MASKS.isMask(mask))
+      .map((mask) => clampMask(mask));
+    drawOverlay();
+  }
+
   function drawOverlay() {
     const overlay = $('#overlay');
     if (!overlay) return;
@@ -829,7 +876,8 @@
     const showMask = Boolean(host && host.mask && maskEditUid === host.uid);
     const showWave = Boolean(state.page !== 'mask' && step && step.effect === 'distort.wave');
     const ghost = ghostMask;
-    if (!showMask && !showWave && !ghost) {
+    const showOutlines = maskOutlines.length > 0;
+    if (!showMask && !showWave && !ghost && !showOutlines) {
       overlay.removeAttribute('data-active');
       overlay.removeAttribute('data-ghost');
       overlay.removeAttribute('data-cursor');
@@ -846,59 +894,88 @@
     ctx.clearRect(0, 0, width, height);
     if (showMask || showWave) overlay.setAttribute('data-active', '1');
     else overlay.removeAttribute('data-active');
-    if (ghost && !showMask) overlay.setAttribute('data-ghost', '1');
+    if (!showMask && !showWave && (ghost || showOutlines)) overlay.setAttribute('data-ghost', '1');
     else overlay.removeAttribute('data-ghost');
 
     if (showMask) {
       const mask = host.mask;
+      const group = Boolean(window.DSA_MASKS && window.DSA_MASKS.isGroup(mask));
       overlay.removeAttribute('data-cursor');
       if (!maskDrawHide) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
-        ctx.beginPath();
-        ctx.rect(0, 0, width, height);
-        maskPath(ctx, mask, width, height, false);
-        ctx.fill('evenodd');
-        ctx.restore();
-
-        // Marching ants: dark hairline plus a white dash reads on any photo.
-        maskPath(ctx, mask, width, height, true);
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
-        ctx.lineWidth = Math.max(1, 1.4 * scale);
-        ctx.stroke();
-        ctx.save();
-        ctx.setLineDash([4 * scale, 4 * scale]);
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = Math.max(1, 1.2 * scale);
-        ctx.stroke();
-        ctx.restore();
-
-        if (mask.shape !== 'poly') {
-          const handleSize = 9 * scale;
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#A62B58';
-          ctx.lineWidth = Math.max(1, 1.6 * scale);
-          MASK_HANDLES.forEach(([, fx, fy]) => {
-            const hx = (mask.x + mask.w * fx) * width;
-            const hy = (mask.y + mask.h * fy) * height;
-            ctx.beginPath();
-            ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
-            ctx.fill();
+        if (group) {
+          //: Объединённая маска: затемняем всё, кроме суммы областей.
+          //: evenodd тут не годится — на пересечении частей он дал бы дырку,
+          //: поэтому вырезаем части композитом destination-out.
+          ctx.save();
+          ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
+          ctx.beginPath();
+          ctx.rect(0, 0, width, height);
+          ctx.fill();
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.beginPath();
+          maskPath(ctx, mask, width, height, false);
+          ctx.fill();
+          ctx.restore();
+          for (const part of mask.parts) {
+            maskPath(ctx, part, width, height, true);
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.lineWidth = Math.max(1, 1.4 * scale);
             ctx.stroke();
-          });
-        }
-        if (mask.shape === 'poly') {
-          ctx.fillStyle = '#A62B58';
-          maskPoints(mask).forEach((point) => {
-            ctx.beginPath();
-            ctx.arc(point[0] * width, point[1] * height, 3.6 * scale, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
+            ctx.save();
+            ctx.setLineDash([4 * scale, 4 * scale]);
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = Math.max(1, 1.2 * scale);
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else {
+          ctx.save();
+          ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
+          ctx.beginPath();
+          ctx.rect(0, 0, width, height);
+          maskPath(ctx, mask, width, height, false);
+          ctx.fill('evenodd');
+          ctx.restore();
 
-        if (overlayDrag && overlayDrag.kind && overlayDrag.kind.indexOf('mask-') === 0 &&
-            overlayDrag.kind !== 'mask-lasso') {
-          drawMaskHud(ctx, mask, width, height, scale);
+          // Marching ants: dark hairline plus a white dash reads on any photo.
+          maskPath(ctx, mask, width, height, true);
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+          ctx.lineWidth = Math.max(1, 1.4 * scale);
+          ctx.stroke();
+          ctx.save();
+          ctx.setLineDash([4 * scale, 4 * scale]);
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = Math.max(1, 1.2 * scale);
+          ctx.stroke();
+          ctx.restore();
+
+          if (mask.shape !== 'poly') {
+            const handleSize = 9 * scale;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#A62B58';
+            ctx.lineWidth = Math.max(1, 1.6 * scale);
+            MASK_HANDLES.forEach(([, fx, fy]) => {
+              const hx = (mask.x + mask.w * fx) * width;
+              const hy = (mask.y + mask.h * fy) * height;
+              ctx.beginPath();
+              ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+              ctx.fill();
+              ctx.stroke();
+            });
+          }
+          if (mask.shape === 'poly') {
+            ctx.fillStyle = '#A62B58';
+            maskPoints(mask).forEach((point) => {
+              ctx.beginPath();
+              ctx.arc(point[0] * width, point[1] * height, 3.6 * scale, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+
+          if (overlayDrag && overlayDrag.kind && overlayDrag.kind.indexOf('mask-') === 0 &&
+              overlayDrag.kind !== 'mask-lasso') {
+            drawMaskHud(ctx, mask, width, height, scale);
+          }
         }
       }
 
@@ -990,6 +1067,35 @@
       ctx.stroke();
       ctx.restore();
     }
+
+    if (showOutlines) {
+      const lib = window.DSA_MASKS;
+      maskOutlines.forEach((outline, index) => {
+        const parts = lib ? lib.partsOf(outline) : [outline];
+        ctx.save();
+        ctx.strokeStyle = 'rgba(166, 43, 88, 0.9)';
+        ctx.lineWidth = Math.max(1, 2 * scale);
+        ctx.setLineDash([7 * scale, 5 * scale]);
+        for (const part of parts) maskPath(ctx, part, width, height, false);
+        ctx.stroke();
+        ctx.restore();
+        const box = lib ? lib.boundingBox(parts) : outline;
+        const bx = clamp(box.x, 0, 1) * width;
+        const by = clamp(box.y, 0, 1) * height;
+        const radius = Math.max(7, 10 * scale);
+        ctx.save();
+        ctx.fillStyle = 'rgba(166, 43, 88, 0.95)';
+        ctx.beginPath();
+        ctx.arc(bx + radius, by + radius, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `600 ${Math.max(9, 11 * scale)}px "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(index + 1), bx + radius, by + radius + 0.5 * scale);
+        ctx.restore();
+      });
+    }
   }
 
   /* Подсветка маски без правки: наведение на карточку Pipeline или список «Маски». */
@@ -1049,7 +1155,7 @@
     if (event.button != null && event.button !== 0) return;
     const point = overlayPoint(event);
     if (!point) return;
-    if (host.mask && maskEditUid === host.uid) {
+    if (host.mask && maskEditUid === host.uid && !isGroupMask(host.mask)) {
       if (polyPending.length) {
         const first = polyPending[0];
         const dx = (first[0] - point.x) * point.rect.width;
@@ -1246,7 +1352,7 @@
     const point = overlayPoint(event);
     if (!point) return;
     if (!overlayDrag) {
-      if (host.mask && maskEditUid === host.uid) {
+      if (host.mask && maskEditUid === host.uid && !isGroupMask(host.mask)) {
         if (polyPending.length) {
           $('#overlay').style.cursor = 'crosshair';
           return;
@@ -2066,6 +2172,8 @@
     state.projectCreated = parsed.created || nowIso();
     state.projectId = opts.id || state.projectId || ('p' + Date.now().toString(36));
     state.savedAt = opts.savedAt === undefined ? Date.now() : opts.savedAt;
+    state.selectedMasks = [];
+    state.maskPrimary = null;
     APP.pushHistory();
     state.touchedAt = state.savedAt;
     APP.refreshAfterPipeline();
@@ -3014,6 +3122,7 @@
     renderStepOptions,
     renderGlobalMask,
     previewMask,
+    setMaskOutlines,
     drawOverlay,
     toggleFavorite,
     addRecentEffect,

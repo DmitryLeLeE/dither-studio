@@ -8,6 +8,10 @@ Three shapes are supported: an axis-aligned rectangle, an ellipse and a free
 polygon (the lasso / arbitrary shape tool).  A polygon keeps its outline in
 ``points`` while ``x/y/w/h`` is the derived bounding box, so the numeric fields
 and the transform handles keep working the same way for all shapes.
+
+A fourth shape, ``group``, is a union of several masks: the web build's
+«объединить маски» puts one effect over all selected areas.  Its alpha is the
+pixel-wise maximum of the parts, so overlapping areas are not applied twice.
 """
 
 from __future__ import annotations
@@ -17,7 +21,7 @@ from typing import Any, Mapping
 
 import numpy as np
 
-_SHAPES = {"rect", "ellipse", "poly"}
+_SHAPES = {"rect", "ellipse", "poly", "group"}
 _MIN_SIZE = 0.001
 
 
@@ -61,6 +65,9 @@ class StepMask:
     feather: float = 0.0
     invert: bool = False
     points: list[tuple[float, float]] = field(default_factory=list)
+    #: Объединённая маска: несколько областей, эффект действует во всех сразу.
+    #: Альфа такой маски — максимум по частям (см. alpha()).
+    parts: list["StepMask"] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.shape not in _SHAPES:
@@ -71,6 +78,25 @@ class StepMask:
         self.h = _clamp(float(self.h), _MIN_SIZE, 1.0 - self.y)
         self.feather = _clamp(float(self.feather), 0.0, 1.0)
         self.invert = bool(self.invert)
+        if self.shape == "group":
+            cleaned: list[StepMask] = []
+            for part in self.parts or []:
+                if isinstance(part, StepMask):
+                    cleaned.append(part)
+                elif isinstance(part, Mapping):
+                    parsed = StepMask.from_dict(part)
+                    if parsed is not None:
+                        cleaned.append(parsed)
+            self.parts = cleaned
+            if not self.parts:
+                # Пустая группа не имеет смысла — вырождаемся в рамку.
+                self.shape = "rect"
+                self.points = []
+            else:
+                self.points = []
+                self._sync_parts_bbox()
+            return
+        self.parts = []
         if self.shape == "poly":
             self.points = _clean_points(self.points)
             if len(self.points) < 3:
@@ -78,6 +104,20 @@ class StepMask:
             self._sync_bbox()
         else:
             self.points = []
+
+    def _sync_parts_bbox(self) -> None:
+        xs0 = [part.x for part in self.parts]
+        ys0 = [part.y for part in self.parts]
+        xs1 = [min(1.0, part.x + part.w) for part in self.parts]
+        ys1 = [min(1.0, part.y + part.h) for part in self.parts]
+        x0 = _clamp(min(xs0), 0.0, 0.999)
+        y0 = _clamp(min(ys0), 0.0, 0.999)
+        x1 = _clamp(max(xs1), 0.0, 1.0)
+        y1 = _clamp(max(ys1), 0.0, 1.0)
+        self.x = x0
+        self.y = y0
+        self.w = _clamp(x1 - x0, _MIN_SIZE, 1.0 - x0)
+        self.h = _clamp(y1 - y0, _MIN_SIZE, 1.0 - y0)
 
     # -- geometry ---------------------------------------------------------
     def _sync_bbox(self) -> None:
@@ -128,6 +168,8 @@ class StepMask:
         }
         if self.shape == "poly":
             data["points"] = [[round(px, 6), round(py, 6)] for px, py in self.points]
+        if self.shape == "group":
+            data["parts"] = [part.to_dict() for part in self.parts]
         return data
 
     @classmethod
@@ -136,7 +178,7 @@ class StepMask:
             return None
         if not isinstance(data, Mapping):
             raise ValueError("Маска шага должна быть объектом")
-        allowed = {"shape", "x", "y", "w", "h", "feather", "invert", "points"}
+        allowed = {"shape", "x", "y", "w", "h", "feather", "invert", "points", "parts"}
         unknown = set(data) - allowed
         if unknown:
             raise ValueError(f"Неизвестные поля маски: {', '.join(sorted(unknown))}")
@@ -149,6 +191,7 @@ class StepMask:
             feather=data.get("feather", 0.0),
             invert=data.get("invert", False),
             points=_clean_points(data.get("points")),
+            parts=list(data.get("parts") or []),
         )
 
     def copy(self) -> "StepMask":
@@ -161,6 +204,7 @@ class StepMask:
             feather=self.feather,
             invert=self.invert,
             points=list(self.points),
+            parts=[part.copy() for part in self.parts],
         )
 
     # -- alpha field ------------------------------------------------------
@@ -169,6 +213,13 @@ class StepMask:
 
         width = max(1, int(width))
         height = max(1, int(height))
+        if self.shape == "group" and self.parts:
+            alpha = np.zeros((height, width), dtype=np.float32)
+            for part in self.parts:
+                np.maximum(alpha, part.alpha(width, height), out=alpha)
+            if self.invert:
+                alpha = 1.0 - alpha
+            return alpha.astype(np.float32, copy=False)
         if self.shape == "poly":
             alpha = self._polygon_alpha(width, height)
         else:

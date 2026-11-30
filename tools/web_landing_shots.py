@@ -111,11 +111,36 @@ def scene_library(page) -> None:
 
 def scene_mask(page) -> None:
     page.click('.rail-btn[data-page="mask"]')
-    page.wait_for_timeout(500)
-    create = page.query_selector(".mask-create")
-    if create:
-        create.click()
-        page.wait_for_timeout(900)
+    page.wait_for_timeout(600)
+
+    def add_mask() -> None:
+        button = page.query_selector("#maskLibrary .mask-lib-head .link-btn")
+        if button:
+            button.click()
+            page.wait_for_timeout(600)
+
+    add_mask()
+    add_mask()
+    # Вторую область отодвигаем, чтобы на кадре был виден состав объединённой маски.
+    page.evaluate(
+        """() => { const s = window.DSAPP && window.DSAPP.state; if (!s || !s.masks[1]) return;
+            s.masks[1].x = 0.58; s.masks[1].y = 0.5; s.masks[1].w = 0.32; s.masks[1].h = 0.38; }"""
+    )
+    for _ in range(2):
+        boxes = page.query_selector_all("#maskLibrary .mask-lib-check input")
+        for box in boxes:
+            if not box.is_checked():
+                box.click()
+                page.wait_for_timeout(400)
+                break
+    merge = page.query_selector("#maskLibrary .mask-lib-tools .btn:not(.accent)")
+    if merge and not merge.is_disabled():
+        merge.click()
+        page.wait_for_timeout(800)
+    assign = page.query_selector("#maskLibrary .mask-lib-tools .btn.accent")
+    if assign and not assign.is_disabled():
+        assign.click()
+        page.wait_for_timeout(1200)
 
 
 def scene_export(page) -> None:

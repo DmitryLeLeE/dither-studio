@@ -65,7 +65,7 @@ MEASURE_JS = """() => {
         const rect = target.getBoundingClientRect();
         if (rect.width < 1 || rect.height < 1) return;
         if (rect.width < 44 || rect.height < 44) {
-            small.push({ id: el.id || target.id || '', w: Math.round(rect.width), h: Math.round(rect.height) });
+            small.push({ id: el.id || target.id || '', cls: String(el.className || target.className || '').slice(0, 40), w: Math.round(rect.width), h: Math.round(rect.height) });
         }
     });
     return { overflowX, offenders: offenders.slice(0, 6), small: small.slice(0, 10) };
@@ -195,6 +195,43 @@ def desktop_states(page, runner: Runner, images: dict[str, Path], functional: li
     # 5. Библиотека
     runner.open_page("library")
     runner.shot("Библиотека эффектов", "05-library")
+
+    # 5б. Маски: выделение нескольких и объединение
+    runner.open_page("mask")
+
+    def add_new_mask() -> None:
+        button = page.query_selector("#maskLibrary .mask-lib-head .link-btn")
+        if button:
+            button.click()
+            page.wait_for_timeout(600)
+
+    add_new_mask()
+    add_new_mask()
+    # Вторую маску отодвигаем, иначе союз выглядит как одна область.
+    page.evaluate(
+        """() => { const s = window.DSAPP && window.DSAPP.state; if (!s || !s.masks[1]) return;
+            s.masks[1].x = 0.58; s.masks[1].y = 0.5; s.masks[1].w = 0.32; s.masks[1].h = 0.38; }"""
+    )
+    # Список перерисовывается после каждого клика, поэтому берём чекбокс заново.
+    for _ in range(2):
+        boxes = page.query_selector_all("#maskLibrary .mask-lib-check input")
+        for box in boxes:
+            if not box.is_checked():
+                box.click()
+                page.wait_for_timeout(400)
+                break
+    runner.shot("Маски: выделено несколько, все видны на холсте", "05b-mask-selection")
+    merge = page.query_selector("#maskLibrary .mask-lib-tools .btn:not(.accent)")
+    if merge and not merge.is_disabled():
+        merge.click()
+        page.wait_for_timeout(900)
+        runner.shot("Объединённая маска из выделенных", "05c-mask-union")
+        assign = page.query_selector("#maskLibrary .mask-lib-tools .btn.accent")
+        if assign and not assign.is_disabled():
+            assign.click()
+            page.wait_for_timeout(1200)
+            runner.shot("Объединённая маска назначена шагу", "05d-mask-union-step")
+    runner.open_page("library")
 
     # 6. Поиск
     page.fill("#searchInput", "рисо")
@@ -329,11 +366,29 @@ def mobile_states(page, runner: Runner, images: dict[str, Path]) -> None:
     runner.shot("Мобильный: библиотека", "02-library")
     runner.open_page("pipeline")
     runner.shot("Мобильный: pipeline", "03-pipeline")
+    runner.open_page("mask")
+    add = page.query_selector("#maskLibrary .mask-lib-head .link-btn")
+    if add:
+        add.click()
+        page.wait_for_timeout(600)
+        add = page.query_selector("#maskLibrary .mask-lib-head .link-btn")
+        if add:
+            add.click()
+            page.wait_for_timeout(600)
+        boxes = page.query_selector_all("#maskLibrary .mask-lib-check input")
+        for _ in range(min(2, len(boxes))):
+            fresh = page.query_selector_all("#maskLibrary .mask-lib-check input")
+            for box in fresh:
+                if not box.is_checked():
+                    box.click()
+                    page.wait_for_timeout(400)
+                    break
+        runner.shot("Мобильный: маски выделены, объединение", "04-mask")
     page.keyboard.press("Escape")
     page.wait_for_timeout(400)
     page.evaluate("() => { const el = document.querySelector('#exportBtn'); if (el) el.click(); }")
     page.wait_for_timeout(700)
-    runner.shot("Мобильный: окно экспорта", "04-export")
+    runner.shot("Мобильный: окно экспорта", "05-export")
     page.keyboard.press("Escape")
     page.wait_for_timeout(300)
 

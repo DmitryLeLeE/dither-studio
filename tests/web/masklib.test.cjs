@@ -174,6 +174,85 @@ check('isMask отсекает мусор', () => {
   assert.equal(M.isMask({}), false);
 });
 
+check('combineMasks собирает объединённую маску из двух', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, Object.assign(rect(0.5), { y: 0.5 })));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  assert.equal(group.shape, 'group');
+  assert.equal(group.parts.length, 2);
+  assert.equal(group.sourceIds.length, 2);
+  assert.equal(group.sourceIds[0], masks[0].id);
+  assert.equal(group.sourceIds[1], masks[1].id);
+  assert.ok(group.name.startsWith('Объединённая'), group.name);
+  assert.equal(group.x, 0.1);
+  assert.equal(Math.round(group.w * 100) / 100, 0.8);
+  assert.equal(M.isMask(group), true);
+  assert.equal(M.isGroup(group), true);
+});
+
+check('combineMasks требует минимум две маски', () => {
+  const masks = [M.createMask([], rect(0.1))];
+  assert.throws(() => M.combineMasks(masks, [1]), /минимум две/);
+});
+
+check('combineMasks разворачивает вложенную группу в части', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.4)));
+  masks.push(M.createMask(masks, rect(0.7)));
+  const first = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(first);
+  const second = M.combineMasks(masks, [first.id, masks[2].id]);
+  assert.equal(second.parts.length, 3);
+  assert.equal(M.partsOf(second).length, 3);
+});
+
+check('geometryOf копирует части и не тащит sourceIds', () => {
+  const masks = [M.createMask([], rect(0.1)), M.createMask([], rect(0.6))];
+  const group = M.combineMasks(masks, [1, 2]);
+  const geometry = M.geometryOf(group);
+  assert.equal(geometry.parts.length, 2);
+  assert.equal(geometry.sourceIds, undefined);
+  geometry.parts[0].x = 0.99;
+  assert.notEqual(group.parts[0].x, 0.99, 'копия не должна менять оригинал');
+});
+
+check('refreshGroups пересобирает части после правки исходной маски', () => {
+  const masks = [M.createMask([], rect(0.1)), M.createMask([], rect(0.6))];
+  const group = M.combineMasks(masks, [1, 2]);
+  masks.push(group);
+  masks[0].x = 0.25;
+  masks[0].w = 0.2;
+  const result = M.refreshGroups(masks, 1);
+  assert.equal(result.updated, 1);
+  assert.equal(result.removed.length, 0);
+  assert.equal(group.parts[0].x, 0.25);
+});
+
+check('refreshGroups убирает группу, если части не осталось', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  const kept = [group];
+  const result = M.refreshGroups(kept, masks[0].id);
+  // Массивы из vm-контекста не проходят deepStrictEqual по прототипу.
+  assert.equal(result.removed.length, 1);
+  assert.equal(result.removed[0], group.id);
+});
+
+check('assignToStep кладёт в шаг объединённую геометрию', () => {
+  const masks = [M.createMask([], rect(0.1)), M.createMask([], rect(0.6))];
+  const group = M.combineMasks(masks, [1, 2]);
+  const step = { uid: 1, mask: null, maskId: null };
+  M.assignToStep(step, group);
+  assert.equal(step.maskId, group.id);
+  assert.equal(step.mask.shape, 'group');
+  assert.equal(step.mask.parts.length, 2);
+});
+
 console.log(`проверок пройдено: ${passes}`);
 if (failures) {
   console.error(`masklib tests: ${failures} failure(s)`);

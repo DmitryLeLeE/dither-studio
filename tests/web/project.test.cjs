@@ -597,3 +597,38 @@ test('build without a source image still writes a valid project', async () => {
   assert.deepEqual(plain(parsed.pipeline), []);
   assert.equal(parsed.legacy, false);
 });
+
+test('merged (group) mask survives pipeline v2 roundtrip', () => {
+  const group = {
+    shape: 'group',
+    x: 0.1,
+    y: 0.2,
+    w: 0.8,
+    h: 0.6,
+    feather: 0,
+    invert: false,
+    parts: [
+      { shape: 'rect', x: 0.1, y: 0.2, w: 0.3, h: 0.3, feather: 0, invert: false },
+      { shape: 'ellipse', x: 0.5, y: 0.35, w: 0.3, h: 0.3, feather: 0.1, invert: false }
+    ]
+  };
+  const asObject = plain(P.pipelineToObject([{ effect: 'color.grayscale', params: {}, mask: group }]));
+  const mask = asObject.steps[0].mask;
+  assert.equal(mask.shape, 'group');
+  assert.equal(mask.parts.length, 2);
+  assert.equal(mask.parts[1].shape, 'ellipse');
+  assert.equal(mask.x, 0.1);
+  assert.equal(mask.w, 0.7);
+
+  const restored = plain(P.pipelineFromObject(asObject));
+  const back = restored.steps ? restored.steps[0].mask : restored[0].mask;
+  assert.equal(back.shape, 'group');
+  assert.equal(back.parts.length, 2);
+  assert.equal(back.parts[0].shape, 'rect');
+});
+
+test('empty merged mask degrades to a box instead of failing', () => {
+  const asObject = plain(P.pipelineToObject([{ effect: 'color.grayscale', params: {}, mask: { shape: 'group', parts: [] } }]));
+  const mask = asObject.steps[0].mask;
+  assert.equal(mask.shape, 'rect');
+});

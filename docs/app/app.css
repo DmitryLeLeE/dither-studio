@@ -1785,6 +1785,23 @@ body.focus-mode .stage { grid-area: stage; }
   .recent-item { min-height: 52px; }
 }
 @media (max-width: 900px) { .chip { min-height: 44px; } }
+/* Тап-таргеты на мобильной ширине: 44 px по нашим правилам доступности.
+   Мелкие кнопки холста, строк pipeline и текстовые ссылки получают паддинг,
+   а не «увеличиваются в ширину» — иначе ломается раскладка. */
+@media (max-width: 900px) {
+  .tb-btn { width: 44px; min-width: 44px; height: 44px; flex: 0 0 44px; }
+  .seg-btn { height: 44px; min-width: 44px; }
+  .icon-btn { width: 44px; height: 44px; }
+  .link-btn { min-height: 44px; min-width: 44px; padding: 0 6px; }
+  .chip.tiny { min-height: 44px; padding: 0 12px; font-size: 11px; }
+  .paltool { min-height: 44px; font-size: 11px; }
+  .zoom-value { height: 44px; }
+  .mask-select { min-height: 44px; }
+  .pitem-main { min-height: 56px; }
+  .page-act { min-height: 44px; }
+  .btn.tiny { min-height: 44px; }
+  .check, .switch { min-height: 44px; }
+}
 .toast { top: 102px; bottom: auto; }
 @media (max-width: 900px) { .toast { top: calc(var(--topbar-h) + 52px); bottom: auto; } }
 .opt-row > div { display: flex; align-items: center; gap: 7px; min-width: 0; }
@@ -1804,3 +1821,36 @@ body.focus-mode .stage { grid-area: stage; }
 .batch-folder { margin: 8px 0 10px; }
 .batch-folder .btn { min-height: 36px; }
 @media (max-width: 900px) { .batch-folder .btn { min-height: 44px; } }
+
+/* Финальная правка мобильных тап-таргетов: правила ниже стоят последними,
+   чтобы не перебиваться более ранними медиа-блоками. */
+@media (max-width: 900px) {
+  .check { min-height: 44px; align-items: center; }
+  .stage-top .check { min-height: 44px; height: 44px; }
+  .check-text { line-height: 1.2; }
+  .search.compact, .search { min-height: 44px; }
+  .field select, .field input, .opt-row select { min-height: 44px; }
+  .step-options .check, .step-options .switch { min-height: 44px; }
+}
+
+/* Мобильная строка холста: кнопки крупные, поэтому строка переносится,
+   а ползунок сравнения уходит на свою строку и не сжимает кнопки. */
+@media (max-width: 900px) {
+  .stage-top { flex-wrap: wrap; row-gap: 6px; min-height: 0; padding: 6px 10px; }
+  .stage-top .check { flex: 0 0 auto; }
+  .stage-top .compare-range { order: 5; flex: 1 1 100%; }
+  .stage-top .mask-select { flex: 0 0 auto; max-width: 100%; }
+  .stage-top .diff-stats { order: 6; flex: 1 1 100%; }
+  .stage-top .stage-gap { display: none; }
+}
+
+/* Минимум 24x24 для мыши (WCAG 2.2 AA, Target Size Minimum). Только широкие
+   экраны: на мобильной ширине выше действуют правила 44x44. */
+@media (min-width: 901px) {
+  .link-btn { min-height: 24px; }
+  .pgroup-reset { width: 24px; height: 24px; }
+  .switch { min-height: 24px; }
+  .check { min-height: 24px; }
+  input[type=range] { min-height: 24px; }
+  .compare-range { min-height: 24px; }
+}

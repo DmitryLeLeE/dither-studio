@@ -1,0 +1,244 @@
+{
+ "date": "2026-11-30 17:58",
+ "url": "http://127.0.0.1:8123/app/?lang=ru",
+ "seconds": 20.9,
+ "viewports": [
+  {
+   "name": "mobile",
+   "width": 390,
+   "height": 844,
+   "screens": {
+    "params": {
+     "overflowX": 0,
+     "offenders": [
+      {
+       "tag": "div",
+       "cls": "seg",
+       "id": "modeSeg",
+       "left": 288,
+       "right": 428
+      },
+      {
+       "tag": "button",
+       "cls": "seg-btn",
+       "id": "",
+       "left": 382,
+       "right": 426
+      }
+     ],
+     "smallTargets": [],
+     "tapMinimum": 44,
+     "screenshot": "mobile-params.png",
+     "errors": [],
+     "title": "Параметры"
+    },
+    "library": {
+     "overflowX": 0,
+     "offenders": [
+      {
+       "tag": "div",
+       "cls": "seg",
+       "id": "modeSeg",
+       "left": 288,
+       "right": 428
+      },
+      {
+       "tag": "button",
+       "cls": "seg-btn",
+       "id": "",
+       "left": 382,
+       "right": 426
+      }
+     ],
+     "smallTargets": [],
+     "tapMinimum": 44,
+     "screenshot": "mobile-library.png",
+     "errors": [],
+     "title": "Библиотека"
+    },
+    "pipeline": {
+     "overflowX": 0,
+     "offenders": [
+      {
+       "tag": "div",
+       "cls": "seg",
+       "id": "modeSeg",
+       "left": 288,
+       "right": 428
+      },
+      {
+       "tag": "button",
+       "cls": "seg-btn",
+       "id": "",
+       "left": 382,
+       "right": 426
+      }
+     ],
+     "smallTargets": [],
+     "tapMinimum": 44,
+     "screenshot": "mobile-pipeline.png",
+     "errors": [],
+     "title": "Pipeline"
+    },
+    "mask": {
+     "overflowX": 0,
+     "offenders": [
+      {
+       "tag": "div",
+       "cls": "seg",
+       "id": "modeSeg",
+       "left": 288,
+       "right": 428
+      },
+      {
+       "tag": "button",
+       "cls": "seg-btn",
+       "id": "",
+       "left": 382,
+       "right": 426
+      }
+     ],
+     "smallTargets": [],
+     "tapMinimum": 44,
+     "screenshot": "mobile-mask.png",
+     "errors": [],
+     "title": "Маска"
+    }
+   },
+   "dialogs": {
+    "export": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 24,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 820
+     },
+     "fitsViewport": true,
+     "screenshot": "mobile-dialog-export.png",
+     "errors": []
+    },
+    "project": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 412,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 432
+     },
+     "fitsViewport": true,
+     "screenshot": "mobile-dialog-project.png",
+     "errors": []
+    },
+    "presets": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 607,
+      "bottom": 844,
+      "left": 0,
+      "right": 390,
+      "h": 237
+     },
+     "fitsViewport": true,
+     "screenshot": "mobile-dialog-presets.png",
+     "errors": []
+    }
+   },
+   "errors": []
+  },
+  {
+   "name": "desktop",
+   "width": 1440,
+   "height": 900,
+   "screens": {
+    "params": {
+     "overflowX": 0,
+     "offenders": [],
+     "smallTargets": [],
+     "tapMinimum": 24,
+     "screenshot": "desktop-params.png",
+     "errors": [],
+     "title": "Параметры"
+    },
+    "library": {
+     "overflowX": 0,
+     "offenders": [],
+     "smallTargets": [],
+     "tapMinimum": 24,
+     "screenshot": "desktop-library.png",
+     "errors": [],
+     "title": "Библиотека"
+    },
+    "pipeline": {
+     "overflowX": 0,
+     "offenders": [],
+     "smallTargets": [],
+     "tapMinimum": 24,
+     "screenshot": "desktop-pipeline.png",
+     "errors": [],
+     "title": "Pipeline"
+    },
+    "mask": {
+     "overflowX": 0,
+     "offenders": [],
+     "smallTargets": [],
+     "tapMinimum": 24,
+     "screenshot": "desktop-mask.png",
+     "errors": [],
+     "title": "Маска"
+    }
+   },
+   "dialogs": {
+    "export": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 173,
+      "bottom": 727,
+      "left": 410,
+      "right": 1030,
+      "h": 555
+     },
+     "fitsViewport": true,
+     "screenshot": "desktop-dialog-export.png",
+     "errors": []
+    },
+    "project": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 275,
+      "bottom": 625,
+      "left": 410,
+      "right": 1030,
+      "h": 350
+     },
+     "fitsViewport": true,
+     "screenshot": "desktop-dialog-project.png",
+     "errors": []
+    },
+    "presets": {
+     "opened": true,
+     "closed": true,
+     "box": {
+      "top": 342,
+      "bottom": 558,
+      "left": 410,
+      "right": 1030,
+      "h": 216
+     },
+     "fitsViewport": true,
+     "screenshot": "desktop-dialog-presets.png",
+     "errors": []
+    }
+   },
+   "errors": []
+  }
+ ],
+ "failures": []
+}

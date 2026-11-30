@@ -2006,18 +2006,73 @@
     if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
   }
 
+  /* Повреждённый JSON-проект пробуем починить: собрать заново из того, что
+   * уцелело, и честно перечислить, что пришлось исправить. Архив .dstudio
+   * (zip) не чиним — там битые CRC и восстановление неоднозначно. */
+  async function repairProjectBytes(buffer) {
+    const repair = window.DSA_PROJECT_REPAIR;
+    if (!repair) return null;
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length > 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) return null;
+    let text;
+    try {
+      text = new TextDecoder('utf-8').decode(bytes);
+    } catch (error) {
+      return null;
+    }
+    let result;
+    try {
+      result = repair.repair(text, {
+        knownEffects: new Set(A.effectIds),
+        defaults: (id) => A.defaults(id)
+      });
+    } catch (error) {
+      return null;
+    }
+    const rebuilt = new TextEncoder().encode(JSON.stringify(result.project));
+    const parsed = await PROJECT.parse(rebuilt);
+    return { parsed, fixes: result.fixes, steps: result.steps };
+  }
+
   async function loadProjectFile(file) {
     if (!file) return;
     setStatus('Чтение проекта…');
+    let buffer = null;
     try {
-      const buffer = await file.arrayBuffer();
+      buffer = await file.arrayBuffer();
       const parsed = await PROJECT.parse(buffer);
       await applyProject(parsed, { name: String(file.name || '').replace(/\.(dstudio|json)$/i, '') });
       const dialog = $('#projectDialog');
       if (dialog && dialog.open) dialog.close();
     } catch (error) {
-      announce(`Не удалось загрузить проект: ${error.message}`, true);
-      setStatus('Ошибка чтения проекта.');
+      let repaired = null;
+      if (buffer) {
+        try {
+          repaired = await repairProjectBytes(buffer);
+        } catch (repairError) {
+          repaired = null;
+        }
+      }
+      if (!repaired) {
+        announce(`Не удалось загрузить проект: ${error.message}`, true);
+        setStatus('Ошибка чтения проекта.');
+        return;
+      }
+      const name = String(file.name || '').replace(/\.(dstudio|json)$/i, '');
+      const count = repaired.fixes.length;
+      const first = count ? `: ${repaired.fixes.slice(0, 2).join('; ')}` : '';
+      // Сообщение передаём в applyProject: иначе его перетрёт «Проект открыт».
+      await applyProject(repaired.parsed, {
+        name,
+        message: `Проект починен — исправлений: ${count}, шагов: ${repaired.steps}${first}`
+      });
+      state.lastRepair = { fixes: repaired.fixes.slice(), steps: repaired.steps };
+      const dialog = $('#projectDialog');
+      if (dialog && dialog.open) dialog.close();
+      setStatus(`Проект починен · ${stepsLabel(repaired.steps)}`);
+      if (window.console && console.info) {
+        console.info('[Dither Studio] починка проекта:', repaired.fixes);
+      }
     }
   }
 

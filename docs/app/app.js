@@ -144,6 +144,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     originalCanvas: null,
     result: null,
     pipeline: [],
+    global: { uid: 'global', enabled: false, mask: null },
     selected: null,
     worker: null,
     generation: 0,
@@ -262,6 +263,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }));
   }
 
+  function serializeGlobalMask() {
+    const global = state.global;
+    if (!global || !global.enabled || !global.mask) return null;
+    return Object.assign({ enabled: true }, global.mask);
+  }
+
   /* -------------------------------------------------------------- сообщения */
   function announce(message, error, action) {
     const toast = $('#toast');
@@ -324,6 +331,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#clearBtn').disabled = state.pipeline.length === 0;
     $('#saveProjectBtn').disabled = state.pipeline.length === 0;
     $('#resetParamsBtn').disabled = !currentStep();
+    const deleteStepBtn = $('#deleteStepBtn');
+    if (deleteStepBtn) deleteStepBtn.disabled = !currentStep();
     $('#compareRange').disabled = !state.compare || !hasImage;
     $('#fitBtn').disabled = !hasImage;
     $('#zoomInBtn').disabled = !hasImage;
@@ -358,6 +367,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const step = currentStep();
     const maskBadge = $('#maskBadge');
     if (maskBadge) maskBadge.hidden = !(step && step.mask);
+    const globalBadge = $('#globalMaskBadge');
+    if (globalBadge) globalBadge.hidden = !(state.global && state.global.enabled && state.global.mask);
     updateZoomLabel();
   }
 
@@ -509,6 +520,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.setAttribute('aria-pressed', String(button.dataset.page === name));
     });
     if (name === 'theme') renderTokenPreview();
+    if (name === 'mask' && window.DSPRO && window.DSPRO.renderGlobalMask) window.DSPRO.renderGlobalMask();
     document.dispatchEvent(new CustomEvent('ds-page', { detail: { page: name } }));
   }
 
@@ -802,6 +814,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function renderDirect(image, steps, scale) {
     return A.applyPipeline(image, steps, {
       scale: scale || 1,
+      globalMask: serializeGlobalMask(),
       onProgress: (done, total) => setBusy(true, `Рендер… ${done}/${total}`, done, total)
     });
   }
@@ -849,6 +862,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         height: imageData.height,
         buffer: copy.buffer,
         steps,
+        globalMask: serializeGlobalMask(),
         scale
       }, [copy.buffer]);
     });
@@ -966,6 +980,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         height: state.preview.height,
         buffer: copy.buffer,
         steps,
+        globalMask: serializeGlobalMask(),
         scale: state.previewScale
       }, [copy.buffer]);
     } catch (error) {
@@ -1153,7 +1168,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   /* -------------------------------------------------------------- история */
   function historySnapshot() {
     const index = state.pipeline.findIndex((step) => step.uid === state.selected);
-    return { pipeline: serializePipeline(), selectedIndex: index };
+    const global = state.global || { enabled: false, mask: null };
+    return {
+      pipeline: serializePipeline(),
+      selectedIndex: index,
+      global: { enabled: Boolean(global.enabled), mask: global.mask ? Object.assign({}, global.mask) : null }
+    };
   }
 
   function pushHistory() {
@@ -1182,6 +1202,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
     const selected = state.pipeline[snapshot.selectedIndex];
     state.selected = selected ? selected.uid : null;
+    if (snapshot.global) {
+      state.global.enabled = Boolean(snapshot.global.enabled);
+      state.global.mask = snapshot.global.mask ? Object.assign({}, snapshot.global.mask) : null;
+    }
     refreshAfterPipeline();
   }
 
@@ -1318,7 +1342,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     renderParams();
     updateActions();
     refreshPresetState();
+    if (window.DSPRO && window.DSPRO.renderGlobalMask) window.DSPRO.renderGlobalMask();
     scheduleRender('commit');
+  }
+
+  function removeStep(uidValue) {
+    const index = state.pipeline.findIndex((entry) => entry.uid === uidValue);
+    if (index < 0) return false;
+    const [removed] = state.pipeline.splice(index, 1);
+    if (state.selected === uidValue) {
+      const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
+      state.selected = next ? next.uid : null;
+    }
+    pushHistory();
+    refreshAfterPipeline();
+    const effect = A.effects[removed.effect];
+    announce(`Шаг удалён: ${effect ? effect.name : removed.effect}`, false, {
+      label: 'Вернуть',
+      run: undo
+    });
+    return true;
   }
 
   function selectStep(uidValue) {
@@ -1721,6 +1764,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     head.className = 'fx-head';
     head.style.setProperty('--cat', color);
     head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(effect.name)}</h2><p>${escapeHtml(effect.category)} · ${escapeHtml(step.effect)}</p></div>`;
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'icon-btn danger fx-remove';
+    removeBtn.title = 'Удалить шаг';
+    removeBtn.setAttribute('aria-label', 'Удалить шаг');
+    removeBtn.innerHTML = svgIcon('trash');
+    removeBtn.addEventListener('click', () => removeStep(step.uid));
+    head.appendChild(removeBtn);
     panel.appendChild(head);
 
     const description = document.createElement('p');
@@ -1796,7 +1847,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       version: 1,
       image: state.sourceName || null,
       pipeline: serializePipeline(),
-      tint: state.tint
+      tint: state.tint,
+      global_mask: serializeGlobalMask()
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     downloadBlob(blob, 'json');
@@ -1820,6 +1872,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         persistTint();
         syncTintUi();
       }
+      const globalRaw = payload.global_mask || payload.globalMask;
+      state.global.enabled = Boolean(globalRaw && globalRaw.enabled);
+      state.global.mask = globalRaw && typeof globalRaw === 'object' ? Object.assign({}, globalRaw) : null;
+      if (state.global.mask) delete state.global.mask.enabled;
       pushHistory();
       refreshAfterPipeline();
       announce(`Загружено ${stepsLabel(pipeline.length)}.`);
@@ -1831,6 +1887,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function resetAll() {
     state.pipeline = [];
     state.selected = null;
+    state.global.enabled = false;
+    state.global.mask = null;
     state.compare = false;
     $('#compareChk').checked = false;
     state.split = 50;
@@ -1917,6 +1975,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
     $('#clearBtn').addEventListener('click', () => clearPipeline(false));
     $('#resetParamsBtn').addEventListener('click', resetParams);
+    const deleteStepBtn = $('#deleteStepBtn');
+    if (deleteStepBtn) {
+      deleteStepBtn.addEventListener('click', () => {
+        if (state.selected != null) removeStep(state.selected);
+      });
+    }
     $('#saveProjectBtn').addEventListener('click', () => saveProject());
     $('#loadProjectBtn').addEventListener('click', () => $('#projectInput').click());
     $('#projectInput').addEventListener('change', (event) => {
@@ -1945,11 +2009,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (name === 'toggle') {
         state.pipeline[index].enabled = state.pipeline[index].enabled === false;
       } else if (name === 'remove') {
-        state.pipeline.splice(index, 1);
-        if (state.selected === uidValue) {
-          const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
-          state.selected = next ? next.uid : null;
-        }
+        removeStep(uidValue);
+        return;
       } else if (name === 'duplicate') {
         const source = state.pipeline[index];
         const copy = makeStep(source.effect, Object.assign({}, source.params));
@@ -2103,15 +2164,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         event.preventDefault();
         zoomBy(1 / 1.25);
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        // На странице «Маска» Delete не должен сносить эффект: там идёт правка контура.
+        if (state.page === 'mask') return;
         const step = currentStep();
         if (!step || state.pipeline.length === 0) return;
         event.preventDefault();
-        const index = state.pipeline.findIndex((entry) => entry.uid === step.uid);
-        state.pipeline.splice(index, 1);
-        const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
-        state.selected = next ? next.uid : null;
-        pushHistory();
-        refreshAfterPipeline();
+        removeStep(step.uid);
       } else if (key === 'c' && !meta) {
         state.compare = !state.compare;
         $('#compareChk').checked = state.compare;
@@ -2171,9 +2229,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     renderNow,
     renderPreviewNow,
     serializePipeline,
+    serializeGlobalMask,
     makeStep,
     currentStep,
     selectStep,
+    removeStep,
     applyPreset,
     refreshAfterPipeline,
     renderLibrary,

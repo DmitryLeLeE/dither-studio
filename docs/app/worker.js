@@ -5,7 +5,7 @@ importScripts('blue-noise.js', 'algorithms.js');
 self.onmessage = function (event) {
   const message = event.data || {};
   if (message.type !== 'render') return;
-  const { id, width, height, buffer, steps, scale } = message;
+  const { id, width, height, buffer, steps, scale, globalMask } = message;
   const started = performance.now();
   try {
     const image = {
@@ -15,6 +15,7 @@ self.onmessage = function (event) {
     };
     const result = DSA.applyPipeline(image, steps || [], {
       scale: Number(scale) || 1,
+      globalMask: globalMask || null,
       onProgress: (done, total) => {
         self.postMessage({ type: 'progress', id, done, total });
       }

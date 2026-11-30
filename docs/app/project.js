@@ -319,6 +319,15 @@
 
   /* --------------------------------------------------------------------- tint */
 
+  //: Global mask: one mask for the whole pipeline plus the on/off switch.
+  function normalizeGlobalMask(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    var source = value.mask && typeof value.mask === 'object' ? value.mask : value;
+    var mask = maskToObject(source);
+    if (!mask) return null;
+    return { enabled: value.enabled !== false, mask: mask };
+  }
+
   function normalizeHex(value) {
     var text = String(value == null ? '' : value).trim();
     if (text.charAt(0) === '#') text = text.slice(1);
@@ -375,6 +384,7 @@
     var zip = zipModule();
     var pipeline = pipelineToObject(opts.pipeline);
     var tint = normalizeTint(opts.tint);
+    var globalMask = normalizeGlobalMask(opts.globalMask);
     var imagePath = typeof opts.imagePath === 'string' && opts.imagePath ? opts.imagePath : null;
     var previewMax = normalizePreviewMax(opts.previewMax);
     var notes = typeof opts.notes === 'string' ? opts.notes : (opts.notes == null ? '' : String(opts.notes));
@@ -410,6 +420,7 @@
       notes: notes,
       pipeline: pipeline,
       tint: tint,
+      global_mask: globalMask,
       source: {
         entry: entry,
         name: sourceName,
@@ -567,6 +578,7 @@
       pipelineFormatVersion: pipelineResult.formatVersion,
       formatVersion: version,
       tint: normalizeTint(manifest.tint),
+      globalMask: normalizeGlobalMask(manifest.global_mask),
       sourceBytes: sourceBytes,
       sourceName: sourceName,
       thumbnailPng: thumbnailPng,
@@ -603,6 +615,7 @@
         pipelineFormatVersion: pipelineResult.formatVersion,
         formatVersion: version,
         tint: normalizeTint(data.tint),
+        globalMask: normalizeGlobalMask(data.global_mask),
         sourceBytes: null,
         sourceName: sourceName ? safeName(sourceName) : null,
         thumbnailPng: null,
@@ -626,6 +639,7 @@
         pipelineFormatVersion: legacyResult.formatVersion,
         formatVersion: 1,
         tint: normalizeTint(data.tint),
+        globalMask: normalizeGlobalMask(data.global_mask || data.globalMask),
         sourceBytes: null,
         sourceName: image ? safeName(image) : null,
         thumbnailPng: null,
@@ -668,6 +682,7 @@
     safeMember: safeMember,
     maskToObject: maskToObject,
     normalizeTint: normalizeTint,
+    normalizeGlobalMask: normalizeGlobalMask,
     pipelineToObject: pipelineToObject,
     pipelineFromObject: pipelineFromObject,
     build: build,

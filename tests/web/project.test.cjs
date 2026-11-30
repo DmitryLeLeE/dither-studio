@@ -129,10 +129,15 @@ test('build -> parse roundtrip keeps pipeline, tint, source and manifest fields'
     { effect: 'color.grayscale', params: { amount: 1 }, enabled: true, uid: 'step-three' }
   ];
   const tint = { enabled: true, color: '#ff8800', mode: 'soft', opacity: 0.35 };
+  const globalMask = {
+    enabled: true,
+    mask: { shape: 'rect', x: 0.1, y: 0.2, w: 0.6, h: 0.5, feather: 0.3, invert: false }
+  };
 
   const built = await P.build({
     pipeline,
     tint,
+    globalMask,
     sourceBytes,
     sourceName: 'C:\\temp\\photo?.png',
     thumbnailPng,
@@ -170,6 +175,10 @@ test('build -> parse roundtrip keeps pipeline, tint, source and manifest fields'
     shape: 'ellipse', x: 0.2, y: 0.25, w: 0.5, h: 0.4, feather: 0.2, invert: false
   });
   assert.deepEqual(manifest.tint, { enabled: true, color: '#FF8800', mode: 'soft', opacity: 0.35 });
+  assert.deepEqual(manifest.global_mask, {
+    enabled: true,
+    mask: { shape: 'rect', x: 0.1, y: 0.2, w: 0.6, h: 0.5, feather: 0.3, invert: false }
+  });
   assert.equal(manifest.source.entry, 'source/photo.png');
   assert.equal(manifest.source.name, 'photo.png');
   assert.equal(manifest.source.original_path, 'C:\\Photos\\photo?.png');
@@ -208,6 +217,7 @@ test('build -> parse roundtrip keeps pipeline, tint, source and manifest fields'
   equalBytes(parsed.sourceBytes, sourceBytes);
   equalBytes(parsed.thumbnailPng, thumbnailPng);
   assert.deepEqual(plain(parsed.tint), manifest.tint);
+  assert.deepEqual(plain(parsed.globalMask), manifest.global_mask);
   // app.js/pro.js consume parse().pipeline as a step array; the desktop-shaped
   // document stays available as pipelineObject.
   assert.ok(Array.isArray(parsed.pipeline), 'parse().pipeline is a step array');

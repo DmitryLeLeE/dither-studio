@@ -194,6 +194,13 @@
     return T('Прямоугольник');
   }
 
+  //: Host whose `mask` the canvas overlay edits: the global mask on its page,
+  //: otherwise the selected pipeline step.
+  function maskHost() {
+    if (state.page === 'mask') return state.global || null;
+    return APP.currentStep();
+  }
+
   function refreshMaskSelect() {
     const select = $('#maskSelect');
     if (!select) return;
@@ -202,11 +209,18 @@
     steps.forEach((step, index) => {
       if (step.mask) masked.push({ step, index });
     });
+    const global = state.global || {};
     select.textContent = '';
     const head = document.createElement('option');
     head.value = '';
     head.textContent = masked.length ? `${T('Маски')} · ${masked.length}` : T('Маски');
     select.appendChild(head);
+    if (global.mask) {
+      const option = document.createElement('option');
+      option.value = 'global';
+      option.textContent = `${T('Маска холста')} · ${maskShapeLabel(global.mask.shape)}`;
+      select.appendChild(option);
+    }
     masked.forEach(({ step, index }) => {
       const option = document.createElement('option');
       const effect = A.effects[step.effect];
@@ -216,8 +230,312 @@
       select.appendChild(option);
     });
     const current = steps.find((step) => step.uid === state.selected);
-    select.value = current && current.mask ? current.uid : '';
-    select.disabled = masked.length === 0;
+    if (maskEditUid === 'global' && global.mask) select.value = 'global';
+    else select.value = current && current.mask ? current.uid : '';
+    select.disabled = masked.length === 0 && !global.mask;
+  }
+
+  /* --- карточка маски: общая маска и маска шага -------------------------- */
+  function buildMaskCard(host, options) {
+    const opts = options || {};
+    const refreshUi = opts.refresh || APP.renderParams;
+    const card = el('section', 'step-card');
+    card.appendChild(el('h3', '', opts.title || 'Маска'));
+
+    const enableRow = el('div', 'opt-row opt-row-switch');
+    enableRow.appendChild(el('span', 'opt-label', opts.switchLabel || 'Только в маске'));
+    const enableWrap = el('label', 'switch');
+    const enable = document.createElement('input');
+    enable.type = 'checkbox';
+    enable.checked = opts.switchChecked != null ? Boolean(opts.switchChecked) : Boolean(host.mask);
+    enable.setAttribute('aria-label', opts.switchAria || 'Применять шаг только в маске');
+    enableWrap.append(enable, el('span', 'switch-track'));
+    enableRow.appendChild(enableWrap);
+    card.appendChild(enableRow);
+    enable.addEventListener('change', () => {
+      if (typeof opts.onToggle === 'function') {
+        opts.onToggle(enable.checked);
+        return;
+      }
+      host.mask = enable.checked ? clampMask(maskDefaults()) : null;
+      maskEditUid = enable.checked ? host.uid : null;
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      polyPending = [];
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+      drawOverlay();
+    });
+
+    if (!host.mask) {
+      card.appendChild(el('p', 'dlg-note', opts.emptyText ||
+        'Маска не задана. Нажмите «Выделить область» и протяните рамку на холсте.'));
+      const create = el('button', 'btn tiny accent mask-create', 'Выделить область');
+      create.type = 'button';
+      create.addEventListener('click', () => {
+        if (typeof opts.onCreate === 'function') {
+          opts.onCreate();
+          return;
+        }
+        host.mask = clampMask(maskDefaults());
+        maskEditUid = host.uid;
+        maskLassoArmed = true;
+        maskDrawHide = true;
+        polyPending = [];
+        APP.pushHistory();
+        refreshUi();
+        drawOverlay();
+      });
+      card.appendChild(create);
+      return card;
+    }
+
+    const shapeRow = el('div', 'opt-row');
+    shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
+    const shape = document.createElement('select');
+    [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс'], ['poly', 'Произвольная форма']].forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      shape.appendChild(option);
+    });
+    shape.value = host.mask.shape;
+    shape.addEventListener('change', () => {
+      host.mask = clampMask(Object.assign({}, host.mask, { shape: shape.value }));
+      maskDrawHide = false;
+      polyPending = [];
+      if (shape.value === 'poly') {
+        maskEditUid = host.uid;
+        maskLassoArmed = true;
+        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+        announce('Обведите область мышью или расставьте точки, Enter — замкнуть');
+      } else {
+        maskLassoArmed = false;
+      }
+      APP.pushHistory();
+      APP.scheduleRender('commit');
+      refreshUi();
+      drawOverlay();
+    });
+    shapeRow.appendChild(shape);
+    card.appendChild(shapeRow);
+
+    const image = imageSize();
+    const geometry = el('div', 'mask-geometry');
+    const fields = [
+      ['x', 'X', Math.round(host.mask.x * image.width), image.width],
+      ['y', 'Y', Math.round(host.mask.y * image.height), image.height],
+      ['w', 'W', Math.round(host.mask.w * image.width), image.width],
+      ['h', 'H', Math.round(host.mask.h * image.height), image.height]
+    ];
+    const inputs = {};
+    fields.forEach(([key, label, value, max]) => {
+      const field = el('label', 'mask-field');
+      field.appendChild(el('span', '', label));
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.min = '0';
+      input.max = String(max);
+      input.step = '1';
+      input.value = String(value);
+      input.setAttribute('aria-label', 'Маска: ' + label);
+      field.appendChild(input);
+      field.appendChild(el('span', 'mask-unit', 'px'));
+      inputs[key] = input;
+      geometry.appendChild(field);
+    });
+    geometry.addEventListener('change', () => {
+      const x = clamp((Number(inputs.x.value) || 0) / image.width, 0, 0.999);
+      const y = clamp((Number(inputs.y.value) || 0) / image.height, 0, 0.999);
+      const w = clamp((Number(inputs.w.value) || 0) / image.width, 0.002, 1 - x);
+      const h = clamp((Number(inputs.h.value) || 0) / image.height, 0.002, 1 - y);
+      host.mask = maskWithBox(host.mask, { x, y, w, h });
+      inputs.x.value = String(Math.round(host.mask.x * image.width));
+      inputs.y.value = String(Math.round(host.mask.y * image.height));
+      inputs.w.value = String(Math.round(host.mask.w * image.width));
+      inputs.h.value = String(Math.round(host.mask.h * image.height));
+      APP.pushHistory();
+      APP.scheduleRender('commit');
+      drawOverlay();
+    });
+    card.appendChild(geometry);
+
+    const featherRow = el('div', 'opt-row');
+    featherRow.appendChild(el('span', 'opt-label', 'Край'));
+    const featherWrap = el('div');
+    const feather = document.createElement('input');
+    feather.type = 'range';
+    feather.min = '0';
+    feather.max = '100';
+    feather.step = '1';
+    feather.value = String(Math.round((host.mask.feather || 0) * 100));
+    feather.setAttribute('aria-label', 'Мягкость края маски');
+    const featherValue = el('span', 'opt-value', feather.value + '%');
+    featherWrap.append(feather, featherValue);
+    featherRow.appendChild(featherWrap);
+    feather.addEventListener('input', () => {
+      host.mask = clampMask(Object.assign({}, host.mask, { feather: Number(feather.value) / 100 }));
+      featherValue.textContent = feather.value + '%';
+      APP.scheduleRender('auto');
+    });
+    feather.addEventListener('change', () => {
+      APP.pushHistory();
+      APP.scheduleRender('commit');
+    });
+    card.appendChild(featherRow);
+
+    const actions = el('div', 'mask-actions');
+    const draw = el('button', 'btn tiny', 'Обвести');
+    draw.type = 'button';
+    draw.title = 'Обвести новую область: форма сразу станет произвольной';
+    draw.addEventListener('click', () => {
+      // «Обвести» всегда включает произвольную форму: рамку и эллипс рисуют
+      // маркерами, а кнопка нужна именно для свободного контура.
+      host.mask = clampMask(Object.assign({}, host.mask, { shape: 'poly' }));
+      maskEditUid = host.uid;
+      maskLassoArmed = true;
+      maskDrawHide = true;
+      polyPending = [];
+      if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+      refreshUi();
+      announce('Обведите область мышью или расставьте точки, Enter — замкнуть');
+      drawOverlay();
+    });
+    const half = el('button', 'btn tiny', 'Половина');
+    half.type = 'button';
+    half.addEventListener('click', () => {
+      host.mask = clampMask({ shape: host.mask.shape, x: 0, y: 0, w: 0.5, h: 1, feather: host.mask.feather, invert: host.mask.invert });
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+    });
+    const invert = el('label', 'check');
+    const invertInput = document.createElement('input');
+    invertInput.type = 'checkbox';
+    invertInput.checked = Boolean(host.mask.invert);
+    invert.append(invertInput, el('span', 'check-box'), el('span', 'check-text', 'Инверсия'));
+    invertInput.addEventListener('change', () => {
+      host.mask = clampMask(Object.assign({}, host.mask, { invert: invertInput.checked }));
+      APP.pushHistory();
+      APP.scheduleRender('commit');
+    });
+    const show = el('button', 'btn tiny', maskEditUid === host.uid ? 'Скрыть рамку' : 'Показать рамку');
+    show.type = 'button';
+    show.addEventListener('click', () => {
+      maskEditUid = maskEditUid === host.uid ? null : host.uid;
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      show.textContent = maskEditUid === host.uid ? 'Скрыть рамку' : 'Показать рамку';
+      drawOverlay();
+    });
+    const clear = el('button', 'btn tiny ghost', 'Убрать');
+    clear.type = 'button';
+    clear.addEventListener('click', () => {
+      if (typeof opts.onClear === 'function') {
+        opts.onClear();
+        return;
+      }
+      host.mask = null;
+      maskEditUid = null;
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      polyPending = [];
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+      drawOverlay();
+    });
+    actions.append(draw, half, invert, show, clear);
+    card.appendChild(actions);
+    card.appendChild(el('p', 'dlg-note', opts.note || (host.mask.shape === 'poly'
+      ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Щелчок по ребру добавляет точку; точки можно двигать, Shift — пропорции, Alt — от центра.'
+      : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область.')));
+    return card;
+  }
+
+  /* --- страница «Маска»: одна общая маска на весь pipeline --------------- */
+  function renderGlobalMask() {
+    const panel = $('#globalMaskPanel');
+    if (!panel) return;
+    const global = state.global || { enabled: false, mask: null };
+    const meta = $('#globalMaskMeta');
+    if (meta) meta.textContent = global.mask ? maskShapeLabel(global.mask.shape) : 'не задана';
+    panel.innerHTML = '';
+
+    panel.appendChild(el('p', 'dlg-note',
+      'Маска холста одна на весь pipeline: внутри неё работают все эффекты, снаружи остаётся исходное изображение.'));
+
+    if (global.mask && global.enabled !== true) {
+      const warn = el('p', 'dlg-note mask-warn', 'Маска нарисована, но выключена: эффекты пока действуют по всему изображению.');
+      panel.appendChild(warn);
+    }
+
+    const card = buildMaskCard(global, {
+      title: 'Маска холста',
+      switchLabel: 'Работать только с маской',
+      switchAria: 'Применять все эффекты только внутри маски холста',
+      switchChecked: Boolean(global.mask && global.enabled),
+      emptyText: 'Маски нет. Включите «Работать только с маской» или нажмите «Выделить область» и протяните рамку на холсте.',
+      refresh: renderGlobalMask,
+      onToggle: (on) => {
+        if (on && !global.mask) {
+          global.mask = clampMask(maskDefaults());
+          maskEditUid = 'global';
+          maskLassoArmed = true;
+          maskDrawHide = true;
+          polyPending = [];
+          announce('Протяните область на холсте — все эффекты будут работать внутри неё');
+        } else {
+          maskEditUid = on ? 'global' : null;
+          maskLassoArmed = false;
+          maskDrawHide = false;
+          polyPending = [];
+          announce(on
+            ? 'Все эффекты работают только внутри маски холста'
+            : 'Маска выключена: эффекты действуют по всему изображению');
+        }
+        global.enabled = on;
+        APP.pushHistory();
+        APP.refreshAfterPipeline();
+        drawOverlay();
+      },
+      onCreate: () => {
+        global.mask = clampMask(maskDefaults());
+        global.enabled = true;
+        maskEditUid = 'global';
+        maskLassoArmed = true;
+        maskDrawHide = true;
+        polyPending = [];
+        APP.pushHistory();
+        renderGlobalMask();
+        APP.refreshAfterPipeline();
+        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+        announce('Протяните область на холсте — все эффекты будут работать внутри неё');
+        drawOverlay();
+      },
+      onClear: () => {
+        global.mask = null;
+        global.enabled = false;
+        maskEditUid = null;
+        maskLassoArmed = false;
+        maskDrawHide = false;
+        polyPending = [];
+        APP.pushHistory();
+        APP.refreshAfterPipeline();
+        drawOverlay();
+      },
+      note: global.mask && global.mask.shape === 'poly'
+        ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки можно двигать, Shift — пропорции, Alt — от центра. Снаружи маски остаётся исходное изображение.'
+        : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область. Снаружи маски остаётся исходное изображение.'
+    });
+    panel.appendChild(card);
+
+    const summary = el('p', 'dlg-note',
+      state.pipeline.length
+        ? `Эффектов в pipeline: ${state.pipeline.length}. Маска применяется ко всем сразу, маски шагов действуют поверх неё.`
+        : 'Pipeline пуст: маска сохранится и включится, как только появится первый эффект.');
+    panel.appendChild(summary);
+    refreshMaskSelect();
   }
 
   function renderStepOptions(panel, step) {
@@ -270,181 +588,24 @@
     layer.appendChild(blendRow);
     wrap.appendChild(layer);
 
-    /* --- маска ---------------------------------------------------------- */
-    const maskCard = el('section', 'step-card');
-    maskCard.appendChild(el('h3', '', 'Маска'));
-    const enableRow = el('div', 'opt-row');
-    enableRow.appendChild(el('span', 'opt-label', 'Только в маске'));
-    const enableWrap = el('label', 'switch');
-    const enable = document.createElement('input');
-    enable.type = 'checkbox';
-    enable.checked = Boolean(step.mask);
-    enable.setAttribute('aria-label', 'Применять шаг только в маске');
-    enableWrap.append(enable, el('span', 'switch-track'));
-    enableRow.appendChild(enableWrap);
-    maskCard.appendChild(enableRow);
-
-    if (step.mask) {
-      const shapeRow = el('div', 'opt-row');
-      shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
-      const shape = document.createElement('select');
-      [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс'], ['poly', 'Произвольная форма']].forEach(([value, label]) => {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = label;
-        shape.appendChild(option);
-      });
-      shape.value = step.mask.shape;
-      shape.addEventListener('change', () => {
-        step.mask = clampMask(Object.assign({}, step.mask, { shape: shape.value }));
-        maskLassoArmed = false;
-        maskDrawHide = false;
-        APP.pushHistory();
-        APP.scheduleRender('commit');
-        APP.renderParams();
-        drawOverlay();
-      });
-      shapeRow.appendChild(shape);
-      maskCard.appendChild(shapeRow);
-
-      const image = imageSize();
-      const geometry = el('div', 'mask-geometry');
-      const fields = [
-        ['x', 'X', Math.round(step.mask.x * image.width), image.width],
-        ['y', 'Y', Math.round(step.mask.y * image.height), image.height],
-        ['w', 'W', Math.round(step.mask.w * image.width), image.width],
-        ['h', 'H', Math.round(step.mask.h * image.height), image.height]
-      ];
-      const inputs = {};
-      fields.forEach(([key, label, value, max]) => {
-        const field = el('label', 'mask-field');
-        field.appendChild(el('span', '', label));
-        const input = document.createElement('input');
-        input.type = 'number';
-        input.min = '0';
-        input.max = String(max);
-        input.step = '1';
-        input.value = String(value);
-        input.setAttribute('aria-label', 'Маска: ' + label);
-        field.appendChild(input);
-        field.appendChild(el('span', 'mask-unit', 'px'));
-        inputs[key] = input;
-        geometry.appendChild(field);
-      });
-      geometry.addEventListener('change', () => {
-        const x = clamp((Number(inputs.x.value) || 0) / image.width, 0, 0.999);
-        const y = clamp((Number(inputs.y.value) || 0) / image.height, 0, 0.999);
-        const w = clamp((Number(inputs.w.value) || 0) / image.width, 0.002, 1 - x);
-        const h = clamp((Number(inputs.h.value) || 0) / image.height, 0.002, 1 - y);
-        step.mask = maskWithBox(step.mask, { x, y, w, h });
-        inputs.x.value = String(Math.round(step.mask.x * image.width));
-        inputs.y.value = String(Math.round(step.mask.y * image.height));
-        inputs.w.value = String(Math.round(step.mask.w * image.width));
-        inputs.h.value = String(Math.round(step.mask.h * image.height));
-        APP.pushHistory();
-        APP.scheduleRender('commit');
-        drawOverlay();
-      });
-      maskCard.appendChild(geometry);
-
-      const featherRow = el('div', 'opt-row');
-      featherRow.appendChild(el('span', 'opt-label', 'Край'));
-      const featherWrap = el('div');
-      const feather = document.createElement('input');
-      feather.type = 'range';
-      feather.min = '0';
-      feather.max = '100';
-      feather.step = '1';
-      feather.value = String(Math.round((step.mask.feather || 0) * 100));
-      feather.setAttribute('aria-label', 'Мягкость края маски');
-      const featherValue = el('span', 'opt-value', feather.value + '%');
-      featherWrap.append(feather, featherValue);
-      featherRow.appendChild(featherWrap);
-      feather.addEventListener('input', () => {
-        step.mask = clampMask(Object.assign({}, step.mask, { feather: Number(feather.value) / 100 }));
-        featherValue.textContent = feather.value + '%';
-        APP.scheduleRender('auto');
-      });
-      feather.addEventListener('change', () => {
-        APP.pushHistory();
-        APP.scheduleRender('commit');
-      });
-      maskCard.appendChild(featherRow);
-
-      const actions = el('div', 'mask-actions');
-      const draw = el('button', 'btn tiny', 'Обвести');
-      draw.type = 'button';
-      draw.title = 'Нарисовать новую область прямо на холсте';
-      draw.addEventListener('click', () => {
-        maskEditUid = step.uid;
-        maskLassoArmed = true;
-        maskDrawHide = true;
-        polyPending = [];
-        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
-        announce(step.mask.shape === 'poly'
-          ? 'Обведите область мышью или расставьте точки, Enter — замкнуть'
-          : 'Протяните новую рамку на холсте');
-        drawOverlay();
-      });
-      const half = el('button', 'btn tiny', 'Половина');
-      half.type = 'button';
-      half.addEventListener('click', () => {
-        step.mask = clampMask({ shape: step.mask.shape, x: 0, y: 0, w: 0.5, h: 1, feather: step.mask.feather, invert: step.mask.invert });
-        maskLassoArmed = false;
-        maskDrawHide = false;
-        APP.pushHistory();
-        APP.refreshAfterPipeline();
-      });
-      const invert = el('label', 'check');
-      const invertInput = document.createElement('input');
-      invertInput.type = 'checkbox';
-      invertInput.checked = Boolean(step.mask.invert);
-      invert.append(invertInput, el('span', 'check-box'), el('span', 'check-text', 'Инверсия'));
-      invertInput.addEventListener('change', () => {
-        step.mask = clampMask(Object.assign({}, step.mask, { invert: invertInput.checked }));
-        APP.pushHistory();
-        APP.scheduleRender('commit');
-      });
-      const show = el('button', 'btn tiny', maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку');
-      show.type = 'button';
-      show.addEventListener('click', () => {
-        maskEditUid = maskEditUid === step.uid ? null : step.uid;
-        maskLassoArmed = false;
-        maskDrawHide = false;
-        show.textContent = maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку';
-        drawOverlay();
-      });
-      const clear = el('button', 'btn tiny', 'Убрать');
-      clear.type = 'button';
-      clear.addEventListener('click', () => {
-        step.mask = null;
-        maskEditUid = null;
+    wrap.appendChild(buildMaskCard(step, {
+      title: 'Маска',
+      switchLabel: 'Только в маске',
+      switchAria: 'Применять шаг только в маске',
+      switchChecked: Boolean(step.mask),
+      onToggle: (on) => {
+        step.mask = on ? clampMask(maskDefaults()) : null;
+        maskEditUid = on ? step.uid : null;
         maskLassoArmed = false;
         maskDrawHide = false;
         polyPending = [];
         APP.pushHistory();
         APP.refreshAfterPipeline();
+        if (on && window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         drawOverlay();
-      });
-      actions.append(draw, half, invert, show, clear);
-      maskCard.appendChild(actions);
-      maskCard.appendChild(el('p', 'dlg-note', step.mask.shape === 'poly'
-        ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Щелчок по ребру добавляет точку; точки можно двигать, Shift — пропорции, Alt — от центра.'
-        : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область.'));
-    }
+      }
+    }));
 
-    enable.addEventListener('change', () => {
-      step.mask = enable.checked ? clampMask(maskDefaults()) : null;
-      maskEditUid = enable.checked ? step.uid : null;
-      maskLassoArmed = false;
-      maskDrawHide = false;
-      polyPending = [];
-      APP.pushHistory();
-      APP.refreshAfterPipeline();
-      drawOverlay();
-    });
-
-    wrap.appendChild(maskCard);
     panel.appendChild(wrap);
     if (step.mask && maskEditUid == null) maskEditUid = step.uid;
     if (!step.mask && maskEditUid === step.uid) maskEditUid = null;
@@ -596,9 +757,10 @@
   function drawOverlay() {
     const overlay = $('#overlay');
     if (!overlay) return;
+    const host = maskHost();
     const step = APP.currentStep();
-    const showMask = Boolean(step && step.mask && maskEditUid === step.uid);
-    const showWave = Boolean(step && step.effect === 'distort.wave');
+    const showMask = Boolean(host && host.mask && maskEditUid === host.uid);
+    const showWave = Boolean(state.page !== 'mask' && step && step.effect === 'distort.wave');
     if (!showMask && !showWave) {
       overlay.removeAttribute('data-active');
       overlay.removeAttribute('data-cursor');
@@ -615,7 +777,7 @@
     overlay.setAttribute('data-active', '1');
 
     if (showMask) {
-      const mask = step.mask;
+      const mask = host.mask;
       overlay.removeAttribute('data-cursor');
       if (!maskDrawHide) {
         ctx.save();
@@ -718,8 +880,7 @@
     }
 
     if (showWave) {
-      const wave = step.params;
-      const vertical = wave.axis !== 'horizontal';
+      const wave = step.params;      const vertical = wave.axis !== 'horizontal';
       const lineWidth = Math.max(1, 1.5 * scale);
       ctx.save();
       ctx.strokeStyle = 'rgba(166, 43, 88, 0.95)';
@@ -762,8 +923,8 @@
     };
   }
 
-  function startMaskGesture(step, point, kind) {
-    const mask = Object.assign({}, step.mask);
+  function startMaskGesture(host, point, kind) {
+    const mask = Object.assign({}, host.mask);
     if (kind === 'mask-lasso') {
       overlayDrag = {
         kind,
@@ -790,12 +951,13 @@
   }
 
   function overlayDown(event) {
+    const host = maskHost();
     const step = APP.currentStep();
-    if (!step) return;
+    if (!host) return;
     if (event.button != null && event.button !== 0) return;
     const point = overlayPoint(event);
     if (!point) return;
-    if (step.mask && maskEditUid === step.uid) {
+    if (host.mask && maskEditUid === host.uid) {
       if (polyPending.length) {
         const first = polyPending[0];
         const dx = (first[0] - point.x) * point.rect.width;
@@ -810,14 +972,14 @@
         return;
       }
       if (maskLassoArmed) {
-        startMaskGesture(step, point, step.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
+        startMaskGesture(host, point, host.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
       } else {
-        const hit = maskHit(step.mask, point);
+        const hit = maskHit(host.mask, point);
         if (hit) {
-          let mask = Object.assign({}, step.mask);
+          let mask = Object.assign({}, host.mask);
           let index = hit.index;
           if (hit.kind === 'mask-edge') {
-            const points = maskPoints(step.mask);
+            const points = maskPoints(host.mask);
             const startPoint = points[hit.index];
             const endPoint = points[(hit.index + 1) % points.length];
             const inserted = [
@@ -825,8 +987,8 @@
               startPoint[1] + (endPoint[1] - startPoint[1]) * hit.t
             ];
             points.splice(hit.index + 1, 0, inserted);
-            mask = clampMask(Object.assign({}, step.mask, { points }));
-            step.mask = mask;
+            mask = clampMask(Object.assign({}, host.mask, { points }));
+            host.mask = mask;
             index = hit.index + 1;
             APP.scheduleRender('auto');
           }
@@ -839,10 +1001,10 @@
             mask
           }, hit.kind === 'mask-edge' ? { kind: 'mask-vertex', index } : hit);
         } else {
-          startMaskGesture(step, point, step.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
+          startMaskGesture(host, point, host.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
         }
       }
-    } else if (step.effect === 'distort.wave') {
+    } else if (state.page !== 'mask' && step && step.effect === 'distort.wave') {
       overlayDrag = {
         kind: 'wave',
         axis: step.params.axis === 'horizontal' ? 'horizontal' : 'vertical'
@@ -945,8 +1107,8 @@
   }
 
   function finishPolygon() {
-    const step = APP.currentStep();
-    if (!step || !step.mask) {
+    const host = maskHost();
+    if (!host || !host.mask) {
       polyPending = [];
       drawOverlay();
       return;
@@ -955,28 +1117,29 @@
       const geom = overlayGeometry();
       const rect = geom && geom.overlay.getBoundingClientRect();
       const points = simplifyPolygon(polyPending, rect || { width: 1, height: 1 });
-      step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
+      host.mask = clampMask(Object.assign({}, host.mask, { shape: 'poly', points }));
       maskLassoArmed = false;
       maskDrawHide = false;
       APP.pushHistory();
       APP.scheduleRender('commit');
-      APP.renderParams();
+      if (state.page === 'mask') renderGlobalMask();
+      else APP.renderParams();
     }
     polyPending = [];
     drawOverlay();
   }
 
   function nudgeMask(dxPx, dyPx) {
-    const step = APP.currentStep();
-    if (!step || !step.mask || maskEditUid !== step.uid) return false;
+    const host = maskHost();
+    if (!host || !host.mask || maskEditUid !== host.uid) return false;
     const image = imageSize();
     const dx = dxPx / image.width;
     const dy = dyPx / image.height;
-    step.mask = maskWithBox(step.mask, {
-      x: clamp(step.mask.x + dx, 0, 1 - step.mask.w),
-      y: clamp(step.mask.y + dy, 0, 1 - step.mask.h),
-      w: step.mask.w,
-      h: step.mask.h
+    host.mask = maskWithBox(host.mask, {
+      x: clamp(host.mask.x + dx, 0, 1 - host.mask.w),
+      y: clamp(host.mask.y + dy, 0, 1 - host.mask.h),
+      w: host.mask.w,
+      h: host.mask.h
     });
     APP.pushHistory();
     APP.scheduleRender('commit');
@@ -985,17 +1148,18 @@
   }
 
   function overlayMove(event) {
+    const host = maskHost();
     const step = APP.currentStep();
-    if (!step) return;
+    if (!host) return;
     const point = overlayPoint(event);
     if (!point) return;
     if (!overlayDrag) {
-      if (step.mask && maskEditUid === step.uid) {
+      if (host.mask && maskEditUid === host.uid) {
         if (polyPending.length) {
           $('#overlay').style.cursor = 'crosshair';
           return;
         }
-        const hit = maskHit(step.mask, point);
+        const hit = maskHit(host.mask, point);
         let cursor = 'crosshair';
         if (hit && hit.kind === 'mask-handle') cursor = MASK_CURSORS[hit.handle] || 'default';
         else if (hit && hit.kind === 'mask-vertex') cursor = 'crosshair';
@@ -1006,6 +1170,7 @@
       return;
     }
     if (overlayDrag.kind === 'wave') {
+      if (!step) return;
       step.params.position = clamp(overlayDrag.axis === 'vertical' ? point.x : point.y, 0, 1);
       APP.scheduleRender('auto');
       drawOverlay();
@@ -1049,7 +1214,7 @@
         y0 = Math.min(overlayDrag.startY, overlayDrag.startY + dy);
         y1 = Math.max(overlayDrag.startY, overlayDrag.startY + dy);
       }
-      step.mask = clampMask(Object.assign({}, start, {
+      host.mask = clampMask(Object.assign({}, start, {
         x: clamp(x0, 0, 0.999),
         y: clamp(y0, 0, 0.999),
         w: Math.max(0.002, x1 - x0),
@@ -1064,15 +1229,15 @@
         w: start.w,
         h: start.h
       };
-      step.mask = maskWithBox(start, box);
+      host.mask = maskWithBox(start, box);
     } else if (overlayDrag.kind === 'mask-handle') {
       const box = resizeMaskBox(start, overlayDrag.handle, point, event.shiftKey, event.altKey);
-      step.mask = maskWithBox(start, box);
+      host.mask = maskWithBox(start, box);
     } else if (overlayDrag.kind === 'mask-vertex') {
       const points = maskPoints(start);
       const index = clamp(overlayDrag.index, 0, points.length - 1);
       points[index] = [clamp(point.x, 0, 1), clamp(point.y, 0, 1)];
-      step.mask = clampMask(Object.assign({}, start, { shape: 'poly', points }));
+      host.mask = clampMask(Object.assign({}, start, { shape: 'poly', points }));
     }
     if (event.shiftKey || event.altKey) {
       $('#overlay').setAttribute('data-modifiers', '1');
@@ -1083,7 +1248,7 @@
 
   function overlayUp() {
     if (!overlayDrag) return;
-    const step = APP.currentStep();
+    const host = maskHost();
     const drag = overlayDrag;
     overlayDrag = null;
     if (drag.kind === 'mask-lasso') {
@@ -1092,13 +1257,14 @@
           ? { width: $('#overlay').getBoundingClientRect().width, height: $('#overlay').getBoundingClientRect().height }
           : { width: 1, height: 1 };
         const points = simplifyPolygon(drag.points, rect);
-        if (step && step.mask) {
-          step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
+        if (host && host.mask) {
+          host.mask = clampMask(Object.assign({}, host.mask, { shape: 'poly', points }));
           maskLassoArmed = false;
           maskDrawHide = false;
           APP.pushHistory();
           APP.scheduleRender('commit');
-          APP.renderParams();
+          if (state.page === 'mask') renderGlobalMask();
+          else APP.renderParams();
         }
       } else {
         polyPending = [[drag.startX, drag.startY]];
@@ -1110,14 +1276,15 @@
     maskDrawHide = false;
     APP.pushHistory();
     APP.scheduleRender('commit');
-    APP.renderParams();
+    if (state.page === 'mask') renderGlobalMask();
+    else APP.renderParams();
     refreshMaskSelect();
     drawOverlay();
   }
 
   function maskKeydown(event) {
-    const step = APP.currentStep();
-    if (!step || !step.mask || maskEditUid !== step.uid) return;
+    const host = maskHost();
+    if (!host || !host.mask || maskEditUid !== host.uid) return;
     const tag = (event.target && event.target.tagName ? event.target.tagName : '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (event.key === 'Enter') {
@@ -1528,6 +1695,7 @@
     const built = await PROJECT.build({
       pipeline: APP.serializePipeline(),
       tint: state.tint,
+      globalMask: APP.serializeGlobalMask(),
       sourceBytes: state.sourceBytes,
       sourceName: state.sourceName,
       thumbnailPng: thumbnail,
@@ -1618,6 +1786,10 @@
     const steps = applyProjectSteps(parsed);
     state.pipeline = steps;
     state.selected = steps.length ? steps[0].uid : null;
+    const global = parsed.globalMask || null;
+    state.global.enabled = Boolean(global && global.enabled && global.mask);
+    state.global.mask = global && global.mask ? clampMask(global.mask) : null;
+    if (state.page === 'mask') renderGlobalMask();
     if (parsed.tint) APP.setTint(parsed.tint);
     state.projectName = opts.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
     state.projectCreated = parsed.created || nowIso();
@@ -1705,6 +1877,8 @@
   function newProject() {
     state.pipeline = [];
     state.selected = null;
+    state.global.enabled = false;
+    state.global.mask = null;
     state.projectId = null;
     state.projectName = '';
     state.projectCreated = nowIso();
@@ -2101,6 +2275,20 @@
     });
     document.addEventListener('ds-page', (event) => {
       updateTabs(event.detail.page);
+      if (event.detail.page === 'mask') {
+        maskEditUid = state.global && state.global.mask ? 'global' : null;
+        maskLassoArmed = false;
+        maskDrawHide = false;
+        polyPending = [];
+        renderGlobalMask();
+      } else if (maskEditUid === 'global') {
+        const step = APP.currentStep();
+        maskEditUid = step && step.mask ? step.uid : null;
+      }
+      refreshMaskSelect();
+      const maskSelectNode = $('#maskSelect');
+      if (maskSelectNode) maskSelectNode.hidden = event.detail.page === 'mask';
+      drawOverlay();
       if (openSheetName === 'inspector' && isMobile()) openSheet('inspector');
     });
     const media = window.matchMedia('(max-width: 900px)');
@@ -2365,11 +2553,26 @@
           drawOverlay();
           return;
         }
+        if (uid === 'global') {
+          maskEditUid = 'global';
+          maskDrawHide = false;
+          maskLassoArmed = false;
+          polyPending = [];
+          APP.setPage('mask');
+          renderGlobalMask();
+          const node = $('#maskSelect');
+          if (node) node.hidden = true;
+          if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+          drawOverlay();
+          announce('Маска холста');
+          return;
+        }
         const step = (state.pipeline || []).find((entry) => String(entry.uid) === String(uid));
         if (!step || !step.mask) return;
         maskEditUid = step.uid;
         maskDrawHide = false;
         APP.selectStep(step.uid);
+        if (state.page === 'mask') APP.setPage('params');
         if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         drawOverlay();
         const effect = A.effects[step.effect];
@@ -2439,6 +2642,7 @@
     init,
     sourceChanged,
     renderStepOptions,
+    renderGlobalMask,
     drawOverlay,
     toggleFavorite,
     addRecentEffect,

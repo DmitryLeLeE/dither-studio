@@ -2354,6 +2354,13 @@
     return result;
   }
 
+  //: Global ("canvas") mask: everything outside stays as the untouched source,
+  //: so every step of the pipeline works only inside the mask.
+  function applyGlobalMask(original, processed, mask) {
+    if (!mask) return processed;
+    return maskedStep(original, processed, mask, 1, 'normal');
+  }
+
   function applyPipeline(image, steps, ctx) {
     let current = {
       width: image.width,
@@ -2361,6 +2368,10 @@
       data: new Uint8ClampedArray(image.data)
     };
     const context = Object.assign({ scale: 1 }, ctx || {});
+    const globalMask = context.globalMask || null;
+    const original = globalMask
+      ? { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
+      : null;
     for (let index = 0; index < steps.length; index += 1) {
       const step = steps[index];
       if (step.enabled === false) continue;
@@ -2380,6 +2391,7 @@
       }
       if (context.onProgress) context.onProgress(index + 1, steps.length);
     }
+    if (globalMask) current = applyGlobalMask(original, current, globalMask);
     current.elapsed = current.elapsed || 0;
     return current;
   }
@@ -2396,6 +2408,8 @@
     normalizeParams,
     resolveEffect,
     applyPipeline,
+    applyGlobalMask,
+    maskAlphaField,
     hasEffect: (id) => Boolean(effects[resolveEffect(id)])
   };
 })(typeof self !== 'undefined' ? self : this);

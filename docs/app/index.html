@@ -58,6 +58,11 @@
           <path d="M12 3l8.5 4.6L12 12.2 3.5 7.6 12 3z"/><path d="M3.5 12.4l8.5 4.6 8.5-4.6"/><path d="M3.5 16.9l8.5 4.6 8.5-4.6"/>
         </svg>
       </button>
+      <button class="rail-btn" type="button" data-page="mask" aria-pressed="false" title="Маска" aria-label="Маска">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="14" rx="3" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="3.6"/>
+        </svg>
+      </button>
       <div class="rail-gap"></div>
       <button class="rail-btn" type="button" id="focusBtn" title="Фокус-режим (F11)" aria-label="Фокус-режим" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -77,7 +82,10 @@
         <section class="page" data-page="params" data-active="1" aria-label="Параметры">
           <div class="page-head">
             <h1>Параметры</h1>
-            <button class="page-act" id="resetParamsBtn" type="button" disabled>Сброс</button>
+            <div class="page-acts">
+              <button class="page-act" id="resetParamsBtn" type="button" disabled>Сброс</button>
+              <button class="page-act danger" id="deleteStepBtn" type="button" disabled title="Удалить шаг (Delete)">Удалить шаг</button>
+            </div>
           </div>
           <div class="page-body" id="paramsPanel"></div>
         </section>
@@ -113,6 +121,13 @@
             <input type="file" id="projectInput" accept=".json,.dstudio,application/json,application/zip" hidden>
           </div>
         </section>
+
+        <section class="page" data-page="mask" aria-label="Маска холста">
+          <div class="page-head">
+            <h1>Маска</h1>
+            <span class="page-meta" id="globalMaskMeta">не задана</span>          </div>
+          <div class="page-body" id="globalMaskPanel"></div>
+        </section>
       </div>
     </aside>
 
@@ -131,6 +146,7 @@
         <span class="stage-name" id="stageName">Изображение</span>
         <span class="stage-info" id="stageInfo">—</span>
         <span class="pitem-badge" id="maskBadge" hidden>маска</span>
+        <span class="pitem-badge" id="globalMaskBadge" hidden>маска холста</span>
       </div>
       <div class="canvas-shell" id="canvasShell">
         <div class="canvas-scroll" id="canvasScroll">
@@ -297,6 +313,10 @@
     <button class="tab-btn" type="button" data-tab="pipeline" data-sheet="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8.5 4.6L12 12.2 3.5 7.6 12 3z"/><path d="M3.5 12.4l8.5 4.6 8.5-4.6"/><path d="M3.5 16.9l8.5 4.6 8.5-4.6"/></svg>
       <span>Pipeline</span>
+    </button>
+    <button class="tab-btn" type="button" data-tab="mask" data-sheet="inspector" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="3.6"/></svg>
+      <span>Маска</span>
     </button>
     <button class="tab-btn" type="button" data-tab="project" data-sheet="sidebar" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h6l2 2.5h8v8.5H4z"/><path d="M4 7.5V5h6l2 2.5"/></svg>
@@ -501,6 +521,9 @@
             <li>Колесо мыши — зум к курсору; перетаскивание — панорама.</li>
             <li>На телефоне: два пальца — зум, один — панорама, двойной тап — вписать.</li>
             <li>Маска шага: включите её в параметрах, сверните панель ручкой и тяните рамку на холсте.</li>
+            <li>Раздел «Маска»: одна общая маска на весь pipeline — включите «Работать только с маской», и все эффекты будут действовать внутри неё.</li>
+            <li>«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.</li>
+            <li>Удалить текущий эффект можно кнопкой «Удалить шаг» в шапке «Параметров», крестиком в карточке эффекта или клавишей <kbd>Delete</kbd>.</li>
             <li>Линия волны тянется прямо на холсте.</li>
           </ul>
         </div>

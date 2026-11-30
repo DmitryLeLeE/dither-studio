@@ -93,3 +93,6 @@ jobs:
 
       - name: Run browser smoke
         run: python tools/web_smoke.py
+
+      - name: Run canvas-mask and delete-step check
+        run: python tools/web_mask_check.py

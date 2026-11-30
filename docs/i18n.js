@@ -441,6 +441,9 @@
     if (!text) return text;
     const trimmed = text.trim();
     if (!trimmed) return text;
+    // Russian is the source language: only the English mode rewrites strings,
+    // otherwise T() would leak English labels into the Russian interface.
+    if (language !== 'en') return text;
     const key = trimmed.replace(/\s+/g, ' ');
     for (const dictionary of EXTRA) {
       if (Object.prototype.hasOwnProperty.call(dictionary, key)) {

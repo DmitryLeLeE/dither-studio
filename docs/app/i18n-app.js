@@ -126,6 +126,31 @@
     'Мягкий свет': 'Soft light',
     'Разница': 'Difference',
 
+    // -- общая маска и удаление шага ---------------------------------------
+    'Маска холста': 'Canvas mask',
+    'Работать только с маской': 'Only inside the canvas mask',
+    'Применять все эффекты только внутри маски холста': 'Apply every effect only inside the canvas mask',
+    'Применять все эффекты только внутри маски': 'Apply every effect only inside the mask',
+    'Выделить область': 'Select an area',
+    'не задана': 'none',
+    'Удалить шаг': 'Delete step',
+    'Вернуть': 'Restore',
+    'Маска холста одна на весь pipeline: внутри неё работают все эффекты, снаружи остаётся исходное изображение.': 'One canvas mask for the whole pipeline: every effect works inside it, the original image stays outside.',
+    'Маска нарисована, но выключена: эффекты пока действуют по всему изображению.': 'The mask is drawn but switched off: effects still cover the whole image.',
+    'Маски нет. Включите «Работать только с маской» или нажмите «Выделить область» и протяните рамку на холсте.': 'No mask yet. Turn on “Only inside the canvas mask” or press “Select an area” and drag a frame on the canvas.',
+    'Маска не задана. Нажмите «Выделить область» и протяните рамку на холсте.': 'No mask yet. Press “Select an area” and drag a frame on the canvas.',
+    'Протяните область на холсте — все эффекты будут работать внутри неё': 'Drag an area on the canvas — every effect will work inside it',
+    'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область. Снаружи маски остаётся исходное изображение.': 'Drag the corners and edges; Shift keeps proportions, Alt resizes from the centre. The original image stays outside the mask.',
+    'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки можно двигать, Shift — пропорции, Alt — от центра. Снаружи маски остаётся исходное изображение.': 'Drag on the canvas or click points, Enter closes the outline. Drag vertices; Shift keeps proportions, Alt resizes from the centre. The original image stays outside the mask.',
+    'Pipeline пуст: маска сохранится и включится, как только появится первый эффект.': 'The pipeline is empty: the mask is kept and switches on with the first effect.',
+    'Обвести новую область: форма сразу станет произвольной': 'Draw a new area: the shape switches to freeform',
+    'Все эффекты работают только внутри маски холста': 'Every effect works only inside the canvas mask',
+    'Маска выключена: эффекты действуют по всему изображению': 'Mask off: effects cover the whole image',
+    'Раздел «Маска»: одна общая маска на весь pipeline — включите «Работать только с маской», и все эффекты будут действовать внутри неё.': 'The Mask section holds one mask for the whole pipeline: turn on “Only inside the canvas mask” and every effect works inside it.',
+    '«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.': '“Draw” switches to freeform right away: outline the area or click points, Enter closes it.',
+    'Удалить текущий эффект можно кнопкой «Удалить шаг» в шапке «Параметров», крестиком в карточке эффекта или клавишей Delete.': 'Delete the current effect with “Delete step” in the Parameters header, the cross on the effect card, or the Delete key.',
+    'Удалить шаг (Delete)': 'Delete step (Delete)',
+
     // -- волна ------------------------------------------------------------
     'Волна / линия': 'Wave / line',
     'Волна или прямой сдвиг от подвижной оси: тяните линию на холсте, чтобы менять положение искажения.': 'A wave or a straight shift from a movable axis: drag the line on the canvas to move the distortion.',
@@ -266,6 +291,10 @@
     [/^Найден автосейв «(.*)» от (.*): (.*)$/, (m) => `Autosave “${m[1]}” from ${m[2]}: ${m[3]}`],
     [/^≈ (.*) МБ$/, (m) => `≈ ${m[1]} MB`],
     [/^(\d+(?:[.,]\d+)?) МБ$/, (m) => `${m[1]} MB`],
-    [/^(\d+) шаг\(ов\)$/, (m) => `${m[1]} step(s)`]
+    [/^(\d+) шаг\(ов\)$/, (m) => `${m[1]} step(s)`],
+    [/^Шаг удалён: (.*)$/, (m) => `Step deleted: ${m[1]}`],
+    [/^Маска холста · (.*)$/, (m) => `Canvas mask · ${m[1]}`],
+    [/^Маски · (\d+)$/, (m) => `Masks · ${m[1]}`],
+    [/^Эффектов в pipeline: (\d+)\. Маска применяется ко всем сразу, маски шагов действуют поверх неё\.$/, (m) => `Effects in the pipeline: ${m[1]}. The mask applies to all of them; step masks layer on top.`]
   ]);
 })();

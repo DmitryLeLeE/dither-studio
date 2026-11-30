@@ -82,6 +82,41 @@ check('ellipse mask covers the centre and not the corner', ellipse.data[middle] 
 const maskWithOpacity = apply([{ effect: 'color.grayscale', params: gray, enabled: true, opacity: 0.5, mask: leftMask }]);
 check('mask and opacity compose', maskWithOpacity.data[leftPixel] > image.data[leftPixel] && maskWithOpacity.data[leftPixel] < full.data[leftPixel]);
 
+// -- global ("canvas") mask ------------------------------------------------
+const globalSteps = [
+  { effect: 'color.grayscale', params: gray, enabled: true },
+  { effect: 'color.palette', params: A.defaults('color.palette'), enabled: true }
+];
+const globalHalf = { shape: 'rect', x: 0, y: 0, w: 0.5, h: 1, feather: 0, invert: false };
+const global = A.applyPipeline(image, globalSteps, { scale: 1, globalMask: globalHalf });
+const fullPipeline = A.applyPipeline(image, globalSteps, { scale: 1 });
+const plainPipeline = A.applyPipeline(image, globalSteps, { scale: 1, globalMask: null });
+check('global mask keeps the source outside and the pipeline inside',
+  global.data[leftPixel] === fullPipeline.data[leftPixel] && global.data[rightPixel] === image.data[rightPixel],
+  `${global.data[leftPixel]} / ${global.data[rightPixel]}`);
+check('no global mask means an untouched pipeline',
+  Array.from(plainPipeline.data).every((value, index) => value === fullPipeline.data[index]));
+const globalInverted = A.applyPipeline(image, globalSteps, { scale: 1, globalMask: { ...globalHalf, invert: true } });
+check('global mask honours invert',
+  globalInverted.data[rightPixel] === fullPipeline.data[rightPixel] && globalInverted.data[leftPixel] === image.data[leftPixel]);
+const globalFeathered = A.applyPipeline(image, globalSteps, {
+  scale: 1,
+  globalMask: { shape: 'rect', x: 0.1, y: 0.1, w: 0.8, h: 0.8, feather: 0.8, invert: false }
+});
+check('global mask feathers the edge',
+  globalFeathered.data[edge] !== globalFeathered.data[middle]);
+const stepMaskThenGlobal = A.applyPipeline(image, [
+  { effect: 'color.grayscale', params: gray, enabled: true, mask: leftMask }
+], { scale: 1, globalMask: { shape: 'rect', x: 0.5, y: 0, w: 0.5, h: 1, feather: 0, invert: false } });
+check('global mask wins over a step mask outside it',
+  Array.from(stepMaskThenGlobal.data).every((value, index) => value === image.data[index]),
+  'step mask left, global mask right');
+const globalEmptyPipeline = A.applyPipeline(image, [], { scale: 1, globalMask: globalHalf });
+check('empty pipeline with a global mask returns the source',
+  Array.from(globalEmptyPipeline.data).every((value, index) => value === image.data[index]));
+const alphaField = A.maskAlphaField(globalHalf, 4, 2);
+check('maskAlphaField exposes the mask as 0..1 coverage', alphaField.length === 8 && alphaField[0] === 1 && alphaField[3] === 0);
+
 // -- wave / line -----------------------------------------------------------
 const wave = A.defaults('distort.wave');
 const waved = apply([{ effect: 'distort.wave', params: wave, enabled: true }]);

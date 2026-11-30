@@ -163,12 +163,16 @@ h3 { margin: 0 0 10px; font-size: 18px; }
 .card p { margin: 0; color: var(--muted); font-size: 14px; }
 .card code { color: var(--accent-2); }
 
-.gallery .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.gallery .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .shots figure { margin: 0; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; overflow: hidden; }
 .shots img { width: 100%; }
 .shots figcaption { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
 .shots figcaption strong { color: var(--text); }
 .shots figcaption span { color: var(--muted); }
+/* Телефонный скриншот: в общей сетке он огромен, показываем в масштабе телефона. */
+.shots figure.shot-phone { max-width: 320px; justify-self: center; width: 100%; }
+.shots figure.shot-phone img { height: auto; }
+@media (max-width: 720px) { .shots figure.shot-phone { max-width: 240px; } }
 
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 5vw, 72px); align-items: center; }
 .web-strip { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: clamp(24px, 5vw, 64px); align-items: center; }

@@ -4,14 +4,39 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dither Studio — дизеринг, растры и глитч на Windows и в браузере</title>
-  <meta name="description" content="Dither Studio — дизеринг, растры, плёночные эффекты и глитч. Windows и браузер: 31 эффект в Windows и в браузере, 20 пресетов, слои и маски, экспорт 16-bit PNG/TIFF с ICC и DPI.">
+  <meta name="description" content="Dither Studio — дизеринг, растры, плёночные эффекты и глитч. Windows-приложение и веб-версия: 31 эффект в Windows, 33 в браузере, 20 пресетов, слои и маски, экспорт 16-bit PNG/TIFF с ICC, PDF и печатные формы CMYK.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/">
   <meta property="og:title" content="Dither Studio">
-  <meta property="og:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и версия для браузера. 31 эффект в Windows и в браузере, 20 пресетов, слои, маски и проекты, экспорт 16 бит.">
+  <meta property="og:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и версия для браузера. 31 эффект в Windows, 33 в браузере, 20 пресетов, палитры из изображения, PDF и формы CMYK.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="screenshot-main.png">
+  <meta property="og:url" content="https://dmitrylelee.github.io/dither-studio/">
+  <meta property="og:site_name" content="Dither Studio">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:image" content="https://dmitrylelee.github.io/dither-studio/screenshot-main.png">
+  <meta property="og:image:width" content="1440">
+  <meta property="og:image:height" content="900">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dither Studio">
+  <meta name="twitter:description" content="Дизеринг, растры, retro и глитч: Windows-приложение и веб-версия.">
+  <meta name="twitter:image" content="https://dmitrylelee.github.io/dither-studio/screenshot-main.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Dither Studio",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Windows 10, Windows 11, Web",
+    "description": "Дизеринг, растры, плёночные эффекты и глитч: Windows-приложение и веб-версия с 31 и 33 эффектами.",
+    "url": "https://dmitrylelee.github.io/dither-studio/",
+    "downloadUrl": "https://github.com/DmitryLeLeE/dither-studio/releases/latest",
+    "softwareVersion": "1.1.0",
+    "inLanguage": ["ru", "en"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+    "screenshot": "https://dmitrylelee.github.io/dither-studio/screenshot-main.png"
+  }
+  </script>
   <link rel="stylesheet" href="site.css">
   <script src="site.js" defer></script>
   <script src="i18n.js" defer></script>
@@ -63,7 +88,7 @@
           <a class="button primary" href="app/">Открыть веб-версию</a>
           <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать ZIP · 118 МБ</a>
         </div>
-        <p class="fineprint">31 эффект в Windows и в браузере, 20 пресетов, слои и маски. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
+        <p class="fineprint">31 эффект в Windows и 33 в браузере, 20 пресетов, слои и маски. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
         <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a></p>
       </div>
       <figure class="hero-shot">
@@ -73,7 +98,7 @@
     </section>
 
     <section class="stats" aria-label="Цифры проекта">
-      <div><strong>31</strong><span>эффектов</span></div>
+      <div><strong>31 / 33</strong><span>эффектов: Windows / веб</span></div>
       <div><strong>13</strong><span>палитр</span></div>
       <div><strong>20</strong><span>пресетов</span></div>
       <div><strong>16-bit</strong><span>PNG/TIFF экспорт</span></div>
@@ -91,14 +116,14 @@
       </div>
       <figure class="web-shot">
         <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: холст, сравнение с оригиналом, pipeline и параметры в браузере">
-        <figcaption>31 эффект · слои и маски · проекты · batch · 16-bit экспорт</figcaption>
+        <figcaption>31 эффект · слои и маски · проекты · batch · 16-bit экспорт · SVG</figcaption>
       </figure>
     </section>
 
     <section id="features" class="section">
       <div class="section-head">
         <h2>Эффекты и инструменты</h2>
-        <p>31 эффект в Windows и в браузере, 20 пресетов, слои, маски и проекты, экспорт до 16 бит.</p>
+        <p>31 эффект в Windows, 33 в браузере, 20 пресетов, палитры, слои, маски и проекты, экспорт до 16 бит, PDF и формы CMYK.</p>
       </div>
       <div class="grid">
         <article class="card">
@@ -136,6 +161,22 @@
         <article class="card">
           <h3>Экспорт</h3>
           <p>PNG/JPEG/TIFF/WebP/BMP, 8 и 16 бит для PNG/TIFF, ICC sRGB, DPI, копирование EXIF, изменение размера, оценка объёма и отмена.</p>
+        </article>
+        <article class="card">
+          <h3>Палитры из изображения</h3>
+          <p>Палитра берётся из самой картинки (медианное сечение), импортируется из файла .gpl или списка hex, сохраняется по имени и выгружается обратно в .gpl. 13 встроенных палитр остаются на месте.</p>
+        </article>
+        <article class="card">
+          <h3>PDF и печатные формы</h3>
+          <p>Экспорт в PDF с размером страницы из DPI и разделение на каналы: CMYK (UCR, GCR или без чёрной) и RGB — серые формы в ZIP с отчётом о покрытии краски. Честно: профиль не применяется, это не цветопроба.</p>
+        </article>
+        <article class="card">
+          <h3>Быстрая правка</h3>
+          <p>Кэш префиксов конвейера: правка последнего шага считается за 38 мс вместо 410, повторный кадр — за 1 мс. Считается в Web Worker, интерфейс не замирает.</p>
+        </article>
+        <article class="card">
+          <h3>Сравнение «до / после»</h3>
+          <p>Подвижная граница, режим «Разница» с усилением и статистикой изменений, «Мигание» оригинал/результат — чтобы поймать разницу, которую не видно глазом.</p>
         </article>
         <article class="card">
           <h3>Сохранность</h3>
@@ -341,7 +382,7 @@
     <section id="screens" class="section gallery">
       <div class="section-head">
         <h2>Экраны</h2>
-        <p>Скриншоты сняты с этой версии приложения. Розовая тема, библиотека, маска шага и экспорт.</p>
+        <p>Скриншоты сняты с этой версии приложения: розовая тема, библиотека, маска шага, экспорт, «Волна / линия», витрина пресетов и веб-версия на телефоне.</p>
       </div>
       <div class="shots">
         <figure>
@@ -364,6 +405,18 @@
           <img src="screenshot-100.png" width="1500" height="940" alt="Полный 100% просмотр изображения" loading="lazy">
           <figcaption><strong>100%</strong><span>полный рендер до 24 Мп</span></figcaption>
         </figure>
+        <figure>
+          <img src="screenshot-wave.png" width="1400" height="900" alt="Эффект «Волна / линия»: подвижная ось прямо на холсте, режим волны и амплитуда в параметрах" loading="lazy">
+          <figcaption><strong>Волна / линия</strong><span>ось на холсте · волна или прямой сдвиг</span></figcaption>
+        </figure>
+        <figure>
+          <img src="presets-showcase.webp" width="1200" height="666" alt="Витрина пресетов: 1-Bit Ink, Game Boy Camera, Newsprint 45°, CMYK Press, CGA Title Screen, VHS 1987, Datamosh, Blue Noise Etching, Riso Two Ink, CRT Arcade, Amber Terminal, JPEG Damage" loading="lazy">
+          <figcaption><strong>Пресеты</strong><span>12 из 20 · от печати до VHS</span></figcaption>
+        </figure>
+        <figure class="shot-phone">
+          <img src="screenshot-web-390.png" width="780" height="1688" alt="Веб-версия на телефоне 390 px: холст, сравнение, режимы LIVE/STILL и панель эффектов" loading="lazy">
+          <figcaption><strong>Веб на телефоне</strong><span>390 px · нижние панели · pinch-zoom</span></figcaption>
+        </figure>
       </div>
     </section>
 
@@ -375,7 +428,7 @@
         <div class="status-box ok">
           <h3>Работает</h3>
           <ul>
-            <li>31 эффект в Windows и в браузере, 13 палитр, 20 пресетов</li>
+            <li>31 эффект в Windows и 33 в браузере, 13 палитр, 20 пресетов</li>
             <li>Проекты <code>.dstudio</code> со встроенным изображением</li>
             <li>Автосохранение и восстановление</li>
             <li>16-bit PNG/TIFF, ICC sRGB, DPI, EXIF</li>

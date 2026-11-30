@@ -60,6 +60,36 @@ def _build_parser() -> argparse.ArgumentParser:
     batch.add_argument("--report", type=Path, help="Записать CSV-отчёт")
     batch.add_argument("--dry-run", action="store_true", help="Только показать план")
 
+    svg = sub.add_parser("svg", help="Векторизовать результат в SVG")
+    svg.add_argument("-i", "--input", type=Path, help="Исходное изображение")
+    svg.add_argument("-o", "--output", type=Path, required=True, help="Куда сохранить SVG")
+    svg_source = svg.add_mutually_exclusive_group()
+    svg_source.add_argument("--preset", help="Имя встроенного или пользовательского пресета")
+    svg_source.add_argument("--pipeline", type=Path, help="JSON-файл pipeline")
+    svg_source.add_argument("--project", type=Path, help="Проект .dstudio")
+    svg.add_argument(
+        "--method",
+        default="region",
+        choices=("region", "pixel", "shape"),
+        help="region — контуры, pixel — прямоугольники, shape — фигуры точек растра",
+    )
+    svg.add_argument(
+        "--tolerance", type=int, default=1, help="Допуск цвета, 1 — без квантования (1–64)"
+    )
+    svg.add_argument("--min-region", type=int, default=4, help="Минимальная область, px")
+    svg.add_argument("--simplify", type=float, default=0.6, help="Упрощение контура, px (0 — выкл.)")
+    svg.add_argument("--smooth", type=int, default=0, help="Сглаживание контура, 0–3")
+    svg.add_argument("--max-colors", type=int, default=24, help="Предел числа цветов, 2–256")
+    svg.add_argument("--scale", type=float, default=1.0, help="Масштаб координат вывода")
+    svg.add_argument("--precision", type=int, default=2, help="Знаков после запятой в координатах")
+    svg.add_argument("--background", default="#FFFFFF", help="Фон #RRGGBB")
+    svg.add_argument(
+        "--transparent", action="store_true", help="Прозрачный фон вместо заливки"
+    )
+    svg.add_argument("--dpi", type=float, default=96.0, help="DPI для физического размера")
+    svg.add_argument("--overwrite", action="store_true", help="Разрешить перезапись файла")
+    svg.add_argument("--report", type=Path, help="Записать JSON-отчёт о векторизации")
+
     sub.add_parser("presets", help="Показать доступные пресеты")
     sub.add_parser("effects", help="Показать зарегистрированные эффекты")
     selftest = sub.add_parser("selftest", help="Проверить рендер и сохранение (для собранного .exe)")
@@ -278,11 +308,104 @@ def _cmd_render(args: argparse.Namespace) -> int:
         return 1
 
 
+def _cmd_svg(args: argparse.Namespace) -> int:
+    from .core.vector import VectorOptions, VectorError
+    from .core.renderer import export_svg
+
+    image_path: Path | None = args.input
+    try:
+        pipeline, image_path, tint = _resolve_pipeline(args, image_path)
+    except (DitherStudioError, KeyError) as exc:
+        message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
+        print(f"Ошибка: {message}", file=sys.stderr)
+        return 2
+    if image_path is None:
+        print("Ошибка: укажите --input или проект с изображением", file=sys.stderr)
+        return 2
+    options = VectorOptions(
+        mode=args.method,
+        tolerance=args.tolerance,
+        min_region=args.min_region,
+        simplify=args.simplify,
+        smooth=args.smooth,
+        max_colors=args.max_colors,
+        scale=args.scale,
+        precision=args.precision,
+        background=None if args.transparent else args.background,
+        dpi=args.dpi,
+    )
+    try:
+        options.validate()
+    except VectorError as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        return 2
+    if args.output.exists() and not args.overwrite:
+        print(f"Ошибка: файл уже существует: {args.output}", file=sys.stderr)
+        return 2
+    try:
+        image = load_image(image_path)
+        print(f"Источник: {image.width}x{image.height}, шагов: {len(pipeline)}")
+        result = export_svg(
+            image,
+            pipeline,
+            args.output,
+            options=options,
+            tint=tint,
+            overwrite=args.overwrite,
+        )
+    except DitherStudioError as exc:
+        print(f"Ошибка: {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:  # noqa: BLE001 - vectoriser must never crash the CLI
+        print(f"Внутренняя ошибка векторизации: {exc}", file=sys.stderr)
+        return 1
+    print(
+        f"Готово: {result.path} — {result.size[0]}x{result.size[1]}, "
+        f"цветов {result.colors}, путей {result.paths}, элементов {result.elements}, "
+        f"{result.bytes_written / 1024:.1f} КБ"
+    )
+    print(f"Рендер: {result.render_elapsed:.3f} c, всего: {result.elapsed:.3f} c")
+    if args.report:
+        import json
+
+        payload = {
+            "output": str(result.path),
+            "width": result.size[0],
+            "height": result.size[1],
+            "method": options.mode,
+            "colors": result.colors,
+            "paths": result.paths,
+            "elements": result.elements,
+            "bytes": result.bytes_written,
+            "render_seconds": round(result.render_elapsed, 4),
+            "total_seconds": round(result.elapsed, 4),
+            "options": {
+                "tolerance": options.tolerance,
+                "min_region": options.min_region,
+                "simplify": options.simplify,
+                "smooth": options.smooth,
+                "max_colors": options.max_colors,
+                "scale": options.scale,
+                "background": options.background,
+                "dpi": options.dpi,
+            },
+        }
+        try:
+            args.report.write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+        except OSError as exc:
+            print(f"Ошибка записи отчёта: {exc}", file=sys.stderr)
+            return 1
+        print(f"Отчёт: {args.report}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
         argv = ["gui"]
-    commands = {"render", "batch", "presets", "effects", "selftest", "uismoke", "gui"}
+    commands = {"render", "batch", "svg", "presets", "effects", "selftest", "uismoke", "gui"}
     if argv[0] not in commands and not argv[0].startswith("-"):
         # Convenience: `python -m ditherstudio photo.jpg` opens the GUI.
         argv = ["gui", *argv]
@@ -294,6 +417,8 @@ def main(argv: list[str] | None = None) -> int:
         return run(getattr(args, "image", None))
     if args.command == "render":
         return _cmd_render(args)
+    if args.command == "svg":
+        return _cmd_svg(args)
     if args.command == "batch":
         return _cmd_batch(args)
     if args.command == "selftest":

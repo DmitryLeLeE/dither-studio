@@ -88,7 +88,7 @@ jobs:
       - name: Install Playwright
         run: |
           python -m pip install --upgrade pip
-          python -m pip install playwright
+          python -m pip install playwright numpy pillow
           python -m playwright install --with-deps chromium
 
       - name: Run browser smoke
@@ -96,3 +96,8 @@ jobs:
 
       - name: Run canvas-mask and delete-step check
         run: python tools/web_mask_check.py
+
+      - name: Run SVG visual check (region is pixel-exact)
+        run: |
+          python tools/svg_visual_check.py --method region --simplify 0
+          python tools/svg_visual_check.py --method pixel

@@ -182,6 +182,72 @@ def export_image(
     )
 
 
+@dataclass
+class SvgExportResult:
+    path: Path
+    elapsed: float
+    render_elapsed: float
+    size: tuple[int, int]
+    paths: int
+    elements: int
+    colors: int
+    bytes_written: int
+
+
+def export_svg(
+    image: ImageData,
+    pipeline: Pipeline,
+    path: str | Path,
+    *,
+    options=None,
+    cancel: np.ndarray | None = None,
+    progress: ProgressCallback | None = None,
+    tint: Tint | None = None,
+    global_mask: StepMask | None = None,
+    overwrite: bool = False,
+) -> SvgExportResult:
+    """Render at full resolution and write a real vector document.
+
+    ``options`` is a :class:`ditherstudio.core.vector.VectorOptions`; the import
+    stays local so the raster path never pays for the vector module.
+    """
+
+    from .vector import VectorOptions, image_to_svg, write_svg
+
+    started = time.perf_counter()
+
+    def _progress(fraction: float, message: str) -> None:
+        if progress is not None:
+            progress(min(0.9, fraction * 0.9), message)
+
+    rendered = render_full(
+        image,
+        pipeline,
+        cancel=cancel,
+        progress=_progress,
+        tint=tint,
+        global_mask=global_mask,
+    )
+    if progress is not None:
+        progress(0.92, "Векторизация")
+    result = image_to_svg(rendered.image, options or VectorOptions())
+    if progress is not None:
+        progress(0.98, "Запись SVG")
+    target = write_svg(result.svg, path, overwrite=overwrite)
+    if progress is not None:
+        progress(1.0, "Готово")
+    return SvgExportResult(
+        path=target,
+        elapsed=time.perf_counter() - started,
+        render_elapsed=rendered.elapsed,
+        size=(result.width, result.height),
+        paths=result.paths,
+        elements=result.elements,
+        colors=result.colors,
+        bytes_written=result.size_bytes,
+    )
+
+
 def convert_for_display(image: ImageData) -> tuple[np.ndarray, bool]:
     """Return 8-bit RGBA/RGB data for a Qt/HTML preview."""
 

@@ -1,5 +1,16 @@
 # Handoff — состояние проекта на 29.11.2026
 
+**30.11 (ночь): STAGE 1 — векторный экспорт SVG.** Новый модуль
+`core/vector.py` (методы `region`/`pixel`/`shape`, дыры через `evenodd`,
+упрощение Дугласа–Пекера, Chaikin, лимиты), `renderer.export_svg`,
+CLI-команда `svg` (14 флагов, JSON-отчёт), 26 тестов `tests/test_svg_export.py`,
+визуальная проверка `tools/svg_visual_check.py` в CI (0,00 % отличий от растра
+для `region --simplify 0` и `pixel`), документация `docs/VECTOR_EXPORT.md`.
+`pytest`: **687 passed**. Аудит: `docs/audit/*` (5 файлов), QA: `docs/qa/*`,
+отчёт этапа: `docs/FINAL_REPORT.md`. GUI-диалога SVG пока нет (CLI+API),
+4K — `--method pixel --min-region 8`. **Коммит локальный, в GitHub не выложено**
+(по условию задания — только с разрешения). `dist\DitherStudio` устарел (29.11).
+
 **30.11 (вечер, продолжение): паритет с desktop.** Маска холста теперь есть и
 в Windows-версии: страница «Маска» в рельсе, `MaskEditor` (`gui/mask_editor.py`),
 `MaskPagePanel` (`gui/mask_page.py`), композит в

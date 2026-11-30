@@ -95,6 +95,13 @@ JIT-ускорением Numba, интерфейс на PySide6, GPU не тре
 - **Экспорт всегда в полном разрешении**: PNG/JPEG/TIFF/WebP/BMP, альфа,
   16 бит на канал для PNG/TIFF, встроенный ICC sRGB, DPI, копирование EXIF,
   изменение размера, атомарная запись и запрет перезаписи без подтверждения.
+- **Векторный экспорт SVG**: настоящий документ из `rect`/`path`/`circle`
+  (без вложенных PNG). Три метода — контуры (`region`), пиксельные
+  прямоугольники (`pixel`) и фигуры точек (`shape`), дыры через
+  `fill-rule="evenodd"`, физический размер в миллиметрах по DPI, прозрачный
+  фон, упрощение и сглаживание контуров, лимиты и понятные ошибки. `region`
+  без упрощения и `pixel` воспроизводят растр попиксельно (проверено в
+  браузере: отличие 0,00 %). Подробности — [`docs/VECTOR_EXPORT.md`](docs/VECTOR_EXPORT.md).
 - **Глобальный тон**: цвет, пять режимов наложения (умножение, экран,
   перекрытие, мягкий свет, цвет) и непрозрачность. Накладывается после всего
   pipeline — в превью, экспорте и пакетной обработке — и сохраняется в проекте.
@@ -193,6 +200,12 @@ powershell -ExecutionPolicy Bypass -File .\tools\build_exe.ps1
 
 # Только план, без записи
 .\.venv\Scripts\python.exe -m ditherstudio batch -i C:\Photos -o C:\Photos_out --preset newsprint --dry-run
+
+# Векторный экспорт: контуры, пиксель-арт и фигуры точек
+.\.venv\Scripts\python.exe -m ditherstudio svg -i photo.jpg -o photo.svg --preset newsprint
+.\.venv\Scripts\python.exe -m ditherstudio svg -i photo.jpg -o art.svg --method pixel
+.\.venv\Scripts\python.exe -m ditherstudio svg -i photo.jpg -o print.svg `
+  --method shape --transparent --dpi 300 --report print.json
 ```
 
 CLI никогда не перезаписывает файл без `--overwrite`, как и GUI без подтверждения.

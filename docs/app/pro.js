@@ -1419,7 +1419,15 @@
       exif: $('#exportExif').checked,
       keepAspect: $('#exportKeepAspect').checked,
       width: size.width,
-      height: size.height
+      height: size.height,
+      vector: format === 'svg'
+        ? {
+          mode: $('#exportSvgMode').value,
+          maxColors: clamp(Number($('#exportSvgColors').value) || 16, 2, 256),
+          simplify: clamp(Number($('#exportSvgSimplify').value) || 0, 0, 20),
+          minRegion: clamp(Math.round(Number($('#exportSvgMinRegion').value) || 0), 0, 64)
+        }
+        : null
     };
   }
 
@@ -1428,14 +1436,19 @@
     const depth = Number($('#exportDepth').value) || 8;
     const quality = ['jpeg', 'webp'].includes(format);
     const supportsDepth = ['png', 'tiff'].includes(format);
-    const supportsAlpha = format === 'png' || format === 'webp' || (format === 'tiff' && depth === 8);
+    const supportsAlpha = format === 'png' || format === 'webp' || format === 'svg' || (format === 'tiff' && depth === 8);
+    const vector = format === 'svg';
+    const vectorBox = $('#vectorFields');
+    const vectorBox2 = $('#vectorFields2');
+    if (vectorBox) vectorBox.hidden = !vector;
+    if (vectorBox2) vectorBox2.hidden = !vector;
     $('#qualityField').hidden = !quality;
     $('#depthField').hidden = !supportsDepth;
     if (!supportsDepth) $('#exportDepth').value = '8';
     $('#alphaField').hidden = !supportsAlpha;
     if (!supportsAlpha) $('#exportAlpha').value = 'background';
     $('#backgroundField').hidden = $('#exportAlpha').value === 'keep' && supportsAlpha;
-    const dpiCapable = format !== 'webp';
+    const dpiCapable = format !== 'webp';  // SVG использует DPI для размера в мм
     $('#exportDpi').disabled = !dpiCapable;
     $('#exportDpiSource').disabled = !dpiCapable;
     const iccLabel = $('#exportIcc').closest('.check');
@@ -1456,12 +1469,16 @@
         estimate = null;
       }
     }
-    $('#exportEstimate').textContent = estimate ? `≈ ${formatBytes(estimate)}` : '—';
-    const note = format === 'webp'
-      ? 'WebP не хранит ICC/DPI: профиль и разрешение к нему не применяются.'
-      : $('#' + 'exportAlpha').value === 'keep' && supportsAlpha
-        ? 'Альфа сохраняется; фон не подмешивается.'
-        : 'Прозрачные пиксели будут подмешаны к выбранному фону.';
+    $('#exportEstimate').textContent = vector
+      ? 'считается после экспорта'
+      : (estimate ? `≈ ${formatBytes(estimate)}` : '—');
+    const note = vector
+      ? 'SVG — вектор: масштабируется без потерь, вложенного растра нет. Прозрачность убирает подложку, DPI задаёт размер в миллиметрах.'
+      : format === 'webp'
+        ? 'WebP не хранит ICC/DPI: профиль и разрешение к нему не применяются.'
+        : $('#' + 'exportAlpha').value === 'keep' && supportsAlpha
+          ? 'Альфа сохраняется; фон не подмешивается.'
+          : 'Прозрачные пиксели будут подмешаны к выбранному фону.';
     $('#exportNote').textContent = note;
     $('#exportQualityValue').textContent = String(Number($('#exportQuality').value) || 92);
     currentExportSettings = readExportSettings();
@@ -1646,6 +1663,26 @@
     });
   }
 
+  /* Вектор: результат рендера уходит в `DSA_VECTOR`, файл — текстовый SVG. */
+  function encodeVector(result, settings) {
+    if (!window.DSA_VECTOR) throw new Error('Модуль векторного экспорта не загружен');
+    const vector = settings.vector || {};
+    const transparent = settings.alpha === 'keep';
+    const svg = window.DSA_VECTOR.imageToSvg(result, {
+      mode: vector.mode || 'region',
+      maxColors: vector.maxColors || 16,
+      simplify: vector.simplify || 0,
+      minRegion: vector.minRegion || 4,
+      background: transparent ? null : String(settings.background || '#ffffff').toLowerCase(),
+      dpi: Number(settings.dpi) || 72,
+      scale: 1
+    });
+    const text = svg.svg;
+    const bytes = new TextEncoder().encode(text);
+    state.vectorInfo = { paths: svg.paths, elements: svg.elements, colors: svg.colors, methods: svg.methods };
+    return { bytes, ext: 'svg', mime: 'image/svg+xml' };
+  }
+
   async function runExport() {
     if (exportBusy || !state.sourceCanvas) return;
     const settings = readExportSettings();
@@ -1660,15 +1697,20 @@
     APP.updateActions();
     try {
       const result = await APP.renderFullResult();
-      const prepared = prepareResult(result, settings);
-      const encoded = await encodePrepared(prepared, settings);
+      const encoded = settings.format === 'svg'
+        ? encodeVector(result, settings)
+        : await encodePrepared(prepareResult(result, settings), settings);
       const filename = `${baseName()}-${settings.width}x${settings.height}.${encoded.ext}`;
       downloadBytes(encoded.bytes, filename, encoded.mime);
       currentExportSettings = settings;
       state.exportSettings = settings;
       store.writeJson('export.settings', settings);
-      announce(`Экспорт: ${settings.width}×${settings.height}, ${formatBytes(encoded.bytes.length)}`);
-      setStatus(`Экспорт готов · ${settings.width}×${settings.height} · ${encoded.ext.toUpperCase()}`);
+      const info = state.vectorInfo;
+      const vectorNote = settings.format === 'svg' && info
+        ? ` · ${info.paths} путей, ${info.colors} цветов`
+        : '';
+      announce(`Экспорт: ${settings.width}×${settings.height}, ${formatBytes(encoded.bytes.length)}${vectorNote}`);
+      setStatus(`Экспорт готов · ${settings.width}×${settings.height} · ${encoded.ext.toUpperCase()}${vectorNote}`);
       const dialog = $('#exportDialog');
       if (dialog && dialog.open) dialog.close();
     } catch (error) {

@@ -271,6 +271,8 @@
         <div class="sb-title-row">
           <div class="sb-title">Пресеты</div>
           <button class="link-btn" id="savePresetBtn" type="button">Сохранить</button>
+          <button class="link-btn" id="packExportBtn" type="button" title="Выгрузить свои пресеты в .json">Пак ↓</button>
+          <button class="link-btn" id="packImportBtn" type="button" title="Загрузить пак пресетов">Пак ↑</button>
         </div>
         <input class="search compact" id="presetSearch" type="search" placeholder="Поиск пресета" aria-label="Поиск пресета">
         <div class="preset-list compact" id="presetListSide"></div>
@@ -578,12 +580,14 @@
   <script src="vector.js"></script>
   <script src="palettes.js"></script>
   <script src="compare.js"></script>
+  <script src="packs.js"></script>
   <script src="tint.js"></script>
   <script src="codec.js"></script>
   <script src="zip.js"></script>
   <script src="project.js"></script>
   <script src="storage.js"></script>
   <input type="file" id="paletteFileInput" accept=".gpl,.txt,text/plain" hidden>
+  <input type="file" id="packFileInput" accept=".json,application/json" hidden>
   <script src="app.js"></script>
   <script src="pro.js"></script>
 </body>

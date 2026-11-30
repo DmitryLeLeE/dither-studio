@@ -171,6 +171,15 @@ check('свои палитры: пустая палитра и имя по ум�
   assert.ok(list[0].id.startsWith('paleta-') || list[0].id.length > 3);
 });
 
+check('экспорт в .gpl читается обратно нашим же парсером', () => {
+  const colors = ['#111111', '#F7F4EC', '#E2452F', '#1F4E8C'];
+  const text = P.toGpl('Mitra Winter', colors);
+  assert.ok(text.startsWith('GIMP Palette'));
+  assert.ok(text.includes('Name: Mitra Winter'));
+  assert.deepEqual(Array.from(P.parseGpl(text)), colors);
+  assert.throws(() => P.toGpl('x', []), /Пустая палитра/);
+});
+
 check('csv и описание для интерфейса', () => {
   assert.equal(P.toCsv(['#FF0000', '#ff0000', '#00FF00']), '#FF0000,#00FF00');
   assert.equal(P.describe(['#000000', '#FFFFFF']), '2 цветов');

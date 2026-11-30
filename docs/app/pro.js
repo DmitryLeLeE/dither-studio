@@ -57,6 +57,14 @@
     APP.loadUserPalettes();
     currentExportSettings = Object.assign({}, DEFAULT_EXPORT, store.readJson('export.settings', {}));
     state.exportSettings = currentExportSettings;
+    registerCustomPresets();
+  }
+
+  /* Переносит свои пресеты из localStorage в общий список пресетов. */
+  function registerCustomPresets() {
+    Object.keys(APP.PRESETS).forEach((key) => {
+      if (key.startsWith('custom:')) delete APP.PRESETS[key];
+    });
     Object.entries(state.customPresets).forEach(([id, preset]) => {
       if (!preset || !Array.isArray(preset.raw) || !preset.raw.length) return;
       APP.PRESETS['custom:' + id] = {
@@ -65,6 +73,62 @@
         raw: preset.raw,
         globalMask: preset.global_mask || null
       };
+    });
+  }
+
+  /* --------------------------------------------------- паки пресетов */
+  function downloadText(text, filename, mime) {
+    const blob = new Blob([text], { type: mime || 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPresetPack() {
+    try {
+      const text = DSA_PACKS.packToText(state.customPresets);
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadText(text, `dither-presets-${stamp}.json`);
+      announce(`Пак выгружен: ${DSA_PACKS.describePack({ presets: state.customPresets })}`);
+    } catch (error) {
+      announce(`Не удалось выгрузить пак: ${error.message}`, true);
+    }
+  }
+
+  function importPresetPack(text, filename) {
+    const parsed = DSA_PACKS.parsePack(text);
+    const merged = DSA_PACKS.mergePacks(state.customPresets, parsed.presets);
+    state.customPresets = merged.presets;
+    persistPresets();
+    registerCustomPresets();
+    APP.renderPresets();
+    const skipped = parsed.skipped ? `, пропущено ${parsed.skipped}` : '';
+    announce(`Пак «${filename}»: добавлено ${merged.added}${skipped}`);
+  }
+
+  function wirePackButtons() {
+    const exportButton = $('#packExportBtn');
+    if (exportButton) exportButton.addEventListener('click', exportPresetPack);
+    const importButton = $('#packImportBtn');
+    const input = $('#packFileInput');
+    if (!importButton || !input) return;
+    importButton.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      file.text().then((raw) => {
+        try {
+          importPresetPack(raw, file.name);
+        } catch (error) {
+          announce(`Не удалось загрузить пак: ${error.message}`, true);
+        }
+      }).catch((error) => announce(`Не удалось прочитать файл: ${error.message}`, true));
     });
   }
 
@@ -2574,6 +2638,7 @@
     syncBatchQuality();
 
     $('#savePresetBtn').addEventListener('click', openPresetDialog);
+    wirePackButtons();
     $('#presetConfirm').addEventListener('click', savePresetNow);
     $('#presetCancel').addEventListener('click', () => $('#presetDialog').close());
     $('#presetSearch').addEventListener('input', (event) => {

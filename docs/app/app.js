@@ -2034,6 +2034,34 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             announce(`Не удалось сохранить палитру: ${error.message}`, true);
           }
         });
+        const exportGpl = document.createElement('button');
+        exportGpl.type = 'button';
+        exportGpl.className = 'paltool';
+        exportGpl.textContent = 'GPL ↓';
+        exportGpl.title = 'Сохранить текущую палитру в файл .gpl';
+        exportGpl.addEventListener('click', () => {
+          const colors = customColors().length ? customColors() : (A.palettes[step.params[param.key]] || []);
+          if (!colors.length) {
+            announce('Нет палитры для экспорта.', true);
+            return;
+          }
+          try {
+            const name = matchedPalette ? matchedPalette.name : (A.paletteLabels[step.params[param.key]] || 'Палитра');
+            const text = DSA_PALETTES.toGpl(name, colors);
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `${String(name).replace(/[^\wа-яА-Я\- ]+/g, '').trim() || 'palette'}.gpl`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            announce(`Палитра сохранена: ${DSA_PALETTES.describe(colors)}`);
+          } catch (error) {
+            announce(`Не удалось сохранить палитру: ${error.message}`, true);
+          }
+        });
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'paltool';
@@ -2046,7 +2074,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           announce(`Палитра удалена: ${matchedPalette.name}`);
           renderParams();
         });
-        tools.append(extract, load, save, remove);
+        tools.append(extract, load, save, exportGpl, remove);
       }
       row.append(strip, select);
       if (tools.childElementCount) row.appendChild(tools);

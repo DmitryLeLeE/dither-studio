@@ -187,6 +187,20 @@
     return `${colors.length} ${colors.length === 1 ? 'цвет' : 'цветов'}`;
   }
 
+  /* Текст .gpl: его же читает parseGpl — формат замкнут на себя. */
+  function toGpl(name, colors) {
+    const list = unique(colors || []);
+    if (!list.length) throw PaletteError('Пустая палитра: нечего сохранять');
+    const title = String(name || 'Dither Studio').replace(/[\r\n]+/g, ' ').slice(0, 60);
+    const rows = list.map((color) => {
+      const value = color.replace('#', '');
+      const rgb = [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16));
+      const cell = (number) => String(number).padStart(3, ' ');
+      return `${cell(rgb[0])} ${cell(rgb[1])} ${cell(rgb[2])}\t${color.toUpperCase()}`;
+    });
+    return ['GIMP Palette', `Name: ${title}`, 'Columns: 8', '#'].concat(rows).join('\n') + '\n';
+  }
+
   /* --------------------------------------------------- свои палитры */
 
   const PALETTE_NAME_LIMIT = 40;
@@ -241,6 +255,7 @@
     PaletteError,
     parseHexList,
     parseGpl,
+    toGpl,
     extractPalette,
     toHexList,
     toCsv,

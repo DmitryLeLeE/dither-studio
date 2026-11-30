@@ -159,6 +159,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     busy: false,
     exporting: false,
     compare: false,
+    diffMode: false,
+    blink: false,
     split: 50,
     mode: 'live',
     dirty: false,
@@ -594,6 +596,61 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return state.originalCanvas;
   }
 
+  let blinkTimer = null;
+
+  /* «Разница» показывает, что именно изменил pipeline; «Мигание» помогает
+   * поймать разницу глазом там, где она не бросается. Режимы взаимоисключающие. */
+  function setDiffMode(enabled) {
+    const next = Boolean(enabled);
+    if (next && blinkTimer) {
+      window.clearInterval(blinkTimer);
+      blinkTimer = null;
+      state.blink = false;
+      state.blinkPhase = false;
+    }
+    state.diffMode = next;
+    if (next) {
+      state.compare = false;
+      const check = $('#compareChk');
+      if (check) check.checked = false;
+      syncViewButtons();
+    }
+    syncViewButtons();
+    if (state.result) draw();
+  }
+
+  function setBlink(enabled) {
+    const next = Boolean(enabled);
+    if (blinkTimer) {
+      window.clearInterval(blinkTimer);
+      blinkTimer = null;
+    }
+    state.blink = next;
+    if (next) {
+      state.diffMode = false;
+      state.compare = false;
+      const check = $('#compareChk');
+      if (check) check.checked = false;
+      blinkTimer = window.setInterval(() => {
+        state.blinkPhase = !state.blinkPhase;
+        if (state.result) draw();
+      }, 600);
+    } else {
+      state.blinkPhase = false;
+    }
+    syncViewButtons();
+    if (state.result) draw();
+  }
+
+  function syncViewButtons() {
+    const diff = $('#diffModeBtn');
+    if (diff) diff.setAttribute('aria-pressed', String(Boolean(state.diffMode)));
+    const blink = $('#blinkBtn');
+    if (blink) blink.setAttribute('aria-pressed', String(Boolean(state.blink)));
+    const range = $('#compareRange');
+    if (range) range.disabled = !state.compare || !state.result;
+  }
+
   function draw() {
     const canvas = $('#canvas');
     const result = state.result;
@@ -601,8 +658,47 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     canvas.width = result.width;
     canvas.height = result.height;
     const context = canvas.getContext('2d');
-    context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
-    if (state.compare) {
+    const original = compareSource(result);
+    // Результат обычно в размере превью, оригинал — в полном: для попиксельных
+    // сравнений приводим оригинал к размеру результата, для «Сравнить» хватало
+    // drawImage с масштабированием.
+    let sameSizedCanvas = null;
+    let sameSizedImage = null;
+    if (original) {
+      sameSizedCanvas = document.createElement('canvas');
+      sameSizedCanvas.width = result.width;
+      sameSizedCanvas.height = result.height;
+      const scaledContext = sameSizedCanvas.getContext('2d', { willReadFrequently: true });
+      scaledContext.drawImage(original, 0, 0, result.width, result.height);
+      const image = scaledContext.getImageData(0, 0, result.width, result.height);
+      sameSizedImage = { width: image.width, height: image.height, data: image.data };
+    }
+    const showDiff = state.diffMode && sameSizedImage && window.DSA_COMPARE;
+    const showBlinkOriginal = state.blink && state.blinkPhase && sameSizedCanvas && !showDiff;
+    if (showBlinkOriginal) {
+      context.drawImage(sameSizedCanvas, 0, 0, result.width, result.height);
+    } else if (showDiff) {
+      let diffImage = null;
+      try {
+        diffImage = window.DSA_COMPARE.difference(result, sameSizedImage);
+        const stats = window.DSA_COMPARE.stats(result, sameSizedImage);
+        const label = $('#diffStats');
+        if (label) {
+          label.hidden = false;
+          label.textContent = window.DSA_COMPARE.describeStats(stats);
+        }
+      } catch (error) {
+        diffImage = null;
+      }
+      if (diffImage) {
+        context.putImageData(new ImageData(new Uint8ClampedArray(diffImage.data), diffImage.width, diffImage.height), 0, 0);
+      } else {
+        context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+      }
+    } else {
+      context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+    }
+    if (state.compare && !showDiff && !showBlinkOriginal) {
       const original = compareSource(result);
       if (original) {
         const split = Math.max(1, Math.min(result.width - 1, Math.round((result.width * state.split) / 100)));
@@ -612,7 +708,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       }
     }
     canvas.dataset.ready = '1';
-    $('#canvasLabels').hidden = !state.compare;
+    $('#canvasLabels').hidden = !state.compare || showDiff || showBlinkOriginal;
+    const statsLabel = $('#diffStats');
+    if (statsLabel && !showDiff) statsLabel.hidden = true;
     $('#emptyState').hidden = true;
     applyZoom();
     if (window.DSMASK && window.DSMASK.drawOverlay) window.DSMASK.drawOverlay();
@@ -2169,6 +2267,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.global.mask = null;
     state.compare = false;
     $('#compareChk').checked = false;
+    setDiffMode(false);
+    setBlink(false);
     state.split = 50;
     $('#compareRange').value = '50';
     state.zoom = null;
@@ -2313,8 +2413,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       refreshAfterPipeline();
     });
 
+    const diffButton = $('#diffModeBtn');
+    if (diffButton) diffButton.addEventListener('click', () => setDiffMode(!state.diffMode));
+    const blinkButton = $('#blinkBtn');
+    if (blinkButton) blinkButton.addEventListener('click', () => setBlink(!state.blink));
     $('#compareChk').addEventListener('change', (event) => {
       state.compare = event.target.checked;
+      if (state.compare && (state.diffMode || state.blink)) {
+        state.diffMode = false;
+        if (blinkTimer) {
+          window.clearInterval(blinkTimer);
+          blinkTimer = null;
+        }
+        state.blink = false;
+        state.blinkPhase = false;
+        syncViewButtons();
+      }
       updateActions();
       draw();
     });

@@ -144,6 +144,9 @@
           <span class="check-text">Сравнить</span>
         </label>
         <input id="compareRange" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Граница сравнения" disabled>
+        <button class="chip tiny" id="diffModeBtn" type="button" aria-pressed="false" title="Показать разницу с оригиналом">Разница</button>
+        <button class="chip tiny" id="blinkBtn" type="button" aria-pressed="false" title="Мигать оригиналом и результатом">Мигание</button>
+        <span class="diff-stats" id="diffStats" hidden></span>
         <span class="stage-gap"></span>
         <select id="maskSelect" class="mask-select" aria-label="Маски шагов">
           <option value="">Маски</option>
@@ -574,6 +577,7 @@
   <script src="thumbs.js"></script>
   <script src="vector.js"></script>
   <script src="palettes.js"></script>
+  <script src="compare.js"></script>
   <script src="tint.js"></script>
   <script src="codec.js"></script>
   <script src="zip.js"></script>

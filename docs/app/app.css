@@ -1227,6 +1227,13 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 }
 .chip:hover { border-color: var(--muted); color: var(--text); }
 .chip[aria-pressed="true"] { background: var(--accent_soft); border-color: var(--accent); color: var(--accent); }
+.chip.tiny { min-height: 24px; padding: 0 9px; font-size: 10px; }
+.diff-stats {
+  font: 9.5px var(--mono);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.diff-stats[hidden] { display: none; }
 .effect-btn {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) 30px;

@@ -596,17 +596,28 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* --------------------------------------------------------------- страницы */
+  /* На широком экране параметры живут в правом инспекторе. Тогда в левой
+   * колонке показываем библиотеку: пустая панель выглядела как сбой. */
+  function deckPageFor(name) {
+    return name === 'params' && state.inspectorMode ? 'library' : name;
+  }
+
+  function applyDeckPage(name) {
+    const displayed = deckPageFor(name);
+    $$('.page').forEach((page) => {
+      if (page.dataset.page === displayed) page.dataset.active = '1';
+      else delete page.dataset.active;
+    });
+    $$('.rail-btn[data-page]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.page === displayed));
+    });
+  }
+
   function setPage(name) {
     const pages = $$('.page');
     if (!pages.some((page) => page.dataset.page === name)) return;
     state.page = name;
-    pages.forEach((page) => {
-      if (page.dataset.page === name) page.dataset.active = '1';
-      else delete page.dataset.active;
-    });
-    $$('.rail-btn[data-page]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.page === name));
-    });
+    applyDeckPage(name);
     if (name === 'theme') renderTokenPreview();
     if (name === 'mask' && window.DSPRO && window.DSPRO.renderGlobalMask) window.DSPRO.renderGlobalMask();
     document.dispatchEvent(new CustomEvent('ds-page', { detail: { page: name } }));
@@ -925,6 +936,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (placeholder && section.parentElement !== placeholder) placeholder.appendChild(section);
       aside.hidden = true;
     }
+    applyDeckPage(state.page);
   }
 
   /* ------------------------------------------------------------ гистограмма */

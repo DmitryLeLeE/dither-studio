@@ -16,6 +16,7 @@ from PIL import Image
 
 from .errors import ImageSaveError
 from .image import ImageData, resize_image, save_image
+from .mask import StepMask
 from .pipeline import Pipeline, RenderCache
 from .tint import Tint, apply_tint
 from .effects.base import RenderContext
@@ -80,12 +81,13 @@ def render_preview(
     seed: int = 0,
     tint: Tint | None = None,
     cache: RenderCache | None = None,
+    global_mask: StepMask | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     working, scale = _resize_for_preview(image, max_dim)
     original = working.copy()
     ctx = RenderContext(scale=scale, seed=seed, cancel=cancel, progress=progress, stage="Превью")
-    result = pipeline.render(working, ctx, cache)
+    result = pipeline.render(working, ctx, cache, global_mask=global_mask)
     result = apply_tint(result, tint)
     return RenderResult(result, original, scale, time.perf_counter() - started)
 
@@ -100,10 +102,11 @@ def render_full(
     stage: str = "Экспорт",
     tint: Tint | None = None,
     cache: RenderCache | None = None,
+    global_mask: StepMask | None = None,
 ) -> RenderResult:
     started = time.perf_counter()
     ctx = RenderContext(scale=1.0, seed=seed, cancel=cancel, progress=progress, stage=stage)
-    result = pipeline.render(image, ctx, cache)
+    result = pipeline.render(image, ctx, cache, global_mask=global_mask)
     result = apply_tint(result, tint)
     return RenderResult(result, image, 1.0, time.perf_counter() - started, full=True)
 
@@ -126,6 +129,7 @@ def export_image(
     keep_alpha: bool = True,
     output_size: tuple[int, int] | None = None,
     png_compress: int = 6,
+    global_mask: StepMask | None = None,
 ) -> ExportResult:
     """Render at full resolution and write the result.
 
@@ -141,7 +145,9 @@ def export_image(
         if progress is not None:
             progress(min(0.96, frac * 0.96), message)
 
-    rendered = render_full(image, pipeline, cancel=cancel, progress=_progress, tint=tint)
+    rendered = render_full(
+        image, pipeline, cancel=cancel, progress=_progress, tint=tint, global_mask=global_mask
+    )
     output = rendered.image
     if output_size is not None:
         width, height = int(output_size[0]), int(output_size[1])

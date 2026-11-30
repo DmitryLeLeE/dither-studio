@@ -430,6 +430,74 @@ def test_gui_project_embeds_image_and_opens_without_source(qapp, tmp_path):
     restored.close()
 
 
+def test_canvas_mask_page_renders_and_roundtrips(qapp, tmp_path):
+    from ditherstudio.core.mask import StepMask
+
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    window.set_page("mask")
+    assert window._page == "mask"
+    assert window.mask_page.isVisible() or window._stack.currentIndex() == window._pages["mask"]
+
+    mask = StepMask(x=0.1, y=0.2, w=0.6, h=0.5, feather=0.2)
+    window.set_global_mask(mask, enabled=True)
+    assert window.global_mask is not None
+    assert window.global_mask_enabled is True
+    assert window._active_global_mask() is not None
+    assert window.mask_page.editor.is_checked() is True
+
+    # The canvas overlay edits the global mask while the page is open.
+    # A new gesture (later than the 0.8 s coalescing window) must be undoable.
+    window._last_edit_uid = None
+    window._last_edit_time = 0.0
+    window._mask_dragged({**mask.to_dict(), "x": 0.2, "y": 0.25})
+    assert window.global_mask.x == pytest.approx(0.2)
+    assert window.mask_page.editor.mask().x == pytest.approx(0.2)
+
+    # Undo restores the previous canvas mask.
+    window.undo()
+    assert window.global_mask is not None
+    assert window.global_mask.x == pytest.approx(0.1)
+
+    # Disabling keeps the geometry but stops the render from using it.
+    window.set_global_mask_enabled(False)
+    assert window.global_mask is not None
+    assert window._active_global_mask() is None
+    window.set_global_mask_enabled(True)
+    assert window._active_global_mask() is not None
+
+    project_path = tmp_path / "canvas.dstudio"
+    window.project_path = project_path
+    assert window.save_project() is True
+    window._dirty = False
+    window.close()
+
+    restored = MainWindow(_settings(tmp_path))
+    restored.open_project_path(project_path)
+    assert restored.global_mask is not None
+    assert restored.global_mask.to_dict() == window.global_mask.to_dict()
+    assert restored.global_mask_enabled is True
+    restored.set_page("mask")
+    assert restored.mask_page.editor.is_checked() is True
+    restored._dirty = False
+    restored.close()
+
+
+def test_delete_step_button_returns_to_library(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    window.add_effect("dither.ordered")
+    window.set_page("params")
+    assert not window.params_panel._delete_button.isHidden()
+    window.params_panel._delete_button.click()
+    assert window.pipeline.is_empty
+    assert window._page == "library"
+    # Undo brings the effect back from the status-bar action.
+    window.undo()
+    assert len(window.pipeline) == 1
+    window._dirty = False
+    window.close()
+
+
 def test_library_favorites_and_recent_are_persisted(qapp, tmp_path):
     settings = _settings(tmp_path)
     window = MainWindow(settings)

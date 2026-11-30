@@ -12,6 +12,7 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any, Mapping
 
 from .errors import PipelineError
 from .pipeline import Pipeline
@@ -26,6 +27,8 @@ class Preset:
     description: str
     steps: tuple[dict, ...]
     builtin: bool = True
+    #: Canvas mask saved with a user preset: ``{"enabled": bool, ...mask fields}``.
+    global_mask: dict | None = None
 
     def pipeline(self) -> Pipeline:
         return Pipeline.from_dict(
@@ -37,7 +40,7 @@ class Preset:
         )
 
     def to_dict(self) -> dict:
-        return {
+        payload = {
             "format": "ditherstudio.preset",
             "version": 1,
             "key": self.key,
@@ -46,6 +49,9 @@ class Preset:
             "description": self.description,
             "steps": [dict(step) for step in self.steps],
         }
+        if self.global_mask is not None:
+            payload["global_mask"] = dict(self.global_mask)
+        return payload
 
 
 def _step(effect: str, **params) -> dict:
@@ -412,6 +418,7 @@ def save_user_preset(
     description: str = "",
     category: str = "User",
     overwrite: bool = False,
+    global_mask: Mapping[str, Any] | None = None,
 ) -> Path:
     name = name.strip()
     if not name:
@@ -421,11 +428,9 @@ def save_user_preset(
         name=name,
         category=category,
         description=description,
-        steps=tuple(
-            {"effect": step.effect, "params": dict(step.params), "enabled": step.enabled}
-            for step in pipeline
-        ),
+        steps=tuple(step.to_dict() for step in pipeline),
         builtin=False,
+        global_mask=dict(global_mask) if global_mask else None,
     )
     path = user_presets_dir() / f"{preset.key}.json"
     if path.exists() and not overwrite:
@@ -458,6 +463,11 @@ def load_user_presets() -> list[Preset]:
                 description=str(data.get("description") or ""),
                 steps=tuple(dict(step) for step in steps),
                 builtin=False,
+                global_mask=(
+                    dict(data["global_mask"])
+                    if isinstance(data.get("global_mask"), Mapping)
+                    else None
+                ),
             )
             # Validate through the normal pipeline path.
             preset.pipeline()

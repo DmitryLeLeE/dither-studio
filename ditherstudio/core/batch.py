@@ -213,6 +213,7 @@ def run_batch(
     cancel: np.ndarray | None = None,
     on_result: ResultCallback | None = None,
     tint=None,
+    global_mask=None,
 ) -> BatchReport:
     """Process all matching files.  Per-file failures do not abort the batch."""
 
@@ -272,6 +273,7 @@ def run_batch(
                     cancel=cancel,
                     progress=_file_progress,
                     tint=tint,
+                    global_mask=global_mask,
                 )
                 result = BatchResult(
                     input_path,

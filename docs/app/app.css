@@ -279,6 +279,8 @@ kbd {
 .page-acts { display: flex; align-items: center; gap: 4px; }
 .page-act.danger { color: var(--danger); }
 .page-act.danger:hover:not(:disabled) { color: #fff; background: var(--danger); border-color: var(--danger); }
+.page-act.back { color: var(--accent); border-color: transparent; background: transparent; padding: 0 4px; }
+.page-act.back:hover:not(:disabled) { background: var(--accent_soft); border-color: transparent; }
 .page-sub {
   margin: 0;
   padding: 7px 12px;
@@ -1234,6 +1236,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   font: 600 9px var(--sans);
   white-space: nowrap;
 }
+.pitem-badge-global { color: var(--accent); border-color: var(--accent); background: var(--accent_soft); }
 
 /* --- параметры шага: слой и маска --------------------------------------- */
 .step-options { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
@@ -1451,6 +1454,7 @@ export-meta, .export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 
   touch-action: none;
 }
 #overlay[data-active] { display: block; pointer-events: auto; }
+#overlay[data-ghost] { display: block; pointer-events: none; }
 #overlay[data-cursor="move"] { cursor: move; }
 #overlay[data-cursor="nwse"] { cursor: nwse-resize; }
 #overlay[data-cursor="nesw"] { cursor: nesw-resize; }

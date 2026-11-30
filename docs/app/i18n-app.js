@@ -150,6 +150,9 @@
     '«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.': '“Draw” switches to freeform right away: outline the area or click points, Enter closes it.',
     'Удалить текущий эффект можно кнопкой «Удалить шаг» в шапке «Параметров», крестиком в карточке эффекта или клавишей Delete.': 'Delete the current effect with “Delete step” in the Parameters header, the cross on the effect card, or the Delete key.',
     'Удалить шаг (Delete)': 'Delete step (Delete)',
+    'К эффектам': 'Back to effects',
+    '← Эффекты': '← Effects',
+    'К списку эффектов': 'Back to the effect list',
 
     // -- волна ------------------------------------------------------------
     'Волна / линия': 'Wave / line',

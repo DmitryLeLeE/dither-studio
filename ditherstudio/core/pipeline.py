@@ -392,6 +392,7 @@ class Pipeline:
         image: ImageData,
         ctx: RenderContext | None = None,
         cache: RenderCache | None = None,
+        global_mask: StepMask | None = None,
     ) -> ImageData:
         if ctx is None:
             ctx = RenderContext()
@@ -441,7 +442,32 @@ class Pipeline:
             ctx.report((index + 1) / total, effect.name)
         if len(self.steps) == 0:
             return image.copy()
+        if global_mask is not None:
+            current = composite_global_mask(image, current, global_mask)
         return current
+
+
+def composite_global_mask(
+    original: ImageData, processed: ImageData, mask: StepMask
+) -> ImageData:
+    """Keep ``original`` outside the mask and ``processed`` inside it.
+
+    The canvas mask covers the whole pipeline, so it is a final composite: every
+    step works inside the mask, everything outside stays untouched.
+    """
+
+    if mask is None:
+        return processed
+    if processed.size != original.size:
+        raise PipelineError("Маска холста: размер результата не совпадает с источником")
+    alpha = mask.alpha(original.width, original.height)[:, :, None]
+    blend = blend_arrays(original.rgb, processed.rgb, "normal", 1.0)
+    mixed = np.clip(
+        original.rgb * (1.0 - alpha) + blend * alpha,
+        0.0,
+        1.0,
+    ).astype(np.float32)
+    return processed.with_rgb(mixed)
 
 
 def render_with_cancel_check(

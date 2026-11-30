@@ -34,6 +34,7 @@ from ..core.params import Param
 from ..core.mask import StepMask
 from ..core.pipeline import BLEND_MODES, Step
 from .icons import make_icon
+from .mask_editor import MaskEditor
 from .i18n import category_label, choice_label, effect_description, effect_name, param_label, tr
 from .theme import CATEGORY_COLORS, COLORS
 from .widgets import SwatchStrip, ToggleSwitch
@@ -418,6 +419,8 @@ class ParamsPanel(QWidget):
     stepOptionsChanged = Signal(dict)
     maskChanged = Signal(object)
     maskDrawRequested = Signal()
+    deleteStepRequested = Signal()
+    backToLibraryRequested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -454,6 +457,23 @@ class ParamsPanel(QWidget):
         self._description.setObjectName("Muted")
         self._description.setWordWrap(True)
         header_layout.addWidget(self._description)
+
+        actions = QHBoxLayout()
+        actions.setContentsMargins(0, 0, 0, 0)
+        actions.setSpacing(6)
+        self._delete_button = QPushButton(tr("Удалить шаг"))
+        self._delete_button.setObjectName("Chip")
+        self._delete_button.setToolTip(tr("Удалить текущий эффект из pipeline (Delete)"))
+        self._delete_button.clicked.connect(self.deleteStepRequested.emit)
+        self._delete_button.hide()
+        actions.addWidget(self._delete_button)
+        back = QPushButton(tr("← Эффекты"))
+        back.setObjectName("Chip")
+        back.setToolTip(tr("К списку эффектов"))
+        back.clicked.connect(self.backToLibraryRequested.emit)
+        actions.addWidget(back)
+        actions.addStretch(1)
+        header_layout.addLayout(actions)
         outer.addWidget(header)
 
         self._scroll = QScrollArea()
@@ -496,8 +516,8 @@ class ParamsPanel(QWidget):
         if (width, height) == self._canvas_size:
             return
         self._canvas_size = (width, height)
-        if self._step is not None and hasattr(self, "_mask_enabled"):
-            self._set_mask_controls(self._step.mask)
+        if hasattr(self, "_mask_editor"):
+            self._mask_editor.set_canvas_size(self._canvas_size)
 
     def refresh_values(self) -> None:
         if self._step is None:
@@ -509,8 +529,8 @@ class ParamsPanel(QWidget):
                 row.set_value(self._step.params.get(param.key, param.default))
         self._sync_visibility()
         self._refresh_reset_state()
-        if hasattr(self, "_mask_enabled"):
-            self._set_mask_controls(self._step.mask)
+        if hasattr(self, "_mask_editor"):
+            self._mask_editor.set_mask(self._step.mask)
 
     def _refresh_reset_state(self) -> None:
         if self._step is None:
@@ -544,6 +564,7 @@ class ParamsPanel(QWidget):
         self._rows.clear()
         self._visibility.clear()
         self._layer = None
+        self.__dict__.pop("_mask_editor", None)
         while self._content_layout.count():
             item = self._content_layout.takeAt(0)
             widget = item.widget()
@@ -562,10 +583,12 @@ class ParamsPanel(QWidget):
             self._description.setText(tr("Выберите шаг pipeline, чтобы настроить его."))
             self._scroll.hide()
             self._empty.show()
+            self._delete_button.hide()
             self._loading = False
             return
         self._scroll.show()
         self._empty.hide()
+        self._delete_button.show()
         effect = get_effect(step.effect)
         category_color = CATEGORY_COLORS.get(effect.category, COLORS["accent"])
         self._badge.show()
@@ -658,254 +681,28 @@ class ParamsPanel(QWidget):
         mask_caption = QLabel(tr("МАСКА"))
         mask_caption.setObjectName("SectionLabel")
         layout.addWidget(mask_caption)
-        self._mask_enabled = QCheckBox(tr("Только в маске"))
-        self._mask_enabled.setToolTip(
-            tr("Применить шаг только внутри области; остальное оставить как было.")
-        )
-        layout.addWidget(self._mask_enabled)
 
-        mask_shape_row = QHBoxLayout()
-        mask_shape_row.setSpacing(8)
-        mask_shape_label = QLabel(tr("Форма"))
-        mask_shape_label.setObjectName("Muted")
-        mask_shape_row.addWidget(mask_shape_label, 1)
-        self._mask_shape = QComboBox()
-        self._mask_shape.addItem(tr("Прямоугольник"), "rect")
-        self._mask_shape.addItem(tr("Эллипс"), "ellipse")
-        self._mask_shape.addItem(tr("Произвольная форма"), "poly")
-        mask_shape_row.addWidget(self._mask_shape)
-        layout.addLayout(mask_shape_row)
-
-        # Photoshop-style numeric geometry: X/Y of the top-left corner and the
-        # box size in image pixels for all three shapes.
-        self._mask_spins: dict[str, QDoubleSpinBox] = {}
-        for keys, labels in ((("x", "y"), ("X", "Y")), (("w", "h"), ("Ш", "В"))):
-            field_row = QHBoxLayout()
-            field_row.setSpacing(6)
-            for key, label in zip(keys, labels):
-                caption = QLabel(tr(label))
-                caption.setObjectName("Muted")
-                field_row.addWidget(caption)
-                spin = QDoubleSpinBox()
-                spin.setDecimals(0)
-                spin.setRange(0.0, 100000.0)
-                spin.setSingleStep(1.0)
-                spin.setKeyboardTracking(False)
-                spin.setSuffix(" px")
-                spin.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-                spin.setMinimumWidth(74)
-                spin.valueChanged.connect(self._mask_geometry_changed)
-                self._mask_spins[key] = spin
-                field_row.addWidget(spin, 1)
-            layout.addLayout(field_row)
-
-        feather_row = QHBoxLayout()
-        feather_row.setSpacing(8)
-        feather_label = QLabel(tr("Край"))
-        feather_label.setObjectName("Muted")
-        feather_row.addWidget(feather_label, 1)
-        self._mask_feather_value = QLabel("0%")
-        self._mask_feather_value.setObjectName("Value")
-        self._mask_feather_value.setMinimumWidth(40)
-        self._mask_feather_value.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-        feather_row.addWidget(self._mask_feather_value)
-        layout.addLayout(feather_row)
-        self._mask_feather = QSlider(Qt.Orientation.Horizontal)
-        self._mask_feather.setRange(0, 100)
-        layout.addWidget(self._mask_feather)
-
-        mask_action_row = QHBoxLayout()
-        mask_action_row.setSpacing(6)
-        self._mask_half = QPushButton(tr("Половина"))
-        self._mask_half.setObjectName("Chip")
-        self._mask_half.clicked.connect(self._mask_make_half)
-        mask_action_row.addWidget(self._mask_half)
-        self._mask_draw = QPushButton(tr("Обвести"))
-        self._mask_draw.setObjectName("Chip")
-        self._mask_draw.setToolTip(tr("Нарисовать новую область прямо на холсте"))
-        self._mask_draw.clicked.connect(self.maskDrawRequested.emit)
-        mask_action_row.addWidget(self._mask_draw)
-        self._mask_invert = QCheckBox(tr("Инверсия"))
-        mask_action_row.addWidget(self._mask_invert)
-        mask_action_row.addStretch(1)
-        layout.addLayout(mask_action_row)
-
-        self._mask_hint = QLabel("")
-        self._mask_hint.setObjectName("Faint")
-        self._mask_hint.setWordWrap(True)
-        layout.addWidget(self._mask_hint)
-
-        mask = step.mask if step.mask is not None else None
-        self._set_mask_controls(mask)
-        self._mask_enabled.toggled.connect(self._mask_toggled)
-        self._mask_shape.currentIndexChanged.connect(self._mask_shape_changed)
-        self._mask_feather.valueChanged.connect(self._mask_feather_changed)
-        self._mask_invert.toggled.connect(self._mask_emit)
+        self._mask_editor = MaskEditor(switch_text="Только в маске", parent=box)
+        self._mask_editor.set_mask(step.mask)
+        self._mask_editor.maskChanged.connect(self.maskChanged.emit)
+        self._mask_editor.drawRequested.connect(self.maskDrawRequested.emit)
+        layout.addWidget(self._mask_editor)
         return box
-
-    def _set_mask_controls(self, mask: StepMask | None) -> None:
-        mask = mask or StepMask(x=0.1, y=0.1, w=0.8, h=0.8)
-        widgets = (
-            self._mask_enabled,
-            self._mask_shape,
-            self._mask_feather,
-            self._mask_invert,
-            *self._mask_spins.values(),
-        )
-        for widget in widgets:
-            widget.blockSignals(True)
-        self._mask_enabled.setChecked(self._step is not None and self._step.mask is not None)
-        self._mask_shape.setCurrentIndex(max(0, self._mask_shape.findData(mask.shape)))
-        self._mask_feather.setValue(int(round(mask.feather * 100)))
-        self._mask_invert.setChecked(mask.invert)
-        width, height = self._pixel_canvas()
-        self._mask_spins["x"].setMaximum(float(width))
-        self._mask_spins["y"].setMaximum(float(height))
-        self._mask_spins["w"].setMaximum(float(width))
-        self._mask_spins["h"].setMaximum(float(height))
-        self._mask_spins["x"].setValue(round(mask.x * width))
-        self._mask_spins["y"].setValue(round(mask.y * height))
-        self._mask_spins["w"].setValue(round(mask.w * width))
-        self._mask_spins["h"].setValue(round(mask.h * height))
-        for widget in widgets:
-            widget.blockSignals(False)
-        self._mask_feather_value.setText(f"{int(round(mask.feather * 100))}%")
-        self._update_mask_hint()
-        self._update_mask_enabled()
 
     def _pixel_canvas(self) -> tuple[int, int]:
         width, height = self._canvas_size
         return (width if width > 0 else 1000, height if height > 0 else 1000)
 
     def set_mask_values(self, mask: StepMask | None) -> None:
-        self._set_mask_controls(mask)
+        if hasattr(self, "_mask_editor"):
+            self._mask_editor.set_mask(mask)
 
     def enable_mask(self) -> None:
         """Turn the step mask on (creating a default one) from the stage bar."""
 
-        if self._step is None or not hasattr(self, "_mask_enabled"):
+        if self._step is None or not hasattr(self, "_mask_editor"):
             return
-        if not self._mask_enabled.isChecked():
-            self._mask_enabled.setChecked(True)
-
-    def _mask_seed(self) -> StepMask:
-        if self._step is not None and self._step.mask is not None:
-            mask = self._step.mask.copy()
-            shape = str(self._mask_shape.currentData() or mask.shape)
-            if shape == "poly" and not mask.points:
-                mask = StepMask(
-                    shape="poly",
-                    x=mask.x,
-                    y=mask.y,
-                    w=mask.w,
-                    h=mask.h,
-                    feather=mask.feather,
-                    invert=mask.invert,
-                )
-            else:
-                mask.shape = shape
-                if shape != "poly":
-                    mask.points = []
-            mask.feather = self._mask_feather.value() / 100.0
-            mask.invert = self._mask_invert.isChecked()
-            return mask
-        return StepMask(
-            shape=str(self._mask_shape.currentData() or "rect"),
-            feather=self._mask_feather.value() / 100.0,
-            invert=self._mask_invert.isChecked(),
-        )
-
-    def _mask_geometry_changed(self, *_args) -> None:
-        if self._loading or not self._mask_enabled.isChecked():
-            return
-        width, height = self._pixel_canvas()
-        x = self._mask_spins["x"].value() / width
-        y = self._mask_spins["y"].value() / height
-        w = self._mask_spins["w"].value() / width
-        h = self._mask_spins["h"].value() / height
-        shape = str(self._mask_shape.currentData() or "rect")
-        base = self._step.mask.copy() if self._step is not None and self._step.mask is not None else None
-        points: list[tuple[float, float]] = []
-        if shape == "poly":
-            old = base or StepMask(x=0.1, y=0.1, w=0.8, h=0.8)
-            points = old.scaled_points(x, y, w, h) if old.points else []
-        try:
-            mask = StepMask(
-                shape=shape,
-                x=x,
-                y=y,
-                w=w,
-                h=h,
-                feather=self._mask_feather.value() / 100.0,
-                invert=self._mask_invert.isChecked(),
-                points=points,
-            )
-        except (TypeError, ValueError):
-            return
-        self.maskChanged.emit(mask)
-
-    def _mask_shape_changed(self, *_args) -> None:
-        self._update_mask_hint()
-        self._mask_emit()
-
-    def _mask_toggled(self, enabled: bool) -> None:
-        self._update_mask_enabled()
-        if self._loading:
-            return
-        self.maskChanged.emit(self._mask_seed() if enabled else None)
-
-    def _mask_make_half(self) -> None:
-        if not self._mask_enabled.isChecked():
-            self._mask_enabled.setChecked(True)
-        mask = StepMask(
-            shape=str(self._mask_shape.currentData() or "rect"),
-            x=0.0,
-            y=0.0,
-            w=0.5,
-            h=1.0,
-            feather=self._mask_feather.value() / 100.0,
-            invert=self._mask_invert.isChecked(),
-        )
-        self.maskChanged.emit(mask)
-
-    def _mask_emit(self, *_args) -> None:
-        if self._loading or not self._mask_enabled.isChecked():
-            return
-        self.maskChanged.emit(self._mask_seed())
-
-    def _mask_feather_changed(self, value: int) -> None:
-        self._mask_feather_value.setText(f"{value}%")
-        self._mask_emit()
-
-    def _update_mask_hint(self) -> None:
-        if not hasattr(self, "_mask_hint"):
-            return
-        shape = str(self._mask_shape.currentData() or "rect")
-        if shape == "poly":
-            text = tr(
-                "Обведите область мышью или расставьте точки щелчками, Enter — замкнуть. "
-                "Щелчок по ребру добавляет точку. Shift — пропорции, Alt — от центра, "
-                "стрелки — сдвиг на 1 px."
-            )
-        else:
-            text = tr(
-                "Тяните углы и стороны рамки. Shift — сохранить пропорции, Alt — от центра, "
-                "стрелки — сдвиг на 1 px."
-            )
-        self._mask_hint.setText(text)
-
-    def _update_mask_enabled(self) -> None:
-        enabled = self._mask_enabled.isChecked()
-        for widget in (
-            self._mask_shape,
-            self._mask_feather,
-            self._mask_invert,
-            self._mask_draw,
-            *self._mask_spins.values(),
-        ):
-            widget.setEnabled(enabled)
-        self._mask_half.setEnabled(True)
-        self._mask_hint.setVisible(enabled)
+        self._mask_editor.enable_mask()
 
     def _opacity_changed(self, value: int) -> None:
         if hasattr(self, "_opacity_value"):

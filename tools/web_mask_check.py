@@ -85,6 +85,11 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     assert page.is_visible("#deleteStepBtn") and not page.is_disabled("#deleteStepBtn"), \
         f"{tag}: «Удалить шаг» недоступна"
     assert page.is_visible(".fx-remove"), f"{tag}: нет крестика в карточке эффекта"
+    assert page.is_visible("#backToLibraryBtn"), f"{tag}: нет кнопки «← Эффекты»"
+    page.click("#backToLibraryBtn")
+    page.wait_for_timeout(250)
+    assert page.evaluate('() => window.DSAPP.state.page') == "library", f"{tag}: «← Эффекты» не ведёт в библиотеку"
+    open_page(page, "params", mobile)
 
     open_page(page, "mask", mobile)
     assert page.evaluate('() => document.getElementById("maskSelect").hidden'), \
@@ -158,6 +163,16 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     page.evaluate("() => window.DSAPP.restoreHistory(window.DSAPP.state.historyIndex - 1)")
     page.wait_for_timeout(350)
     assert page.evaluate("() => window.DSAPP.state.pipeline.length") == before, f"{tag}: отмена не вернула шаг"
+
+    # Удаление последнего эффекта возвращает к списку эффектов.
+    page.evaluate("() => window.DSAPP.state.page && window.DSAPP.setPage('params')")
+    while page.evaluate("() => window.DSAPP.state.pipeline.length") > 0:
+        page.click("#deleteStepBtn")
+        page.wait_for_timeout(350)
+    assert page.evaluate('() => window.DSAPP.state.page') == "library", \
+        f"{tag}: после удаления всех эффектов остались не в библиотеке"
+    assert page.is_visible("#libraryList"), f"{tag}: список эффектов не виден после удаления"
+    print(f"{tag}: после удаления всех эффектов открыт список эффектов")
     page.close()
     print(f"{tag}: mask page, draw, compositing and delete-step OK")
 

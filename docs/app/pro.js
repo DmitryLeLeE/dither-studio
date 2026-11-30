@@ -38,6 +38,7 @@
   let maskDrawHide = false;
   let polyPending = [];
   let overlayDrag = null;
+  let ghostMask = null;
   let exportBusy = false;
   let batchBusy = false;
   let batchFiles = [];
@@ -60,7 +61,8 @@
       APP.PRESETS['custom:' + id] = {
         label: preset.label || 'Мой пресет',
         steps: preset.raw.map((step) => [step.effect, step.params]),
-        raw: preset.raw
+        raw: preset.raw,
+        globalMask: preset.global_mask || null
       };
     });
   }
@@ -761,8 +763,10 @@
     const step = APP.currentStep();
     const showMask = Boolean(host && host.mask && maskEditUid === host.uid);
     const showWave = Boolean(state.page !== 'mask' && step && step.effect === 'distort.wave');
-    if (!showMask && !showWave) {
+    const ghost = ghostMask;
+    if (!showMask && !showWave && !ghost) {
       overlay.removeAttribute('data-active');
+      overlay.removeAttribute('data-ghost');
       overlay.removeAttribute('data-cursor');
       overlay.style.cursor = '';
       return;
@@ -770,11 +774,15 @@
     const geom = overlayGeometry();
     if (!geom) {
       overlay.removeAttribute('data-active');
+      overlay.removeAttribute('data-ghost');
       return;
     }
     const { ctx, width, height, scale } = geom;
     ctx.clearRect(0, 0, width, height);
-    overlay.setAttribute('data-active', '1');
+    if (showMask || showWave) overlay.setAttribute('data-active', '1');
+    else overlay.removeAttribute('data-active');
+    if (ghost && !showMask) overlay.setAttribute('data-ghost', '1');
+    else overlay.removeAttribute('data-ghost');
 
     if (showMask) {
       const mask = host.mask;
@@ -907,6 +915,25 @@
       overlay.setAttribute('data-cursor', vertical ? 'ew-resize' : 'ns-resize');
       if (!overlayDrag) overlay.style.cursor = vertical ? 'ew-resize' : 'ns-resize';
     }
+
+    if (ghost && !showMask) {
+      maskPath(ctx, ghost, width, height, true);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(166, 43, 88, 0.95)';
+      ctx.lineWidth = Math.max(1, 1.3 * scale);
+      ctx.setLineDash([6 * scale, 4 * scale]);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* Подсветка маски без правки: наведение на карточку Pipeline или список «Маски». */
+  function previewMask(mask) {
+    const next = mask ? clampMask(mask) : null;
+    const current = ghostMask ? JSON.stringify(ghostMask) : 'null';
+    if ((next ? JSON.stringify(next) : 'null') === current) return;
+    ghostMask = next;
+    drawOverlay();
   }
 
   function overlayPoint(event) {
@@ -2186,13 +2213,15 @@
       return;
     }
     const raw = APP.serializePipeline();
+    const globalMask = APP.serializeGlobalMask();
     const id = 'u' + Date.now().toString(36);
-    state.customPresets[id] = { label: name, raw };
+    state.customPresets[id] = { label: name, raw, global_mask: globalMask };
     persistPresets();
     APP.PRESETS['custom:' + id] = {
       label: name,
       steps: raw.map((step) => [step.effect, step.params]),
-      raw
+      raw,
+      globalMask
     };
     APP.renderPresets();
     announce(`Пресет сохранён: ${name}`);
@@ -2288,6 +2317,7 @@
       refreshMaskSelect();
       const maskSelectNode = $('#maskSelect');
       if (maskSelectNode) maskSelectNode.hidden = event.detail.page === 'mask';
+      ghostMask = null;
       drawOverlay();
       if (openSheetName === 'inspector' && isMobile()) openSheet('inspector');
     });
@@ -2581,6 +2611,22 @@
       refreshMaskSelect();
     }
 
+    const previewSelectMask = () => {
+      const uid = maskSelect.value;
+      if (!uid) { previewMask(null); return; }
+      if (uid === 'global') { previewMask(state.global.mask); return; }
+      const step = (state.pipeline || []).find((entry) => String(entry.uid) === String(uid));
+      previewMask(step && step.mask ? step.mask : null);
+    };
+    maskSelect.addEventListener('mouseenter', previewSelectMask);
+    maskSelect.addEventListener('focus', previewSelectMask);
+    maskSelect.addEventListener('mouseleave', () => previewMask(null));
+    maskSelect.addEventListener('blur', () => previewMask(null));
+    maskSelect.addEventListener('change', () => {
+      previewMask(null);
+      previewSelectMask();
+    });
+
     document.addEventListener('ds-language', () => {
       APP.renderLibrary();
       APP.renderPresets();
@@ -2643,6 +2689,7 @@
     sourceChanged,
     renderStepOptions,
     renderGlobalMask,
+    previewMask,
     drawOverlay,
     toggleFavorite,
     addRecentEffect,

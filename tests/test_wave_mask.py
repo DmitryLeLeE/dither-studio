@@ -232,17 +232,20 @@ def test_mask_panel_switches_to_polygon_and_edits_pixels(qapp):
     panel.set_step(Step("color.tone"))
     seen = []
     draws = []
+    editor = panel._mask_editor
     panel.maskChanged.connect(seen.append)
     panel.maskDrawRequested.connect(lambda: draws.append(True))
-    panel._mask_enabled.setChecked(True)
-    panel._mask_shape.setCurrentIndex(panel._mask_shape.findData("poly"))
+    editor._switch.setChecked(True)
+    editor._shape.setCurrentIndex(editor._shape.findData("poly"))
     assert seen[-1].shape == "poly"
     assert len(seen[-1].points) >= 3
-    panel._mask_spins["x"].setValue(100)
+    # «Произвольная форма» сразу включает лассо.
+    assert draws, "выбор многоугольника должен запросить обводку"
+    editor._spins["x"].setValue(100)
     assert abs(seen[-1].x - 0.1) < 1e-6
     assert seen[-1].shape == "poly"
-    panel._mask_draw.click()
-    assert draws == [True]
+    editor._draw.click()
+    assert len(draws) >= 2
     panel.deleteLater()
 
 
@@ -316,11 +319,12 @@ def test_mask_controls_emit_half_and_feather(qapp):
     panel = ParamsPanel()
     panel.set_step(Step("color.tone"))
     seen = []
+    editor = panel._mask_editor
     panel.maskChanged.connect(seen.append)
-    panel._mask_enabled.setChecked(True)
+    editor._switch.setChecked(True)
     assert seen and seen[-1] is not None
-    panel._mask_half.click()
+    editor._half.click()
     assert seen[-1].x == 0.0 and seen[-1].w == 0.5
-    panel._mask_feather.setValue(40)
+    editor._feather.setValue(40)
     assert seen[-1].feather == 0.4
     panel.deleteLater()

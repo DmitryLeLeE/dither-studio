@@ -94,6 +94,23 @@ def main() -> int:
         window.grab().save(str(out / "screenshot-main.png"))
         print("screenshot-main.png updated")
 
+        # Canvas mask: one mask for the whole pipeline.
+        from ditherstudio.core.mask import StepMask
+
+        window.set_global_mask(
+            StepMask(shape="poly", points=[(0.15, 0.2), (0.85, 0.12), (0.8, 0.82), (0.2, 0.78)]),
+            enabled=True,
+        )
+        window.set_page("mask")
+        wait_preview(window)
+        wait_idle(app, window)
+        app.processEvents()
+        shot = out / "screenshot-mask.png"
+        window.grab().save(str(shot))
+        print(f"{shot.name}: {shot.stat().st_size} bytes")
+        window.set_page("params")
+        app.processEvents()
+
         # Export dialog with a real preview and the source metadata.
         from ditherstudio.gui.dialogs import ExportDialog
 

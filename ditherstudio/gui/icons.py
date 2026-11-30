@@ -136,6 +136,14 @@ def _draw(p: QPainter, name: str, color: str) -> None:
     elif name == "layers":
         p.drawPolygon(QPolygonF([QPointF(32, 12), QPointF(54, 24), QPointF(32, 36), QPointF(10, 24)]))
         p.drawPolyline(QPolygonF([QPointF(10, 36), QPointF(32, 48), QPointF(54, 36)]))
+    elif name == "mask":
+        pen = p.pen()
+        dashed = QPen(pen)
+        dashed.setDashPattern([3.0, 2.6])
+        p.setPen(dashed)
+        p.drawRoundedRect(QRectF(9, 15, 46, 34), 7, 7)
+        p.setPen(pen)
+        p.drawEllipse(QPointF(32, 32), 9, 9)
     elif name == "bookmark":
         path = QPainterPath()
         path.moveTo(20, 12)

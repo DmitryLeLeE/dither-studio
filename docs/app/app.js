@@ -1313,6 +1313,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const enabled = step.enabled !== false;
       const badges = [];
       if (step.mask) badges.push(`<span class="pitem-badge" title="Маска шага">маска</span>`);
+      if (state.global && state.global.enabled && state.global.mask) {
+        badges.push(`<span class="pitem-badge pitem-badge-global" title="Шаг работает только внутри маски холста">общая</span>`);
+      }
       if (step.opacity != null && step.opacity < 0.999) badges.push(`<span class="pitem-badge">${Math.round(step.opacity * 100)}%</span>`);
       if (step.blend && step.blend !== 'normal') {
         const mode = (A.blendModes || []).find(([key]) => key === step.blend);
@@ -1333,6 +1336,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             <button class="icon-btn danger" type="button" data-action="remove" title="Удалить">${svgIcon('trash')}</button>
           </div>
         </div>`;
+      item.addEventListener('mouseenter', () => {
+        if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(step.mask || null);
+      });
+      item.addEventListener('mouseleave', () => {
+        if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(null);
+      });
       list.appendChild(item);
     });
   }
@@ -1361,6 +1370,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       label: 'Вернуть',
       run: undo
     });
+    // После удаления последнего эффекта возвращаемся к списку эффектов:
+    // пустая страница «Параметры» не должна оставлять пользователя в тупике.
+    if (!state.pipeline.length) setPage('library');
     return true;
   }
 
@@ -1410,6 +1422,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       state.pipeline = preset.steps.map(([effect, params]) => makeStep(effect, params));
     }
     state.selected = state.pipeline.length ? state.pipeline[0].uid : null;
+    if (preset.globalMask !== undefined) {
+      const global = preset.globalMask;
+      state.global.enabled = Boolean(global && global.enabled);
+      state.global.mask = global ? Object.assign({}, global) : null;
+      if (state.global.mask) delete state.global.mask.enabled;
+    }
     pushHistory();
     refreshAfterPipeline();
     if (!silent) {
@@ -1975,6 +1993,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
     $('#clearBtn').addEventListener('click', () => clearPipeline(false));
     $('#resetParamsBtn').addEventListener('click', resetParams);
+    const backToLibrary = $('#backToLibraryBtn');
+    if (backToLibrary) backToLibrary.addEventListener('click', () => setPage('library'));
     const deleteStepBtn = $('#deleteStepBtn');
     if (deleteStepBtn) {
       deleteStepBtn.addEventListener('click', () => {

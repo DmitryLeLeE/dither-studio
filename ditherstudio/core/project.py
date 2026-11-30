@@ -27,6 +27,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Mapping
 
 from .errors import ProjectError
+from .mask import StepMask
 from .pipeline import Pipeline
 from .tint import Tint
 from ..version import APP_NAME, PROJECT_FORMAT_VERSION, __version__
@@ -69,6 +70,9 @@ class Project:
     path: str | None = None
     tint: Tint = field(default_factory=Tint)
     created: str = ""
+    #: One mask for the whole pipeline (web calls it the canvas mask).
+    global_mask: StepMask | None = None
+    global_mask_enabled: bool = False
     #: Embedded original bytes for version 2 projects; ``None`` for v1.
     source_bytes: bytes | None = None
     source_name: str | None = None
@@ -104,6 +108,11 @@ class Project:
         }
         if self.source_name:
             payload["source"] = {"name": self.source_name}
+        if self.global_mask is not None:
+            payload["global_mask"] = {
+                "enabled": bool(self.global_mask_enabled),
+                **self.global_mask.to_dict(),
+            }
         return payload
 
     @classmethod
@@ -143,6 +152,16 @@ class Project:
             raise ProjectError("created должен быть строкой")
         source = data.get("source") or {}
         source_name = source.get("name") if isinstance(source, Mapping) else None
+        global_mask = None
+        global_mask_enabled = False
+        raw_global = data.get("global_mask")
+        if isinstance(raw_global, Mapping):
+            mask_data = {key: value for key, value in raw_global.items() if key != "enabled"}
+            try:
+                global_mask = StepMask.from_dict(mask_data)
+            except Exception as exc:
+                raise ProjectError(f"Ошибка в маске холста: {exc}") from exc
+            global_mask_enabled = bool(raw_global.get("enabled", True))
         return cls(
             pipeline=pipeline,
             image_path=image_path,
@@ -151,6 +170,8 @@ class Project:
             tint=tint,
             created=created or "",
             source_name=str(source_name) if source_name else None,
+            global_mask=global_mask,
+            global_mask_enabled=global_mask_enabled,
         )
 
     # -- saving ------------------------------------------------------------

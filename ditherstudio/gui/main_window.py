@@ -41,6 +41,7 @@ from .dialogs import AboutDialog, BatchDialog, ExportDialog, SavePresetDialog
 from .i18n import current_language, effect_name, localize_widget_tree, set_language, tr
 from .icons import app_icon, make_icon
 from .library import LibraryWidget
+from .mask_page import MaskPagePanel
 from .params_panel import ParamsPanel
 from .pipeline_panel import PipelinePanel
 from .preview import PreviewWidget, qimage_from_imagedata
@@ -109,6 +110,8 @@ class MainWindow(QMainWindow):
         if self.preview_max not in _PREVIEW_CHOICES:
             self.preview_max = 1600
         self._selected_uid: str | None = None
+        self.global_mask: StepMask | None = None
+        self.global_mask_enabled = False
         self._undo: list[dict] = []
         self._redo: list[dict] = []
         self._last_edit_uid: str | None = None
@@ -179,6 +182,7 @@ class MainWindow(QMainWindow):
         self.rail.add_page("params", "sliders", "Параметры выбранного эффекта")
         self.rail.add_page("library", "grid", "Библиотека эффектов")
         self.rail.add_page("pipeline", "layers", "Pipeline: порядок эффектов")
+        self.rail.add_page("mask", "mask", "Маска холста: все эффекты внутри неё")
         self.rail.add_separator()
         self.rail.pageChanged.connect(self.set_page)
         body_layout.addWidget(self.rail)
@@ -186,12 +190,13 @@ class MainWindow(QMainWindow):
         self.params_panel = ParamsPanel()
         self.library = LibraryWidget(settings=self.settings)
         self.pipeline_panel = PipelinePanel()
-        self._pages = {"params": 0, "library": 1, "pipeline": 2}
+        self.mask_page = MaskPagePanel()
+        self._pages = {"params": 0, "library": 1, "pipeline": 2, "mask": 3}
         self._stack = QStackedWidget()
         self._stack.setObjectName("Inspector")
         self._stack.setMinimumWidth(330)
         self._stack.setMaximumWidth(540)
-        for widget in (self.params_panel, self.library, self.pipeline_panel):
+        for widget in (self.params_panel, self.library, self.pipeline_panel, self.mask_page):
             self._stack.addWidget(widget)
 
         self.preview = PreviewWidget()
@@ -201,6 +206,7 @@ class MainWindow(QMainWindow):
         self.preview.maskChanged.connect(self._mask_dragged)
         self.preview.guideMoved.connect(self._guide_moved)
         self.params_panel.maskDrawRequested.connect(self.preview.start_mask_draw)
+        self.mask_page.drawRequested.connect(self.preview.start_mask_draw)
         self.canvas_host = CanvasHost(self.preview, self.stage_bar)
 
         self.sidebar = Sidebar()
@@ -323,6 +329,11 @@ class MainWindow(QMainWindow):
         self.rail.set_current(key)
         if key == "library":
             self.library.focus_effects()
+        if hasattr(self, "preview"):
+            self._sync_global_mask_ui()
+            self._sync_preview_overlays()
+        if hasattr(self, "act_remove"):
+            self._update_actions()
 
     def set_theme(self, name: str) -> None:
         if name not in THEMES:
@@ -526,7 +537,11 @@ class MainWindow(QMainWindow):
         self.params_panel.paramsChanged.connect(self.params_changed)
         self.params_panel.stepOptionsChanged.connect(self.set_step_options)
         self.params_panel.maskChanged.connect(self.set_step_mask)
+        self.mask_page.maskChanged.connect(self.set_global_mask)
+        self.mask_page.enabledChanged.connect(self.set_global_mask_enabled)
         self.params_panel.resetRequested.connect(self.reset_params)
+        self.params_panel.deleteStepRequested.connect(self.remove_selected)
+        self.params_panel.backToLibraryRequested.connect(lambda: self.set_page("library"))
         self.params_panel.resetGroupRequested.connect(self.reset_param_group)
         self.params_panel.committed.connect(self._preview_committed)
         self.preview.zoomChanged.connect(self._on_zoom_changed)
@@ -689,6 +704,8 @@ class MainWindow(QMainWindow):
         autosave.discard_autosave(self._autosave_key)
         self._autosave_key = None
         self.pipeline = Pipeline()
+        self.global_mask = None
+        self.global_mask_enabled = False
         self.tint = Tint()
         if hasattr(self, "sidebar"):
             self.sidebar.set_tint(self.tint)
@@ -729,6 +746,8 @@ class MainWindow(QMainWindow):
         self.pipeline = project.pipeline
         self.project_path = path
         self.tint = project.tint
+        self.global_mask = project.global_mask
+        self.global_mask_enabled = bool(project.global_mask_enabled and project.global_mask is not None)
         self.sidebar.set_tint(self.tint)
         self._selected_uid = self.pipeline[0].uid if len(self.pipeline) else None
         self._undo.clear()
@@ -811,6 +830,8 @@ class MainWindow(QMainWindow):
             tint=self.tint,
             source_bytes=self._source_bytes,
             source_name=self._source_name,
+            global_mask=None if self.global_mask is None else self.global_mask.copy(),
+            global_mask_enabled=bool(self.global_mask_enabled),
         )
 
     def save_project(self) -> bool:
@@ -941,6 +962,11 @@ class MainWindow(QMainWindow):
         self.preview_panel_refresh()
         self.request_preview()
         self._update_title()
+        self._sync_global_mask_ui()
+        self._show_status_action(tr("Эффект удалён"), self.undo)
+        if not len(self.pipeline):
+            # Пустая страница «Параметры» не должна оставлять пользователя в тупике.
+            self.set_page("library")
 
     def remove_selected(self) -> None:
         if self._selected_uid:
@@ -1048,7 +1074,67 @@ class MainWindow(QMainWindow):
         self._request_auto()
 
     def _mask_dragged(self, values: dict) -> None:
+        if getattr(self, "_page", "params") == "mask":
+            self.set_global_mask(values)
+            return
         self.set_step_mask(values)
+
+    # -- canvas mask -------------------------------------------------------
+    def _active_global_mask(self) -> StepMask | None:
+        """The mask actually used by the render: enabled and present."""
+
+        if self.global_mask is not None and self.global_mask_enabled:
+            return self.global_mask
+        return None
+
+    def set_global_mask(self, mask: StepMask | dict | None, *, enabled: bool | None = None) -> None:
+        """Store the canvas mask edited on the «Маска» page or on the canvas."""
+
+        try:
+            if isinstance(mask, dict):
+                mask = StepMask.from_dict(mask)
+            if mask is not None and not isinstance(mask, StepMask):
+                return
+        except (TypeError, ValueError):
+            return
+        current = self.global_mask.to_dict() if self.global_mask is not None else None
+        requested = mask.to_dict() if mask is not None else None
+        if current == requested and (enabled is None or enabled == self.global_mask_enabled):
+            self._sync_global_mask_ui()
+            return
+        self._snapshot(coalesce=True, uid="__canvas_mask__")
+        self.global_mask = None if mask is None else mask.copy()
+        if enabled is None:
+            self.global_mask_enabled = self.global_mask is not None
+        else:
+            self.global_mask_enabled = bool(enabled) and self.global_mask is not None
+        self._sync_global_mask_ui()
+        self._sync_preview_overlays()
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+
+    def set_global_mask_enabled(self, enabled: bool) -> None:
+        if bool(enabled) == self.global_mask_enabled:
+            return
+        self.global_mask_enabled = bool(enabled)
+        self._sync_global_mask_ui()
+        self._sync_preview_overlays()
+        self._dirty = True
+        self._update_title()
+        self._request_auto()
+        self.status.showMessage(
+            tr("Все эффекты работают только внутри маски холста")
+            if enabled
+            else tr("Маска холста выключена: эффекты действуют по всему изображению"),
+            4000,
+        )
+
+    def _sync_global_mask_ui(self) -> None:
+        if not hasattr(self, "mask_page"):
+            return
+        self.mask_page.set_mask(self.global_mask, enabled=self.global_mask_enabled)
+        self.mask_page.set_pipeline_count(len(self.pipeline))
 
     def _guide_moved(self, position: float) -> None:
         uid = self._selected_uid
@@ -1080,6 +1166,10 @@ class MainWindow(QMainWindow):
                 step = self.pipeline.get(self._selected_uid)
             except PipelineError:
                 step = None
+        if getattr(self, "_page", "params") == "mask":
+            canvas = self.global_mask.to_dict() if self.global_mask is not None else None
+            self.preview.set_overlays(mask=canvas, wave=None)
+            return
         mask = step.mask.to_dict() if step is not None and step.mask is not None else None
         wave = None
         if step is not None and step.effect == "distort.wave" and mask is None:
@@ -1113,8 +1203,13 @@ class MainWindow(QMainWindow):
             action.triggered.connect(
                 lambda checked=False, uid=step.uid: self._select_mask_step(uid)
             )
+        if self.global_mask is not None:
+            canvas = menu.addAction(tr("Маска холста"))
+            canvas.setCheckable(True)
+            canvas.setChecked(getattr(self, "_page", "params") == "mask")
+            canvas.triggered.connect(lambda: self.set_page("mask"))
         self.stage_bar.set_mask_count(count)
-        if count == 0:
+        if count == 0 and self.global_mask is None:
             empty = menu.addAction(tr("Масок пока нет"))
             empty.setEnabled(False)
         menu.addSeparator()
@@ -1280,7 +1375,12 @@ class MainWindow(QMainWindow):
             return
         name, description = dialog.values()
         try:
-            save_user_preset(name, self.pipeline, description=description)
+            save_user_preset(
+                name,
+                self.pipeline,
+                description=description,
+                global_mask=self._preset_global_mask(),
+            )
         except FileExistsError:
             answer = QMessageBox.question(
                 self,
@@ -1290,12 +1390,23 @@ class MainWindow(QMainWindow):
             )
             if answer != QMessageBox.StandardButton.Yes:
                 return
-            save_user_preset(name, self.pipeline, description=description, overwrite=True)
+            save_user_preset(
+                name,
+                self.pipeline,
+                description=description,
+                overwrite=True,
+                global_mask=self._preset_global_mask(),
+            )
         except (OSError, ValueError) as exc:
             QMessageBox.critical(self, "Пресет", f"Не удалось сохранить пресет: {exc}")
             return
         self.sidebar.presets.refresh()
         self.status.showMessage(f"Пресет «{name}» сохранён", 4000)
+
+    def _preset_global_mask(self) -> dict | None:
+        if self.global_mask is None:
+            return None
+        return {"enabled": bool(self.global_mask_enabled), **self.global_mask.to_dict()}
 
     # ------------------------------------------------------------- history
     def _snapshot(self, *, coalesce: bool = False, uid: str | None = None) -> None:
@@ -1303,7 +1414,7 @@ class MainWindow(QMainWindow):
         if coalesce and uid is not None and uid == self._last_edit_uid and now - self._last_edit_time < 0.8:
             self._last_edit_time = now
             return
-        self._undo.append({"pipeline": self.pipeline.to_dict(), "selected": self._selected_uid})
+        self._undo.append(self._history_state())
         if len(self._undo) > 80:
             self._undo.pop(0)
         self._redo.clear()
@@ -1315,16 +1426,24 @@ class MainWindow(QMainWindow):
         if not self._undo:
             return
         self._hide_status_action()
-        self._redo.append({"pipeline": self.pipeline.to_dict(), "selected": self._selected_uid})
+        self._redo.append(self._history_state())
         state = self._undo.pop()
         self._restore_state(state)
         self._last_edit_uid = None
+
+    def _history_state(self) -> dict:
+        return {
+            "pipeline": self.pipeline.to_dict(),
+            "selected": self._selected_uid,
+            "global_mask": None if self.global_mask is None else self.global_mask.to_dict(),
+            "global_mask_enabled": bool(self.global_mask_enabled),
+        }
 
     def redo(self) -> None:
         if not self._redo:
             return
         self._hide_status_action()
-        self._undo.append({"pipeline": self.pipeline.to_dict(), "selected": self._selected_uid})
+        self._undo.append(self._history_state())
         state = self._redo.pop()
         self._restore_state(state)
         self._last_edit_uid = None
@@ -1335,6 +1454,12 @@ class MainWindow(QMainWindow):
         except (PipelineError, ParamError) as exc:
             QMessageBox.critical(self, "История", f"Не удалось восстановить состояние: {exc}")
             return
+        raw_global = state.get("global_mask")
+        self.global_mask = StepMask.from_dict(raw_global) if raw_global else None
+        self.global_mask_enabled = bool(state.get("global_mask_enabled", False)) and (
+            self.global_mask is not None
+        )
+        self._sync_global_mask_ui()
         selected = state.get("selected")
         if selected and any(step.uid == selected for step in self.pipeline):
             self._selected_uid = selected
@@ -1364,6 +1489,7 @@ class MainWindow(QMainWindow):
             full=full,
             tint=self.tint,
             cache=self._render_cache,
+            global_mask=self._active_global_mask(),
         )
 
     def _full_preview_allowed(self) -> bool:
@@ -1393,6 +1519,7 @@ class MainWindow(QMainWindow):
             full=True,
             tint=self.tint,
             cache=self._render_cache,
+            global_mask=self._active_global_mask(),
         )
 
     def _on_zoom_changed(self, zoom: float) -> None:
@@ -1554,6 +1681,7 @@ class MainWindow(QMainWindow):
             overwrite=settings["overwrite"],
             tint=self.tint,
             options=options,
+            global_mask=self._active_global_mask(),
         )
 
     def _cancel_export(self) -> None:
@@ -1634,6 +1762,7 @@ class MainWindow(QMainWindow):
             options,
             preset_name=settings["preset_name"],
             tint=self.tint,
+            global_mask=self._active_global_mask(),
         )
 
     def _batch_update_progress(self, generation: int, percent: int, message: str) -> None:
@@ -1729,7 +1858,9 @@ class MainWindow(QMainWindow):
         self.act_batch.setEnabled(not self._batching and not self._exporting)
         self.act_undo.setEnabled(bool(self._undo))
         self.act_redo.setEnabled(bool(self._redo))
-        self.act_remove.setEnabled(self._selected_uid is not None)
+        self.act_remove.setEnabled(
+            self._selected_uid is not None and getattr(self, "_page", "params") != "mask"
+        )
         self.act_duplicate.setEnabled(self._selected_uid is not None)
         self.act_reset.setEnabled(self._selected_uid is not None)
         self.act_compare.setEnabled(has_image)
@@ -1737,6 +1868,8 @@ class MainWindow(QMainWindow):
         self.act_actual.setEnabled(has_image)
         if hasattr(self, "stage_bar"):
             self.stage_bar.set_history(bool(self._undo), bool(self._redo))
+        if hasattr(self, "mask_page"):
+            self.mask_page.set_pipeline_count(len(self.pipeline))
         if hasattr(self, "sidebar"):
             self.sidebar.set_export_enabled(has_image and not self._exporting and not self._batching)
         if hasattr(self, "_header_export"):

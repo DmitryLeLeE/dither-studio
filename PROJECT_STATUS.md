@@ -41,7 +41,7 @@
 | Недавние проекты с миниатюрами | Implemented | `gui/recent.py` | `test_gui.py` | — |
 | Pipeline: порядок, enable, duplicate, move | Implemented | `core/pipeline.py` | `test_pipeline.py` | — |
 | Непрозрачность, blend и маска шага | Implemented | `core/pipeline.py`, `core/mask.py`, `gui/params_panel.py` | `test_layers.py`, `test_wave_mask.py` | — |
-| Общая маска холста (web) | Implemented | `docs/app/app.js` (`state.global`), `algorithms.js` (`applyGlobalMask`), `pro.js` (`renderGlobalMask`) | `tests/web/layers.test.cjs`, `project.test.cjs`, `tools/web_mask_check.py` | Только web; в desktop нет, в проекте — ключ `global_mask` (desktop его игнорирует) |
+| Общая маска холста | Implemented | `core/pipeline.py` (`composite_global_mask`), `gui/mask_editor.py`, `gui/mask_page.py`, `docs/app/app.js` (`state.global`) | `tests/test_canvas_mask.py`, `tests/test_gui.py`, `tests/web/layers.test.cjs`, `tools/web_mask_check.py` | Обе версии; ключ `global_mask` в `.dstudio` |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
 | 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 31, паритет параметров |

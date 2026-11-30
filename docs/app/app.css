@@ -1248,6 +1248,22 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .effect-btn:hover .fx-glyph { color: var(--accent); }
 .fx-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .fx-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.paltools {
+  display: flex;
+  gap: 4px;
+  margin: 3px 0 0;
+}
+.paltool {
+  font: 9.5px var(--mono);
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface_2);
+  color: var(--text_dim, inherit);
+  cursor: pointer;
+}
+.paltool:hover { border-color: var(--accent); color: var(--accent); }
+
 .fx-web {
   color: var(--accent);
   font-weight: 700;

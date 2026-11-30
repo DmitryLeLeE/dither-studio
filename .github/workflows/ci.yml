@@ -75,6 +75,7 @@ jobs:
           tests/web/thumbs.test.cjs
           tests/web/vector.test.cjs
           tests/web/chars.test.cjs
+          tests/web/palettes.test.cjs
 
   browser:
     name: Browser smoke (Chromium)

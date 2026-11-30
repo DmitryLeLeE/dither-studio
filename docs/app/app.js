@@ -128,6 +128,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   };
 
   const thumbCache = Object.create(null);
+  // Куда применять импортированную палитру: заполняется при отрисовке строки.
+  let paletteImportTarget = null;
   let thumbQueue = null;
 
   const state = {
@@ -1643,6 +1645,28 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     scheduleRender('commit');
   }
 
+  /* Файл палитры читается один раз на страницу: обработчик не зависит от того,
+   * нажимали ли кнопку «GPL…» — тесты и автотесты подают файл напрямую. */
+  function wirePaletteInput() {
+    const input = $('#paletteFileInput');
+    if (!input || input.dataset.wired) return;
+    input.dataset.wired = '1';
+    input.addEventListener('change', () => {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      file.text().then((text) => {
+        if (!paletteImportTarget) return;
+        try {
+          const colors = DSA_PALETTES.parseGpl(text);
+          paletteImportTarget(colors, `Палитра «${file.name}»`);
+        } catch (error) {
+          announce(`Не удалось прочитать палитру: ${error.message}`, true);
+        }
+      }).catch((error) => announce(`Не удалось прочитать файл: ${error.message}`, true));
+    });
+  }
+
   function renderParamRow(step, param) {
     const value = step.params[param.key];
     if (param.type === 'bool') {
@@ -1750,9 +1774,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const { row, head } = rowShell(param.label);
       const strip = document.createElement('div');
       strip.className = 'palstrip';
+      const customColors = () => {
+        const textParam = (A.effects[step.effect] || { params: [] }).params.find((p) => p.key === 'custom_palette');
+        if (!textParam) return [];
+        try {
+          return DSA_PALETTES.parseHexList(step.params.custom_palette || '');
+        } catch (error) {
+          return [];
+        }
+      };
       const paintStrip = (key) => {
         strip.innerHTML = '';
-        (A.palettes[key] || []).slice(0, 12).forEach((color) => {
+        const source = key === 'custom' ? customColors() : (A.palettes[key] || []);
+        source.slice(0, 12).forEach((color) => {
           const chip = document.createElement('i');
           chip.style.background = color;
           strip.appendChild(chip);
@@ -1782,7 +1816,64 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         onParamInput();
         commitParam();
       });
+      const tools = document.createElement('div');
+      tools.className = 'paltools';
+      const applyCustom = (colors, note) => {
+        const list = DSA_PALETTES.unique(colors).slice(0, 32);
+        if (!list.length) {
+          announce('Палитра пустая — нечего применить.', true);
+          return;
+        }
+        const textParam = (A.effects[step.effect] || { params: [] }).params.find((p) => p.key === 'custom_palette');
+        if (!textParam) {
+          announce('У этого эффекта нет своей палитры.', true);
+          return;
+        }
+        step.params.custom_palette = DSA_PALETTES.toCsv(list);
+        step.params[param.key] = 'custom';
+        select.value = 'custom';
+        name.textContent = 'Своя палитра';
+        paintStrip('custom');
+        announce(`${note}: ${DSA_PALETTES.describe(list)}`);
+        onParamInput();
+        commitParam();
+        // Перерисовываем панель: иначе поле «Своя палитра» показывает старое значение.
+        renderParams();
+      };
+      if (DSA_PALETTES) {
+        const extract = document.createElement('button');
+        extract.type = 'button';
+        extract.className = 'paltool';
+        extract.textContent = 'Из изображения';
+        extract.title = 'Взять палитру из текущего результата (median cut)';
+        extract.addEventListener('click', () => {
+          const source = state.result || (state.sourceCanvas ? state.sourceCanvas : null);
+          if (!source) {
+            announce('Сначала откройте изображение.', true);
+            return;
+          }
+          try {
+            const colors = DSA_PALETTES.extractPalette(source, 8);
+            applyCustom(colors, 'Палитра из изображения');
+          } catch (error) {
+            announce(`Не удалось извлечь палитру: ${error.message}`, true);
+          }
+        });
+        const load = document.createElement('button');
+        load.type = 'button';
+        load.className = 'paltool';
+        load.textContent = 'GPL…';
+        load.title = 'Загрузить палитру GIMP/Inkscape (.gpl) или список hex';
+        paletteImportTarget = applyCustom;
+        wirePaletteInput();
+        load.addEventListener('click', () => {
+          const input = $('#paletteFileInput');
+          if (input) input.click();
+        });
+        tools.append(extract, load);
+      }
       row.append(strip, select);
+      if (tools.childElementCount) row.appendChild(tools);
       return row;
     }
 

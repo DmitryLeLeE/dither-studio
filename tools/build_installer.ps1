@@ -74,8 +74,9 @@ $setup = Join-Path $root "release\DitherStudio-$version-setup.exe"
 if (-not (Test-Path $setup)) { throw "Installer was not produced: $setup" }
 
 $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash
+# Суммы пересчитываются по всем артефактам папки (ZIP + установщик).
+& (Join-Path $root "tools\refresh-checksums.ps1") -ReleaseDir (Join-Path $root "release") -Version $version | Out-Null
 $sums = Join-Path $root "release\SHA256SUMS.txt"
-"$($hash.ToLower())  $(Split-Path -Leaf $setup)" | Set-Content -Encoding ASCII $sums
 Write-Host ""
 Write-Host ("Installer: {0}" -f $setup)
 Write-Host ("Size: {0:N1} MB" -f ((Get-Item $setup).Length / 1MB))

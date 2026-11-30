@@ -37,8 +37,9 @@ Compress-Archive -Path (Join-Path $dist "*") -DestinationPath $zip -CompressionL
 if (-not (Test-Path $zip)) { throw "ZIP was not produced" }
 
 $hash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+# Суммы пересчитываются по всем артефактам папки, а не затираются одной строкой.
+& (Join-Path $root "tools\refresh-checksums.ps1") -ReleaseDir $release -Version $version | Out-Null
 $sums = Join-Path $release "SHA256SUMS.txt"
-"$hash  $(Split-Path -Leaf $zip)" | Set-Content -Encoding ASCII $sums
 $size = (Get-Item $zip).Length / 1MB
 Write-Host ("ZIP: {0}" -f $zip)
 Write-Host ("Size: {0:N1} MB" -f $size)

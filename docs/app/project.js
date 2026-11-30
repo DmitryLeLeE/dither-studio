@@ -18,7 +18,7 @@
 
   var BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'soft_light', 'difference'];
   var TINT_MODES = ['multiply', 'screen', 'overlay', 'soft', 'color'];
-  var MASK_SHAPES = ['rect', 'ellipse'];
+  var MASK_SHAPES = ['rect', 'ellipse', 'poly'];
 
   var DEFAULT_TINT_COLOR = '#00D5FF';
   var DEFAULT_TINT_MODE = 'color';
@@ -198,7 +198,7 @@
     var w = clamp(numberOr(value.w, 0.8), 0.001, 1 - x);
     var h = clamp(numberOr(value.h, 0.8), 0.001, 1 - y);
     var feather = clamp(numberOr(value.feather, 0), 0, 1);
-    return {
+    var result = {
       shape: shape,
       x: round6(x),
       y: round6(y),
@@ -207,6 +207,38 @@
       feather: round6(feather),
       invert: Boolean(value.invert)
     };
+    if (shape === 'poly') {
+      var points = [];
+      if (Array.isArray(value.points)) {
+        value.points.forEach(function (point) {
+          if (!Array.isArray(point) || point.length < 2) return;
+          var px = Number(point[0]);
+          var py = Number(point[1]);
+          if (!Number.isFinite(px) || !Number.isFinite(py)) return;
+          points.push([round6(clamp(px, 0, 1)), round6(clamp(py, 0, 1))]);
+        });
+      }
+      if (points.length < 3) {
+        points = [
+          [result.x, result.y],
+          [round6(x + w), result.y],
+          [round6(x + w), round6(y + h)],
+          [result.x, round6(y + h)]
+        ];
+      }
+      var xs = points.map(function (point) { return point[0]; });
+      var ys = points.map(function (point) { return point[1]; });
+      var x0 = clamp(Math.min.apply(null, xs), 0, 0.999);
+      var y0 = clamp(Math.min.apply(null, ys), 0, 0.999);
+      var x1 = clamp(Math.max.apply(null, xs), 0, 1);
+      var y1 = clamp(Math.max.apply(null, ys), 0, 1);
+      result.x = round6(x0);
+      result.y = round6(y0);
+      result.w = round6(clamp(x1 - x0, 0.001, 1 - x0));
+      result.h = round6(clamp(y1 - y0, 0.001, 1 - y0));
+      result.points = points;
+    }
+    return result;
   }
 
   function normalizeStep(raw, index, used) {

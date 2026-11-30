@@ -3,16 +3,52 @@
 A mask is stored in normalised image coordinates, so it survives preview
 scaling and full-resolution export.  The renderer uses the same alpha field for
 both, which keeps the interactive rectangle aligned with the final image.
+
+Three shapes are supported: an axis-aligned rectangle, an ellipse and a free
+polygon (the lasso / arbitrary shape tool).  A polygon keeps its outline in
+``points`` while ``x/y/w/h`` is the derived bounding box, so the numeric fields
+and the transform handles keep working the same way for all shapes.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 import numpy as np
 
-_SHAPES = {"rect", "ellipse"}
+_SHAPES = {"rect", "ellipse", "poly"}
+_MIN_SIZE = 0.001
+
+
+def _clamp(value: float, low: float, high: float) -> float:
+    return float(min(high, max(low, value)))
+
+
+def _clean_points(raw: Any) -> list[tuple[float, float]]:
+    """Accept ``[[x, y], ...]`` from JSON and keep only finite, in-range pairs."""
+
+    if not isinstance(raw, (list, tuple)):
+        return []
+    points: list[tuple[float, float]] = []
+    for item in raw:
+        if not isinstance(item, (list, tuple)) or len(item) < 2:
+            continue
+        try:
+            x = float(item[0])
+            y = float(item[1])
+        except (TypeError, ValueError):
+            continue
+        if not (np.isfinite(x) and np.isfinite(y)):
+            continue
+        points.append((_clamp(x, 0.0, 1.0), _clamp(y, 0.0, 1.0)))
+    return points
+
+
+def _rect_polygon(x: float, y: float, w: float, h: float) -> list[tuple[float, float]]:
+    x1 = _clamp(x + w, 0.0, 1.0)
+    y1 = _clamp(y + h, 0.0, 1.0)
+    return [(x, y), (x1, y), (x1, y1), (x, y1)]
 
 
 @dataclass
@@ -24,16 +60,52 @@ class StepMask:
     h: float = 0.8
     feather: float = 0.0
     invert: bool = False
+    points: list[tuple[float, float]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if self.shape not in _SHAPES:
             self.shape = "rect"
-        self.x = float(min(0.999, max(0.0, float(self.x))))
-        self.y = float(min(0.999, max(0.0, float(self.y))))
-        self.w = float(min(1.0 - self.x, max(0.001, float(self.w))))
-        self.h = float(min(1.0 - self.y, max(0.001, float(self.h))))
-        self.feather = float(min(1.0, max(0.0, float(self.feather))))
+        self.x = _clamp(float(self.x), 0.0, 0.999)
+        self.y = _clamp(float(self.y), 0.0, 0.999)
+        self.w = _clamp(float(self.w), _MIN_SIZE, 1.0 - self.x)
+        self.h = _clamp(float(self.h), _MIN_SIZE, 1.0 - self.y)
+        self.feather = _clamp(float(self.feather), 0.0, 1.0)
         self.invert = bool(self.invert)
+        if self.shape == "poly":
+            self.points = _clean_points(self.points)
+            if len(self.points) < 3:
+                self.points = _rect_polygon(self.x, self.y, self.w, self.h)
+            self._sync_bbox()
+        else:
+            self.points = []
+
+    # -- geometry ---------------------------------------------------------
+    def _sync_bbox(self) -> None:
+        xs = [point[0] for point in self.points]
+        ys = [point[1] for point in self.points]
+        x0 = _clamp(min(xs), 0.0, 0.999)
+        y0 = _clamp(min(ys), 0.0, 0.999)
+        x1 = _clamp(max(xs), 0.0, 1.0)
+        y1 = _clamp(max(ys), 0.0, 1.0)
+        self.x = x0
+        self.y = y0
+        self.w = _clamp(x1 - x0, _MIN_SIZE, 1.0 - x0)
+        self.h = _clamp(y1 - y0, _MIN_SIZE, 1.0 - y0)
+
+    def scaled_points(self, x: float, y: float, w: float, h: float) -> list[tuple[float, float]]:
+        """Map the current outline into a new bounding box."""
+
+        if not self.points:
+            return _rect_polygon(x, y, w, h)
+        old_w = max(_MIN_SIZE, self.w)
+        old_h = max(_MIN_SIZE, self.h)
+        return [
+            (
+                _clamp(x + (px - self.x) / old_w * w, 0.0, 1.0),
+                _clamp(y + (py - self.y) / old_h * h, 0.0, 1.0),
+            )
+            for px, py in self.points
+        ]
 
     @property
     def x1(self) -> float:
@@ -43,8 +115,9 @@ class StepMask:
     def y1(self) -> float:
         return min(1.0, self.y + self.h)
 
+    # -- serialisation ----------------------------------------------------
     def to_dict(self) -> dict[str, Any]:
-        return {
+        data: dict[str, Any] = {
             "shape": self.shape,
             "x": round(self.x, 6),
             "y": round(self.y, 6),
@@ -53,6 +126,9 @@ class StepMask:
             "feather": round(self.feather, 6),
             "invert": self.invert,
         }
+        if self.shape == "poly":
+            data["points"] = [[round(px, 6), round(py, 6)] for px, py in self.points]
+        return data
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any] | None) -> "StepMask | None":
@@ -60,7 +136,7 @@ class StepMask:
             return None
         if not isinstance(data, Mapping):
             raise ValueError("Маска шага должна быть объектом")
-        allowed = {"shape", "x", "y", "w", "h", "feather", "invert"}
+        allowed = {"shape", "x", "y", "w", "h", "feather", "invert", "points"}
         unknown = set(data) - allowed
         if unknown:
             raise ValueError(f"Неизвестные поля маски: {', '.join(sorted(unknown))}")
@@ -72,6 +148,7 @@ class StepMask:
             h=data.get("h", 0.8),
             feather=data.get("feather", 0.0),
             invert=data.get("invert", False),
+            points=_clean_points(data.get("points")),
         )
 
     def copy(self) -> "StepMask":
@@ -83,13 +160,24 @@ class StepMask:
             h=self.h,
             feather=self.feather,
             invert=self.invert,
+            points=list(self.points),
         )
 
+    # -- alpha field ------------------------------------------------------
     def alpha(self, width: int, height: int) -> np.ndarray:
         """Return a float32 (H, W) alpha field with a soft optional edge."""
 
         width = max(1, int(width))
         height = max(1, int(height))
+        if self.shape == "poly":
+            alpha = self._polygon_alpha(width, height)
+        else:
+            alpha = self._shape_alpha(width, height)
+        if self.invert:
+            alpha = 1.0 - alpha
+        return alpha.astype(np.float32, copy=False)
+
+    def _shape_alpha(self, width: int, height: int) -> np.ndarray:
         yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
         nx = (xx + 0.5) / width
         ny = (yy + 0.5) / height
@@ -112,6 +200,18 @@ class StepMask:
         else:
             alpha = np.clip(edge_px / feather_px, 0.0, 1.0).astype(np.float32)
             alpha = alpha * alpha * (3.0 - 2.0 * alpha)
-        if self.invert:
-            alpha = 1.0 - alpha
-        return alpha.astype(np.float32, copy=False)
+        return alpha
+
+    def _polygon_alpha(self, width: int, height: int) -> np.ndarray:
+        """Rasterise the outline with Pillow, then blur it for a soft edge."""
+
+        from PIL import Image, ImageDraw, ImageFilter
+
+        canvas = Image.new("L", (width, height), 0)
+        coordinates = [(px * width, py * height) for px, py in self.points]
+        if len(coordinates) >= 3:
+            ImageDraw.Draw(canvas).polygon(coordinates, fill=255)
+        feather_px = self.feather * min(width, height) * 0.5
+        if feather_px >= 0.5:
+            canvas = canvas.filter(ImageFilter.GaussianBlur(float(feather_px)))
+        return np.asarray(canvas, dtype=np.float32) / 255.0

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from typing import Optional
 
 import numpy as np
@@ -45,6 +46,57 @@ def _checker_brush() -> QBrush:
     return QBrush(pixmap)
 
 
+# Photoshop-style transform handles: eight squares around the selection box.
+_HANDLES: tuple[tuple[str, float, float], ...] = (
+    ("nw", 0.0, 0.0),
+    ("n", 0.5, 0.0),
+    ("ne", 1.0, 0.0),
+    ("e", 1.0, 0.5),
+    ("se", 1.0, 1.0),
+    ("s", 0.5, 1.0),
+    ("sw", 0.0, 1.0),
+    ("w", 0.0, 0.5),
+)
+_HANDLE_CURSORS = {
+    "nw": Qt.CursorShape.SizeFDiagCursor,
+    "se": Qt.CursorShape.SizeFDiagCursor,
+    "ne": Qt.CursorShape.SizeBDiagCursor,
+    "sw": Qt.CursorShape.SizeBDiagCursor,
+    "n": Qt.CursorShape.SizeVerCursor,
+    "s": Qt.CursorShape.SizeVerCursor,
+    "e": Qt.CursorShape.SizeHorCursor,
+    "w": Qt.CursorShape.SizeHorCursor,
+}
+_HANDLE_SIZE = 9.0
+_HIT_RADIUS = 10.0
+_MIN_NORM = 0.002
+
+
+def _points_of(mask: dict) -> list[QPointF]:
+    raw = mask.get("points") or []
+    points: list[QPointF] = []
+    for item in raw:
+        if isinstance(item, (list, tuple)) and len(item) >= 2:
+            points.append(QPointF(float(item[0]), float(item[1])))
+    if len(points) < 3:
+        x = float(mask.get("x", 0.0))
+        y = float(mask.get("y", 0.0))
+        w = float(mask.get("w", 1.0))
+        h = float(mask.get("h", 1.0))
+        points = [QPointF(x, y), QPointF(x + w, y), QPointF(x + w, y + h), QPointF(x, y + h)]
+    return points
+
+
+def _is_poly(mask: dict) -> bool:
+    return str(mask.get("shape", "rect")) == "poly"
+
+
+def _bbox(points: list[QPointF]) -> tuple[float, float, float, float]:
+    xs = [point.x() for point in points]
+    ys = [point.y() for point in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 class PreviewWidget(QWidget):
     zoomChanged = Signal(float)
     maskChanged = Signal(dict)
@@ -74,6 +126,13 @@ class PreviewWidget(QWidget):
         self._drag_mask: str | None = None
         self._drag_guide = False
         self._mask_start: dict | None = None
+        self._drag_handle: str | None = None
+        self._drag_vertex: int | None = None
+        self._lasso: list[QPointF] = []
+        self._poly_pending: list[QPointF] = []
+        self._poly_cursor: QPointF | None = None
+        self._mask_draw_mode = False
+        self._drag_hint: str | None = None
         self._press_norm: QPointF | None = None
         self._last_mouse = QPointF()
         self._bottom_inset = 0
@@ -109,7 +168,19 @@ class PreviewWidget(QWidget):
         self._split = 0.5
         self._mask = None
         self._wave = None
+        self._reset_mask_gesture()
         self.update()
+
+    def _reset_mask_gesture(self) -> None:
+        self._drag_mask = None
+        self._drag_handle = None
+        self._drag_vertex = None
+        self._mask_start = None
+        self._lasso = []
+        self._poly_pending = []
+        self._poly_cursor = None
+        self._drag_hint = None
+        self._press_norm = None
 
     @property
     def has_image(self) -> bool:
@@ -137,6 +208,9 @@ class PreviewWidget(QWidget):
 
         self._mask = dict(mask) if mask else None
         self._wave = dict(wave) if wave else None
+        if self._mask is None:
+            self._reset_mask_gesture()
+            self._mask_draw_mode = False
         self.update()
 
     def mask_overlay(self) -> dict | None:
@@ -144,6 +218,19 @@ class PreviewWidget(QWidget):
 
     def wave_overlay(self) -> dict | None:
         return dict(self._wave) if self._wave else None
+
+    def start_mask_draw(self) -> None:
+        """Arm the lasso/polygon tool for the next canvas gesture."""
+
+        if self._mask is None:
+            return
+        self._mask_draw_mode = True
+        self._lasso = []
+        self._poly_pending = []
+        self._poly_cursor = None
+        self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self.update()
 
     @property
     def compare(self) -> bool:
@@ -266,34 +353,121 @@ class PreviewWidget(QWidget):
         self._paint_overlays(painter, rect)
         painter.end()
 
+    def _screen_point(self, rect: QRectF, point: QPointF) -> QPointF:
+        return QPointF(rect.left() + rect.width() * point.x(), rect.top() + rect.height() * point.y())
+
+    def _mask_path_screen(self, mask: dict, rect: QRectF) -> QPainterPath:
+        path = QPainterPath()
+        path.setFillRule(Qt.FillRule.OddEvenFill)
+        if _is_poly(mask):
+            points = [self._screen_point(rect, point) for point in _points_of(mask)]
+            if len(points) >= 3:
+                path.moveTo(points[0])
+                for point in points[1:]:
+                    path.lineTo(point)
+                path.closeSubpath()
+            return path
+        shape_rect = QRectF(
+            rect.left() + rect.width() * float(mask["x"]),
+            rect.top() + rect.height() * float(mask["y"]),
+            rect.width() * float(mask["w"]),
+            rect.height() * float(mask["h"]),
+        )
+        if mask.get("shape") == "ellipse":
+            path.addEllipse(shape_rect)
+        else:
+            path.addRect(shape_rect)
+        return path
+
     def _paint_overlays(self, painter: QPainter, rect: QRectF) -> None:
         if self._mask is not None:
             mask = self._mask
-            shape_rect = QRectF(
-                rect.left() + rect.width() * float(mask["x"]),
-                rect.top() + rect.height() * float(mask["y"]),
-                rect.width() * float(mask["w"]),
-                rect.height() * float(mask["h"]),
-            )
+            path = self._mask_path_screen(mask, rect)
             accent = QColor(COLORS["accent"])
-            fill = QColor(accent)
-            fill.setAlpha(22)
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            outside = QPainterPath()
+            outside.addRect(rect)
+            outside = outside.subtracted(path)
+            shade = QColor(32, 10, 20, 107)
+            painter.fillPath(outside, shade)
+            # Marching ants: a dark hairline under a dashed white one reads on
+            # both light and dark pictures, like a classic selection outline.
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(0, 0, 0, 170), 1.0))
+            painter.drawPath(path)
+            ants = QPen(QColor(255, 255, 255), 1.0, Qt.PenStyle.DashLine)
+            ants.setDashPattern([4.0, 4.0])
+            painter.setPen(ants)
+            painter.drawPath(path)
+
+            painter.setPen(QPen(accent, 1.4))
+            painter.setBrush(QColor(COLORS["surface"]))
+            for name, fx, fy in _HANDLES:
+                center = QPointF(
+                    rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
+                    rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
+                )
+                painter.drawRect(
+                    QRectF(
+                        center.x() - _HANDLE_SIZE / 2.0,
+                        center.y() - _HANDLE_SIZE / 2.0,
+                        _HANDLE_SIZE,
+                        _HANDLE_SIZE,
+                    )
+                )
+            if _is_poly(mask):
+                painter.setPen(QPen(accent, 1.6))
+                painter.setBrush(QColor(COLORS["accent"]))
+                for point in _points_of(mask):
+                    center = self._screen_point(rect, point)
+                    painter.drawEllipse(center, 3.2, 3.2)
+                painter.setBrush(QColor(COLORS["surface"]))
+            painter.restore()
+
+        if self._lasso:
             painter.save()
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             path = QPainterPath()
-            if mask.get("shape") == "ellipse":
-                path.addEllipse(shape_rect)
-            else:
-                path.addRect(shape_rect)
-            painter.fillPath(path, fill)
-            pen = QPen(accent, 1.5, Qt.PenStyle.DashLine)
-            painter.setPen(pen)
+            first = self._screen_point(rect, self._lasso[0])
+            path.moveTo(first)
+            for point in self._lasso[1:]:
+                path.lineTo(self._screen_point(rect, point))
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(0, 0, 0, 170), 1.0))
             painter.drawPath(path)
-            painter.setPen(QPen(accent, 2))
-            painter.setBrush(QColor(COLORS["surface"]))
-            handle_y = shape_rect.center().y()
-            painter.drawRect(QRectF(shape_rect.right() - 4, handle_y - 6, 8, 12))
+            ants = QPen(QColor(255, 255, 255), 1.2, Qt.PenStyle.DashLine)
+            ants.setDashPattern([4.0, 4.0])
+            painter.setPen(ants)
+            painter.drawPath(path)
+            painter.setBrush(QColor(COLORS["accent"]))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.drawEllipse(first, 3.5, 3.5)
             painter.restore()
+
+        if self._poly_pending:
+            painter.save()
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            path = QPainterPath()
+            first = self._screen_point(rect, self._poly_pending[0])
+            path.moveTo(first)
+            for point in self._poly_pending[1:]:
+                path.lineTo(self._screen_point(rect, point))
+            if self._poly_cursor is not None:
+                path.lineTo(self._screen_point(rect, self._poly_cursor))
+            path.lineTo(first)
+            fill = QColor(COLORS["accent"])
+            fill.setAlpha(20)
+            painter.fillPath(path, fill)
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(COLORS["accent"]), 1.4, Qt.PenStyle.DashLine))
+            painter.drawPath(path)
+            painter.setBrush(QColor(COLORS["surface"]))
+            painter.setPen(QPen(QColor(COLORS["accent"]), 1.4))
+            for point in self._poly_pending:
+                painter.drawEllipse(self._screen_point(rect, point), 3.5, 3.5)
+            painter.restore()
+
         if self._wave is not None:
             direction = self._wave.get("direction", "vertical")
             position = float(self._wave.get("position", 0.5))
@@ -313,6 +487,36 @@ class PreviewWidget(QWidget):
                 painter.setPen(QPen(accent, 2))
                 painter.drawRect(QRectF(x - 4, rect.center().y() - 6, 8, 12))
             painter.restore()
+
+        if self._drag_hint and self._mask is not None:
+            self._paint_hint(painter, rect)
+
+    def _paint_hint(self, painter: QPainter, rect: QRectF) -> None:
+        assert self._drag_hint is not None
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        font = painter.font()
+        font.setPixelSize(11)
+        painter.setFont(font)
+        metrics = painter.fontMetrics()
+        text = self._drag_hint
+        width = metrics.horizontalAdvance(text) + 14.0
+        height = metrics.height() + 8.0
+        x = rect.left() + rect.width() * float(self._mask["x"])
+        y = rect.top() + rect.height() * float(self._mask["y"]) - height - 8.0
+        if y < rect.top() + 2.0:
+            y = rect.top() + rect.height() * (float(self._mask["y"]) + float(self._mask["h"])) + 8.0
+        x = min(max(rect.left() + 2.0, x), rect.right() - width - 2.0)
+        y = min(max(rect.top() + 2.0, y), rect.bottom() - height - 2.0)
+        badge = QRectF(x, y, width, height)
+        background = QColor(COLORS["surface"])
+        background.setAlpha(235)
+        painter.setBrush(background)
+        painter.setPen(QPen(QColor(COLORS["line"]), 1.0))
+        painter.drawRoundedRect(badge, 4.0, 4.0)
+        painter.setPen(QColor(COLORS["text"]))
+        painter.drawText(badge.adjusted(7.0, 0.0, -5.0, 0.0), Qt.AlignmentFlag.AlignVCenter, text)
+        painter.restore()
 
     def _paint_empty(self, painter: QPainter) -> None:
         painter.setPen(QColor(COLORS["muted"]))
@@ -355,25 +559,31 @@ class PreviewWidget(QWidget):
                 self.setCursor(self._wave_cursor())
                 return
             if self._mask is not None:
+                norm = self._normalized(position)
+                if self._poly_pending:
+                    if norm is not None:
+                        self._add_polygon_point(norm)
+                    return
+                if self._mask_draw_mode and norm is not None:
+                    self._start_new_mask(norm, event.modifiers())
+                    return
                 hit = self._mask_hit(position)
                 if hit is not None:
-                    self._drag_mask = hit
-                    self._mask_start = dict(self._mask)
-                    self._press_norm = self._normalized(position)
+                    if hit.startswith("v:"):
+                        self._drag_vertex = int(hit[2:])
+                        self._mask_start = dict(self._mask)
+                        self._press_norm = norm
+                    elif hit.startswith("h:"):
+                        self._drag_handle = hit[2:]
+                        self._mask_start = dict(self._mask)
+                        self._press_norm = norm
+                    else:
+                        self._drag_mask = "move"
+                        self._mask_start = dict(self._mask)
+                        self._press_norm = norm
                     return
-                norm = self._normalized(position)
                 if norm is not None:
-                    self._drag_mask = "draw"
-                    self._mask_start = {
-                        "shape": self._mask.get("shape", "rect"),
-                        "x": norm.x(),
-                        "y": norm.y(),
-                        "w": 0.001,
-                        "h": 0.001,
-                        "feather": self._mask.get("feather", 0.0),
-                        "invert": self._mask.get("invert", False),
-                    }
-                    self._press_norm = norm
+                    self._start_new_mask(norm, event.modifiers())
                     return
             self._dragging_pan = True
             self._last_mouse = position
@@ -382,6 +592,41 @@ class PreviewWidget(QWidget):
             self._dragging_pan = True
             self._last_mouse = position
             self.setCursor(QCursor(Qt.CursorShape.ClosedHandCursor))
+
+    def _start_new_mask(self, norm: QPointF, modifiers: Qt.KeyboardModifier) -> None:
+        assert self._mask is not None
+        self._press_norm = norm
+        self._mask_start = dict(self._mask)
+        if _is_poly(self._mask):
+            self._lasso = [QPointF(norm)]
+            self._drag_mask = "lasso"
+        else:
+            self._drag_mask = "draw"
+        self._mask_draw_mode = False
+        self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+
+    def _add_polygon_point(self, norm: QPointF) -> None:
+        if len(self._poly_pending) >= 3:
+            rect = self._image_rect()
+            first = self._screen_point(rect, self._poly_pending[0])
+            cursor = self._screen_point(rect, norm)
+            if math.hypot(first.x() - cursor.x(), first.y() - cursor.y()) <= 12.0:
+                self._finish_polygon()
+                return
+        self._poly_pending.append(QPointF(norm))
+        self._poly_cursor = QPointF(norm)
+        self.update()
+
+    def _finish_polygon(self) -> None:
+        if len(self._poly_pending) < 3:
+            self._poly_pending = []
+            self._poly_cursor = None
+            self.update()
+            return
+        points = self._simplify(self._poly_pending)
+        self._poly_pending = []
+        self._poly_cursor = None
+        self._emit_polygon(points, simplify=False)
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
         position = event.position()
@@ -400,28 +645,20 @@ class PreviewWidget(QWidget):
                 self.guideMoved.emit(value)
                 self.update()
             return
-        if self._drag_mask and self._mask is not None and self._press_norm is not None:
+        if self._poly_pending:
+            norm = self._normalized(position)
+            self._poly_cursor = norm
+            self.update()
+            return
+        if (self._drag_mask or self._drag_handle is not None or self._drag_vertex is not None) and (
+            self._mask is not None and self._press_norm is not None
+        ):
             norm = self._normalized(position)
             if norm is not None:
-                start = self._mask_start or dict(self._mask)
-                if self._drag_mask == "right":
-                    width = float(min(1.0 - start["x"], max(0.02, norm.x() - start["x"])))
-                    self._mask["w"] = width
-                elif self._drag_mask == "draw":
-                    x0 = float(min(self._press_norm.x(), norm.x()))
-                    y0 = float(min(self._press_norm.y(), norm.y()))
-                    x1 = float(max(self._press_norm.x(), norm.x()))
-                    y1 = float(max(self._press_norm.y(), norm.y()))
-                    self._mask["x"] = max(0.0, min(0.999, x0))
-                    self._mask["y"] = max(0.0, min(0.999, y0))
-                    self._mask["w"] = max(0.001, min(1.0 - self._mask["x"], x1 - x0))
-                    self._mask["h"] = max(0.001, min(1.0 - self._mask["y"], y1 - y0))
+                if self._drag_mask == "lasso":
+                    self._extend_lasso(position, norm)
                 else:
-                    dx = norm.x() - self._press_norm.x()
-                    dy = norm.y() - self._press_norm.y()
-                    self._mask["x"] = float(min(1.0 - start["w"], max(0.0, start["x"] + dx)))
-                    self._mask["y"] = float(min(1.0 - start["h"], max(0.0, start["y"] + dy)))
-                self.maskChanged.emit(dict(self._mask))
+                    self._update_mask_drag(norm, event.modifiers())
                 self.update()
             return
         if self._dragging_pan:
@@ -431,28 +668,380 @@ class PreviewWidget(QWidget):
             self._fit_mode = False
             self.update()
             return
-        if self._compare and self.has_image and abs(position.x() - self._split_screen_x()) <= 14:
-            self.setCursor(QCursor(Qt.CursorShape.SplitHCursor))
-        elif self._wave is not None and self._near_wave(position):
-            self.setCursor(self._wave_cursor())
-        elif self._mask is not None and self._mask_hit(position) == "right":
-            self.setCursor(QCursor(Qt.CursorShape.SizeHorCursor))
-        elif self._mask is not None and self._mask_hit(position) == "move":
-            self.setCursor(QCursor(Qt.CursorShape.SizeAllCursor))
-        else:
-            self.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
+        self._update_cursor(position)
+
+    def _extend_lasso(self, position: QPointF, norm: QPointF) -> None:
+        if not self._lasso:
+            self._lasso = [QPointF(norm)]
+            return
+        rect = self._image_rect()
+        last = self._screen_point(rect, self._lasso[-1])
+        if math.hypot(position.x() - last.x(), position.y() - last.y()) >= 2.0:
+            self._lasso.append(QPointF(norm))
+
+    def _update_mask_drag(self, norm: QPointF, modifiers: Qt.KeyboardModifier) -> None:
+        assert self._mask is not None and self._mask_start is not None and self._press_norm is not None
+        start = self._mask_start
+        shift = bool(modifiers & Qt.KeyboardModifier.ShiftModifier)
+        alt = bool(modifiers & Qt.KeyboardModifier.AltModifier)
+        if self._drag_vertex is not None:
+            points = _points_of(start)
+            index = max(0, min(len(points) - 1, self._drag_vertex))
+            points[index] = QPointF(
+                min(1.0, max(0.0, norm.x())),
+                min(1.0, max(0.0, norm.y())),
+            )
+            self._emit_polygon(points, source=start, simplify=False)
+            return
+        if self._drag_handle is not None:
+            box = self._resize_box(start, self._drag_handle, norm, shift, alt)
+            if _is_poly(start):
+                points = self._scaled_points(start, box)
+                self._emit_polygon(points, source=start, simplify=False)
+            else:
+                self._mask = {
+                    "shape": start.get("shape", "rect"),
+                    "x": box[0],
+                    "y": box[1],
+                    "w": box[2],
+                    "h": box[3],
+                    "feather": start.get("feather", 0.0),
+                    "invert": start.get("invert", False),
+                }
+                self._set_hint(box)
+                self.maskChanged.emit(dict(self._mask))
+            return
+        if self._drag_mask == "move":
+            dx = norm.x() - self._press_norm.x()
+            dy = norm.y() - self._press_norm.y()
+            box = self._clamp_box(
+                float(start["x"]) + dx,
+                float(start["y"]) + dy,
+                float(start["w"]),
+                float(start["h"]),
+            )
+            if _is_poly(start):
+                points = self._translated_points(start, box[0] - float(start["x"]), box[1] - float(start["y"]))
+                self._emit_polygon(points, source=start, simplify=False)
+            else:
+                self._mask = {
+                    "shape": start.get("shape", "rect"),
+                    "x": box[0],
+                    "y": box[1],
+                    "w": box[2],
+                    "h": box[3],
+                    "feather": start.get("feather", 0.0),
+                    "invert": start.get("invert", False),
+                }
+                self._set_hint(box)
+                self.maskChanged.emit(dict(self._mask))
+            return
+        if self._drag_mask == "draw":
+            dx = float(norm.x() - self._press_norm.x())
+            dy = float(norm.y() - self._press_norm.y())
+            width_px, height_px = self._full_size
+            if shift:
+                # A square in image pixels, like the marquee tool with Shift.
+                side = max(abs(dx) * max(1, width_px), abs(dy) * max(1, height_px))
+                dx = math.copysign(side / max(1, width_px), dx or 1.0)
+                dy = math.copysign(side / max(1, height_px), dy or 1.0)
+            if alt:
+                x0 = self._press_norm.x() - abs(dx)
+                x1 = self._press_norm.x() + abs(dx)
+                y0 = self._press_norm.y() - abs(dy)
+                y1 = self._press_norm.y() + abs(dy)
+            else:
+                x0 = min(self._press_norm.x(), self._press_norm.x() + dx)
+                x1 = max(self._press_norm.x(), self._press_norm.x() + dx)
+                y0 = min(self._press_norm.y(), self._press_norm.y() + dy)
+                y1 = max(self._press_norm.y(), self._press_norm.y() + dy)
+            box = self._clamp_box(x0, y0, x1 - x0, y1 - y0)
+            self._mask = {
+                "shape": start.get("shape", "rect"),
+                "x": box[0],
+                "y": box[1],
+                "w": box[2],
+                "h": box[3],
+                "feather": start.get("feather", 0.0),
+                "invert": start.get("invert", False),
+            }
+            self._set_hint(box)
+            self.maskChanged.emit(dict(self._mask))
+
+    def _clamp_box(self, x: float, y: float, w: float, h: float) -> tuple[float, float, float, float]:
+        x = min(1.0 - _MIN_NORM, max(0.0, x))
+        y = min(1.0 - _MIN_NORM, max(0.0, y))
+        w = min(1.0 - x, max(_MIN_NORM, w))
+        h = min(1.0 - y, max(_MIN_NORM, h))
+        return x, y, w, h
+
+    def _resize_box(
+        self,
+        start: dict,
+        handle: str,
+        norm: QPointF,
+        shift: bool,
+        alt: bool,
+    ) -> tuple[float, float, float, float]:
+        x0 = float(start["x"])
+        y0 = float(start["y"])
+        x1 = x0 + float(start["w"])
+        y1 = y0 + float(start["h"])
+        cx = (x0 + x1) / 2.0
+        cy = (y0 + y1) / 2.0
+        nx = min(1.0, max(0.0, norm.x()))
+        ny = min(1.0, max(0.0, norm.y()))
+        left, right, top, bottom = x0, x1, y0, y1
+        if "w" in handle:
+            left = nx
+            if alt:
+                right = 2.0 * cx - nx
+        if "e" in handle:
+            right = nx
+            if alt:
+                left = 2.0 * cx - nx
+        if "n" in handle:
+            top = ny
+            if alt:
+                bottom = 2.0 * cy - ny
+        if "s" in handle:
+            bottom = ny
+            if alt:
+                top = 2.0 * cy - ny
+        if shift and len(handle) == 2:
+            width_px, height_px = self._full_size
+            aspect = (float(start["w"]) * max(1, width_px)) / max(
+                1.0, float(start["h"]) * max(1, height_px)
+            )
+            width = abs(right - left) * max(1, width_px)
+            height = abs(bottom - top) * max(1, height_px)
+            if aspect <= 0.0:
+                aspect = 1.0
+            if width >= height * aspect:
+                height = width / aspect
+            else:
+                width = height * aspect
+            sign_x = 1.0 if right >= left else -1.0
+            sign_y = 1.0 if bottom >= top else -1.0
+            if "w" in handle:
+                left = right - sign_x * width / max(1, width_px)
+            else:
+                right = left + sign_x * width / max(1, width_px)
+            if "n" in handle:
+                top = bottom - sign_y * height / max(1, height_px)
+            else:
+                bottom = top + sign_y * height / max(1, height_px)
+        left = min(max(0.0, left), 1.0 - _MIN_NORM)
+        top = min(max(0.0, top), 1.0 - _MIN_NORM)
+        right = min(max(left + _MIN_NORM, right), 1.0)
+        bottom = min(max(top + _MIN_NORM, bottom), 1.0)
+        return left, top, right - left, bottom - top
+
+    def _scaled_points(self, source: dict, box: tuple[float, float, float, float]) -> list[QPointF]:
+        points = _points_of(source)
+        old_x = float(source["x"])
+        old_y = float(source["y"])
+        old_w = max(_MIN_NORM, float(source["w"]))
+        old_h = max(_MIN_NORM, float(source["h"]))
+        x, y, w, h = box
+        return [
+            QPointF(
+                min(1.0, max(0.0, x + (point.x() - old_x) / old_w * w)),
+                min(1.0, max(0.0, y + (point.y() - old_y) / old_h * h)),
+            )
+            for point in points
+        ]
+
+    def _translated_points(self, source: dict, dx: float, dy: float) -> list[QPointF]:
+        return [
+            QPointF(
+                min(1.0, max(0.0, point.x() + dx)),
+                min(1.0, max(0.0, point.y() + dy)),
+            )
+            for point in _points_of(source)
+        ]
+
+    def _emit_polygon(
+        self,
+        points: list[QPointF],
+        source: dict | None = None,
+        *,
+        simplify: bool = True,
+    ) -> None:
+        if simplify:
+            points = self._simplify(points)
+        if len(points) < 3:
+            return
+        x0, y0, x1, y1 = _bbox(points)
+        box = self._clamp_box(x0, y0, x1 - x0, y1 - y0)
+        start = source or self._mask_start or self._mask or {}
+        self._mask = {
+            "shape": "poly",
+            "x": box[0],
+            "y": box[1],
+            "w": box[2],
+            "h": box[3],
+            "feather": float(start.get("feather", 0.0)) if isinstance(start, dict) else 0.0,
+            "invert": bool(start.get("invert", False)) if isinstance(start, dict) else False,
+            "points": [[point.x(), point.y()] for point in points],
+        }
+        self._set_hint(box)
+        self.maskChanged.emit(dict(self._mask))
+
+    def _set_hint(self, box: tuple[float, float, float, float]) -> None:
+        width = int(round(box[2] * self._full_size[0]))
+        height = int(round(box[3] * self._full_size[1]))
+        self._drag_hint = f"{width} × {height} px"
+
+    def _simplify(self, points: list[QPointF]) -> list[QPointF]:
+        if len(points) <= 3:
+            return [QPointF(point) for point in points]
+        rect = self._image_rect()
+        sx = max(1.0, rect.width())
+        sy = max(1.0, rect.height())
+
+        def distance(point: QPointF, start: QPointF, end: QPointF) -> float:
+            px, py = point.x() * sx, point.y() * sy
+            ax, ay = start.x() * sx, start.y() * sy
+            bx, by = end.x() * sx, end.y() * sy
+            dx, dy = bx - ax, by - ay
+            if dx == 0.0 and dy == 0.0:
+                return math.hypot(px - ax, py - ay)
+            t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+            return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+        def rdp(seq: list[QPointF], epsilon: float) -> list[QPointF]:
+            if len(seq) < 3:
+                return list(seq)
+            start, end = seq[0], seq[-1]
+            worst = 0.0
+            index = 0
+            for i in range(1, len(seq) - 1):
+                value = distance(seq[i], start, end)
+                if value > worst:
+                    worst = value
+                    index = i
+            if worst > epsilon:
+                left = rdp(seq[: index + 1], epsilon)
+                right = rdp(seq[index:], epsilon)
+                return left[:-1] + right
+            return [start, end]
+
+        simplified = rdp(points, 1.2)
+        return simplified if len(simplified) >= 3 else [QPointF(point) for point in points]
 
     def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if self._drag_mask == "lasso" and self._lasso:
+            points = self._lasso
+            self._lasso = []
+            if len(points) >= 3 and self._polygon_area(points) > 1e-6:
+                self._emit_polygon(points)
+            elif self._press_norm is not None:
+                self._poly_pending = [QPointF(self._press_norm)]
+                self._poly_cursor = QPointF(self._press_norm)
+            self.update()
         self._dragging_pan = False
         self._dragging_split = False
         self._drag_mask = None
         self._drag_guide = False
+        self._drag_handle = None
+        self._drag_vertex = None
         self._mask_start = None
         self._press_norm = None
-        self.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
+        self._drag_hint = None
+        self._update_cursor(event.position())
+        self.update()
+
+    def _polygon_area(self, points: list[QPointF]) -> float:
+        area = 0.0
+        for index, point in enumerate(points):
+            nxt = points[(index + 1) % len(points)]
+            area += point.x() * nxt.y() - nxt.x() * point.y()
+        return abs(area) / 2.0
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802
+        if self._mask is not None:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                if self._poly_pending:
+                    self._finish_polygon()
+                    return
+            if event.key() == Qt.Key.Key_Escape:
+                if self._poly_pending or self._lasso:
+                    self._poly_pending = []
+                    self._poly_cursor = None
+                    self._lasso = []
+                    self._update_cursor(self._last_mouse)
+                    self.update()
+                    return
+            if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down):
+                step = 10.0 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1.0
+                dx = 0.0
+                dy = 0.0
+                if event.key() == Qt.Key.Key_Left:
+                    dx = -step / max(1, self._full_size[0])
+                elif event.key() == Qt.Key.Key_Right:
+                    dx = step / max(1, self._full_size[0])
+                elif event.key() == Qt.Key.Key_Up:
+                    dy = -step / max(1, self._full_size[1])
+                else:
+                    dy = step / max(1, self._full_size[1])
+                self._nudge_mask(dx, dy)
+                return
+        super().keyPressEvent(event)
+
+    def _nudge_mask(self, dx: float, dy: float) -> None:
+        if self._mask is None:
+            return
+        start = dict(self._mask)
+        box = self._clamp_box(
+            float(start["x"]) + dx,
+            float(start["y"]) + dy,
+            float(start["w"]),
+            float(start["h"]),
+        )
+        if _is_poly(start):
+            points = self._translated_points(start, box[0] - float(start["x"]), box[1] - float(start["y"]))
+            self._emit_polygon(points, source=start, simplify=False)
+        else:
+            self._mask = {
+                "shape": start.get("shape", "rect"),
+                "x": box[0],
+                "y": box[1],
+                "w": box[2],
+                "h": box[3],
+                "feather": start.get("feather", 0.0),
+                "invert": start.get("invert", False),
+            }
+            self.maskChanged.emit(dict(self._mask))
+        self.update()
 
     def mouseDoubleClickEvent(self, event) -> None:  # noqa: N802
+        if self._poly_pending:
+            self._finish_polygon()
+            return
         self.fit()
+
+    def _update_cursor(self, position: QPointF) -> None:
+        self._last_mouse = position
+        if self._compare and self.has_image and abs(position.x() - self._split_screen_x()) <= 14:
+            self.setCursor(QCursor(Qt.CursorShape.SplitHCursor))
+        elif self._wave is not None and self._near_wave(position):
+            self.setCursor(self._wave_cursor())
+        elif self._poly_pending or self._lasso or self._mask_draw_mode:
+            self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+        elif self._mask is not None:
+            hit = self._mask_hit(position)
+            if hit is not None:
+                if hit.startswith("v:"):
+                    self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+                elif hit.startswith("h:"):
+                    self.setCursor(QCursor(_HANDLE_CURSORS.get(hit[2:], Qt.CursorShape.ArrowCursor)))
+                else:
+                    self.setCursor(QCursor(Qt.CursorShape.SizeAllCursor))
+            else:
+                self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+        else:
+            self.setCursor(QCursor(Qt.CursorShape.ArrowCursor))
 
     def _split_screen_x(self) -> float:
         rect = self._image_rect()
@@ -479,14 +1068,23 @@ class PreviewWidget(QWidget):
         )
 
     def _mask_hit(self, position: QPointF) -> str | None:
-        shape_rect = self._mask_rect_screen()
-        if shape_rect is None:
+        if self._mask is None:
             return None
-        if abs(position.x() - shape_rect.right()) <= 12 and (
-            shape_rect.top() - 10 <= position.y() <= shape_rect.bottom() + 10
-        ):
-            return "right"
-        if shape_rect.contains(position):
+        rect = self._image_rect()
+        mask = self._mask
+        if _is_poly(mask):
+            for index, point in enumerate(_points_of(mask)):
+                center = self._screen_point(rect, point)
+                if math.hypot(position.x() - center.x(), position.y() - center.y()) <= 8.0:
+                    return f"v:{index}"
+        for name, fx, fy in _HANDLES:
+            center = QPointF(
+                rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
+                rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),
+            )
+            if math.hypot(position.x() - center.x(), position.y() - center.y()) <= _HIT_RADIUS:
+                return f"h:{name}"
+        if self._mask_path_screen(mask, rect).contains(position):
             return "move"
         return None
 

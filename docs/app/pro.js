@@ -34,6 +34,8 @@
   };
 
   let maskEditUid = null;
+  let maskLassoArmed = false;
+  let polyPending = [];
   let overlayDrag = null;
   let exportBusy = false;
   let batchBusy = false;
@@ -98,20 +100,91 @@
     return node;
   }
 
+  const MASK_HANDLES = [
+    ['nw', 0, 0], ['n', 0.5, 0], ['ne', 1, 0], ['e', 1, 0.5],
+    ['se', 1, 1], ['s', 0.5, 1], ['sw', 0, 1], ['w', 0, 0.5]
+  ];
+  const MASK_CURSORS = {
+    nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize',
+    n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize'
+  };
+
   function maskDefaults() {
     return { shape: 'rect', x: 0.1, y: 0.1, w: 0.8, h: 0.8, feather: 0, invert: false };
   }
 
+  function sanitizePoints(raw) {
+    if (!Array.isArray(raw)) return [];
+    const points = [];
+    raw.forEach((point) => {
+      if (!Array.isArray(point) || point.length < 2) return;
+      const x = Number(point[0]);
+      const y = Number(point[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+      points.push([clamp(x, 0, 1), clamp(y, 0, 1)]);
+    });
+    return points;
+  }
+
+  function boxCorners(x, y, w, h) {
+    return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  }
+
+  function maskPoints(mask) {
+    const points = sanitizePoints(mask && mask.points);
+    if (points.length >= 3) return points;
+    return boxCorners(Number(mask.x) || 0, Number(mask.y) || 0, Number(mask.w) || 0.001, Number(mask.h) || 0.001);
+  }
+
   function clampMask(mask) {
     const next = Object.assign({}, mask);
-    next.shape = next.shape === 'ellipse' ? 'ellipse' : 'rect';
+    next.shape = ['rect', 'ellipse', 'poly'].includes(next.shape) ? next.shape : 'rect';
     next.x = clamp(Number(next.x) || 0, 0, 0.999);
     next.y = clamp(Number(next.y) || 0, 0, 0.999);
     next.w = clamp(Number(next.w) || 0.001, 0.001, 1 - next.x);
     next.h = clamp(Number(next.h) || 0.001, 0.001, 1 - next.y);
     next.feather = clamp(Number(next.feather) || 0, 0, 1);
     next.invert = Boolean(next.invert);
+    if (next.shape === 'poly') {
+      let points = sanitizePoints(next.points);
+      if (points.length < 3) points = boxCorners(next.x, next.y, next.w, next.h);
+      const xs = points.map((point) => point[0]);
+      const ys = points.map((point) => point[1]);
+      const x0 = clamp(Math.min.apply(null, xs), 0, 0.999);
+      const y0 = clamp(Math.min.apply(null, ys), 0, 0.999);
+      const x1 = clamp(Math.max.apply(null, xs), 0, 1);
+      const y1 = clamp(Math.max.apply(null, ys), 0, 1);
+      next.x = x0;
+      next.y = y0;
+      next.w = clamp(x1 - x0, 0.001, 1 - x0);
+      next.h = clamp(y1 - y0, 0.001, 1 - y0);
+      next.points = points;
+    } else {
+      delete next.points;
+    }
     return next;
+  }
+
+  function scaleMaskPoints(mask, box) {
+    const points = maskPoints(mask);
+    const oldW = Math.max(0.001, Number(mask.w) || 0.001);
+    const oldH = Math.max(0.001, Number(mask.h) || 0.001);
+    return points.map((point) => [
+      clamp(box.x + ((point[0] - mask.x) / oldW) * box.w, 0, 1),
+      clamp(box.y + ((point[1] - mask.y) / oldH) * box.h, 0, 1)
+    ]);
+  }
+
+  function maskWithBox(mask, box) {
+    const base = Object.assign({}, mask, { x: box.x, y: box.y, w: box.w, h: box.h });
+    if (mask.shape === 'poly') base.points = scaleMaskPoints(mask, box);
+    return clampMask(base);
+  }
+
+  function imageSize() {
+    const width = (state.result && state.result.width) || state.sourceWidth || 1;
+    const height = (state.result && state.result.height) || state.sourceHeight || 1;
+    return { width, height };
   }
 
   function renderStepOptions(panel, step) {
@@ -182,7 +255,7 @@
       const shapeRow = el('div', 'opt-row');
       shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
       const shape = document.createElement('select');
-      [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс']].forEach(([value, label]) => {
+      [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс'], ['poly', 'Произвольная форма']].forEach(([value, label]) => {
         const option = document.createElement('option');
         option.value = value;
         option.textContent = label;
@@ -191,12 +264,54 @@
       shape.value = step.mask.shape;
       shape.addEventListener('change', () => {
         step.mask = clampMask(Object.assign({}, step.mask, { shape: shape.value }));
+        maskLassoArmed = false;
         APP.pushHistory();
         APP.scheduleRender('commit');
+        APP.renderParams();
         drawOverlay();
       });
       shapeRow.appendChild(shape);
       maskCard.appendChild(shapeRow);
+
+      const image = imageSize();
+      const geometry = el('div', 'mask-geometry');
+      const fields = [
+        ['x', 'X', Math.round(step.mask.x * image.width), image.width],
+        ['y', 'Y', Math.round(step.mask.y * image.height), image.height],
+        ['w', 'W', Math.round(step.mask.w * image.width), image.width],
+        ['h', 'H', Math.round(step.mask.h * image.height), image.height]
+      ];
+      const inputs = {};
+      fields.forEach(([key, label, value, max]) => {
+        const field = el('label', 'mask-field');
+        field.appendChild(el('span', '', label));
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.max = String(max);
+        input.step = '1';
+        input.value = String(value);
+        input.setAttribute('aria-label', 'Маска: ' + label);
+        field.appendChild(input);
+        field.appendChild(el('span', 'mask-unit', 'px'));
+        inputs[key] = input;
+        geometry.appendChild(field);
+      });
+      geometry.addEventListener('change', () => {
+        const x = clamp((Number(inputs.x.value) || 0) / image.width, 0, 0.999);
+        const y = clamp((Number(inputs.y.value) || 0) / image.height, 0, 0.999);
+        const w = clamp((Number(inputs.w.value) || 0) / image.width, 0.002, 1 - x);
+        const h = clamp((Number(inputs.h.value) || 0) / image.height, 0.002, 1 - y);
+        step.mask = maskWithBox(step.mask, { x, y, w, h });
+        inputs.x.value = String(Math.round(step.mask.x * image.width));
+        inputs.y.value = String(Math.round(step.mask.y * image.height));
+        inputs.w.value = String(Math.round(step.mask.w * image.width));
+        inputs.h.value = String(Math.round(step.mask.h * image.height));
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+        drawOverlay();
+      });
+      maskCard.appendChild(geometry);
 
       const featherRow = el('div', 'opt-row');
       featherRow.appendChild(el('span', 'opt-label', 'Край'));
@@ -223,10 +338,24 @@
       maskCard.appendChild(featherRow);
 
       const actions = el('div', 'mask-actions');
+      const draw = el('button', 'btn tiny', 'Обвести');
+      draw.type = 'button';
+      draw.title = 'Нарисовать новую область прямо на холсте';
+      draw.addEventListener('click', () => {
+        maskEditUid = step.uid;
+        maskLassoArmed = true;
+        polyPending = [];
+        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+        announce(step.mask.shape === 'poly'
+          ? 'Обведите область мышью или расставьте точки, Enter — замкнуть'
+          : 'Протяните новую рамку на холсте');
+        drawOverlay();
+      });
       const half = el('button', 'btn tiny', 'Половина');
       half.type = 'button';
       half.addEventListener('click', () => {
         step.mask = clampMask({ shape: step.mask.shape, x: 0, y: 0, w: 0.5, h: 1, feather: step.mask.feather, invert: step.mask.invert });
+        maskLassoArmed = false;
         APP.pushHistory();
         APP.refreshAfterPipeline();
       });
@@ -244,6 +373,7 @@
       show.type = 'button';
       show.addEventListener('click', () => {
         maskEditUid = maskEditUid === step.uid ? null : step.uid;
+        maskLassoArmed = false;
         show.textContent = maskEditUid === step.uid ? 'Скрыть рамку' : 'Показать рамку';
         drawOverlay();
       });
@@ -252,18 +382,24 @@
       clear.addEventListener('click', () => {
         step.mask = null;
         maskEditUid = null;
+        maskLassoArmed = false;
+        polyPending = [];
         APP.pushHistory();
         APP.refreshAfterPipeline();
         drawOverlay();
       });
-      actions.append(half, invert, show, clear);
+      actions.append(draw, half, invert, show, clear);
       maskCard.appendChild(actions);
-      maskCard.appendChild(el('p', 'dlg-note', 'Тяните рамку на холсте: внутри — центр, правый нижний угол — размер.'));
+      maskCard.appendChild(el('p', 'dlg-note', step.mask.shape === 'poly'
+        ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки и рамку можно двигать; Shift — пропорции, Alt — от центра.'
+        : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область.'));
     }
 
     enable.addEventListener('change', () => {
       step.mask = enable.checked ? clampMask(maskDefaults()) : null;
       maskEditUid = enable.checked ? step.uid : null;
+      maskLassoArmed = false;
+      polyPending = [];
       APP.pushHistory();
       APP.refreshAfterPipeline();
       drawOverlay();
@@ -306,7 +442,16 @@
 
   function maskPath(ctx, mask, width, height, newPath) {
     if (newPath !== false) ctx.beginPath();
-    if (mask.shape === 'ellipse') {
+    if (mask.shape === 'poly') {
+      const points = maskPoints(mask);
+      points.forEach((point, index) => {
+        const x = point[0] * width;
+        const y = point[1] * height;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+    } else if (mask.shape === 'ellipse') {
       ctx.ellipse(
         (mask.x + mask.w / 2) * width,
         (mask.y + mask.h / 2) * height,
@@ -319,6 +464,73 @@
     }
   }
 
+  function pointInPolygon(x, y, points) {
+    let inside = false;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) {
+      const xi = points[i][0];
+      const yi = points[i][1];
+      const xj = points[j][0];
+      const yj = points[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  }
+
+  function maskHit(mask, point) {
+    const rect = point.rect;
+    const vertices = mask.shape === 'poly' ? maskPoints(mask) : [];
+    for (let index = 0; index < vertices.length; index += 1) {
+      const vx = vertices[index][0] * rect.width;
+      const vy = vertices[index][1] * rect.height;
+      if (Math.hypot(point.cssX - vx, point.cssY - vy) <= 11) return { kind: 'mask-vertex', index };
+    }
+    for (let index = 0; index < MASK_HANDLES.length; index += 1) {
+      const [name, fx, fy] = MASK_HANDLES[index];
+      const hx = (mask.x + mask.w * fx) * rect.width;
+      const hy = (mask.y + mask.h * fy) * rect.height;
+      if (Math.hypot(point.cssX - hx, point.cssY - hy) <= 10) return { kind: 'mask-handle', handle: name };
+    }
+    let inside;
+    if (mask.shape === 'poly') {
+      inside = pointInPolygon(point.x, point.y, maskPoints(mask));
+    } else if (mask.shape === 'ellipse') {
+      const rx = Math.max(0.0005, mask.w / 2);
+      const ry = Math.max(0.0005, mask.h / 2);
+      inside = ((point.x - (mask.x + rx)) / rx) ** 2 + ((point.y - (mask.y + ry)) / ry) ** 2 <= 1;
+    } else {
+      inside = point.x >= mask.x && point.x <= mask.x + mask.w &&
+        point.y >= mask.y && point.y <= mask.y + mask.h;
+    }
+    return inside ? { kind: 'mask-move' } : null;
+  }
+
+  function drawMaskHud(ctx, mask, width, height, scale) {
+    const text = `${Math.round(mask.w * width)} × ${Math.round(mask.h * height)} px`;
+    const fontSize = 12 * scale;
+    ctx.save();
+    ctx.font = `600 ${fontSize}px system-ui, sans-serif`;
+    const pad = 6 * scale;
+    const textWidth = ctx.measureText(text).width;
+    const boxW = textWidth + pad * 2;
+    const boxH = fontSize + pad * 2;
+    let x = mask.x * width;
+    let y = mask.y * height - boxH - 6 * scale;
+    if (y < 2 * scale) y = (mask.y + mask.h) * height + 6 * scale;
+    x = clamp(x, 2 * scale, Math.max(2 * scale, width - boxW - 2 * scale));
+    y = clamp(y, 2 * scale, Math.max(2 * scale, height - boxH - 2 * scale));
+    ctx.fillStyle = 'rgba(255, 246, 248, 0.94)';
+    ctx.strokeStyle = 'rgba(216, 170, 185, 0.9)';
+    ctx.lineWidth = Math.max(1, scale);
+    ctx.beginPath();
+    ctx.rect(x, y, boxW, boxH);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#2C161D';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x + pad, y + boxH / 2);
+    ctx.restore();
+  }
+
   function drawOverlay() {
     const overlay = $('#overlay');
     if (!overlay) return;
@@ -328,6 +540,7 @@
     if (!showMask && !showWave) {
       overlay.removeAttribute('data-active');
       overlay.removeAttribute('data-cursor');
+      overlay.style.cursor = '';
       return;
     }
     const geom = overlayGeometry();
@@ -340,28 +553,102 @@
     overlay.setAttribute('data-active', '1');
 
     if (showMask) {
+      const mask = step.mask;
+      overlay.removeAttribute('data-cursor');
       ctx.save();
       ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
       ctx.beginPath();
       ctx.rect(0, 0, width, height);
-      maskPath(ctx, step.mask, width, height, false);
+      maskPath(ctx, mask, width, height, false);
       ctx.fill('evenodd');
       ctx.restore();
-      maskPath(ctx, step.mask, width, height, true);
-      ctx.strokeStyle = '#A62B58';
-      ctx.lineWidth = Math.max(1, 2 * scale);
+
+      // Marching ants: dark hairline plus a white dash reads on any photo.
+      maskPath(ctx, mask, width, height, true);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.lineWidth = Math.max(1, 1.4 * scale);
       ctx.stroke();
-      const hx = (step.mask.x + step.mask.w) * width;
-      const hy = (step.mask.y + step.mask.h) * height;
-      const size = 9 * scale;
+      ctx.save();
+      ctx.setLineDash([4 * scale, 4 * scale]);
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(1, 1.2 * scale);
+      ctx.stroke();
+      ctx.restore();
+
+      const handleSize = 9 * scale;
       ctx.fillStyle = '#FFFFFF';
       ctx.strokeStyle = '#A62B58';
-      ctx.lineWidth = 2 * scale;
-      ctx.beginPath();
-      ctx.rect(hx - size / 2, hy - size / 2, size, size);
-      ctx.fill();
-      ctx.stroke();
-      overlay.setAttribute('data-cursor', 'move');
+      ctx.lineWidth = Math.max(1, 1.6 * scale);
+      MASK_HANDLES.forEach(([, fx, fy]) => {
+        const hx = (mask.x + mask.w * fx) * width;
+        const hy = (mask.y + mask.h * fy) * height;
+        ctx.beginPath();
+        ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+        ctx.fill();
+        ctx.stroke();
+      });
+      if (mask.shape === 'poly') {
+        ctx.fillStyle = '#A62B58';
+        maskPoints(mask).forEach((point) => {
+          ctx.beginPath();
+          ctx.arc(point[0] * width, point[1] * height, 3.6 * scale, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      if (overlayDrag && overlayDrag.kind && overlayDrag.kind.indexOf('mask-') === 0 &&
+          overlayDrag.kind !== 'mask-lasso') {
+        drawMaskHud(ctx, mask, width, height, scale);
+      }
+
+      if (overlayDrag && overlayDrag.kind === 'mask-lasso' && overlayDrag.points.length > 1) {
+        ctx.save();
+        ctx.beginPath();
+        overlayDrag.points.forEach((point, index) => {
+          const x = point[0] * width;
+          const y = point[1] * height;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#A62B58';
+        ctx.lineWidth = Math.max(1, 1.4 * scale);
+        ctx.setLineDash([5 * scale, 4 * scale]);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (polyPending.length) {
+        ctx.save();
+        ctx.beginPath();
+        polyPending.forEach((point, index) => {
+          const x = point[0] * width;
+          const y = point[1] * height;
+          if (index === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(166, 43, 88, 0.12)';
+        ctx.fill();
+        ctx.strokeStyle = '#A62B58';
+        ctx.lineWidth = Math.max(1, 1.4 * scale);
+        ctx.setLineDash([5 * scale, 4 * scale]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#FFFFFF';
+        polyPending.forEach((point) => {
+          ctx.beginPath();
+          ctx.arc(point[0] * width, point[1] * height, 4 * scale, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+      if (polyPending.length) {
+        overlay.setAttribute('data-cursor', 'crosshair');
+        if (!overlayDrag) overlay.style.cursor = 'crosshair';
+      } else if (!overlayDrag) {
+        overlay.style.cursor = maskLassoArmed ? 'crosshair' : 'default';
+      }
     }
 
     if (showWave) {
@@ -391,6 +678,7 @@
       ctx.arc(cx, cy, 6 * scale, 0, Math.PI * 2);
       ctx.fill();
       overlay.setAttribute('data-cursor', vertical ? 'ew-resize' : 'ns-resize');
+      if (!overlayDrag) overlay.style.cursor = vertical ? 'ew-resize' : 'ns-resize';
     }
   }
 
@@ -408,22 +696,70 @@
     };
   }
 
+  function startMaskGesture(step, point, kind) {
+    const mask = Object.assign({}, step.mask);
+    if (kind === 'mask-lasso') {
+      overlayDrag = {
+        kind,
+        startX: point.x,
+        startY: point.y,
+        startCssX: point.cssX,
+        startCssY: point.cssY,
+        moved: false,
+        points: [[point.x, point.y]],
+        mask
+      };
+    } else {
+      overlayDrag = {
+        kind,
+        startX: point.x,
+        startY: point.y,
+        startCssX: point.cssX,
+        startCssY: point.cssY,
+        moved: false,
+        mask
+      };
+    }
+    maskLassoArmed = false;
+  }
+
   function overlayDown(event) {
     const step = APP.currentStep();
     if (!step) return;
+    if (event.button != null && event.button !== 0) return;
     const point = overlayPoint(event);
     if (!point) return;
     if (step.mask && maskEditUid === step.uid) {
-      const mask = step.mask;
-      const cornerX = (mask.x + mask.w) * point.rect.width;
-      const cornerY = (mask.y + mask.h) * point.rect.height;
-      const nearCorner = Math.abs(point.cssX - cornerX) < 22 && Math.abs(point.cssY - cornerY) < 22;
-      overlayDrag = {
-        kind: nearCorner ? 'mask-size' : 'mask-move',
-        startX: point.x,
-        startY: point.y,
-        mask: Object.assign({}, mask)
-      };
+      if (polyPending.length) {
+        const first = polyPending[0];
+        const dx = (first[0] - point.x) * point.rect.width;
+        const dy = (first[1] - point.y) * point.rect.height;
+        if (polyPending.length >= 3 && Math.hypot(dx, dy) <= 14) {
+          finishPolygon();
+        } else {
+          polyPending.push([point.x, point.y]);
+          drawOverlay();
+        }
+        event.preventDefault();
+        return;
+      }
+      if (maskLassoArmed) {
+        startMaskGesture(step, point, step.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
+      } else {
+        const hit = maskHit(step.mask, point);
+        if (hit) {
+          overlayDrag = Object.assign({
+            startX: point.x,
+            startY: point.y,
+            startCssX: point.cssX,
+            startCssY: point.cssY,
+            moved: false,
+            mask: Object.assign({}, step.mask)
+          }, hit);
+        } else {
+          startMaskGesture(step, point, step.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
+        }
+      }
     } else if (step.effect === 'distort.wave') {
       overlayDrag = {
         kind: 'wave',
@@ -436,41 +772,226 @@
     event.preventDefault();
   }
 
+  function resizeMaskBox(start, handle, point, shift, alt) {
+    const image = imageSize();
+    const x0 = start.x;
+    const y0 = start.y;
+    const x1 = start.x + start.w;
+    const y1 = start.y + start.h;
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const nx = clamp(point.x, 0, 1);
+    const ny = clamp(point.y, 0, 1);
+    let left = x0;
+    let right = x1;
+    let top = y0;
+    let bottom = y1;
+    if (handle.indexOf('w') >= 0) {
+      left = nx;
+      if (alt) right = 2 * cx - nx;
+    }
+    if (handle.indexOf('e') >= 0) {
+      right = nx;
+      if (alt) left = 2 * cx - nx;
+    }
+    if (handle.indexOf('n') >= 0) {
+      top = ny;
+      if (alt) bottom = 2 * cy - ny;
+    }
+    if (handle.indexOf('s') >= 0) {
+      bottom = ny;
+      if (alt) top = 2 * cy - ny;
+    }
+    if (shift && handle.length === 2) {
+      let aspect = (start.w * image.width) / Math.max(1, start.h * image.height);
+      if (!(aspect > 0)) aspect = 1;
+      let pixelW = Math.abs(right - left) * image.width;
+      let pixelH = Math.abs(bottom - top) * image.height;
+      if (pixelW >= pixelH * aspect) pixelH = pixelW / aspect;
+      else pixelW = pixelH * aspect;
+      const signX = right >= left ? 1 : -1;
+      const signY = bottom >= top ? 1 : -1;
+      if (handle.indexOf('w') >= 0) left = right - (signX * pixelW) / image.width;
+      else right = left + (signX * pixelW) / image.width;
+      if (handle.indexOf('n') >= 0) top = bottom - (signY * pixelH) / image.height;
+      else bottom = top + (signY * pixelH) / image.height;
+    }
+    left = clamp(left, 0, 1 - 0.002);
+    top = clamp(top, 0, 1 - 0.002);
+    right = clamp(right, left + 0.002, 1);
+    bottom = clamp(bottom, top + 0.002, 1);
+    return { x: left, y: top, w: right - left, h: bottom - top };
+  }
+
+  function simplifyPolygon(points, rect) {
+    if (points.length <= 3) return points.map((point) => point.slice());
+    const sx = Math.max(1, rect.width);
+    const sy = Math.max(1, rect.height);
+    const distance = (point, start, end) => {
+      const px = point[0] * sx;
+      const py = point[1] * sy;
+      const ax = start[0] * sx;
+      const ay = start[1] * sy;
+      const bx = end[0] * sx;
+      const by = end[1] * sy;
+      const dx = bx - ax;
+      const dy = by - ay;
+      if (!dx && !dy) return Math.hypot(px - ax, py - ay);
+      const t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1);
+      return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    };
+    const rdp = (seq, epsilon) => {
+      if (seq.length < 3) return seq.slice();
+      let worst = 0;
+      let index = 0;
+      for (let i = 1; i < seq.length - 1; i += 1) {
+        const value = distance(seq[i], seq[0], seq[seq.length - 1]);
+        if (value > worst) {
+          worst = value;
+          index = i;
+        }
+      }
+      if (worst > epsilon) {
+        const left = rdp(seq.slice(0, index + 1), epsilon);
+        const right = rdp(seq.slice(index), epsilon);
+        return left.slice(0, -1).concat(right);
+      }
+      return [seq[0], seq[seq.length - 1]];
+    };
+    const simplified = rdp(points, 1.2);
+    return simplified.length >= 3 ? simplified : points.map((point) => point.slice());
+  }
+
+  function finishPolygon() {
+    const step = APP.currentStep();
+    if (!step || !step.mask) {
+      polyPending = [];
+      drawOverlay();
+      return;
+    }
+    if (polyPending.length >= 3) {
+      const geom = overlayGeometry();
+      const rect = geom && geom.overlay.getBoundingClientRect();
+      const points = simplifyPolygon(polyPending, rect || { width: 1, height: 1 });
+      step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
+      maskLassoArmed = false;
+      APP.pushHistory();
+      APP.scheduleRender('commit');
+      APP.renderParams();
+    }
+    polyPending = [];
+    drawOverlay();
+  }
+
+  function nudgeMask(dxPx, dyPx) {
+    const step = APP.currentStep();
+    if (!step || !step.mask || maskEditUid !== step.uid) return false;
+    const image = imageSize();
+    const dx = dxPx / image.width;
+    const dy = dyPx / image.height;
+    step.mask = maskWithBox(step.mask, {
+      x: clamp(step.mask.x + dx, 0, 1 - step.mask.w),
+      y: clamp(step.mask.y + dy, 0, 1 - step.mask.h),
+      w: step.mask.w,
+      h: step.mask.h
+    });
+    APP.pushHistory();
+    APP.scheduleRender('commit');
+    drawOverlay();
+    return true;
+  }
+
   function overlayMove(event) {
-    if (!overlayDrag) return;
     const step = APP.currentStep();
     if (!step) return;
     const point = overlayPoint(event);
     if (!point) return;
+    if (!overlayDrag) {
+      if (step.mask && maskEditUid === step.uid) {
+        if (polyPending.length) {
+          $('#overlay').style.cursor = 'crosshair';
+          return;
+        }
+        const hit = maskHit(step.mask, point);
+        let cursor = 'crosshair';
+        if (hit && hit.kind === 'mask-handle') cursor = MASK_CURSORS[hit.handle] || 'default';
+        else if (hit && hit.kind === 'mask-vertex') cursor = 'crosshair';
+        else if (hit) cursor = 'move';
+        $('#overlay').style.cursor = cursor;
+      }
+      return;
+    }
     if (overlayDrag.kind === 'wave') {
       step.params.position = clamp(overlayDrag.axis === 'vertical' ? point.x : point.y, 0, 1);
       APP.scheduleRender('auto');
       drawOverlay();
       return;
     }
+    if (overlayDrag.kind === 'mask-lasso') {
+      const moved = Math.hypot(point.cssX - overlayDrag.startCssX, point.cssY - overlayDrag.startCssY);
+      if (moved > 3) overlayDrag.moved = true;
+      if (overlayDrag.moved) {
+        const last = overlayDrag.points[overlayDrag.points.length - 1];
+        const dx = (point.x - last[0]) * point.rect.width;
+        const dy = (point.y - last[1]) * point.rect.height;
+        if (Math.hypot(dx, dy) >= 2) overlayDrag.points.push([point.x, point.y]);
+        $('#overlay').style.cursor = 'crosshair';
+        drawOverlay();
+      }
+      return;
+    }
     const start = overlayDrag.mask;
-    if (overlayDrag.kind === 'mask-move') {
+    if (overlayDrag.kind === 'mask-draw') {
+      const image = imageSize();
+      let dx = point.x - overlayDrag.startX;
+      let dy = point.y - overlayDrag.startY;
+      if (event.shiftKey) {
+        const side = Math.max(Math.abs(dx) * image.width, Math.abs(dy) * image.height);
+        dx = Math.sign(dx || 1) * (side / image.width);
+        dy = Math.sign(dy || 1) * (side / image.height);
+      }
+      let x0;
+      let x1;
+      let y0;
+      let y1;
+      if (event.altKey) {
+        x0 = overlayDrag.startX - Math.abs(dx);
+        x1 = overlayDrag.startX + Math.abs(dx);
+        y0 = overlayDrag.startY - Math.abs(dy);
+        y1 = overlayDrag.startY + Math.abs(dy);
+      } else {
+        x0 = Math.min(overlayDrag.startX, overlayDrag.startX + dx);
+        x1 = Math.max(overlayDrag.startX, overlayDrag.startX + dx);
+        y0 = Math.min(overlayDrag.startY, overlayDrag.startY + dy);
+        y1 = Math.max(overlayDrag.startY, overlayDrag.startY + dy);
+      }
+      step.mask = clampMask(Object.assign({}, start, {
+        x: clamp(x0, 0, 0.999),
+        y: clamp(y0, 0, 0.999),
+        w: Math.max(0.002, x1 - x0),
+        h: Math.max(0.002, y1 - y0)
+      }));
+    } else if (overlayDrag.kind === 'mask-move') {
       const dx = point.x - overlayDrag.startX;
       const dy = point.y - overlayDrag.startY;
-      step.mask = clampMask({
-        shape: start.shape,
+      const box = {
         x: clamp(start.x + dx, 0, 1 - start.w),
         y: clamp(start.y + dy, 0, 1 - start.h),
         w: start.w,
-        h: start.h,
-        feather: start.feather,
-        invert: start.invert
-      });
-    } else {
-      step.mask = clampMask({
-        shape: start.shape,
-        x: start.x,
-        y: start.y,
-        w: clamp(point.x - start.x, 0.002, 1 - start.x),
-        h: clamp(point.y - start.y, 0.002, 1 - start.y),
-        feather: start.feather,
-        invert: start.invert
-      });
+        h: start.h
+      };
+      step.mask = maskWithBox(start, box);
+    } else if (overlayDrag.kind === 'mask-handle') {
+      const box = resizeMaskBox(start, overlayDrag.handle, point, event.shiftKey, event.altKey);
+      step.mask = maskWithBox(start, box);
+    } else if (overlayDrag.kind === 'mask-vertex') {
+      const points = maskPoints(start);
+      const index = clamp(overlayDrag.index, 0, points.length - 1);
+      points[index] = [clamp(point.x, 0, 1), clamp(point.y, 0, 1)];
+      step.mask = clampMask(Object.assign({}, start, { shape: 'poly', points }));
+    }
+    if (event.shiftKey || event.altKey) {
+      $('#overlay').setAttribute('data-modifiers', '1');
     }
     APP.scheduleRender('auto');
     drawOverlay();
@@ -478,12 +999,66 @@
 
   function overlayUp() {
     if (!overlayDrag) return;
+    const step = APP.currentStep();
+    const drag = overlayDrag;
     overlayDrag = null;
+    if (drag.kind === 'mask-lasso') {
+      if (drag.moved && drag.points.length >= 3) {
+        const rect = drag.startCssX != null
+          ? { width: $('#overlay').getBoundingClientRect().width, height: $('#overlay').getBoundingClientRect().height }
+          : { width: 1, height: 1 };
+        const points = simplifyPolygon(drag.points, rect);
+        if (step && step.mask) {
+          step.mask = clampMask(Object.assign({}, step.mask, { shape: 'poly', points }));
+          maskLassoArmed = false;
+          APP.pushHistory();
+          APP.scheduleRender('commit');
+          APP.renderParams();
+        }
+      } else {
+        polyPending = [[drag.startX, drag.startY]];
+      }
+      drawOverlay();
+      return;
+    }
     APP.pushHistory();
     APP.scheduleRender('commit');
     APP.renderParams();
     drawOverlay();
   }
+
+  function maskKeydown(event) {
+    const step = APP.currentStep();
+    if (!step || !step.mask || maskEditUid !== step.uid) return;
+    const tag = (event.target && event.target.tagName ? event.target.tagName : '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (event.key === 'Enter') {
+      if (polyPending.length) {
+        event.preventDefault();
+        finishPolygon();
+      }
+      return;
+    }
+    if (event.key === 'Escape') {
+      if (polyPending.length || maskLassoArmed || (overlayDrag && overlayDrag.kind === 'mask-lasso')) {
+        polyPending = [];
+        maskLassoArmed = false;
+        overlayDrag = null;
+        drawOverlay();
+        event.preventDefault();
+      }
+      return;
+    }
+    const steps = {
+      ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]
+    };
+    const delta = steps[event.key];
+    if (delta) {
+      const amount = event.shiftKey ? 10 : 1;
+      if (nudgeMask(delta[0] * amount, delta[1] * amount)) event.preventDefault();
+    }
+  }
+
 
   /* ------------------------------------------------------------- экспорт */
   function formatBytes(bytes) {
@@ -1683,6 +2258,13 @@
     overlay.addEventListener('pointermove', overlayMove);
     overlay.addEventListener('pointerup', overlayUp);
     overlay.addEventListener('pointercancel', overlayUp);
+    overlay.addEventListener('dblclick', (event) => {
+      if (polyPending.length) {
+        event.preventDefault();
+        finishPolygon();
+      }
+    });
+    document.addEventListener('keydown', maskKeydown);
 
     document.addEventListener('ds-language', () => {
       APP.renderLibrary();

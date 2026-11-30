@@ -1801,6 +1801,44 @@
     return value * value * (3 - 2 * value);
   }
 
+  function polygonAlphaField(points, width, height) {
+    const alpha = new Float32Array(width * height);
+    const n = points.length;
+    if (n < 3) return alpha;
+    const xs = new Float64Array(n);
+    const ys = new Float64Array(n);
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let i = 0; i < n; i += 1) {
+      xs[i] = clamp(Number(points[i][0]) || 0, 0, 1) * width;
+      ys[i] = clamp(Number(points[i][1]) || 0, 0, 1) * height;
+      if (ys[i] < minY) minY = ys[i];
+      if (ys[i] > maxY) maxY = ys[i];
+    }
+    const rows = [];
+    const startRow = Math.max(0, Math.floor(minY));
+    const endRow = Math.min(height - 1, Math.ceil(maxY));
+    for (let y = startRow; y <= endRow; y += 1) {
+      const sy = y + 0.5;
+      rows.length = 0;
+      for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+        const yi = ys[i];
+        const yj = ys[j];
+        if ((yi <= sy && yj > sy) || (yj <= sy && yi > sy)) {
+          rows.push(xs[i] + ((sy - yi) / (yj - yi)) * (xs[j] - xs[i]));
+        }
+      }
+      if (rows.length < 2) continue;
+      rows.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < rows.length; k += 2) {
+        const x0 = Math.max(0, Math.ceil(rows[k] - 0.5));
+        const x1 = Math.min(width - 1, Math.floor(rows[k + 1] - 0.5));
+        for (let x = x0; x <= x1; x += 1) alpha[y * width + x] = 1;
+      }
+    }
+    return alpha;
+  }
+
   function maskAlphaField(mask, width, height) {
     const x = clamp(Number(mask.x) || 0, 0, 0.999);
     const y = clamp(Number(mask.y) || 0, 0, 0.999);
@@ -1809,29 +1847,45 @@
     const feather = clamp(Number(mask.feather) || 0, 0, 1);
     const invert = Boolean(mask.invert);
     const ellipse = mask.shape === 'ellipse';
+    const poly = mask.shape === 'poly' && Array.isArray(mask.points) && mask.points.length >= 3;
     const fadePx = feather * Math.min(width, height) * 0.5;
-    const alpha = new Float32Array(width * height);
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-    const rx = Math.max(0.0005, w / 2);
-    const ry = Math.max(0.0005, h / 2);
-    for (let py = 0; py < height; py += 1) {
-      const ny = (py + 0.5) / height;
-      for (let px = 0; px < width; px += 1) {
-        const nx = (px + 0.5) / width;
-        let edgePx;
-        if (ellipse) {
-          const radius = Math.sqrt(((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2);
-          edgePx = (1 - radius) * Math.min(rx * width, ry * height);
-        } else {
-          const edge = Math.min(nx - x, x + w - nx, ny - y, y + h - ny);
-          edgePx = edge * Math.min(width, height);
-        }
-        let value;
-        if (fadePx <= 0) value = edgePx >= 0 ? 1 : 0;
-        else value = smoothstep(clamp(edgePx / fadePx, 0, 1));
-        alpha[py * width + px] = invert ? 1 - value : value;
+    let alpha;
+    if (poly) {
+      alpha = polygonAlphaField(mask.points, width, height);
+      if (fadePx >= 0.5) {
+        // Two box passes over a radius of ~fadePx/4 give a triangular kernel
+        // about as wide as the desktop's gaussian falloff.
+        const radius = Math.max(1, Math.round(fadePx / 4));
+        alpha = boxBlurPlane(boxBlurPlane(alpha, width, height, radius), width, height, radius);
       }
+    } else {
+      alpha = new Float32Array(width * height);
+      const cx = x + w / 2;
+      const cy = y + h / 2;
+      const rx = Math.max(0.0005, w / 2);
+      const ry = Math.max(0.0005, h / 2);
+      for (let py = 0; py < height; py += 1) {
+        const ny = (py + 0.5) / height;
+        for (let px = 0; px < width; px += 1) {
+          const nx = (px + 0.5) / width;
+          let edgePx;
+          if (ellipse) {
+            const radius = Math.sqrt(((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2);
+            edgePx = (1 - radius) * Math.min(rx * width, ry * height);
+          } else {
+            const edge = Math.min(nx - x, x + w - nx, ny - y, y + h - ny);
+            edgePx = edge * Math.min(width, height);
+          }
+          let value;
+          if (fadePx <= 0) value = edgePx >= 0 ? 1 : 0;
+          else value = smoothstep(clamp(edgePx / fadePx, 0, 1));
+          alpha[py * width + px] = invert ? 1 - value : value;
+        }
+      }
+      return alpha;
+    }
+    if (invert) {
+      for (let i = 0; i < alpha.length; i += 1) alpha[i] = 1 - alpha[i];
     }
     return alpha;
   }

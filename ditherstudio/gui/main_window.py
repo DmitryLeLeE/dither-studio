@@ -198,6 +198,7 @@ class MainWindow(QMainWindow):
         self.stage_bar.compareToggled.connect(self.toggle_compare)
         self.preview.maskChanged.connect(self._mask_dragged)
         self.preview.guideMoved.connect(self._guide_moved)
+        self.params_panel.maskDrawRequested.connect(self.preview.start_mask_draw)
         self.canvas_host = CanvasHost(self.preview, self.stage_bar)
 
         self.sidebar = Sidebar()
@@ -636,6 +637,7 @@ class MainWindow(QMainWindow):
 
     def _image_loaded(self, generation: int, image: ImageData) -> None:
         self.image = image
+        self.params_panel.set_canvas_size(image.size)
         if image.source_path:
             self.image_path = Path(image.source_path)
         elif self._pending_image_path is not None:

@@ -1230,6 +1230,31 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .opt-value { color: var(--faint); font: 10px var(--mono); text-align: right; }
 .mask-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .mask-actions .btn { min-height: 30px; }
+.mask-geometry {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.mask-field {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+}
+.mask-field input {
+  min-width: 0;
+  width: 100%;
+  height: 30px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font: 11px var(--mono);
+}
+.mask-unit { color: var(--faint); font: 9.5px var(--mono); }
 .mask-active { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* --- проекты: строка и недавние ----------------------------------------- */
@@ -1390,6 +1415,10 @@ export-meta, .export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 
 #overlay[data-active] { display: block; pointer-events: auto; }
 #overlay[data-cursor="move"] { cursor: move; }
 #overlay[data-cursor="nwse"] { cursor: nwse-resize; }
+#overlay[data-cursor="nesw"] { cursor: nesw-resize; }
+#overlay[data-cursor="ns"] { cursor: ns-resize; }
+#overlay[data-cursor="ew"] { cursor: ew-resize; }
+#overlay[data-cursor="crosshair"] { cursor: crosshair; }
 .stage-name, .stage-info { overflow: hidden; text-overflow: ellipsis; }
 
 /* --- статус-бар: прогресс пачки ----------------------------------------- */
@@ -1575,6 +1604,7 @@ export-meta, .export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 
   .check-box { width: 18px; height: 18px; }
   .fx-star { width: 44px; height: 44px; font-size: 19px; }
   .opt-row select, .opt-row input[type="number"] { min-height: 42px; font-size: 16px; }
+  .mask-field input { min-height: 42px; font-size: 16px; }
   .opt-row input[type="range"] { min-height: 42px; }
   .step-card { padding: 11px 12px; }
   .mask-actions .btn { min-height: 42px; }

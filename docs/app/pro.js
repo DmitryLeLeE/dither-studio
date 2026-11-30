@@ -1455,7 +1455,8 @@
     return String(state.projectName || state.sourceName || 'image')
       .replace(/\.[^.]+$/, '')
       .replace(/[^\w\- ]+/g, '-')
-      .replace(/\s+/g, '-')
+      .replace(/[\s-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
       .slice(0, 60) || 'image';
   }
 
@@ -1483,6 +1484,7 @@
       icc: $('#exportIcc').checked,
       exif: $('#exportExif').checked,
       keepAspect: $('#exportKeepAspect').checked,
+      channels: $('#exportChannels') ? $('#exportChannels').value : 'none',
       width: size.width,
       height: size.height,
       vector: format === 'svg'
@@ -1498,6 +1500,11 @@
 
   function updateExportFields() {
     const format = $('#exportFormat').value;
+    const channelsField = $('#channelsField');
+    const channelsHint = $('#channelsHint');
+    const raster = format !== 'svg';
+    if (channelsField) channelsField.hidden = !raster;
+    if (channelsHint) channelsHint.hidden = !raster || (($('#exportChannels') || {}).value || 'none') === 'none';
     const depth = Number($('#exportDepth').value) || 8;
     const quality = ['jpeg', 'webp'].includes(format);
     const supportsDepth = ['png', 'tiff'].includes(format);
@@ -1534,10 +1541,17 @@
         estimate = null;
       }
     }
+    const channels = ($('#exportChannels') || {}).value || 'none';
+    const separations = !vector && channels !== 'none';
+    const plateCount = channels === 'cmyk' ? 4 : 3;
     $('#exportEstimate').textContent = vector
       ? 'считается после экспорта'
-      : (estimate ? `≈ ${formatBytes(estimate)}` : '—');
-    const note = vector
+      : separations
+        ? `${plateCount} формы PNG + отчёт — считается после экспорта`
+        : (estimate ? `≈ ${formatBytes(estimate)}` : '—');
+    const note = separations
+      ? `Экспорт пойдёт ZIP: ${plateCount} серых PNG (${channels.toUpperCase()}) плюс отчёт о покрытии краски. Каждая форма — 8 бит, разрешение то же, ${Math.round(Number($('#exportDpi').value) || 72)} DPI. Профиль не применяется.`
+      : vector
       ? 'SVG — вектор: масштабируется без потерь, вложенного растра нет. Прозрачность убирает подложку, DPI задаёт размер в миллиметрах.'
       : format === 'webp'
         ? 'WebP не хранит ICC/DPI: профиль и разрешение к нему не применяются.'
@@ -1561,6 +1575,14 @@
     $('#exportIcc').checked = currentExportSettings.icc !== false;
     $('#exportExif').checked = currentExportSettings.exif !== false;
     $('#exportKeepAspect').checked = currentExportSettings.keepAspect !== false;
+    const channelsSelect = $('#exportChannels');
+    if (channelsSelect) {
+      channelsSelect.value = currentExportSettings.channels || 'none';
+      channelsSelect.onchange = () => {
+        currentExportSettings = Object.assign({}, currentExportSettings, readExportSettings());
+        updateExportFields();
+      };
+    }
     $('#exportWidth').value = String(state.sourceWidth);
     $('#exportHeight').value = String(state.sourceHeight);
     updateExportFields();
@@ -1748,6 +1770,43 @@
     return { bytes, ext: 'svg', mime: 'image/svg+xml' };
   }
 
+  /* Разделение на формы: каждая пластина — серый PNG, плюс отчёт о покрытии
+   * краски. Формат всегда PNG: печатные формы не сжимают «с потерями». */
+  async function exportSeparations(result, settings) {
+    const separations = window.DSA_SEPARATIONS;
+    if (!separations) throw new Error('модуль разделения каналов не загружен');
+    const prepared = prepareResult(result, settings);
+    const separated = separations.separate(prepared, settings.channels);
+    const base = baseName();
+    const entries = [];
+    for (let index = 0; index < separated.plates.length; index += 1) {
+      const plate = separated.plates[index];
+      const png = await codec.encodePNG({
+        width: plate.width,
+        height: plate.height,
+        data: plate.data,
+        alpha: false,
+        bitDepth: 8,
+        dpi: settings.dpi || null,
+        icc: false,
+        exif: false
+      });
+      entries.push({
+        name: `${base}-${separated.names[index]}.png`,
+        data: png,
+        compress: false
+      });
+    }
+    entries.push({
+      name: `${base}-report.txt`,
+      data: new TextEncoder().encode(separations.reportText(separated, { name: `${base}.png` })),
+      compress: true
+    });
+    const zipBytes = await ZIP.write(entries);
+    downloadBytes(zipBytes, `${base}-${settings.channels}.zip`, 'application/zip');
+    return { count: entries.length, bytes: zipBytes.length };
+  }
+
   async function runExport() {
     if (exportBusy || !state.sourceCanvas) return;
     const settings = readExportSettings();
@@ -1762,6 +1821,17 @@
     APP.updateActions();
     try {
       const result = await APP.renderFullResult();
+      if (settings.channels && settings.channels !== 'none') {
+        const plates = await exportSeparations(result, settings);
+        currentExportSettings = settings;
+        state.exportSettings = settings;
+        store.writeJson('export.settings', settings);
+        announce(`Формы ${settings.channels.toUpperCase()}: ${plates.count} файлов · ${formatBytes(plates.bytes)}`);
+        setStatus(`Экспорт форм · ${settings.channels.toUpperCase()} · ${plates.count} файлов`);
+        const dialog = $('#exportDialog');
+        if (dialog && dialog.open) dialog.close();
+        return;
+      }
       const encoded = settings.format === 'svg'
         ? encodeVector(result, settings)
         : await encodePrepared(prepareResult(result, settings), settings);

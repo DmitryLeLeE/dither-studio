@@ -359,6 +359,15 @@
           </select>
         </label>
       </div>
+      <label class="field" id="channelsField" hidden>
+        <span>Каналы</span>
+        <select id="exportChannels">
+          <option value="none">Нет</option>
+          <option value="cmyk">CMYK — 4 формы</option>
+          <option value="rgb">RGB — 3 формы</option>
+        </select>
+      </label>
+      <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски.</p>
       <label class="field" id="qualityField"><span>Качество <b id="exportQualityValue">92</b></span>
         <input type="range" id="exportQuality" min="30" max="100" value="92">
       </label>
@@ -582,6 +591,7 @@
   <script src="compare.js"></script>
   <script src="packs.js"></script>
   <script src="project-repair.js"></script>
+  <script src="separations.js"></script>
   <script src="tint.js"></script>
   <script src="codec.js"></script>
   <script src="zip.js"></script>

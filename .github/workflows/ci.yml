@@ -80,6 +80,7 @@ jobs:
           tests/web/packs.test.cjs
           tests/web/cache.test.cjs
           tests/web/project-repair.test.cjs
+          tests/web/separations.test.cjs
 
   browser:
     name: Browser smoke (Chromium)

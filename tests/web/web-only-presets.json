@@ -1,0 +1,16 @@
+{
+ "presets": [
+  "ascii_terminal",
+  "cyanotype",
+  "fax_dither",
+  "gameboy_pocket",
+  "laser_print",
+  "newsprint_fine",
+  "pen_hatch",
+  "scope_film",
+  "sepia_print",
+  "stencil",
+  "thermal_fax",
+  "vhs_tracking"
+ ]
+}

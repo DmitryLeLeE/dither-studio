@@ -102,18 +102,24 @@
           <div class="page-body" id="paramsPanel"></div>
         </section>
 
-        <section class="page" data-page="library" aria-label="Библиотека эффектов">
+        <section class="page" data-page="library" aria-label="Библиотека эффектов и пресетов">
           <div class="page-head">
             <h1>Библиотека</h1>
-            <span class="page-meta" id="effectCount">31</span>
+            <span class="page-meta" id="effectCount">34</span>
           </div>
           <div class="page-body">
+            <div class="seg" id="libraryMode" role="tablist" aria-label="Что показывать">
+              <button class="seg-btn" type="button" data-mode="effects" role="tab" aria-pressed="true">Эффекты</button>
+              <button class="seg-btn" type="button" data-mode="presets" role="tab" aria-pressed="false">Пресеты на кадре</button>
+            </div>
             <input class="search" id="searchInput" type="search" placeholder="Поиск по имени, описанию и категории" aria-label="Поиск эффекта">
             <div class="filters" id="libraryFilters" role="group" aria-label="Фильтр библиотеки">
               <button type="button" class="chip" data-filter="all" aria-pressed="true">Все</button>
               <button type="button" class="chip" data-filter="favorites" aria-pressed="false">Избранное</button>
               <button type="button" class="chip" data-filter="recent" aria-pressed="false">Недавние</button>
             </div>
+            <div class="filters preset-cats" id="presetCategories" role="group" aria-label="Категория пресетов" hidden></div>
+            <div class="preset-grid" id="presetGrid" hidden></div>
             <div class="library-list" id="libraryList"></div>
             <div class="library-preview" id="libraryPreview" hidden>
               <div class="lp-head"><b id="libraryPreviewName">—</b><span>клик добавит эффект в pipeline</span></div>
@@ -602,6 +608,7 @@
   <script src="palettes.js"></script>
   <script src="compare.js"></script>
   <script src="histogram.js"></script>
+  <script src="preset-gallery.js"></script>
   <script src="packs.js"></script>
   <script src="project-repair.js"></script>
   <script src="separations.js"></script>

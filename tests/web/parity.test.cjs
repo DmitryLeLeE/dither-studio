@@ -29,6 +29,8 @@ const desktopPresets = JSON.parse(fs.readFileSync(path.join(__dirname, 'desktop-
 // Эффекты, которых пока нет в Windows-сборке. Список — контракт: добавили эффект
 // только в веб — впишите его сюда и пометьте `webOnly: true` в algorithms.js.
 const webOnlyEffects = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-only-effects.json'), 'utf8')).effects;
+// Тот же контракт для пресетов: свои пресеты объявляются явно.
+const webOnlyPresets = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-only-presets.json'), 'utf8')).presets;
 
 const appSource = fs.readFileSync(path.join(root, 'docs', 'app', 'app.js'), 'utf8');
 const start = appSource.indexOf('  const PRESETS = {');
@@ -102,8 +104,13 @@ for (const [effectId, desktop] of Object.entries(desktopEffects)) {
   }
 }
 
-check('all 20 presets match desktop names and steps', () => {
-  assert.equal(same(Object.keys(webPresets).sort(), Object.keys(desktopPresets).sort()), true);
+check('desktop presets match names and steps, web-only declared', () => {
+  const extra = Object.keys(webPresets).filter((key) => !(key in desktopPresets)).sort();
+  assert.equal(same(extra, webOnlyPresets.slice().sort()), true, 'веб-пресеты: ' + extra.join(', '));
+  for (const key of webOnlyPresets) {
+    assert.ok(webPresets[key], 'веб-пресет ' + key + ' не найден');
+    assert.ok(webPresets[key].category, 'у пресета ' + key + ' нет категории');
+  }
   for (const [key, preset] of Object.entries(desktopPresets)) {
     const web = webPresets[key];
     assert.equal(web.label, preset.name, `${key}: label`);

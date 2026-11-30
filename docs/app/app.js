@@ -46,83 +46,131 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   const PRESETS = {
     onebit_ink: {
-      label: "1-Bit Ink",
+      label: "1-Bit Ink", category: "Дизеринг",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.28}],["dither.error_diffusion",{"algorithm":"atkinson","palette":"1bit","serpentine":true,"strength":1,"pixel":2}]]
     },
     gameboy_camera: {
-      label: "Game Boy Camera",
+      label: "Game Boy Camera", category: "Retro",
       steps: [["retro.lcd",{"block":5,"grid":0.45,"ghost":0.2,"glow":0.25}]]
     },
     newsprint: {
-      label: "Newsprint 45°",
+      label: "Newsprint 45°", category: "Печать",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.18}],["halftone.am",{"cell":8,"angle":45,"shape":"round","dot_gain":0.14,"samples":2,"ink":"#141414","paper":"#F3EEE2"}]]
     },
     cmyk_press: {
-      label: "CMYK Press",
+      label: "CMYK Press", category: "Печать",
       steps: [["color.tone",{"contrast":0.08,"saturation":0.9}],["halftone.cmyk",{"cell":12,"black":0.75,"ink_limit":300,"dot_gain":0.08,"samples":2,"paper":"#FBFAF5"}]]
     },
     cga_title: {
-      label: "CGA Title Screen",
+      label: "CGA Title Screen", category: "Retro",
       steps: [["color.palette",{"palette":"cga"}],["dither.ordered",{"matrix":4,"palette":"cga","strength":0.6,"pixel":2}]]
     },
     vhs_1987: {
-      label: "VHS 1987",
+      label: "VHS 1987", category: "Retro",
       steps: [["retro.vhs",{"jitter":2.5,"chroma_bleed":3.5,"tracking":0.5,"dropout":0.55,"noise":0.1,"seed":7}],["retro.chromatic",{"mode":"shift","offset":1.5,"angle":0}],["retro.scanlines",{"spacing":3,"thickness":0.45,"opacity":0.3,"softness":0.3}]]
     },
     datamosh: {
-      label: "Datamosh",
+      label: "Datamosh", category: "Глитч",
       steps: [["glitch.datamosh",{"block":48,"intensity":0.9,"smear":0.9,"seed":21}],["glitch.channel_shift",{"offset":3,"angle":0}],["glitch.noise",{"amount":0.015,"monochrome":true,"seed":3}]]
     },
     blue_etch: {
-      label: "Blue Noise Etching",
+      label: "Blue Noise Etching", category: "Узор",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.3}],["dither.blue_noise",{"palette":"1bit","strength":1,"pixel":2}]]
     },
     riso_two_ink: {
-      label: "Riso Two Ink",
+      label: "Riso Two Ink", category: "Печать",
       steps: [["color.tone",{"contrast":0.1,"saturation":0.2}],["halftone.riso",{"cell":9,"angle1":15,"angle2":75,"dot_gain":0.12,"second_density":0.4,"misregistration":2,"grain":0.18,"ink1":"#E2452F","ink2":"#1F4E8C","paper":"#F3EDE1"}]]
     },
     crt_arcade: {
-      label: "CRT Arcade",
+      label: "CRT Arcade", category: "Retro",
       steps: [["retro.crt",{"curvature":0.3,"bloom":0.3,"vignette":0.4}],["retro.scanlines",{"spacing":3,"thickness":0.5,"opacity":0.32,"softness":0.25}],["retro.crt_mask",{"kind":"aperture","scale":2,"strength":0.3,"gain":0.4}],["retro.chromatic",{"mode":"radial","offset":1.2}]]
     },
     amber_terminal: {
-      label: "Amber Terminal",
+      label: "Amber Terminal", category: "Retro",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.2}],["dither.ordered",{"matrix":4,"palette":"amber","strength":1,"pixel":2}]]
     },
     jpeg_damage: {
-      label: "JPEG Damage",
+      label: "JPEG Damage", category: "Глитч",
       steps: [["glitch.jpeg",{"quality":30,"corruption":0.06,"seed":12}],["glitch.channel_shift",{"offset":1.5,"angle":90}]]
     },
     portra_film: {
-      label: "Portra 400",
+      label: "Portra 400", category: "Retro",
       steps: [["color.tone",{"exposure":0.03,"contrast":0.06,"saturation":0.85}],["retro.film",{"grain":0.12,"halation":0.35,"weave":0.7,"dust":0.2,"scratches":0.08,"fade":0.12,"warmth":0.18,"seed":41}],["retro.vignette",{"strength":0.18,"radius":0.62,"softness":0.6}]]
     },
     super8: {
-      label: "Super 8",
+      label: "Super 8", category: "Retro",
       steps: [["color.tone",{"exposure":0.02,"contrast":0.12,"saturation":1.05}],["retro.film",{"grain":0.3,"halation":0.55,"weave":2.4,"dust":0.5,"scratches":0.5,"fade":0.28,"warmth":0.3,"seed":8}],["retro.vignette",{"strength":0.42,"radius":0.5,"softness":0.7}]]
     },
     neon_noir: {
-      label: "Neon Noir",
+      label: "Neon Noir", category: "Цвет",
       steps: [["color.tone",{"contrast":0.22,"saturation":1.25}],["retro.film",{"grain":0.16,"halation":0.65,"weave":0.4,"dust":0.15,"scratches":0.05,"fade":0.05,"warmth":0.05,"seed":23}],["retro.duotone",{"shadow":"#140A20","highlight":"#FF5C9E","contrast":1.15,"gamma":1}]]
     },
     photocopy: {
-      label: "Photocopy",
+      label: "Photocopy", category: "Печать",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.35}],["glitch.noise",{"amount":0.018,"monochrome":true,"seed":5}],["dither.threshold",{"threshold":0.48,"softness":0.04,"ink":"#171717","paper":"#F7F1EA"}]]
     },
     riso_pink: {
-      label: "Riso Pink",
+      label: "Riso Pink", category: "Печать",
       steps: [["color.tone",{"contrast":0.08,"saturation":0.15}],["halftone.riso",{"cell":7,"angle1":15,"angle2":75,"dot_gain":0.12,"second_density":0.5,"misregistration":1.8,"grain":0.16,"ink1":"#D94A78","ink2":"#3A1D32","paper":"#FBE9EF"}]]
     },
     thermal_cam: {
-      label: "Thermal Camera",
+      label: "Thermal Camera", category: "Цвет",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.25,"gamma":0.9}],["retro.duotone",{"shadow":"#160A2A","highlight":"#FF8A3D","contrast":1.2,"gamma":1}],["glitch.noise",{"amount":0.012,"monochrome":true,"seed":9}]]
     },
     blueprint: {
-      label: "Blueprint",
+      label: "Blueprint", category: "Печать",
       steps: [["color.grayscale",{}],["color.tone",{"contrast":0.15,"gamma":1.05}],["retro.duotone",{"shadow":"#071A33","highlight":"#9BD8FF","contrast":1.1,"gamma":1}]]
     },
+    newsprint_fine: {
+      label: "Газета, мелкий растр", category: "Печать",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.06,"white":0.92}],["color.tone",{"contrast":0.22}],["halftone.am",{"cell":5,"angle":45,"shape":"round","dot_gain":0.1,"samples":3,"ink":"#101010","paper":"#F7F3E8"}]]
+    },
+    laser_print: {
+      label: "Лазерный принтер", category: "Печать",
+      steps: [["color.grayscale",{"method":"luminance"}],["dither.error_diffusion",{"algorithm":"sierra3","palette":"1bit","strength":1,"pixel":1,"serpentine":true}]]
+    },
+    thermal_fax: {
+      label: "Термобумага, факс", category: "Печать",
+      steps: [["color.grayscale",{}],["dither.threshold",{"threshold":0.46,"softness":0.05,"ink":"#1B1A17","paper":"#EDE6D6"}],["glitch.noise",{"amount":0.05,"distribution":"uniform","monochrome":true,"seed":11}]]
+    },
+    fax_dither: {
+      label: "Факс, диффузия 1 бит", category: "Печать",
+      steps: [["color.grayscale",{}],["dither.error_diffusion",{"algorithm":"atkinson","palette":"1bit","strength":1,"pixel":1}],["retro.scanlines",{"spacing":3,"thickness":0.35,"opacity":0.12,"softness":0.4,"phase":0,"direction":"horizontal"}]]
+    },
+    cyanotype: {
+      label: "Цианотипия", category: "Цвет",
+      steps: [["color.grayscale",{}],["retro.duotone",{"shadow":"#0B2A45","highlight":"#DCEBF5","contrast":0.12,"gamma":1.1}],["dither.ordered",{"matrix":4,"palette":"custom","custom_palette":"#0B2A45,#2E5F86,#8FB6CE,#DCEBF5","space":"rgb","strength":0.85,"pixel":1}]]
+    },
+    sepia_print: {
+      label: "Сепия, старая книга", category: "Цвет",
+      steps: [["color.grayscale",{}],["retro.duotone",{"shadow":"#2B1D12","highlight":"#F0E2C8","contrast":0.18,"gamma":1.05}],["halftone.am",{"cell":6,"angle":15,"shape":"line","dot_gain":0.12,"samples":2,"ink":"#2B1D12","paper":"#F0E2C8"}]]
+    },
+    pen_hatch: {
+      label: "Перо и штриховка", category: "Узор",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.2}],["pattern.crosshatch",{"spacing":5,"angle":38,"thickness":0.4,"levels":5,"ink":"#141414","paper":"#FBF7EE"}]]
+    },
+    ascii_terminal: {
+      label: "ASCII-терминал", category: "Узор",
+      steps: [["color.grayscale",{}],["pattern.chars",{"cell":7,"contrast":1.15,"ink":"#8CF39A","paper":"#0B120B"}]]
+    },
+    stencil: {
+      label: "Трафарет", category: "Дизеринг",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.32,"white":0.68}],["dither.threshold",{"threshold":0.5,"softness":0.02,"ink":"#000000","paper":"#FFFFFF"}]]
+    },
+    gameboy_pocket: {
+      label: "Game Boy Pocket", category: "Retro",
+      steps: [["retro.lcd",{"block":3,"grid":0.3,"ghost":0.12,"glow":0.18}],["color.tone",{"exposure":0.05,"contrast":0.1,"gamma":1,"saturation":0.6}]]
+    },
+    vhs_tracking: {
+      label: "VHS, сбой трекинга", category: "Retro",
+      steps: [["retro.vhs",{"jitter":5.5,"chroma_bleed":6,"tracking":0.85,"dropout":0.4,"noise":0.18,"seed":7}],["glitch.slice",{"count":3,"thickness":14,"offset":16,"direction":"horizontal","wrap":true,"seed":5}]]
+    },
+    scope_film: {
+      label: "Кино, широкий кадр", category: "Retro",
+      steps: [["retro.film",{"grain":0.22,"halation":0.3,"weave":0.15,"dust":0.1,"scratches":0.08,"fade":0.18,"warmth":0.2,"seed":3}],["retro.vignette",{"strength":0.45,"radius":0.72,"softness":0.5,"color":"#000000"}]]
+    },
     c64: {
-      label: "Commodore 64",
+      label: "Commodore 64", category: "Retro",
       steps: [["color.palette",{"palette":"c64"}],["dither.ordered",{"matrix":8,"palette":"c64","strength":0.8,"pixel":1}]]
     }
   };
@@ -182,7 +230,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     customPresets: {},
     autosaveTimer: null,
     exportSettings: null,
-    histSource: 'result'
+    histSource: 'result',
+    libraryMode: 'effects',
+    expandedStep: null,
+    presetCategory: 'all',
+    gallerySignature: '',
+    galleryPending: null
   };
   let uid = 0;
   let drag = null;
@@ -1650,6 +1703,83 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* -------------------------------------------------------------- pipeline */
+  /* Параметры шага прямо под его строкой: чтобы не уходить на страницу
+   * «Параметры» ради одного слайдера. Маска включается здесь же, а точная
+   * настройка её формы остаётся на странице параметров. */
+  function buildInlineParams(step, effect) {
+    const body = document.createElement('div');
+    body.className = 'pitem-body';
+    const params = Array.isArray(effect.params) ? effect.params : [];
+    if (!params.length) {
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = 'У эффекта нет параметров.';
+      body.appendChild(hint);
+    }
+    for (const param of params) {
+      body.appendChild(renderParamRow(step, param));
+    }
+
+    const maskRow = document.createElement('label');
+    maskRow.className = 'pitem-mask-row';
+    const maskInput = document.createElement('input');
+    maskInput.type = 'checkbox';
+    maskInput.checked = Boolean(step.mask);
+    maskInput.setAttribute('aria-label', 'Применять шаг только в маске');
+    maskInput.addEventListener('change', () => {
+      if (maskInput.checked) {
+        step.mask = { type: 'rect', x: 0.15, y: 0.15, w: 0.7, h: 0.7, feather: 0.1, invert: false };
+      } else {
+        step.mask = null;
+      }
+      pushHistory();
+      refreshAfterPipeline();
+      if (window.DSPRO && window.DSPRO.drawOverlay) window.DSPRO.drawOverlay();
+    });
+    const maskTrack = document.createElement('span');
+    maskTrack.className = 'switch-track';
+    // Переключатель — отдельная «пилюля»: нельзя класть подпись внутрь .switch.
+    const maskSwitch = document.createElement('span');
+    maskSwitch.className = 'switch';
+    maskSwitch.append(maskInput, maskTrack);
+    const maskText = document.createElement('span');
+    maskText.className = 'opt-label';
+    maskText.textContent = 'Только в маске';
+    maskRow.append(maskSwitch, maskText);
+    body.appendChild(maskRow);
+
+    const actions = document.createElement('div');
+    actions.className = 'pitem-body-acts';
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'paltool';
+    open.textContent = 'Все параметры';
+    open.title = 'Открыть шаг на странице параметров';
+    open.addEventListener('click', () => {
+      selectStep(step.uid);
+      setPage('params');
+    });
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'paltool';
+    close.textContent = 'Свернуть';
+    close.addEventListener('click', () => {
+      state.expandedStep = null;
+      renderPipelineList();
+    });
+    actions.append(open, close);
+    body.appendChild(actions);
+    return body;
+  }
+
+  function toggleStepInline(uidValue) {
+    state.expandedStep = state.expandedStep === uidValue ? null : uidValue;
+    state.selected = uidValue;
+    renderPipelineList();
+    renderParams();
+    updateActions();
+  }
+
   function renderPipelineList() {
     const list = $('#pipelineList');
     if (!list) return;
@@ -1691,6 +1821,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             <button class="icon-btn danger" type="button" data-action="remove" title="Удалить">${svgIcon('trash')}</button>
           </div>
         </div>`;
+      const expanded = state.expandedStep === step.uid;
+      if (expanded) item.classList.add('expanded');
+      const mainButton = item.querySelector('[data-action="select"]');
+      if (mainButton) mainButton.setAttribute('aria-expanded', String(expanded));
+      if (expanded && effect) {
+        item.appendChild(buildInlineParams(step, effect));
+      }
       item.addEventListener('mouseenter', () => {
         if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(step.mask || null);
       });
@@ -1838,6 +1975,163 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (colors.length) return colors.slice(0, 6);
     }
     return [categoryColor(A.effects[preset.steps[0][0]].category)];
+  }
+
+  /* ------------------------------------------------------- галерея пресетов */
+  /* Каждый пресет считается на кадре пользователя: берём копию источника,
+   * обрезаем по центру под пропорции плитки и прогоняем pipeline. Плитки
+   * рисуются порциями по кадрам, чтобы интерфейс не замирал. */
+  function gallerySource() {
+    if (!window.DSA_GALLERY) return null;
+    const source = state.sourceCanvas;
+    if (!source) return null;
+    const size = window.DSA_GALLERY.tileSize(source.width, source.height, 2);
+    const rect = window.DSA_GALLERY.cropRect(source.width, source.height, size.width, size.height);
+    const canvas = document.createElement('canvas');
+    canvas.width = size.width;
+    canvas.height = size.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, size.width, size.height);
+    return { width: size.width, height: size.height, data: context.getImageData(0, 0, size.width, size.height).data };
+  }
+
+  function gallerySteps(preset) {
+    if (Array.isArray(preset.raw) && preset.raw.length) {
+      return preset.raw.filter((entry) => entry.enabled !== false).map((entry) => ({
+        effect: entry.effect,
+        params: Object.assign({}, entry.params),
+        enabled: true,
+        opacity: entry.opacity == null ? 1 : entry.opacity,
+        blend: entry.blend || 'normal',
+        mask: entry.mask || null
+      }));
+    }
+    return preset.steps.map(([effect, params]) => ({ effect, params: Object.assign({}, params), enabled: true }));
+  }
+
+  function renderPresetGallery() {
+    const grid = $('#presetGrid');
+    if (!grid || !window.DSA_GALLERY) return;
+    const categoriesHost = $('#presetCategories');
+    const source = gallerySource();
+    const items = window.DSA_GALLERY.filterPresets(PRESETS, {
+      query: state.presetQuery || '',
+      category: state.presetCategory || 'all'
+    });
+
+    // Категории строятся один раз на набор пресетов.
+    if (categoriesHost && !categoriesHost.dataset.wired) {
+      categoriesHost.dataset.wired = '1';
+      const categories = window.DSA_GALLERY.categories(PRESETS);
+      categoriesHost.innerHTML =
+        '<button type="button" class="chip" data-category="all" aria-pressed="true">Все</button>' +
+        categories.map((name) => `<button type="button" class="chip" data-category="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`).join('');
+      categoriesHost.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-category]');
+        if (!button) return;
+        state.presetCategory = button.dataset.category;
+        categoriesHost.querySelectorAll('[data-category]').forEach((chip) => {
+          chip.setAttribute('aria-pressed', String(chip.dataset.category === state.presetCategory));
+        });
+        state.gallerySignature = '';
+        renderPresetGallery();
+      });
+    }
+
+    grid.innerHTML = '';
+    if (!source) {
+      grid.innerHTML = '<p class="hint">Откройте изображение — пресеты покажутся на вашем кадре.</p>';
+      return;
+    }
+    if (!items.length) {
+      grid.innerHTML = '<p class="hint">Пресеты не найдены.</p>';
+      return;
+    }
+
+    const active = activePresetKey();
+    const tiles = items.map((item) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preset-tile';
+      // Не data-preset: на документе есть делегированный обработчик [data-preset],
+      // который применяет пресет с переходом на «Параметры» — из галереи это лишнее.
+      button.dataset.galleryPreset = item.key;
+      button.setAttribute('aria-pressed', String(item.key === active));
+      button.title = `${item.label} — ${item.steps} шаг(ов)`;
+      const canvas = document.createElement('canvas');
+      canvas.width = source.width;
+      canvas.height = source.height;
+      const name = document.createElement('span');
+      name.className = 'preset-tile-name';
+      name.textContent = item.label;
+      const meta = document.createElement('span');
+      meta.className = 'preset-tile-meta';
+      meta.textContent = `${item.category} · ${item.steps} шаг(ов)`;
+      button.append(canvas, name, meta);
+      button.addEventListener('click', () => {
+        // Из галереи не уходим на «Параметры»: хочется сравнивать пресеты подряд.
+        applyPreset(item.key, true);
+        announce(`Пресет: ${PRESETS[item.key].label}`);
+        renderPresetGallery();
+      });
+      grid.appendChild(button);
+      return { button, canvas, key: item.key };
+    });
+
+    // Порциями по 3 плитки за кадр: 32 пресета на 168×112 считаются быстро,
+    // но и слабый телефон не должен замирать.
+    const signature = `${state.sourceSeq || 0}|${source.width}x${source.height}|${state.presetCategory}|${state.presetQuery}`;
+    let index = 0;
+    const step = () => {
+      if (state.gallerySignature !== signature) return;
+      const until = Math.min(index + 3, tiles.length);
+      for (; index < until; index += 1) {
+        const tile = tiles[index];
+        const preset = PRESETS[tile.key];
+        let result = null;
+        try {
+          result = A.applyPipeline(source, gallerySteps(preset), { scale: 1 });
+        } catch (error) {
+          result = null;
+        }
+        const context = tile.canvas.getContext('2d');
+        if (result) {
+          context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+        } else {
+          context.fillStyle = '#eee';
+          context.fillRect(0, 0, tile.canvas.width, tile.canvas.height);
+        }
+      }
+      if (index < tiles.length) window.requestAnimationFrame(step);
+    };
+    state.gallerySignature = signature;
+    window.requestAnimationFrame(step);
+  }
+
+  function setLibraryMode(mode) {
+    const next = mode === 'presets' ? 'presets' : 'effects';
+    state.libraryMode = next;
+    const buttons = $$('#libraryMode [data-mode]');
+    buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.mode === next)));
+    const filters = $('#libraryFilters');
+    if (filters) filters.hidden = next === 'presets';
+    const categories = $('#presetCategories');
+    if (categories) categories.hidden = next !== 'presets';
+    const grid = $('#presetGrid');
+    if (grid) grid.hidden = next !== 'presets';
+    const list = $('#libraryList');
+    if (list) list.hidden = next === 'presets';
+    const preview = $('#libraryPreview');
+    if (preview && next === 'presets') preview.hidden = true;
+    const search = $('#searchInput');
+    if (search) {
+      search.placeholder = next === 'presets'
+        ? 'Поиск пресета по имени'
+        : 'Поиск по имени, описанию и категории';
+    }
+    const counter = $('#effectCount');
+    if (counter) counter.textContent = String(next === 'presets' ? Object.keys(PRESETS).length : A.effectIds.length);
+    if (next === 'presets') renderPresetGallery();
   }
 
   function renderPresets() {
@@ -2497,7 +2791,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       });
     }
 
-    $('#searchInput').addEventListener('input', (event) => renderLibrary(event.target.value));
+    $('#searchInput').addEventListener('input', (event) => {
+      renderLibrary(event.target.value);
+      if (state.libraryMode === 'presets') {
+        state.gallerySignature = '';
+        renderPresetGallery();
+      }
+    });
     const libraryFilters = $('#libraryFilters');
     if (libraryFilters) {
       libraryFilters.addEventListener('click', (event) => {
@@ -2559,7 +2859,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (index < 0) return;
       const name = action.dataset.action;
       if (name === 'select') {
-        selectStep(uidValue);
+        // Клик по слою раскрывает его параметры прямо здесь, без перехода вкладки.
+        toggleStepInline(uidValue);
         return;
       }
       if (name === 'toggle') {
@@ -2843,6 +3144,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function boot() {
     readTheme();
     wireHistogram();
+    $$('#libraryMode [data-mode]').forEach((button) => {
+      button.addEventListener('click', () => setLibraryMode(button.dataset.mode));
+    });
     renderLibrary('');
     renderPresets();
     renderThemes();

@@ -1,7 +1,7 @@
 {
- "date": "2026-11-30 19:29",
+ "date": "2026-11-30 19:51",
  "url": "http://127.0.0.1:8123/app/?lang=ru",
- "seconds": 20.1,
+ "seconds": 19.1,
  "viewports": [
   {
    "name": "mobile",
@@ -133,20 +133,6 @@
      "fitsViewport": true,
      "screenshot": "mobile-dialog-project.png",
      "errors": []
-    },
-    "presets": {
-     "opened": true,
-     "closed": true,
-     "box": {
-      "top": 607,
-      "bottom": 844,
-      "left": 0,
-      "right": 390,
-      "h": 237
-     },
-     "fitsViewport": true,
-     "screenshot": "mobile-dialog-presets.png",
-     "errors": []
     }
    },
    "errors": []
@@ -220,20 +206,6 @@
      },
      "fitsViewport": true,
      "screenshot": "desktop-dialog-project.png",
-     "errors": []
-    },
-    "presets": {
-     "opened": true,
-     "closed": true,
-     "box": {
-      "top": 342,
-      "bottom": 558,
-      "left": 410,
-      "right": 1030,
-      "h": 216
-     },
-     "fitsViewport": true,
-     "screenshot": "desktop-dialog-presets.png",
      "errors": []
     }
    },

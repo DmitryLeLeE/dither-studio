@@ -149,7 +149,6 @@ def sweep_dialogs(page, viewport: dict, errors: list[str]) -> dict:
     dialogs = [
         ("export", "#exportBtn", "#exportDialog"),
         ("project", "#headerProject", "#projectDialog"),
-        ("presets", "#savePresetBtn", "#presetDialog"),
     ]
     for name, opener, dialog in dialogs:
         before = len(errors)

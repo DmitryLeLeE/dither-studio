@@ -441,7 +441,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function setExportEnabled(enabled) {
-    ['#exportBtn', '#headerExport'].forEach((selector) => {
+    ['#exportBtn', '#exportSide'].forEach((selector) => {
       const button = $(selector);
       if (button) button.disabled = !enabled;
     });
@@ -719,20 +719,37 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   /* Правая колонка (файл, тон, пресеты, оформление) на широком экране
    * сворачивается: холст получает место. Всё её содержимое доступно из шапки. */
+  /* Содержимое правой колонки (проект, пресеты, оформление, сброс) уехало
+   * в диалог «Ещё»: на широком экране панель всегда в диалоге, на узком
+   * остаётся нижним листом, как раньше. */
   function syncPanel() {
-    const shell = $('#shell');
-    const button = $('#panelBtn');
-    const sidebar = $('#sidebar');
-    if (!shell || !sidebar) return;
     const wide = window.innerWidth >= 1360;
-    const hidden = wide && state.panelHidden;
-    shell.classList.toggle('no-side', hidden);
-    sidebar.hidden = hidden;
-    if (button) {
-      button.hidden = !wide;
-      button.setAttribute('aria-pressed', String(!hidden));
-      button.textContent = hidden ? 'Панель' : 'Скрыть панель';
+    const button = $('#panelBtn');
+    if (button) button.hidden = true;
+    const sidebar = $('#sidebar');
+    const slot = $('#sidebarSlot');
+    const body = $('#moreBody');
+    if (!sidebar) return;
+    sidebar.hidden = false;
+    if (wide) {
+      if (body && sidebar.parentElement !== body) body.appendChild(sidebar);
+    } else if (slot && sidebar.parentElement !== slot) {
+      slot.appendChild(sidebar);
     }
+  }
+
+  function openMore() {
+    const dialog = $('#moreDialog');
+    const body = $('#moreBody');
+    const sidebar = $('#sidebar');
+    if (!dialog || !body || !sidebar) return;
+    if (sidebar.parentElement !== body) body.appendChild(sidebar);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function closeMore() {
+    const dialog = $('#moreDialog');
+    if (dialog && dialog.open) dialog.close();
   }
 
   function openGallery() {
@@ -2870,8 +2887,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#emptySampleBtn').addEventListener('click', openSample);
 
     $('#exportBtn').addEventListener('click', exportImage);
-    const headerExport = $('#headerExport');
-    if (headerExport) headerExport.addEventListener('click', exportImage);
+    const exportSide = $('#exportSide');
+    if (exportSide) exportSide.addEventListener('click', exportImage);
     $('#tintEnabled').addEventListener('change', (event) => setTint({ enabled: event.target.checked }));
     $('#tintColor').addEventListener('input', (event) => setTint({ color: event.target.value.toUpperCase() }));
     $('#tintMode').addEventListener('change', (event) => setTint({ mode: event.target.value }));
@@ -3245,6 +3262,16 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       panelButton.addEventListener('click', () => {
         state.panelHidden = !state.panelHidden;
         syncPanel();
+      });
+    }
+    const moreButton = $('#moreBtn');
+    if (moreButton) moreButton.addEventListener('click', openMore);
+    const moreClose = $('#moreCloseBtn');
+    if (moreClose) moreClose.addEventListener('click', closeMore);
+    const moreDialog = $('#moreDialog');
+    if (moreDialog) {
+      moreDialog.addEventListener('click', (event) => {
+        if (event.target === moreDialog) closeMore();
       });
     }
     const presetsButton = $('#presetsBtn');

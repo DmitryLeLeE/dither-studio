@@ -169,8 +169,8 @@ kbd {
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--side-w);
-  grid-template-areas: "rail inspector stage sidebar";
+  grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr);
+  grid-template-areas: "rail inspector stage";
 }
 
 /* Постоянный инспектор справа: параметры шага всегда рядом с холстом.
@@ -206,16 +206,21 @@ kbd {
 .cinspector-body .hist-panel { margin-bottom: 8px; }
 
 @media (min-width: 1360px) {
-  .shell.cinspector-on.no-side {
+  .shell.cinspector-on {
     grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--insp-w);
     grid-template-areas: "rail inspector stage cinspector";
   }
-  .shell.no-side .sidebar { display: none; }
-  .shell.cinspector-on {
-    grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--insp-w) var(--side-w);
-    grid-template-areas: "rail inspector stage cinspector sidebar";
-  }
   .shell.cinspector-on .cinspector:not([hidden]) { display: flex; }
+}
+
+/* Правая колонка внутри диалога «Ещё» */
+#moreBody .sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 2px 8px;
+  overflow: visible;
+  max-width: 420px;
 }
 
 /* -------------------------------------------------------------------- рельс */
@@ -263,6 +268,8 @@ kbd {
 /* ---------------------------------------------------------------- инспектор */
 .inspector {
   grid-area: inspector;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   background: var(--surface);
@@ -270,10 +277,20 @@ kbd {
   overflow: hidden;
 }
 .deck {
-  height: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
   display: block;
   overflow: hidden;
 }
+/* «Тон» живёт в левой колонке под страницами: всегда под рукой. */
+.tone-dock {
+  flex: 0 0 auto;
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  gap: 6px;
+}
+.tone-dock .sb-title-row { margin-bottom: 2px; }
 .page {
   display: none;
   width: 100%;

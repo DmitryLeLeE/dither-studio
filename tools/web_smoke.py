@@ -162,6 +162,9 @@ def main() -> int:
                 print(f"export: {size} bytes")
 
                 page.wait_for_function("() => !document.querySelector('#exportDialog').open", timeout=10_000)
+                # «Сохранить проект» уехало в меню «Ещё» (левая панель, нижняя кнопка).
+                page.click("#moreBtn")
+                page.wait_for_timeout(400)
                 page.click("#saveProjectSide")
                 page.wait_for_function("() => document.querySelector('#projectDialog').open", timeout=5_000)
                 page.fill("#projectNameInput", "smoke-project")

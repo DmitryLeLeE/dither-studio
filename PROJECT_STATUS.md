@@ -48,7 +48,8 @@
 | 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 31, паритет параметров |
 | 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
-| Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | Превью эффектов не генерируются |
+| Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
+| Effect Explorer: миниатюры 31 эффекта, живое превью | Implemented | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в web-версии миниатюр нет |
 | Темы и контраст | Implemented | `gui/theme.py` | `test_theme.py` (все пары) | Контраст считается для токенов, не для произвольных inline-цветов |
 | StageBar / QSplitter / фокус-режим | Implemented | `gui/widgets.py`, `gui/main_window.py` | `test_gui.py`, скриншоты | — |
 | 100 % просмотр | Partially | `gui/preview.py`, `core/renderer.py` | GUI test | До 24 Мп полный рендер; больше — увеличенное превью, тайлов нет |

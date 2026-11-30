@@ -20,3 +20,4 @@ benchmark_run.log
 *.log
 .DS_Store
 Thumbs.db
+.ditherstudio-thumbs/

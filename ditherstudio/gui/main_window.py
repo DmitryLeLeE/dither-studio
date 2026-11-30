@@ -680,6 +680,7 @@ class MainWindow(QMainWindow):
     def _image_loaded(self, generation: int, image: ImageData) -> None:
         self.image = image
         self.params_panel.set_canvas_size(image.size)
+        self.library.set_source_image(image)
         if image.source_path:
             self.image_path = Path(image.source_path)
         elif self._pending_image_path is not None:
@@ -731,6 +732,7 @@ class MainWindow(QMainWindow):
         self.project_path = None
         self._render_cache.clear()
         self.preview.clear()
+        self.library.set_source_image(None)
         self._preview_is_full = False
         self._preview_limited = False
         self.preview_panel_refresh()
@@ -2129,6 +2131,7 @@ class MainWindow(QMainWindow):
         self.preview_manager.shutdown()
         self.export_manager.shutdown()
         self.svg_manager.shutdown()
+        self.library.shutdown()
         self.load_manager.shutdown()
         self.batch_manager.shutdown()
         event.accept()

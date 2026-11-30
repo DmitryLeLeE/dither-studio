@@ -565,6 +565,44 @@ def test_export_dialog_svg_settings_and_gui_export(qapp, tmp_path):
     window.close()
 
 
+def test_library_shows_thumbnails_and_live_preview(qapp, tmp_path, monkeypatch):
+    """Effect Explorer: миниатюра из кэша и живое превью выбранного эффекта."""
+    from ditherstudio.core import previews
+
+    monkeypatch.setattr(previews, "cache_dir", lambda: tmp_path)
+    previews.ensure_thumbnails(["dither.ordered"], size=previews.THUMB_SIZE, directory=tmp_path)
+
+    window = MainWindow(_settings(tmp_path))
+    tree = window.library._tree
+    target = None
+    for index in range(tree.topLevelItemCount()):
+        parent = tree.topLevelItem(index)
+        for child_index in range(parent.childCount()):
+            child = parent.child(child_index)
+            if child.data(0, Qt.ItemDataRole.UserRole) == "dither.ordered":
+                target = child
+                break
+        if target is not None:
+            break
+    assert target is not None, "эффект не найден в библиотеке"
+    assert not target.icon(0).isNull(), "у эффекта нет миниатюры из кэша"
+
+    window.library.set_source_image(make_photo(160, 120))
+    loop = QEventLoop()
+    state: dict = {}
+    window.library._previews.previewReady.connect(
+        lambda type_id, image: (state.update(type_id=type_id, image=image), loop.quit())
+    )
+    QTimer.singleShot(30000, loop.quit)
+    tree.setCurrentItem(target)
+    loop.exec()
+    assert state.get("type_id") == "dither.ordered"
+    assert state["image"] is not None and not state["image"].isNull()
+    window.library.shutdown()
+    window._dirty = False
+    window.close()
+
+
 def test_library_favorites_and_recent_are_persisted(qapp, tmp_path):
     settings = _settings(tmp_path)
     window = MainWindow(settings)

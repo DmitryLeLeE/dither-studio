@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import QSettings, QSize, Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QSettings, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QIcon, QImage, QPixmap
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -20,11 +20,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from ..core import previews as preview_cache
 from ..core.effects import EFFECTS, grouped_effects
+from ..core.image import ImageData
 from ..core.presets import BUILTIN_PRESETS, delete_user_preset, load_user_presets
 from .i18n import effect_description, effect_name, category_label, preset_description, preset_name, tr
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
+from .thumbs import EffectPreviews
 from .widgets import PageHeader, SwatchStrip
 
 _FAVORITES_KEY = "library/favorites"
@@ -65,6 +68,17 @@ class LibraryWidget(QWidget):
         self.settings = settings or QSettings("Mitra", "DitherStudio")
         self._favorites = set(_string_list(self.settings.value(_FAVORITES_KEY)))
         self._recent = _string_list(self.settings.value(_RECENT_KEY))[:_RECENT_LIMIT]
+        self._items: dict[str, list[QTreeWidgetItem]] = {}
+        self._thumbs: dict[str, QIcon] = {}
+        self._preview_source: ImageData | None = None
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(90)
+        self._preview_timer.timeout.connect(self._render_preview)
+        self._previews = EffectPreviews(self)
+        self._previews.thumbnailReady.connect(self._thumbnail_ready)
+        self._previews.previewReady.connect(self._preview_ready)
+        self._previews.previewFailed.connect(self._preview_failed)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
@@ -85,7 +99,7 @@ class LibraryWidget(QWidget):
         self._tree = QTreeWidget()
         self._tree.setHeaderHidden(True)
         self._tree.setIndentation(12)
-        self._tree.setIconSize(QSize(13, 13))
+        self._tree.setIconSize(QSize(28, 28))
         self._tree.setRootIsDecorated(True)
         self._tree.setAnimated(True)
         self._tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -93,6 +107,15 @@ class LibraryWidget(QWidget):
         self._tree.itemDoubleClicked.connect(self._effect_double_clicked)
         self._tree.itemSelectionChanged.connect(self._effect_selection_changed)
         layout.addWidget(self._tree, 1)
+
+        self._preview = QLabel("Выберите эффект — здесь появится результат.")
+        self._preview.setObjectName("EffectPreview")
+        self._preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._preview.setMinimumHeight(96)
+        self._preview.setMaximumHeight(150)
+        self._preview.setWordWrap(True)
+        self._preview.setContentsMargins(14, 6, 14, 6)
+        layout.addWidget(self._preview)
 
         self._detail = QLabel("")
         self._detail.setObjectName("Muted")
@@ -131,9 +154,26 @@ class LibraryWidget(QWidget):
         child.setData(0, Qt.ItemDataRole.UserRole, effect.type_id)
         child.setData(0, Qt.ItemDataRole.UserRole + 1, effect_description(effect))
         child.setToolTip(0, effect_description(effect) or effect_name(effect))
-        child.setIcon(0, _dot_icon(color))
+        icon = self._thumbs.get(type_id)
+        if icon is None:
+            icon = self._cached_icon(type_id)
+        child.setIcon(0, icon if icon is not None else _dot_icon(color))
+        child.setSizeHint(0, QSize(0, 34))
         parent.addChild(child)
+        self._items.setdefault(type_id, []).append(child)
         return child
+
+    def _cached_icon(self, type_id: str) -> QIcon | None:
+        """Miniatura из кэша на диске, если она уже собрана."""
+
+        if type_id in self._thumbs:
+            return self._thumbs[type_id]
+        array = preview_cache.load_cached(type_id, preview_cache.THUMB_SIZE)
+        if array is None:
+            return None
+        icon = _icon_from_array(array)
+        self._thumbs[type_id] = icon
+        return icon
 
     def _group(self, title: str, hint: str = "") -> QTreeWidgetItem:
         item = QTreeWidgetItem([f"{title}  ·  {hint}" if hint else title])
@@ -150,6 +190,7 @@ class LibraryWidget(QWidget):
     def rebuild(self) -> None:
         current = self._tree.currentItem()
         current_type = current.data(0, Qt.ItemDataRole.UserRole) if current else None
+        self._items.clear()
         self._tree.clear()
         total = 0
         favorite_effects = [EFFECTS[key] for key in EFFECTS if key in self._favorites]
@@ -174,9 +215,69 @@ class LibraryWidget(QWidget):
                     self._tree.setCurrentItem(child)
         self._header.set_hint(f"{total} {tr('эффект') if total == 1 else tr('эффектов')}")
         self._effect_selection_changed()
+        missing = [
+            type_id
+            for type_id in self._items
+            if type_id not in self._thumbs and preview_cache.load_cached(type_id) is None
+        ]
+        if missing:
+            self._previews.request_thumbnails(missing)
 
     def refresh_icons(self) -> None:
+        self._thumbs.clear()
         self.rebuild()
+
+    # -- effect explorer ---------------------------------------------------
+    def set_source_image(self, image: ImageData | None) -> None:
+        """Документ для живого превью; ``None`` — показывать демо-картинку."""
+
+        self._preview_source = image
+        self._previews.set_source(image)
+        self._schedule_preview()
+
+    def _thumbnail_ready(self, type_id: str, image) -> None:
+        icon = _icon_from_array(image)
+        if icon is None:
+            return
+        self._thumbs[type_id] = icon
+        for item in self._items.get(type_id, []):
+            item.setIcon(0, icon)
+
+    def _schedule_preview(self) -> None:
+        self._preview_timer.start()
+
+    def _render_preview(self) -> None:
+        type_id = self._selected_type()
+        if not type_id or self._preview_source is None:
+            self._preview.setPixmap(QPixmap())
+            self._preview.setText(
+                "Выберите эффект — здесь появится результат."
+                if self._preview_source is not None or not type_id
+                else ""
+            )
+            return
+        self._previews.request_preview(type_id)
+
+    def _preview_ready(self, type_id: str, image) -> None:
+        if type_id != self._selected_type():
+            return
+        pixmap = QPixmap.fromImage(image)
+        if pixmap.isNull():
+            return
+        self._preview.setText("")
+        self._preview.setPixmap(
+            pixmap.scaled(
+                self._preview.width() - 8,
+                self._preview.maximumHeight() - 8,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+
+    def _preview_failed(self, type_id: str, message: str) -> None:
+        if type_id == self._selected_type():
+            self._preview.setPixmap(QPixmap())
+            self._preview.setText(f"Превью недоступно: {message}")
 
     def _filter_effects(self, text: str) -> None:
         query = text.strip().lower()
@@ -215,6 +316,7 @@ class LibraryWidget(QWidget):
         if type_id:
             effect = EFFECTS.get(type_id)
             self._detail.setText(effect_description(effect) if effect else "")
+            self._schedule_preview()
             self._favorite.blockSignals(True)
             self._favorite.setChecked(type_id in self._favorites)
             self._favorite.blockSignals(False)
@@ -263,9 +365,31 @@ class LibraryWidget(QWidget):
             self._tree.setCurrentItem(item)
             self._toggle_favorite()
 
+    def shutdown(self) -> None:
+        self._previews.shutdown()
+
     def focus_effects(self) -> None:
         self._search.setFocus()
         self._search.selectAll()
+
+
+def _icon_from_array(array) -> QIcon | None:
+    """Миниатюра-иконка для списка эффектов (28 px, скругление не нужно)."""
+
+    from .thumbs import to_qimage
+
+    if array is None:
+        return None
+    image = array if isinstance(array, QImage) else to_qimage(array)
+    if image.isNull():
+        return None
+    pixmap = QPixmap.fromImage(image).scaled(
+        28,
+        28,
+        Qt.AspectRatioMode.KeepAspectRatio,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    return QIcon(pixmap)
 
 
 class _PresetRow(QWidget):

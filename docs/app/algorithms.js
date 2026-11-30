@@ -646,6 +646,63 @@
     return { width, height, data: out };
   }
 
+  // Печать символами: точечная графика из растровых глифов 5×7.
+  // Рампа строится по фактической плотности глифа, поэтому «темнее» всегда
+  // значит «больше краски» — без ручной подгонки порядка букв.
+  const CHAR_GLYPHS = [
+    '.....|.....|.....|.....|.....|.....|.....',
+    '.....|.....|.....|.....|.....|..#..|.....',
+    '.....|..#..|.....|.....|..#..|.....|.....',
+    '.....|.....|.....|.###.|.....|.....|.....',
+    '.....|.....|.###.|.....|.###.|.....|.....',
+    '.....|..#..|..#..|#####|..#..|..#..|.....',
+    '.....|..#..|#.#.#|.###.|#.#.#|..#..|.....',
+    '.#.#.|#####|.#.#.|#####|.#.#.|.....|.....',
+    '##..#|##.#.|..#..|.#...|#..##|#..##|.....',
+    '.###.|#...#|#.###|#.#.#|#.###|#...#|.###.',
+    // Сплошной блок замыкает рампу: без него в глубоких тенях остаются просветы.
+    '#####|#####|#####|#####|#####|#####|#####'
+  ].map((source) => {
+    const rows = source.split('|');
+    let ink = 0;
+    for (const row of rows) for (const ch of row) if (ch === '#') ink += 1;
+    return { rows, ink };
+  });
+  // Рампа: от самой светлой (пробел) к самой плотной.
+  const CHAR_RAMP = CHAR_GLYPHS.slice().sort((a, b) => a.ink - b.ink);
+
+  function charScreen(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#111111');
+    const paper = hexToRgb(params.paper || '#F7F4EC');
+    // Ячейка символа — буквальные пиксели: глиф 5×7 не должен «плыть» от размера холста.
+    const cell = Math.max(5, Math.min(16, Math.round(Number(params.cell) || 8)));
+    const contrast = clamp(Number(params.contrast) || 1, 0.5, 2);
+    const last = CHAR_RAMP.length - 1;
+    // Глиф не растягиваем: 5×7 пикселей ставим по центру ячейки, иначе
+    // символы превращаются в частую сетку и перестают читаться.
+    const offsetX = Math.max(0, Math.floor((cell - 5) / 2));
+    const offsetY = Math.max(0, Math.floor((cell - 7) / 2));
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const l = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
+        const tone = clamp((1 - l) * contrast, 0, 1);
+        const glyph = CHAR_RAMP[Math.round(tone * last)];
+        const gx = (x % cell) - offsetX;
+        const gy = (y % cell) - offsetY;
+        const on = gx >= 0 && gx < 5 && gy >= 0 && gy < 7 && glyph.rows[gy][gx] === '#';
+        out[i] = on ? ink[0] : paper[0];
+        out[i + 1] = on ? ink[1] : paper[1];
+        out[i + 2] = on ? ink[2] : paper[2];
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
   function halftoneCMYK(img, params) {
     const width = img.width;
     const height = img.height;
@@ -2123,6 +2180,17 @@
         { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
       ],
       apply: halftoneFM
+    },
+    'pattern.chars': {
+      name: 'Печать символами', category: 'Узор', webOnly: true,
+      description: 'Точечная графика из глифов 5×7: плотность символа следует за тоном.',
+      params: [
+        { key: 'cell', label: 'Ячейка, px', type: 'int', default: 8, min: 5, max: 16, step: 1 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 1, min: 0.5, max: 2, step: 0.1 },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
+      ],
+      apply: charScreen
     },
     'pattern.crosshatch': {
       name: 'Штриховка', category: 'Узор', webOnly: true,

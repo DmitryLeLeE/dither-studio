@@ -1613,7 +1613,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   /* ---------------------------------------------------------------- параметры */
   function paramGroup(param) {
-    if (param.key === 'seed' || param.type === 'int') return { id: 'random', title: 'Случайность' };
+    // «Случайность» — только про зерно. Прочие целые (ячейка, число цветов,
+    // качество, толщина) — обычные параметры, а не seed.
+    if (param.key === 'seed' || /(^|_)seed$/.test(param.key)) return { id: 'random', title: 'Случайность' };
     if (param.type === 'color' || param.key === 'palette') return { id: 'color', title: 'Цвет и палитра' };
     return { id: 'main', title: 'Основные' };
   }

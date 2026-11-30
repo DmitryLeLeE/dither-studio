@@ -127,8 +127,8 @@ check('preset params are accepted by the web defaults', () => {
   }
 });
 
-check('32 effects, 7 categories including Pattern', () => {
-  assert.equal(A.effectIds.length, 32);
+check('33 effects, 7 categories including Pattern', () => {
+  assert.equal(A.effectIds.length, 33);
   assert.equal(same(Array.from(A.categories), ['Дизеринг', 'Растр', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']), true);
 });
 

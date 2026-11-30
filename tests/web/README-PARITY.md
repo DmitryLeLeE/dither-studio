@@ -68,7 +68,8 @@ Path('tests/web/desktop-presets.json').write_text(
 
 `parity.test.cjs` проверяет три вещи: каждый эффект desktop есть в web; список
 web-only совпадает с фактическим набором лишних эффектов; все они помечены.
-Сейчас в списке один эффект — `pattern.crosshatch` («Штриховка»).
+Сейчас в списке два эффекта: `pattern.chars` («Печать символами») и
+`pattern.crosshatch` («Штриховка»).
 
 Тест:
 

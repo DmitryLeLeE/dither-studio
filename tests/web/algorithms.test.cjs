@@ -31,8 +31,8 @@ function gradient(width = 24, height = 18) {
   return { width, height, data };
 }
 
-test('all 32 effects keep dimensions and write finite bytes', () => {
-  assert.equal(A.effectIds.length, 32);
+test('all 33 effects keep dimensions and write finite bytes', () => {
+  assert.equal(A.effectIds.length, 33);
   for (const id of A.effectIds) {
     const image = gradient(24, 18);
     const result = A.applyPipeline(image, [{ effect: id, params: A.defaults(id), enabled: true }], { scale: 1 });

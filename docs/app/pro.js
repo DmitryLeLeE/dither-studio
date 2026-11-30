@@ -1424,6 +1424,7 @@
   }
 
   function mimeFor(format) {
+    if (format === 'pdf') return 'application/pdf';
     if (format === 'jpeg') return 'image/jpeg';
     if (format === 'tiff') return 'image/tiff';
     if (format === 'bmp') return 'image/bmp';
@@ -1502,7 +1503,7 @@
     const format = $('#exportFormat').value;
     const channelsField = $('#channelsField');
     const channelsHint = $('#channelsHint');
-    const raster = format !== 'svg';
+    const raster = format !== 'svg' && format !== 'pdf';
     if (channelsField) channelsField.hidden = !raster;
     if (channelsHint) channelsHint.hidden = !raster || (($('#exportChannels') || {}).value || 'none') === 'none';
     const depth = Number($('#exportDepth').value) || 8;
@@ -1542,14 +1543,19 @@
       }
     }
     const channels = ($('#exportChannels') || {}).value || 'none';
+    const separatorPdf = format === 'pdf';
     const separations = !vector && channels !== 'none';
     const plateCount = channels === 'cmyk' ? 4 : 3;
     $('#exportEstimate').textContent = vector
       ? 'считается после экспорта'
-      : separations
+      : separatorPdf
+        ? `страница ${Math.round((size.width / (effectiveDpi(readExportSettings()) || 72)) * 25.4)}×${Math.round((size.height / (effectiveDpi(readExportSettings()) || 72)) * 25.4)} мм, размер файла — после экспорта`
+        : separations
         ? `${plateCount} формы PNG + отчёт — считается после экспорта`
         : (estimate ? `≈ ${formatBytes(estimate)}` : '—');
-    const note = separations
+    const note = separatorPdf
+      ? 'PDF: одна страница с изображением (deflate). Прозрачность подмешивается к фону, DPI задаёт размер страницы в миллиметрах. Это не PDF/X: без профиля и меток обрезки.'
+      : separations
       ? `Экспорт пойдёт ZIP: ${plateCount} серых PNG (${channels.toUpperCase()}) плюс отчёт о покрытии краски. Каждая форма — 8 бит, разрешение то же, ${Math.round(Number($('#exportDpi').value) || 72)} DPI. Профиль не применяется.`
       : vector
       ? 'SVG — вектор: масштабируется без потерь, вложенного растра нет. Прозрачность убирает подложку, DPI задаёт размер в миллиметрах.'
@@ -1705,6 +1711,31 @@
     return Number(settings.dpi) || 72;
   }
 
+  /* PDF: одна страница, изображение XObject. Прозрачность подмешивается к
+   * фону (в PDF нет альфы у такого изображения), сжатие — deflate из браузера. */
+  async function encodePdf(prepared, settings) {
+    const pdf = window.DSA_PDF;
+    if (!pdf) throw new Error('модуль PDF не загружен');
+    const flat = pdf.flattenToRgb(prepared, settings.background || '#ffffff');
+    return pdf.buildPdf({
+      width: flat.width,
+      height: flat.height,
+      dpi: effectiveDpi(settings),
+      colorSpace: 'rgb',
+      pixels: flat.pixels,
+      deflate: async (pixels) => {
+        if (typeof CompressionStream !== 'function') return null;
+        try {
+          const stream = new Blob([pixels]).stream().pipeThrough(new CompressionStream('deflate'));
+          const packed = await new Response(stream).arrayBuffer();
+          return new Uint8Array(packed);
+        } catch (error) {
+          return null;
+        }
+      }
+    });
+  }
+
   function encodePrepared(prepared, settings) {
     const { width, height, data, hasAlpha } = prepared;
     const dpi = effectiveDpi(settings);
@@ -1726,6 +1757,9 @@
     if (settings.format === 'bmp') {
       const bytes = codec.encodeBMP({ width, height, data, dpi });
       return Promise.resolve({ bytes, mime: 'image/bmp', ext: 'bmp' });
+    }
+    if (settings.format === 'pdf') {
+      return encodePdf(prepared, settings).then((bytes) => ({ bytes, mime: 'application/pdf', ext: 'pdf' }));
     }
     const canvas = canvasFromResult(prepared);
     const mime = mimeFor(settings.format);

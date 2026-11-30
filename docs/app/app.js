@@ -233,6 +233,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     histSource: 'result',
     libraryMode: 'effects',
     expandedStep: null,
+    masks: [],
     inspectorMode: false,
     // Правая колонка видна по умолчанию; «Панель» в шапке освобождает место холсту.
     panelHidden: false,
@@ -327,8 +328,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       enabled: step.enabled !== false,
       opacity: step.opacity == null ? 1 : step.opacity,
       blend: step.blend || 'normal',
+      maskId: step.maskId == null ? null : step.maskId,
       mask: step.mask ? Object.assign({}, step.mask) : null
     }));
+  }
+
+  /* Библиотека масок — рядом с шагами, чтобы при открытии маски не размножались. */
+  function serializeMasks() {
+    if (!Array.isArray(state.masks) || !state.masks.length) return [];
+    return state.masks.map((mask) => {
+      const lib = maskLib();
+      const geometry = lib ? lib.geometryOf(mask) : Object.assign({}, mask);
+      return Object.assign(geometry, { id: mask.id, name: mask.name });
+    });
   }
 
   function serializeGlobalMask() {
@@ -1566,6 +1578,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return {
       pipeline: serializePipeline(),
       selectedIndex: index,
+      masks: serializeMasks(),
       global: { enabled: Boolean(global.enabled), mask: global.mask ? Object.assign({}, global.mask) : null }
     };
   }
@@ -1790,6 +1803,132 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* -------------------------------------------------------------- pipeline */
+  /* --------------------------------------------------------- маски шагов */
+  /* Маски живут списком: одну и ту же маску можно повесить на несколько шагов,
+   * а у шага может быть своя. Правка в одном шаге расходится по остальным. */
+  function maskLib() {
+    return window.DSA_MASKS || null;
+  }
+
+  function ensureMaskLibrary() {
+    const lib = maskLib();
+    if (!lib) return;
+    if (!Array.isArray(state.masks)) state.masks = [];
+    // Старые проекты: маска лежала прямо в шаге.
+    if (state.pipeline.some((step) => step.mask && !step.maskId)) {
+      const result = lib.migrate(state.pipeline, state.masks);
+      state.masks = result.masks;
+    }
+  }
+
+  function syncMasksFromStep() {
+    const lib = maskLib();
+    if (!lib) return;
+    const author = state.pipeline.find((step) => step.uid === state.selected) || null;
+    if (!author) return;
+    if (lib.syncFromStep(state.masks, state.pipeline, author) > 0) renderMaskLibrary();
+  }
+
+  function addMask() {
+    const lib = maskLib();
+    if (!lib) return null;
+    const mask = lib.createMask(state.masks, { shape: 'rect', x: 0.2, y: 0.2, w: 0.6, h: 0.6, feather: 0.12, invert: false });
+    state.masks.push(mask);
+    const step = state.pipeline.find((entry) => entry.uid === state.selected);
+    if (step) {
+      lib.assignToStep(step, mask);
+      pushHistory();
+      refreshAfterPipeline();
+      announce(`Маска «${mask.name}» привязана к шагу`);
+    } else {
+      renderMaskLibrary();
+      announce(`Создана «${mask.name}»: выберите шаг, чтобы привязать`);
+    }
+    return mask;
+  }
+
+  function assignMaskToStep(maskId) {
+    const lib = maskLib();
+    if (!lib) return;
+    const step = state.pipeline.find((entry) => entry.uid === state.selected);
+    if (!step) {
+      announce('Сначала выберите шаг в Pipeline');
+      return;
+    }
+    const mask = maskId == null || maskId === '' ? null : lib.findMask(state.masks, maskId);
+    lib.assignToStep(step, mask);
+    pushHistory();
+    refreshAfterPipeline();
+    announce(mask ? `Шагу назначена «${mask.name}»` : 'Маска шага снята');
+  }
+
+  function dropMask(maskId) {
+    const lib = maskLib();
+    if (!lib) return;
+    const used = lib.stepsUsing(state.pipeline, maskId).length;
+    state.masks = lib.removeMask(state.masks, state.pipeline, maskId);
+    pushHistory();
+    refreshAfterPipeline();
+    announce(used ? `Маска удалена, шагов освобождено: ${used}` : 'Маска удалена');
+  }
+
+  function renderMaskLibrary() {
+    const host = $('#maskLibrary');
+    if (!host || !maskLib()) return;
+    ensureMaskLibrary();
+    host.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'mask-lib-head';
+    title.innerHTML = `<b>Маски шагов</b><span class="mask-lib-count">${state.masks.length}</span>`;
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'link-btn';
+    add.textContent = '+ Новая';
+    add.title = 'Создать маску и привязать к выбранному шагу';
+    add.addEventListener('click', () => addMask());
+    title.appendChild(add);
+    host.appendChild(title);
+
+    if (!state.masks.length) {
+      const hint = document.createElement('p');
+      hint.className = 'hint';
+      hint.textContent = 'Масок пока нет: «+ Новая» создаст маску и привяжет её к выбранному шагу.';
+      host.appendChild(hint);
+      return;
+    }
+
+    state.masks.forEach((mask) => {
+      const row = document.createElement('div');
+      row.className = 'mask-lib-row';
+      row.dataset.maskId = String(mask.id);
+      const geometry = maskLib().geometryOf(mask);
+      const labels = { rect: 'рамка', ellipse: 'эллипс', poly: 'контур' };
+      const count = maskLib().stepsUsing(state.pipeline, mask.id).length;
+      const active = state.pipeline.some((step) => step.uid === state.selected && step.maskId === mask.id);
+      row.setAttribute('aria-current', String(active));
+      row.innerHTML = `
+        <span class="mask-lib-name">${escapeHtml(mask.name)}</span>
+        <span class="mask-lib-meta">${labels[geometry.shape] || geometry.shape} · шагов: ${count}</span>`;
+      const use = document.createElement('button');
+      use.type = 'button';
+      use.className = 'link-btn';
+      use.textContent = 'Шагу';
+      use.title = 'Назначить маску выбранному шагу';
+      use.addEventListener('click', () => assignMaskToStep(mask.id));
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'link-btn danger';
+      remove.textContent = '✕';
+      remove.title = 'Удалить маску';
+      remove.addEventListener('click', () => dropMask(mask.id));
+      const acts = document.createElement('span');
+      acts.className = 'mask-lib-acts';
+      acts.append(use, remove);
+      row.appendChild(acts);
+      host.appendChild(row);
+    });
+  }
+
   /* Параметры шага прямо под его строкой: чтобы не уходить на страницу
    * «Параметры» ради одного слайдера. Маска включается здесь же, а точная
    * настройка её формы остаётся на странице параметров. */
@@ -1815,9 +1954,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     maskInput.setAttribute('aria-label', 'Применять шаг только в маске');
     maskInput.addEventListener('change', () => {
       if (maskInput.checked) {
-        step.mask = { type: 'rect', x: 0.15, y: 0.15, w: 0.7, h: 0.7, feather: 0.1, invert: false };
+        const lib = maskLib();
+        const existing = lib ? lib.findMask(state.masks, step.maskId) : null;
+        if (existing) {
+          lib.assignToStep(step, existing);
+        } else {
+          const mask = lib && state.masks.length ? state.masks[0] : null;
+          if (mask && lib) lib.assignToStep(step, mask);
+          else step.mask = { shape: 'rect', x: 0.15, y: 0.15, w: 0.7, h: 0.7, feather: 0.1, invert: false };
+        }
       } else {
         step.mask = null;
+        step.maskId = null;
       }
       pushHistory();
       refreshAfterPipeline();
@@ -1834,6 +1982,35 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     maskText.textContent = 'Только в маске';
     maskRow.append(maskSwitch, maskText);
     body.appendChild(maskRow);
+
+    // Какая именно маска: список библиотеки плюс «＋ новая».
+    const maskSelect = document.createElement('select');
+    maskSelect.className = 'mask-select pitem-mask-select';
+    maskSelect.setAttribute('aria-label', 'Маска шага');
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = 'Без маски';
+    maskSelect.appendChild(none);
+    state.masks.forEach((mask) => {
+      const option = document.createElement('option');
+      option.value = String(mask.id);
+      option.textContent = mask.name;
+      maskSelect.appendChild(option);
+    });
+    const create = document.createElement('option');
+    create.value = '__new';
+    create.textContent = '＋ новая маска';
+    maskSelect.appendChild(create);
+    maskSelect.value = step.maskId ? String(step.maskId) : '';
+    maskSelect.disabled = !maskSelect.options.length;
+    maskSelect.addEventListener('change', () => {
+      if (maskSelect.value === '__new') {
+        addMask();
+        return;
+      }
+      assignMaskToStep(maskSelect.value === '' ? null : Number(maskSelect.value));
+    });
+    body.appendChild(maskSelect);
 
     const actions = document.createElement('div');
     actions.className = 'pitem-body-acts';
@@ -1926,6 +2103,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function refreshAfterPipeline() {
+    ensureMaskLibrary();
+    syncMasksFromStep();
+    renderMaskLibrary();
     renderPipelineList();
     renderParams();
     updateActions();

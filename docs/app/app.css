@@ -170,6 +170,7 @@ kbd {
   min-height: 0;
   display: grid;
   grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   grid-template-areas: "rail inspector stage";
 }
 
@@ -194,7 +195,15 @@ kbd {
   flex: 0 0 auto;
 }
 .cinspector-title { font: 600 11px var(--sans); color: var(--muted); letter-spacing: .02em; }
-.cinspector-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px 14px; }
+.cinspector-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 14px;
+}
+/* Внутри инспектора страница не абсолютная: контейнер сам прокручивается. */
+.cinspector-body .page { position: static; inset: auto; }
 .cinspector-body .page { display: block; }
 /* В инспекторе шапка страницы остаётся ради «Сброс» и «Удалить шаг»:
    прячем только возврат к эффектам и заголовок. */
@@ -279,6 +288,7 @@ kbd {
   overflow: hidden;
 }
 .deck {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: block;
@@ -295,8 +305,8 @@ kbd {
 .tone-dock .sb-title-row { margin-bottom: 2px; }
 .page {
   display: none;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -1214,7 +1224,10 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
     border-radius: 2px 2px 0 0;
   }
   .deck { height: auto; overflow: visible; }
-  .page { height: auto; overflow: visible; }
+  /* На узком экране страницы идут друг за другом: абсолютное позиционирование
+     из десктопной раскладки здесь ломает поток и перекрывает соседние блоки. */
+  .deck { position: static; height: auto; overflow: visible; }
+  .page { position: static; inset: auto; height: auto; overflow: visible; }
   .stage { order: 2; height: 58vh; min-height: 320px; }
   .inspector { order: 3; border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
   .sidebar { order: 4; border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
@@ -1306,6 +1319,35 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .pitem-mask-row .opt-label { flex: 1 1 auto; font: 11px var(--sans); color: var(--muted); }
 .pitem-body-acts { display: flex; gap: 6px; margin-top: 2px; }
 .pitem-body-acts .paltool { flex: 0 0 auto; }
+
+/* Библиотека масок на странице «Маска» */
+.mask-library { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+/* Раскрытый слой увеличивает список: последние строки не должны уезжать под
+   строку состояния, иначе по ним нельзя щёлкнуть. */
+.pipeline-list { padding-bottom: 52px; }
+.mask-lib-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 11px var(--sans);
+  color: var(--muted);
+}
+.mask-lib-head .link-btn { margin-left: auto; }
+.mask-lib-count { font: 10px var(--mono); color: var(--faint); }
+.mask-lib-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface_2);
+}
+.mask-lib-row[aria-current="true"] { border-color: var(--accent); }
+.mask-lib-name { font: 600 11.5px var(--sans); color: var(--text); }
+.mask-lib-meta { font: 9.5px var(--mono); color: var(--faint); margin-left: auto; }
+.mask-lib-acts { display: flex; align-items: center; gap: 4px; }
+.pitem-mask-select { margin-top: 2px; }
 
 /* Галерея пресетов на кадре пользователя */
 .preset-grid {

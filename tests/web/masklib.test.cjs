@@ -1,0 +1,182 @@
+'use strict';
+
+/*
+ * Библиотека масок: несколько масок, привязка к шагам, миграция проектов.
+ *
+ *   node tests/web/masklib.test.cjs
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+
+const root = path.join(__dirname, '..', '..');
+const context = { console };
+context.self = context;
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(root, 'docs', 'app', 'masklib.js'), 'utf8'), context, {
+  filename: 'masklib.js'
+});
+const M = context.DSA_MASKS;
+
+let failures = 0;
+let passes = 0;
+function check(name, fn) {
+  try {
+    fn();
+    passes += 1;
+    console.log(`ok   ${name}`);
+  } catch (error) {
+    failures += 1;
+    console.error(`FAIL ${name} — ${error.message}`);
+  }
+}
+
+const rect = (x) => ({ shape: 'rect', x, y: 0.1, w: 0.4, h: 0.4, feather: 0, invert: false });
+
+check('API на месте', () => {
+  for (const name of ['geometryOf', 'createMask', 'assignToStep', 'stepsUsing', 'removeMask', 'syncFromStep', 'migrate', 'resolve']) {
+    assert.equal(typeof M[name], 'function', name);
+  }
+});
+
+check('геометрия копируется без служебных полей', () => {
+  const geometry = M.geometryOf({ id: 7, name: 'Маска 7', ...rect(0.2), лишнее: 1 });
+  assert.deepEqual(Object.keys(geometry).sort(), ['feather', 'h', 'invert', 'shape', 'w', 'x', 'y']);
+  assert.equal(geometry.x, 0.2);
+});
+
+check('новая маска получает id и имя', () => {
+  const first = M.createMask([], rect(0.1));
+  assert.equal(first.id, 1);
+  assert.equal(first.name, 'Маска 1');
+  const second = M.createMask([first], rect(0.2));
+  assert.equal(second.id, 2);
+  assert.equal(second.name, 'Маска 2');
+});
+
+check('имена не повторяются при удалении середины', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.2)));
+  const trimmed = [masks[0]];
+  const next = M.createMask(trimmed, rect(0.3));
+  assert.equal(next.name, 'Маска 2', 'имя Маска 2 свободно после удаления');
+  assert.equal(next.id, 2);
+});
+
+check('привязка маски к шагу ставит maskId и копию геометрии', () => {
+  const mask = M.createMask([], rect(0.25));
+  const step = { uid: 1, maskId: null, mask: null };
+  M.assignToStep(step, mask);
+  assert.equal(step.maskId, mask.id);
+  assert.equal(step.mask.x, 0.25, 'копия, а не ссылка');
+  assert.notEqual(step.mask, mask, 'копия не должна быть тем же объектом');
+});
+
+check('снятие маски очищает и maskId, и геометрию', () => {
+  const mask = M.createMask([], rect(0.25));
+  const step = { uid: 1 };
+  M.assignToStep(step, mask);
+  M.assignToStep(step, null);
+  assert.equal(step.maskId, null);
+  assert.equal(step.mask, null);
+});
+
+check('две маски у двух шагов не мешают друг другу', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.8)));
+  const a = { uid: 1 };
+  const b = { uid: 2 };
+  M.assignToStep(a, masks[0]);
+  M.assignToStep(b, masks[1]);
+  assert.equal(a.mask.x, 0.1);
+  assert.equal(b.mask.x, 0.8);
+  assert.deepEqual(M.stepsUsing([a, b], masks[0].id).map((s) => s.uid), [1]);
+  assert.deepEqual(M.stepsUsing([a, b], masks[1].id).map((s) => s.uid), [2]);
+});
+
+check('удаление маски снимает её со всех шагов', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.8)));
+  const a = { uid: 1 };
+  const b = { uid: 2 };
+  M.assignToStep(a, masks[0]);
+  M.assignToStep(b, masks[0]);
+  const left = M.removeMask(masks, [a, b], masks[0].id);
+  assert.equal(left.length, 1);
+  assert.equal(a.maskId, null);
+  assert.equal(b.mask, null);
+});
+
+check('правка шага обновляет библиотеку и соседние шаги', () => {
+  const mask = M.createMask([], rect(0.1));
+  const author = { uid: 1 };
+  const other = { uid: 2 };
+  M.assignToStep(author, mask);
+  M.assignToStep(other, mask);
+  author.mask = { ...author.mask, x: 0.55 };
+  const updated = M.syncFromStep([mask], [author, other], author);
+  assert.equal(updated, 1);
+  assert.equal(mask.x, 0.55, 'библиотека приняла правку');
+  assert.equal(other.mask.x, 0.55, 'соседний шаг получил новую геометрию');
+});
+
+check('правка шага без maskId не трогает библиотеку', () => {
+  const mask = M.createMask([], rect(0.1));
+  const step = { uid: 1, maskId: null, mask: rect(0.9) };
+  const updated = M.syncFromStep([mask], [step], step);
+  assert.equal(updated, 0);
+  assert.equal(mask.x, 0.1);
+});
+
+check('миграция старого шага создаёт запись и ставит maskId', () => {
+  const pipeline = [{ uid: 1, mask: rect(0.3) }, { uid: 2, mask: null }];
+  const result = M.migrate(pipeline, []);
+  assert.equal(result.masks.length, 1);
+  assert.equal(result.assigned, 1);
+  assert.equal(pipeline[0].maskId, result.masks[0].id);
+});
+
+check('миграция переиспользует одинаковые маски', () => {
+  const pipeline = [{ uid: 1, mask: rect(0.3) }, { uid: 2, mask: rect(0.3) }];
+  const result = M.migrate(pipeline, []);
+  assert.equal(result.masks.length, 1, 'одна запись на две одинаковые маски');
+  assert.equal(pipeline[0].maskId, pipeline[1].maskId);
+});
+
+check('миграция не дублирует уже привязанные шаги', () => {
+  const masks = [M.createMask([], rect(0.3))];
+  const step = { uid: 1, maskId: masks[0].id, mask: rect(0.3) };
+  const result = M.migrate([step], masks);
+  assert.equal(result.masks.length, 1);
+  assert.equal(result.assigned, 0);
+});
+
+check('resolve отдаёт библиотечную маску', () => {
+  const mask = M.createMask([], rect(0.42));
+  const step = { uid: 1, maskId: mask.id, mask: rect(0.1) };
+  assert.equal(M.resolve(step, [mask]).x, 0.42);
+});
+
+check('resolve отдаёт старую маску шага, если maskId нет', () => {
+  const step = { uid: 1, maskId: null, mask: rect(0.7) };
+  assert.equal(M.resolve(step, []).x, 0.7);
+  assert.equal(M.resolve({ uid: 2 }, []), null);
+});
+
+check('isMask отсекает мусор', () => {
+  assert.equal(M.isMask(rect(0.1)), true);
+  assert.equal(M.isMask(null), false);
+  assert.equal(M.isMask({ shape: 'blob' }), false);
+  assert.equal(M.isMask({}), false);
+});
+
+console.log(`проверок пройдено: ${passes}`);
+if (failures) {
+  console.error(`masklib tests: ${failures} failure(s)`);
+  process.exit(1);
+}
+console.log('masklib tests: PASS');

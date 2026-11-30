@@ -182,11 +182,15 @@
           </div>
         </section>
 
-        <section class="page" data-page="mask" aria-label="Маска холста">
+        <section class="page" data-page="mask" aria-label="Маски">
           <div class="page-head">
             <h1>Маска</h1>
-            <span class="page-meta" id="globalMaskMeta">не задана</span>          </div>
-          <div class="page-body" id="globalMaskPanel"></div>
+            <span class="page-meta" id="globalMaskMeta">не задана</span>
+          </div>
+          <div class="page-body">
+            <div class="mask-library" id="maskLibrary" aria-label="Маски шагов"></div>
+            <div id="globalMaskPanel"></div>
+          </div>
         </section>
       </div>
     </aside>
@@ -635,6 +639,7 @@
   <script src="palettes.js"></script>
   <script src="compare.js"></script>
   <script src="histogram.js"></script>
+  <script src="masklib.js"></script>
   <script src="preset-gallery.js"></script>
   <script src="packs.js"></script>
   <script src="project-repair.js"></script>

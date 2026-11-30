@@ -111,6 +111,9 @@ jobs:
       - name: Run canvas-mask and delete-step check
         run: python tools/web_mask_check.py
 
+      - name: Run interface check (inspector, preset gallery, inline layers)
+        run: python tools/web_ui_check.py
+
       - name: Run SVG visual check (region is pixel-exact)
         run: |
           python tools/svg_visual_check.py --method region --simplify 0

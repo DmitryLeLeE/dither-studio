@@ -233,6 +233,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     histSource: 'result',
     libraryMode: 'effects',
     expandedStep: null,
+    inspectorMode: false,
+    // Правая колонка видна по умолчанию; «Панель» в шапке освобождает место холсту.
+    panelHidden: false,
+    inspectorHidden: false,
     presetCategory: 'all',
     gallerySignature: '',
     galleryPending: null
@@ -703,6 +707,72 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (blink) blink.setAttribute('aria-pressed', String(Boolean(state.blink)));
     const range = $('#compareRange');
     if (range) range.disabled = !state.compare || !state.result;
+  }
+
+  /* ------------------------------------------------------------- инспектор */
+  /* На широком экране страница «Параметры» переезжает в правую колонку: шаг
+   * выбран — его параметры уже видны, переключать вкладки не нужно. Узел
+   * страницы один и тот же, поэтому слушатели и состояние не дублируются. */
+  function paramsSection() {
+    return document.querySelector('.page[data-page="params"]');
+  }
+
+  /* Правая колонка (файл, тон, пресеты, оформление) на широком экране
+   * сворачивается: холст получает место. Всё её содержимое доступно из шапки. */
+  function syncPanel() {
+    const shell = $('#shell');
+    const button = $('#panelBtn');
+    const sidebar = $('#sidebar');
+    if (!shell || !sidebar) return;
+    const wide = window.innerWidth >= 1360;
+    const hidden = wide && state.panelHidden;
+    shell.classList.toggle('no-side', hidden);
+    sidebar.hidden = hidden;
+    if (button) {
+      button.hidden = !wide;
+      button.setAttribute('aria-pressed', String(!hidden));
+      button.textContent = hidden ? 'Панель' : 'Скрыть панель';
+    }
+  }
+
+  function openGallery() {
+    setPage('library');
+    setLibraryMode('presets');
+    const search = $('#searchInput');
+    if (search) search.value = '';
+    state.presetQuery = '';
+    renderLibrary('');
+    renderPresetGallery();
+  }
+
+  function wireInspector() {
+    const hide = $('#inspectorHideBtn');
+    if (hide && !hide.dataset.wired) {
+      hide.dataset.wired = '1';
+      hide.addEventListener('click', () => {
+        state.inspectorHidden = true;
+        syncInspector();
+      });
+    }
+  }
+
+  function syncInspector() {
+    const shell = $('#shell');
+    const aside = $('#cinspector');
+    const host = $('#cinspectorBody');
+    const section = paramsSection();
+    if (!shell || !aside || !host || !section) return;
+    const wide = window.innerWidth >= 1360 && !state.inspectorHidden;
+    state.inspectorMode = wide;
+    shell.classList.toggle('cinspector-on', wide);
+    if (wide) {
+      if (section.parentElement !== host) host.appendChild(section);
+      aside.hidden = false;
+    } else {
+      const placeholder = $('#paramsSlot');
+      if (placeholder && section.parentElement !== placeholder) placeholder.appendChild(section);
+      aside.hidden = true;
+    }
   }
 
   /* ------------------------------------------------------------ гистограмма */
@@ -1882,7 +1952,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selected = step.uid;
     pushHistory();
     refreshAfterPipeline();
-    setPage('params');
+    // На широком экране параметры и так в инспекторе — не уходим с библиотеки.
+    if (!state.inspectorMode) setPage('params');
     if (window.DSPRO && window.DSPRO.addRecentEffect) window.DSPRO.addRecentEffect(id);
     announce(`Добавлен шаг: ${A.effects[id].name}`, false, {
       label: 'Отменить',
@@ -3144,6 +3215,29 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function boot() {
     readTheme();
     wireHistogram();
+    wireInspector();
+    syncInspector();
+    syncPanel();
+    const panelButton = $('#panelBtn');
+    if (panelButton) {
+      panelButton.addEventListener('click', () => {
+        state.panelHidden = !state.panelHidden;
+        syncPanel();
+      });
+    }
+    const presetsButton = $('#presetsBtn');
+    if (presetsButton) presetsButton.addEventListener('click', openGallery);
+    const galleryButton = $('#openGalleryBtn');
+    if (galleryButton) {
+      galleryButton.addEventListener('click', () => {
+        openGallery();
+        if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+      });
+    }
+    window.addEventListener('resize', () => {
+      syncInspector();
+      syncPanel();
+    });
     $$('#libraryMode [data-mode]').forEach((button) => {
       button.addEventListener('click', () => setLibraryMode(button.dataset.mode));
     });

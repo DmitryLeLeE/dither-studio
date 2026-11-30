@@ -34,8 +34,10 @@
     </div>
     <div class="topbar-actions">
       <button class="btn" id="openBtn" type="button">Открыть</button>
+      <button class="btn" id="presetsBtn" type="button" title="Пресеты на вашем кадре">Пресеты</button>
       <button class="btn" id="headerProject" type="button">Проект</button>
       <button class="btn accent" id="headerExport" type="button" disabled>Экспорт</button>
+      <button class="btn ghost" id="panelBtn" type="button" aria-pressed="true" title="Показать или скрыть правую панель">Панель</button>
       <button class="btn ghost lang-btn" id="langBtn" type="button" data-lang-toggle>EN</button>
       <a class="btn ghost" href="../">На сайт</a>
     </div>
@@ -79,6 +81,7 @@
     <aside class="inspector sheet" id="inspector" aria-label="Инспектор">
       <div class="sheet-handle" data-sheet-close="inspector" role="button" tabindex="0" aria-label="Свернуть панель"><span></span></div>
       <div class="deck" id="deck">
+        <div id="paramsSlot" class="params-slot"></div>
         <section class="page" data-page="params" data-active="1" aria-label="Параметры">
           <div class="page-head">
             <button class="page-act back" id="backToLibraryBtn" type="button" title="К списку эффектов">← Эффекты</button>
@@ -229,6 +232,14 @@
       </div>
     </section>
 
+    <aside class="cinspector" id="cinspector" aria-label="Параметры выбранного шага" hidden>
+      <div class="cinspector-head">
+        <span class="cinspector-title">Параметры шага</span>
+        <button class="chip tiny" id="inspectorHideBtn" type="button" title="Скрыть инспектор">Скрыть</button>
+      </div>
+      <div class="cinspector-body" id="cinspectorBody"></div>
+    </aside>
+
     <aside class="sidebar sheet" id="sidebar" aria-label="Импорт, экспорт, проекты и пресеты">
       <div class="sheet-handle" data-sheet-close="sidebar" role="button" tabindex="0" aria-label="Свернуть панель"><span></span></div>
       <div class="sb-logo">
@@ -292,7 +303,8 @@
           <button class="link-btn" id="packImportBtn" type="button" title="Загрузить пак пресетов">Пак ↑</button>
         </div>
         <input class="search compact" id="presetSearch" type="search" placeholder="Поиск пресета" aria-label="Поиск пресета">
-        <div class="preset-list compact" id="presetListSide"></div>
+        <div class="preset-list compact" id="presetListSide" hidden></div>
+        <button class="btn wide ghost" id="openGalleryBtn" type="button">Все пресеты на кадре</button>
       </div>
 
       <div class="sb-block">

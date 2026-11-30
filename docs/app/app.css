@@ -38,6 +38,7 @@
   --topbar-h: 48px;
   --rail-w: 52px;
   --side-w: 300px;
+  --insp-w: 288px;
   --toolbar-h: 44px;
   --range-h: 20px;
 }
@@ -160,10 +161,8 @@ kbd {
 }
 .docinfo span:last-child { color: var(--faint); font: 10px var(--mono); }
 .topbar-actions { display: flex; align-items: center; gap: 6px; justify-self: end; }
-@media (min-width: 901px) {
-  /* На десктопе импорт и экспорт живут в правой колонке, как в референсе. */
-  #openBtn, #headerExport { display: none; }
-}
+/* Импорт и экспорт теперь всегда в шапке; правая колонка стала необязательной. */
+#panelBtn { font-size: 11px; }
 
 /* ------------------------------------------------------------------ каркас */
 .shell {
@@ -172,6 +171,51 @@ kbd {
   display: grid;
   grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--side-w);
   grid-template-areas: "rail inspector stage sidebar";
+}
+
+/* Постоянный инспектор справа: параметры шага всегда рядом с холстом.
+   На узких экранах его нет — там параметры открываются вкладкой. */
+.cinspector {
+  grid-area: cinspector;
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.cinspector[hidden] { display: none; }
+.cinspector-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+.cinspector-title { font: 600 11px var(--sans); color: var(--muted); letter-spacing: .02em; }
+.cinspector-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 8px 10px 14px; }
+.cinspector-body .page { display: block; }
+/* В инспекторе шапка страницы остаётся ради «Сброс» и «Удалить шаг»:
+   прячем только возврат к эффектам и заголовок. */
+.cinspector-body .page-head { padding: 0 0 6px; border-bottom: 0; }
+.cinspector-body .page-head h1 { display: none; }
+.cinspector-body .page-acts { margin-left: auto; }
+.params-slot { display: contents; }
+.params-slot .page { display: block; }
+.cinspector-body .hist-panel { margin-bottom: 8px; }
+
+@media (min-width: 1360px) {
+  .shell.cinspector-on.no-side {
+    grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--insp-w);
+    grid-template-areas: "rail inspector stage cinspector";
+  }
+  .shell.no-side .sidebar { display: none; }
+  .shell.cinspector-on {
+    grid-template-columns: var(--rail-w) var(--side-w) minmax(0, 1fr) var(--insp-w) var(--side-w);
+    grid-template-areas: "rail inspector stage cinspector sidebar";
+  }
+  .shell.cinspector-on .cinspector:not([hidden]) { display: flex; }
 }
 
 /* -------------------------------------------------------------------- рельс */

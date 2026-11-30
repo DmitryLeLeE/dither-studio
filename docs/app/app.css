@@ -540,6 +540,35 @@ input[type="range"]::-moz-range-thumb {
 input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 
 /* --------------------------------------------------------------- библиотека */
+.library-preview {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 6px 0 0;
+  border: 1px solid var(--line_soft);
+  border-radius: var(--radius);
+  background: var(--surface_2);
+  overflow: hidden;
+}
+.library-preview[hidden] { display: none; }
+.lp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.lp-head b { font-weight: 700; }
+.lp-head span { color: var(--faint); font: 9.5px var(--mono); }
+#libraryPreviewImg {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  background: var(--surface);
+}
+
 .library-group { margin: 0 0 10px; }
 .library-group h3 {
   display: flex;

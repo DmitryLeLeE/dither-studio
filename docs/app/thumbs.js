@@ -63,9 +63,16 @@
     if (!DSA || typeof DSA.applyPipeline !== 'function') {
       throw new Error('DSA не загружен: thumbs.js подключается после algorithms.js');
     }
-    if (!DSA.hasEffect(effectId)) throw new Error(`Неизвестный эффект: ${effectId}`);
     const side = Math.max(16, Math.round(size || THUMB_SIZE));
-    const demo = demoImage(side, side);
+    return renderOn(effectId, demoImage(side, side));
+  }
+
+  /* Эффект с параметрами по умолчанию на любой картинке (живое превью). */
+  function renderOn(effectId, image) {
+    if (!DSA || typeof DSA.applyPipeline !== 'function') {
+      throw new Error('DSA не загружен: thumbs.js подключается после algorithms.js');
+    }
+    if (!DSA.hasEffect(effectId)) throw new Error(`Неизвестный эффект: ${effectId}`);
     const step = {
       uid: 1,
       effect: effectId,
@@ -75,7 +82,8 @@
       blend: 'normal',
       mask: null
     };
-    return DSA.applyPipeline(demo, [step], { scale: 1 });
+    const result = DSA.applyPipeline(image, [step], { scale: 1 });
+    return { width: result.width, height: result.height, data: result.data };
   }
 
   /* Браузерная часть: canvas → data URL для <img>. */
@@ -92,5 +100,5 @@
     return canvas.toDataURL('image/png');
   }
 
-  root.DSA_THUMBS = { THUMB_SIZE, demoImage, renderThumb, toDataUrl };
+  root.DSA_THUMBS = { THUMB_SIZE, demoImage, renderThumb, renderOn, toDataUrl };
 })(typeof self !== 'undefined' ? self : this);

@@ -102,6 +102,25 @@ check('неизвестный эффект даёт понятную ошибк�
   assert.throws(() => T.renderThumb('no.such.effect', 24), /Неизвестный эффект/);
 });
 
+check('renderOn работает на произвольной картинке (живое превью)', () => {
+  const source = T.demoImage(64, 40);
+  const rendered = T.renderOn('retro.vhs', source);
+  assert.equal(rendered.width, 64);
+  assert.equal(rendered.height, 40);
+  assert.equal(rendered.data.length, 64 * 40 * 4);
+  assert.ok(variance(rendered) > 1);
+  // исходник не мутирован
+  assert.deepEqual(Array.from(source.data.slice(0, 16)), Array.from(T.demoImage(64, 40).data.slice(0, 16)));
+});
+
+check('renderOn даёт разные картинки для разных эффектов и падает на неизвестном', () => {
+  const source = T.demoImage(48, 48);
+  const a = Array.from(T.renderOn('dither.ordered', source).data);
+  const b = Array.from(T.renderOn('retro.vhs', source).data);
+  assert.notDeepEqual(a, b);
+  assert.throws(() => T.renderOn('no.such.effect', source), /Неизвестный эффект/);
+});
+
 check('toDataUrl без DOM возвращает null, а не падает', () => {
   assert.equal(T.toDataUrl(T.renderThumb('retro.vhs', 16)), null);
 });

@@ -1226,6 +1226,60 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* ------------------------------------------------------------ библиотека */
+  /* Живое превью: выбранный эффект применяется к текущему изображению
+   * (уменьшенному до 220 px), чтобы решение принималось до добавления шага.
+   * Считаем в свободном такте и по номеру запроса — устаревшее превью
+   * отбрасывается, если курсор уже ушёл. */
+  let libraryPreviewTimer = null;
+  let libraryPreviewGeneration = 0;
+  let libraryPreviewSource = null;
+
+  function previewSourceImage() {
+    if (libraryPreviewSource) return libraryPreviewSource;
+    const source = state.sourceCanvas || state.result;
+    if (!source) return null;
+    const width = source.width || source.naturalWidth;
+    const height = source.height || source.naturalHeight;
+    if (!width || !height) return null;
+    const scale = Math.min(1, 220 / Math.max(width, height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    libraryPreviewSource = { width: data.width, height: data.height, data: data.data };
+    return libraryPreviewSource;
+  }
+
+  function scheduleLibraryPreview(effectId) {
+    if (libraryPreviewTimer) clearTimeout(libraryPreviewTimer);
+    const generation = (libraryPreviewGeneration += 1);
+    libraryPreviewTimer = setTimeout(() => {
+      libraryPreviewTimer = null;
+      const panel = $('#libraryPreview');
+      const image = $('#libraryPreviewImg');
+      const name = $('#libraryPreviewName');
+      if (!panel || !image) return;
+      const source = previewSourceImage();
+      if (!source) return;
+      try {
+        const rendered = DSA_THUMBS.renderOn(effectId, source);
+        if (generation !== libraryPreviewGeneration) return;
+        image.src = DSA_THUMBS.toDataUrl(rendered);
+        image.dataset.effect = effectId;
+        if (name) name.textContent = A.effects[effectId] ? A.effects[effectId].name : effectId;
+        panel.hidden = false;
+      } catch (error) {
+        panel.hidden = true;
+      }
+    }, 70);
+  }
+
+  function resetLibraryPreviewSource() {
+    libraryPreviewSource = null;
+  }
+
   /* Миниатюры эффектов: рендер крошечный (28×28), поэтому считаем пачками
    * по 4 штуки в свободном такте, чтобы не подвешивать ввод и прокрутку.
    * Кэш живёт в памяти страницы: повторная отрисовка списка мгновенная. */
@@ -1286,6 +1340,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           <img class="fx-thumb" data-thumb="${id}" alt="" width="28" height="28" loading="lazy">
           <span class="fx-text"><span class="fx-name">${escapeHtml(effect.name)}</span><span class="fx-small">${escapeHtml(effect.category)}${effect.webOnly ? ' · <b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span></span>
           <span class="fx-star" role="button" tabindex="0" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</span>`;
+        button.addEventListener('pointerenter', () => scheduleLibraryPreview(id));
+        button.addEventListener('focus', () => scheduleLibraryPreview(id));
         group.appendChild(button);
         count += 1;
       });

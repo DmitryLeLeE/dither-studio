@@ -2494,9 +2494,14 @@
     const original = globalMask
       ? { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
       : null;
-    for (let index = 0; index < steps.length; index += 1) {
+    // startIndex > 0 — первые шаги уже посчитаны и лежат в кэше префиксов.
+    const startIndex = Math.max(0, Math.min(steps.length, Number(context.startIndex) || 0));
+    for (let index = startIndex; index < steps.length; index += 1) {
       const step = steps[index];
-      if (step.enabled === false) continue;
+      if (step.enabled === false) {
+        if (context.onStep) context.onStep(index, current);
+        continue;
+      }
       const effectId = resolveEffect(step.effect);
       const definition = effects[effectId];
       if (!definition) continue;
@@ -2511,6 +2516,7 @@
       } else {
         current = result;
       }
+      if (context.onStep) context.onStep(index, current);
       if (context.onProgress) context.onProgress(index + 1, steps.length);
     }
     if (globalMask) current = applyGlobalMask(original, current, globalMask);

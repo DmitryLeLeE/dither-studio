@@ -743,6 +743,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.sourceMime = opts.mime || '';
     state.sourceType = opts.type || '';
     state.sourceDpi = opts.dpi || null;
+    // Меняется при каждой новой картинке — по нему worker сбрасывает кэш префиксов.
+    state.sourceSeq = (state.sourceSeq || 0) + 1;
     if (!opts.keepProject) {
       state.projectId = null;
       state.projectName = String(name || 'image').replace(/\.[^.]+$/, '');
@@ -1015,10 +1017,67 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
+  /* Один долгоживущий worker на превью: его кэш префиксов переживает правки
+   * параметров, поэтому пересчитывается только изменившийся хвост pipeline.
+   * Полный рендер по-прежнему идёт в отдельном worker'е и убивает кэш. */
+  function ensurePreviewWorker() {
+    if (state.worker) return state.worker;
+    let worker;
+    try {
+      worker = new Worker('worker.js');
+    } catch (error) {
+      return null;
+    }
+    state.worker = worker;
+    worker.onmessage = (event) => handlePreviewMessage(event);
+    worker.onerror = () => {
+      const generation = state.workerGeneration || state.generation;
+      stopWorker();
+      fallbackPreview(generation);
+    };
+    return worker;
+  }
+
+  function handlePreviewMessage(event) {
+    const message = event.data || {};
+    if (message.id !== state.workerGeneration) return;
+    if (message.type === 'progress') {
+      setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
+      return;
+    }
+    if (message.type === 'cache') {
+      state.cacheStats = message;
+      return;
+    }
+    if (message.type === 'error') {
+      state.lastWorkerError = message.message || 'worker error';
+      stopWorker();
+      fallbackPreview(message.id);
+      return;
+    }
+    if (message.type !== 'result') return;
+    const total = Number(message.total) || state.workerSteps || 0;
+    state.result = applyTintTo({
+      width: message.width,
+      height: message.height,
+      data: new Uint8ClampedArray(message.buffer),
+      elapsed: message.elapsed
+    });
+    draw();
+    setBusy(false);
+    setSpeed(message.elapsed);
+    state.cacheStats = message.cache || null;
+    // Счётчик завершённых рендеров: по нему проверки и UI понимают, что кадр новый.
+    state.renderStamp = (state.renderStamp || 0) + 1;
+    const skipped = Number(message.skipped) || 0;
+    const saved = skipped > 0 ? ` · кэш: ${skipped} из ${total} шагов` : '';
+    setStatus(`${stepsLabel(total)} · ${Math.round(message.elapsed)} мс · Web Worker${saved}`);
+    setEngine('Web Worker');
+  }
+
   function renderPreviewNow() {
     if (!state.sourceCanvas || !state.preview) return;
     const generation = ++state.generation;
-    stopWorker();
     const steps = serializePipeline();
     if (steps.length === 0) {
       state.result = applyTintTo({
@@ -1035,48 +1094,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     setBusy(true, 'Рендер…');
     setStatus(`Превью · ${stepsLabel(steps.length)}…`);
-    let worker;
-    try {
-      worker = new Worker('worker.js');
-    } catch (error) {
+    const worker = ensurePreviewWorker();
+    if (!worker) {
       fallbackPreview(generation);
       return;
     }
-    state.worker = worker;
-    worker.onmessage = (event) => {
-      const message = event.data || {};
-      if (message.id !== generation) return;
-      if (message.type === 'progress') {
-        setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
-        return;
-      }
-      if (message.type === 'error') {
-        worker.terminate();
-        state.worker = null;
-        fallbackPreview(generation);
-        return;
-      }
-      if (message.type === 'result') {
-        worker.terminate();
-        state.worker = null;
-        state.result = applyTintTo({
-          width: message.width,
-          height: message.height,
-          data: new Uint8ClampedArray(message.buffer),
-          elapsed: message.elapsed
-        });
-        draw();
-        setBusy(false);
-        setSpeed(message.elapsed);
-        setStatus(`${stepsLabel(steps.length)} · ${Math.round(message.elapsed)} мс · Web Worker`);
-        setEngine('Web Worker');
-      }
-    };
-    worker.onerror = () => {
-      worker.terminate();
-      state.worker = null;
-      fallbackPreview(generation);
-    };
+    state.workerGeneration = generation;
+    state.workerSteps = steps.length;
     const copy = new Uint8ClampedArray(state.preview.data);
     try {
       worker.postMessage({
@@ -1087,11 +1111,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         buffer: copy.buffer,
         steps,
         globalMask: serializeGlobalMask(),
-        scale: state.previewScale
+        scale: state.previewScale,
+        sourceSignature: `src${state.sourceSeq || 0}:${state.preview.width}x${state.preview.height}`
       }, [copy.buffer]);
     } catch (error) {
-      worker.terminate();
-      state.worker = null;
+      stopWorker();
       fallbackPreview(generation);
     }
   }

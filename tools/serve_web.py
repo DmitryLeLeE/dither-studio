@@ -1,50 +1,72 @@
-"""Serve the static GitHub Pages site locally with correct JavaScript MIME types.
+"""Локальный статический сервер для веб-версии (многопоточный).
 
-GitHub Pages serves ``.js`` as ``application/javascript``.  On Windows the
-stdlib registry sometimes maps ``.js`` to ``text/plain``, which makes a Web
-Worker fail with "MIME type not executable".  This tiny server avoids that
-difference during local testing.
+Обычный `python -m http.server` однопоточный: когда Worker запрашивает сразу
+несколько скриптов (`importScripts`), сервер может оборвать соединение, и
+браузер уходит в «JS fallback». Этот сервер обслуживает запросы параллельно —
+как GitHub Pages.
 
-Usage:
-    python tools/serve_web.py --port 8000
+Запуск:  .venv\\Scripts\\python.exe tools\\serve_web.py --port 8123
 """
 
 from __future__ import annotations
 
 import argparse
-import mimetypes
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import functools
+import http.server
+import socketserver
 from pathlib import Path
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+class ThreadedHandler(http.server.SimpleHTTPRequestHandler):
+    """Тише логирует и не кеширует, чтобы правки подхватывались сразу."""
+
+    # На Windows реестр отдаёт .js как text/plain, и браузер отказывается
+    # грузить такой файл через importScripts — Worker падает, приложение уходит
+    # в JS fallback. Задаём типы явно, как на GitHub Pages.
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".js": "text/javascript",
+        ".mjs": "text/javascript",
+        ".css": "text/css",
+        ".json": "application/json",
+        ".svg": "image/svg+xml",
+        ".wasm": "application/wasm",
+    }
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, format: str, *args) -> None:  # noqa: A002 - имя из stdlib
+        if "--verbose" in getattr(self.server, "flags", ()):
+            super().log_message(format, *args)
+
+
+class ThreadedServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Статический сервер для docs/")
+    parser.add_argument("--port", type=int, default=8123)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--root", default=None, help="по умолчанию <repo>/docs")
+    parser.add_argument("--verbose", action="store_true")
     args = parser.parse_args()
-
-    root = Path(__file__).resolve().parents[1] / "docs"
-    if not (root / "index.html").is_file():
-        raise SystemExit(f"docs/index.html not found under {root}")
-
-    mimetypes.add_type("application/javascript", ".js")
-    mimetypes.add_type("text/css", ".css")
-    mimetypes.add_type("image/svg+xml", ".svg")
-    mimetypes.add_type("application/json", ".json")
-
-    handler = partial(SimpleHTTPRequestHandler, directory=str(root))
-    server = ThreadingHTTPServer((args.host, args.port), handler)
-    print(f"Dither Studio site: http://{args.host}:{args.port}/")
-    print(f"Web app:             http://{args.host}:{args.port}/app/")
-    print("Press Ctrl+C to stop.")
+    root = Path(args.root) if args.root else Path(__file__).resolve().parent.parent / "docs"
+    handler = functools.partial(ThreadedHandler, directory=str(root))
+    server = ThreadedServer((args.host, args.port), handler)
+    server.flags = ("--verbose",) if args.verbose else ()
+    print(f"serving {root} on http://{args.host}:{args.port}/app/", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

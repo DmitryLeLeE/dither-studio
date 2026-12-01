@@ -129,6 +129,9 @@ def main() -> int:
             page.uncheck("#compareChk")
             page.wait_for_timeout(250)
             before = canvas_signature(page)
+            if page.locator("#toneFold").count() and not page.evaluate("document.querySelector('#toneFold').open"):
+                page.click("#toneFold summary")
+                page.wait_for_timeout(150)
             page.check("#tintEnabled")
             page.select_option("#tintMode", "multiply")
             page.locator("#tintOpacity").fill("100")

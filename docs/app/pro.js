@@ -312,7 +312,7 @@
         // масок вернула бы его на место. Пересобираем только одиночную маску.
         if (!wasGroup) lib.refreshGroups(state.masks, entry.id);
         if (state.maskSession && state.global) {
-          state.global.mask = lib.copyGeometry(entry);
+          state.global.mask = lib.geometryOf(entry);
           state.global.enabled = true;
         }
       }
@@ -1344,14 +1344,20 @@
       ctx.restore();
     }
 
-    if (showOutlines) {
+    if (showOutlines && !maskDrawHide && !polyPending.length) {
       const lib = window.DSA_MASKS;
-      maskOutlines.forEach((outline, index) => {
+      const activeId = showMask && state.activeMaskId != null ? Number(state.activeMaskId) : null;
+      const visibleOutlines = activeId != null && maskOutlines.length === 1 && Number(maskOutlines[0].id) === activeId
+        ? []
+        : maskOutlines;
+      visibleOutlines.forEach((outline, index) => {
+        if (activeId != null && Number(outline.id) === activeId) return;
         const parts = lib ? lib.partsOf(outline) : [outline];
         ctx.save();
         ctx.strokeStyle = 'rgba(166, 43, 88, 0.9)';
         ctx.lineWidth = Math.max(1, 2 * scale);
         ctx.setLineDash([7 * scale, 5 * scale]);
+        ctx.beginPath();
         for (const part of parts) maskPath(ctx, part, width, height, false);
         ctx.stroke();
         ctx.restore();
@@ -2663,20 +2669,36 @@
   }
 
   function newProject() {
-    state.pipeline = [];
-    state.selected = null;
-    state.global.enabled = false;
-    state.global.mask = null;
+    const hasUnsaved = Boolean(state.sourceCanvas && state.touchedAt > (state.savedAt || 0) && state.pipeline.length);
+    if (hasUnsaved && typeof window.confirm === 'function') {
+      if (!window.confirm(T('Есть несохранённые изменения. Закрыть текущий проект и создать пустой?'))) {
+        return false;
+      }
+    }
     state.projectId = null;
     state.projectName = '';
     state.projectCreated = nowIso();
     state.savedAt = 0;
     APP.setTint(TINT.DEFAULT);
+    if (typeof APP.clearWorkspace === 'function') APP.clearWorkspace();
+    renderRecent();
+    announce('Создан пустой проект');
+    return true;
+  }
+
+  function resetEffectsOnImage() {
+    state.pipeline = [];
+    state.selected = null;
+    state.masks = [];
+    state.activeMaskId = null;
+    state.selectedMasks = [];
+    state.global.enabled = false;
+    state.global.mask = null;
+    APP.setTint(TINT.DEFAULT);
     APP.pushHistory();
     APP.refreshAfterPipeline();
     APP.updateActions();
-    renderRecent();
-    announce('Новый проект');
+    announce('Эффекты сброшены');
   }
 
   async function openRecent(id) {
@@ -3198,10 +3220,19 @@
     $('#projectOpenFile').addEventListener('click', () => $('#projectInput').click());
     $('#projectSaveConfirm').addEventListener('click', saveProjectNow);
     $('#projectNew').addEventListener('click', () => {
-      newProject();
-      const dialog = $('#projectDialog');
-      if (dialog && dialog.open) dialog.close();
+      if (newProject()) {
+        const dialog = $('#projectDialog');
+        if (dialog && dialog.open) dialog.close();
+      }
     });
+    const resetEffectsBtn = $('#projectResetEffects');
+    if (resetEffectsBtn) {
+      resetEffectsBtn.addEventListener('click', () => {
+        resetEffectsOnImage();
+        const dialog = $('#projectDialog');
+        if (dialog && dialog.open) dialog.close();
+      });
+    }
     $('#projectClose').addEventListener('click', () => $('#projectDialog').close());
     $('#pipelineSaveJson').addEventListener('click', () => APP.saveProject());
     $('#pipelineLoadJson').addEventListener('click', () => $('#projectInput').click());

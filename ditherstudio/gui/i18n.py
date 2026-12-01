@@ -471,6 +471,19 @@ EFFECT_EN: dict[str, tuple[str, str]] = {
 }
 
 PARAM_EN: dict[str, str] = {
+    "Форма": "Shape",
+    "Тёмные тона": "Dark tones",
+    "Средние тона": "Midtones",
+    "Светлые тона": "Highlights",
+    "Размер ячейки": "Cell size",
+    "Плотность": "Density",
+    "Угол": "Angle",
+    "Мин. размер": "Min size",
+    "Макс. размер": "Max size",
+    "Случайный сдвиг": "Random jitter",
+    "Seed": "Seed",
+    "Цвет фигур": "Shape colour",
+    "Цвет фона": "Background colour",
     "Алгоритм": "Algorithm",
     "Палитра": "Palette",
     "Цветов в адаптивной палитре": "Colours in adaptive palette",
@@ -577,6 +590,9 @@ PARAM_EN: dict[str, str] = {
 }
 
 CHOICE_EN: dict[str, str] = {
+    "Единая форма": "Single shape",
+    "По диапазонам яркости": "By tonal range",
+    "Треугольник": "Triangle",
     "Floyd–Steinberg": "Floyd–Steinberg",
     "Jarvis–Judice–Ninke": "Jarvis–Judice–Ninke",
     "Stucki": "Stucki",

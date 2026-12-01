@@ -891,8 +891,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
    * остаётся нижним листом, как раньше. */
   function syncPanel() {
     const wide = window.innerWidth >= 1024;
-    const button = $('#panelBtn');
-    if (button) button.hidden = true;
     const sidebar = $('#sidebar');
     const slot = $('#sidebarSlot');
     const body = $('#moreBody');
@@ -945,19 +943,28 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const aside = $('#cinspector');
     const host = $('#cinspectorBody');
     const section = paramsSection();
+    const toneFold = $('#toneFold');
     if (!shell || !aside || !host || !section) return;
-    const wide = window.innerWidth >= 1024 && !state.inspectorHidden;
+    const isDesktop = window.innerWidth >= 1024;
+    const wide = isDesktop && !state.inspectorHidden;
     state.inspectorMode = wide;
     shell.classList.toggle('cinspector-on', wide);
+    const panelBtn = $('#panelBtn');
+    if (panelBtn) {
+      panelBtn.hidden = !isDesktop;
+      panelBtn.setAttribute('aria-pressed', String(wide));
+    }
     const paramsRailBtn = $('.rail-btn[data-page="params"]');
     if (paramsRailBtn) paramsRailBtn.hidden = wide;
     if (wide) {
       if (section.parentElement !== host) host.appendChild(section);
+      if (toneFold && toneFold.parentElement !== aside) aside.appendChild(toneFold);
       aside.hidden = false;
       if (state.page === 'params') state.page = 'library';
     } else {
       const placeholder = $('#paramsSlot');
       if (placeholder && section.parentElement !== placeholder) placeholder.appendChild(section);
+      if (toneFold && toneFold.parentElement !== section) section.appendChild(toneFold);
       aside.hidden = true;
     }
     applyDeckPage(state.page);
@@ -2095,11 +2102,30 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
+  function syncMaskSessionFromSelection() {
+    const lib = maskLib();
+    if (!lib) return;
+    const selected = maskSelection();
+    if (!selected.length) {
+      if (state.maskSession) exitMaskSession();
+      return;
+    }
+    const target = selected.length === 1
+      ? lib.geometryOf(selected[0])
+      : lib.combineMasks(state.masks, state.selectedMasks);
+    if (!target) return;
+    state.maskSession = true;
+    state.global.mask = lib.geometryOf(target);
+    state.global.enabled = true;
+    syncMaskSessionBar();
+    scheduleRender('commit');
+  }
+
   function enterMaskSession(mask) {
     const lib = maskLib();
     if (!lib || !mask) return;
     state.maskSession = true;
-    state.global.mask = lib.copyGeometry(mask);
+    state.global.mask = lib.geometryOf(mask);
     state.global.enabled = true;
     syncMaskSessionBar();
     scheduleRender('commit');
@@ -2126,6 +2152,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       state.maskPrimary = mask.id;
     }
     if (opts.mode) state.maskEditMode = opts.mode;
+    if (opts.open !== false) syncMaskSessionFromSelection();
     renderMaskLibrary();
     // Переход на страницу «Маска» — обычный путь создания. Команда из списка
     // Pipeline (переключатель у шага) остаётся на месте: она про привязку.
@@ -2221,7 +2248,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return null;
     const source = lib.findMask(state.masks, maskId == null ? state.activeMaskId : maskId);
     if (!source) return null;
-    const copy = lib.createMask(state.masks, lib.copyGeometry(source), `${source.name} (копия)`);
+    const copy = lib.createMask(state.masks, lib.geometryOf(source), `${source.name} (копия)`);
     state.masks = state.masks.concat([copy]);
     activateMask(copy.id, { mode: 'select' });
     pushHistory();
@@ -2255,6 +2282,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function syncMaskOutlines() {
+    if (state.maskSession) {
+      const lib = maskLib();
+      const selected = lib ? maskSelection() : [];
+      if (selected.length) {
+        const target = selected.length === 1 ? selected[0] : lib.combineMasks(state.masks, state.selectedMasks);
+        if (target) {
+          state.global.mask = lib.geometryOf(target);
+          state.global.enabled = true;
+          syncMaskSessionBar();
+        }
+      }
+    }
     if (!window.DSPRO || !window.DSPRO.setMaskOutlines) return;
     const show = state.page === 'mask' ? maskSelection() : [];
     window.DSPRO.setMaskOutlines(show);
@@ -2281,6 +2320,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selectedMasks = next;
     if (mode !== 'range') state.maskPrimary = next.length ? id : null;
     else if (!next.includes(state.maskPrimary) && next.length) state.maskPrimary = next[0];
+    syncMaskSessionFromSelection();
     renderMaskLibrary();
   }
 
@@ -2293,6 +2333,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selectedMasks = [mask.id];
     state.maskPrimary = mask.id;
     state.activeMaskId = mask.id;
+    syncMaskSessionFromSelection();
     renderMaskLibrary();
     if (state.page !== 'mask') setPage('mask');
     else if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
@@ -2303,12 +2344,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function selectAllMasks() {
     state.selectedMasks = state.masks.map((mask) => mask.id);
     state.maskPrimary = state.selectedMasks.length ? state.selectedMasks[state.selectedMasks.length - 1] : null;
+    syncMaskSessionFromSelection();
     renderMaskLibrary();
   }
 
   function clearMaskSelection() {
     state.selectedMasks = [];
     state.maskPrimary = null;
+    syncMaskSessionFromSelection();
     renderMaskLibrary();
   }
 
@@ -4390,8 +4433,56 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     setEngine(window.Worker ? 'Web Worker' : 'JS fallback');
   }
 
+  function clearWorkspace() {
+    state.sourceCanvas = null;
+    state.sourceBytes = null;
+    state.sourceName = '';
+    state.sourceWidth = 0;
+    state.sourceHeight = 0;
+    state.previewCanvas = null;
+    state.result = null;
+    state.pipeline = [];
+    state.selected = null;
+    state.expandedStep = null;
+    state.masks = [];
+    state.activeMaskId = null;
+    state.selectedMasks = [];
+    state.global = { enabled: false, mask: null };
+    state.maskSession = false;
+    state.compare = false;
+    state.diffMode = false;
+    state.blinkMode = false;
+    state.history = [];
+    state.historyIndex = -1;
+    state.touchedAt = 0;
+    const canvas = $('#canvas');
+    if (canvas) {
+      delete canvas.dataset.ready;
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.style.width = '';
+      canvas.style.height = '';
+    }
+    const overlay = $('#overlay');
+    if (overlay) {
+      overlay.width = 0;
+      overlay.height = 0;
+    }
+    const empty = $('#emptyState');
+    if (empty) empty.hidden = false;
+    const labels = $('#canvasLabels');
+    if (labels) labels.hidden = true;
+    const histPanel = $('#histPanel');
+    if (histPanel) histPanel.hidden = true;
+    const sessionBar = $('#maskSessionBar');
+    if (sessionBar) sessionBar.hidden = true;
+    refreshAfterPipeline();
+    updateActions();
+  }
+
   /* ------------------------------------------------------------------- boot */
   window.DSAPP = {
+    clearWorkspace,
     state,
     A,
     loadUserPalettes,
@@ -4480,8 +4571,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const panelButton = $('#panelBtn');
     if (panelButton) {
       panelButton.addEventListener('click', () => {
-        state.panelHidden = !state.panelHidden;
-        syncPanel();
+        state.inspectorHidden = !state.inspectorHidden;
+        syncInspector();
       });
     }
     const moreButton = $('#moreBtn');

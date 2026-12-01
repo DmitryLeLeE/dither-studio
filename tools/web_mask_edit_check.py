@@ -171,7 +171,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
     assert create["maskEditMode"] == "select", f"{tag}: инструмент правки не включён: {create['maskEditMode']}"
     assert all(step["maskId"] is None for step in create["steps"]), \
         f"{tag}: новая маска привязалась к шагу {create['steps']}"
-    assert create["global"]["enabled"] is False, f"{tag}: создание маски включило ограничение эффекта"
+    assert create["global"]["enabled"] is True, f"{tag}: выбор/создание маски не включило режим работы с маской"
     assert page.evaluate("() => document.getElementById('overlay').dataset.active === '1'"), \
         f"{tag}: рамка активной маски не показана на холсте"
     assert page.is_visible(f'.mask-lib-row.is-active[data-mask-id="{created["id"]}"]'), \

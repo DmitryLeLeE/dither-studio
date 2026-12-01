@@ -336,6 +336,8 @@ class MainWindow(QMainWindow):
         self.rail.set_current(key)
         if key == "library":
             self.library.focus_effects()
+        elif key == "mask" and self.global_mask is None:
+            self.global_mask = StepMask()
         if hasattr(self, "preview"):
             self._sync_global_mask_ui()
             self._sync_preview_overlays()
@@ -952,6 +954,7 @@ class MainWindow(QMainWindow):
         self._last_edit_uid = None
         self._dirty = True
         self.preview_panel_refresh()
+        self.set_page("params")
         self.request_preview()
         self._update_title()
         from ..core.effects import get_effect
@@ -1117,7 +1120,8 @@ class MainWindow(QMainWindow):
         self._snapshot(coalesce=True, uid="__canvas_mask__")
         self.global_mask = None if mask is None else mask.copy()
         if enabled is None:
-            self.global_mask_enabled = self.global_mask is not None
+            if self.global_mask is None:
+                self.global_mask_enabled = False
         else:
             self.global_mask_enabled = bool(enabled) and self.global_mask is not None
         self._sync_global_mask_ui()

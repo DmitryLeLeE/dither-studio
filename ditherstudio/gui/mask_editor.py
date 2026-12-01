@@ -120,6 +120,11 @@ class MaskEditor(QWidget):
         self._draw.setToolTip(tr("Обвести новую область: форма станет произвольной"))
         self._draw.clicked.connect(self._start_drawing)
         action_row.addWidget(self._draw)
+        self._clear = QPushButton(tr("Сбросить"))
+        self._clear.setObjectName("Chip")
+        self._clear.setToolTip(tr("Сбросить маску к области по умолчанию"))
+        self._clear.clicked.connect(self._reset_mask)
+        action_row.addWidget(self._clear)
         self._invert = QCheckBox(tr("Инверсия"))
         action_row.addWidget(self._invert)
         action_row.addStretch(1)
@@ -239,9 +244,10 @@ class MaskEditor(QWidget):
 
     def _commit(self, mask: StepMask) -> None:
         self._mask = mask.copy()
-        self.maskChanged.emit(self._mask.copy())
-        if self._on_changed is not None:
-            self._on_changed()
+        if self._keep_mask_when_off or self.is_checked():
+            self.maskChanged.emit(self._mask.copy())
+            if self._on_changed is not None:
+                self._on_changed()
 
     def _toggled(self, enabled: bool) -> None:
         if self._loading:
@@ -257,7 +263,7 @@ class MaskEditor(QWidget):
             self.maskChanged.emit(None)
 
     def _geometry_changed(self, *_args) -> None:
-        if self._loading or not self.is_checked():
+        if self._loading:
             return
         width, height = self._pixel_canvas()
         x = self._spins["x"].value() / width
@@ -293,13 +299,9 @@ class MaskEditor(QWidget):
             self._start_drawing()
 
     def _start_drawing(self) -> None:
-        if not self.is_checked():
-            self._switch.setChecked(True)
         self.drawRequested.emit()
 
     def _make_half(self) -> None:
-        if not self.is_checked():
-            self._switch.setChecked(True)
         self._commit(
             StepMask(
                 shape=str(self._shape.currentData() or "rect"),
@@ -312,8 +314,13 @@ class MaskEditor(QWidget):
             )
         )
 
+    def _reset_mask(self) -> None:
+        default = StepMask(x=0.1, y=0.1, w=0.8, h=0.8)
+        self._apply_controls(default)
+        self._commit(default)
+
     def _emit(self, *_args) -> None:
-        if self._loading or not self.is_checked():
+        if self._loading:
             return
         self._commit(self._seed())
 
@@ -343,10 +350,9 @@ class MaskEditor(QWidget):
         self._hint.setText(text)
 
     def _update_enabled(self) -> None:
-        enabled = self._switch.isChecked()
         group = self._mask is not None and self._mask.shape == "group"
-        for widget in (self._shape, self._feather, self._draw, *self._spins.values()):
-            widget.setEnabled(enabled and not group)
-        self._invert.setEnabled(enabled)
+        for widget in (self._shape, self._feather, self._draw, self._clear, *self._spins.values()):
+            widget.setEnabled(not group)
+        self._invert.setEnabled(True)
         self._half.setEnabled(not group)
-        self._hint.setVisible(enabled)
+        self._hint.setVisible(True)

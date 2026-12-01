@@ -3640,7 +3640,20 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           applyPalette(colors);
           announce(`Гармония (${modeName}): ${colors.join(', ')}`);
         });
-        tools.append(extract, harmony, load, save, exportGpl, remove);
+        const studio = document.createElement('button');
+        studio.type = 'button';
+        studio.className = 'paltool';
+        studio.textContent = 'Palette Studio';
+        studio.title = 'Открыть визуальный редактор палитры (RGB/HEX/HSL, гармонии, 4K градиент, JSON)';
+        studio.addEventListener('click', () => {
+          if (!window.DSA_PALETTE_STUDIO) return;
+          const initial = customColors().length ? customColors() : (A.palettes[step.params[param.key]] || ['#141414', '#E85A8B', '#F7F4EC']);
+          window.DSA_PALETTE_STUDIO.open(initial, (nextColors) => {
+            applyPalette(nextColors);
+            announce(`Палитра обновлена (${nextColors.length} цв.)`);
+          });
+        });
+        tools.append(extract, harmony, studio, load, save, exportGpl, remove);
       }
       row.append(strip, select);
       if (tools.childElementCount) row.appendChild(tools);

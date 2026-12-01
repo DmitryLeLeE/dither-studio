@@ -342,6 +342,59 @@
     return { steps: steps, skipped: skipped, formatVersion: formatVersion };
   }
 
+  /* ----------------------------------------------------------------- masks */
+  /* Библиотека масок и привязки к шагам — дополнительный блок манифеста.
+   * Windows-версия его не читает (маска шага остаётся в самом шаге), поэтому
+   * формат проекта не меняется: web-версия сохраняет общие маски рядом. */
+  function normalizeMaskEntry(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    var id = integerOr(raw.id, 0);
+    if (id <= 0) return null;
+    var entry = maskToObject(raw);
+    if (!entry) return null;
+    entry.id = id;
+    var name = typeof raw.name === 'string' ? raw.name.trim() : '';
+    entry.name = name ? name.slice(0, 120) : 'Mask ' + id;
+    if (Array.isArray(raw.sourceIds)) {
+      var sources = [];
+      raw.sourceIds.forEach(function (value) {
+        var sourceId = integerOr(value, 0);
+        if (sourceId > 0 && sources.indexOf(sourceId) < 0) sources.push(sourceId);
+      });
+      if (sources.length) entry.sourceIds = sources;
+    }
+    return entry;
+  }
+
+  function normalizeMasks(value) {
+    if (!Array.isArray(value)) return [];
+    var out = [];
+    var seen = Object.create(null);
+    value.forEach(function (raw) {
+      var entry = normalizeMaskEntry(raw);
+      if (!entry || seen[entry.id]) return;
+      seen[entry.id] = true;
+      out.push(entry);
+    });
+    return out;
+  }
+
+  /* Привязка {index, maskId}: индекс шага в pipeline этого же манифеста. */
+  function normalizeMaskBindings(value) {
+    if (!Array.isArray(value)) return [];
+    var out = [];
+    var taken = Object.create(null);
+    value.forEach(function (raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+      var index = integerOr(raw.index, -1);
+      var maskId = integerOr(raw.maskId, 0);
+      if (index < 0 || maskId <= 0 || taken[index]) return;
+      taken[index] = true;
+      out.push({ index: index, maskId: maskId });
+    });
+    return out;
+  }
+
   /* --------------------------------------------------------------------- tint */
 
   //: Global mask: one mask for the whole pipeline plus the on/off switch.
@@ -410,6 +463,8 @@
     var pipeline = pipelineToObject(opts.pipeline);
     var tint = normalizeTint(opts.tint);
     var globalMask = normalizeGlobalMask(opts.globalMask);
+    var masks = normalizeMasks(opts.masks);
+    var maskBindings = normalizeMaskBindings(opts.maskBindings);
     var imagePath = typeof opts.imagePath === 'string' && opts.imagePath ? opts.imagePath : null;
     var previewMax = normalizePreviewMax(opts.previewMax);
     var notes = typeof opts.notes === 'string' ? opts.notes : (opts.notes == null ? '' : String(opts.notes));
@@ -446,6 +501,8 @@
       pipeline: pipeline,
       tint: tint,
       global_mask: globalMask,
+      masks: masks,
+      mask_bindings: maskBindings,
       source: {
         entry: entry,
         name: sourceName,
@@ -604,6 +661,8 @@
       formatVersion: version,
       tint: normalizeTint(manifest.tint),
       globalMask: normalizeGlobalMask(manifest.global_mask),
+      masks: normalizeMasks(manifest.masks),
+      maskBindings: normalizeMaskBindings(manifest.mask_bindings),
       sourceBytes: sourceBytes,
       sourceName: sourceName,
       thumbnailPng: thumbnailPng,
@@ -641,6 +700,8 @@
         formatVersion: version,
         tint: normalizeTint(data.tint),
         globalMask: normalizeGlobalMask(data.global_mask),
+        masks: normalizeMasks(data.masks),
+        maskBindings: normalizeMaskBindings(data.mask_bindings),
         sourceBytes: null,
         sourceName: sourceName ? safeName(sourceName) : null,
         thumbnailPng: null,
@@ -665,6 +726,8 @@
         formatVersion: 1,
         tint: normalizeTint(data.tint),
         globalMask: normalizeGlobalMask(data.global_mask || data.globalMask),
+        masks: normalizeMasks(data.masks),
+        maskBindings: normalizeMaskBindings(data.mask_bindings),
         sourceBytes: null,
         sourceName: image ? safeName(image) : null,
         thumbnailPng: null,
@@ -706,6 +769,8 @@
     safeName: safeName,
     safeMember: safeMember,
     maskToObject: maskToObject,
+    normalizeMasks: normalizeMasks,
+    normalizeMaskBindings: normalizeMaskBindings,
     normalizeTint: normalizeTint,
     normalizeGlobalMask: normalizeGlobalMask,
     pipelineToObject: pipelineToObject,

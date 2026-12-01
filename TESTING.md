@@ -16,7 +16,20 @@ $env:QT_QPA_PLATFORM = "offscreen"
 # браузерный smoke (нужен Chromium Playwright; офлайн — свой chrome.exe)
 .\.venv\Scripts\python.exe tools\web_smoke.py `
   --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
+
+# сценарии правки масок на 1440×900 и 390×844
+.\.venv\Scripts\python.exe tools\web_mask_edit_check.py `
+  --chromium "$env:LOCALAPPDATA\ms-playwright\chromium-1234\chrome-win64\chrome.exe"
 ```
+
+`web_mask_edit_check.py` — 12 регрессионных сценариев рабочего цикла масок:
+«+ Новая» сразу открывает правку, маска не привязывается к шагу и не включает
+ограничение эффекта, рисование и перемещение на холсте сразу после создания,
+переключение активной маски, назначение только выбранному шагу, правка во всех
+связанных шагах, смена шага без сброса правки, undo/redo создания, сохранение и
+загрузка `.dstudio` с библиотекой и привязками, групповые операции и старые
+проекты. Там же проверяются горизонтальный вылет, ошибки консоли и тап-таргеты;
+скриншоты — `docs/qa/mask-edit/`.
 
 CI 1.1 (Windows, Python 3.11.9, Qt offscreen): **640 passed, 0 failed,
 0 skipped** за 117,96 секунды. Локально после wave/mask полный прогон не

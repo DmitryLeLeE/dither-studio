@@ -86,7 +86,6 @@ jobs:
           tests/web/histogram.test.cjs
           tests/web/preset-gallery.test.cjs
           tests/web/masklib.test.cjs
-          tests/web/masklib.test.cjs
 
   browser:
     name: Browser smoke (Chromium)
@@ -112,6 +111,9 @@ jobs:
 
       - name: Run canvas-mask and delete-step check
         run: python tools/web_mask_check.py
+
+      - name: Run mask editing workflow check
+        run: python tools/web_mask_edit_check.py
 
       - name: Run interface check (inspector, preset gallery, inline layers)
         run: python tools/web_ui_check.py

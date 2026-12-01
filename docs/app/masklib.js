@@ -198,6 +198,30 @@
     return group.sourceIds.length > 0;
   }
 
+  /* Записать новую геометрию в существующую запись библиотеки, сохранив
+   * id/name/sourceIds. Лишние ключи прежней формы убираются: после смены
+   * «контур → рамка» старые points не должны остаться в записи. */
+  function setGeometry(target, value) {
+    if (!isMask(target) || !value || typeof value !== 'object') return null;
+    for (const key of GEOMETRY_KEYS) delete target[key];
+    Object.assign(target, geometryOf(value));
+    return target;
+  }
+
+  /* Правка библиотечной маски расходится по всем шагам, которые на неё
+   * ссылаются. Возвращает число обновлённых шагов. */
+  function syncFromLibrary(masks, pipeline, id) {
+    const entry = findMask(masks, id);
+    if (!entry) return 0;
+    let updated = 0;
+    for (const step of pipeline || []) {
+      if (!step || step.maskId !== entry.id) continue;
+      assignToStep(step, entry);
+      updated += 1;
+    }
+    return updated;
+  }
+
   /* Привязать маску к шагу: шаг получает maskId и копию геометрии. */
   function assignToStep(step, mask) {
     if (!step) throw MaskError('assignToStep: нужен шаг');
@@ -296,6 +320,8 @@
     removeSource,
     dropPart,
     findMask,
+    setGeometry,
+    syncFromLibrary,
     assignToStep,
     stepsUsing,
     removeMask,

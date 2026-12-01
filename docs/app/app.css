@@ -2470,3 +2470,40 @@ body.focus-mode .splitter { display: none; }
 }
 
 
+
+/* ================================== 2.5 — активная маска и инструменты правки */
+/* Активная маска — та, которую прямо сейчас правят на холсте. Розовый акцент
+   один и тот же, но рамка толще: видно, что именно откроется для рисования. */
+.mask-lib-row.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.mask-lib-row.is-active .mask-lib-name { color: var(--accent); }
+.mask-lib-assigned {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--muted);
+  font: 600 8.5px/1.5 var(--sans);
+  letter-spacing: .02em;
+}
+.mask-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.mask-tool[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent_soft);
+  color: var(--accent);
+}
+.mask-tool:disabled { opacity: .5; }
+.mask-active-empty { margin: 0 0 10px; }
+@media (max-width: 900px) {
+  .mask-tool { min-height: 44px; }
+}
+
+/* Кнопки «Все»/«Снять» в панели масок: цель нажатия не меньше 24×24 даже мышью. */
+.mask-lib-tools .link-btn { min-width: 24px; min-height: 24px; }
+
+@media (max-width: 900px) {
+  /* На телефоне ссылки-кнопки в панели масок тоже цели нажатия 44 px. */
+  .mask-lib-tools .link-btn { min-height: 44px; min-width: 44px; }
+}

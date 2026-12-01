@@ -35,7 +35,7 @@ function check(name, fn) {
 const rect = (x) => ({ shape: 'rect', x, y: 0.1, w: 0.4, h: 0.4, feather: 0, invert: false });
 
 check('API на месте', () => {
-  for (const name of ['geometryOf', 'createMask', 'assignToStep', 'stepsUsing', 'removeMask', 'syncFromStep', 'migrate', 'resolve']) {
+  for (const name of ['geometryOf', 'createMask', 'assignToStep', 'stepsUsing', 'removeMask', 'syncFromStep', 'migrate', 'resolve', 'setGeometry', 'syncFromLibrary']) {
     assert.equal(typeof M[name], 'function', name);
   }
 });
@@ -299,6 +299,54 @@ check('removeSource игнорирует чужую маску', () => {
   masks.push(group);
   const result = M.removeSource(masks, group.id, 777);
   assert.equal(result.ok, false);
+});
+
+check('setGeometry меняет геометрию записи, сохраняя id и имя', () => {
+  const mask = M.createMask([], Object.assign(rect(0.2), { shape: 'poly', points: [[0.1, 0.1], [0.5, 0.1], [0.5, 0.5]] }));
+  const id = mask.id;
+  const name = mask.name;
+  M.setGeometry(mask, { shape: 'rect', x: 0.3, y: 0.3, w: 0.2, h: 0.2, feather: 0.2, invert: true });
+  assert.equal(mask.id, id);
+  assert.equal(mask.name, name);
+  assert.equal(mask.shape, 'rect');
+  assert.equal(mask.x, 0.3);
+  assert.equal(mask.points, undefined, 'старые points убраны при смене формы');
+  assert.equal(mask.feather, 0.2);
+  assert.equal(mask.invert, true);
+});
+
+check('setGeometry не портит чужой объект', () => {
+  assert.equal(M.setGeometry({}, rect(0.1)), null);
+  assert.equal(M.setGeometry(null, rect(0.1)), null);
+});
+
+check('syncFromLibrary расходится по всем шагам с этой маской', () => {
+  const masks = [];
+  const mask = M.createMask(masks, rect(0.2));
+  masks.push(mask);
+  const pipeline = [
+    { uid: 1, maskId: mask.id, mask: M.geometryOf(mask) },
+    { uid: 2, maskId: mask.id, mask: M.geometryOf(mask) },
+    { uid: 3, maskId: null, mask: null }
+  ];
+  M.setGeometry(mask, Object.assign(rect(0.55), { feather: 0.3 }));
+  const updated = M.syncFromLibrary(masks, pipeline, mask.id);
+  assert.equal(updated, 2);
+  assert.equal(pipeline[0].mask.x, 0.55);
+  assert.equal(pipeline[1].mask.feather, 0.3);
+  assert.equal(pipeline[2].mask, null);
+  assert.equal(M.syncFromLibrary(masks, pipeline, 999), 0);
+});
+
+check('правка библиотечной маски обновляет союз, собранный из неё', () => {
+  const masks = [];
+  masks.push(M.createMask(masks, rect(0.1)));
+  masks.push(M.createMask(masks, rect(0.6)));
+  const group = M.combineMasks(masks, [masks[0].id, masks[1].id]);
+  masks.push(group);
+  M.setGeometry(masks[0], rect(0.2));
+  M.refreshGroups(masks, masks[0].id);
+  assert.equal(group.parts[0].x, 0.2, 'часть союза получила новую геометрию');
 });
 
 console.log(`проверок пройдено: ${passes}`);

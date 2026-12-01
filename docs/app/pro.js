@@ -279,11 +279,47 @@
     return T('Прямоугольник');
   }
 
-  //: Host whose `mask` the canvas overlay edits: the global mask on its page,
-  //: otherwise the selected pipeline step.
+  //: Host whose `mask` the canvas overlay edits: the active library mask on the
+  //: mask page, the canvas mask there when nothing is active, otherwise the
+  //: selected pipeline step.
   function maskHost() {
-    if (state.page === 'mask') return state.global || null;
+    if (state.page === 'mask') return activeMaskHost() || state.global || null;
     return APP.currentStep();
+  }
+
+  /* Маска из библиотеки как объект правки. Геометрия живёт в самой записи
+   * `state.masks`, а присваивание `host.mask = …` расходится по всем шагам,
+   * которые на неё ссылаются. Поэтому холст, карточка и шаги не расходятся. */
+  function activeMaskHost() {
+    const lib = window.DSA_MASKS;
+    if (!lib || !Array.isArray(state.masks)) return null;
+    const entry = lib.findMask(state.masks, state.activeMaskId);
+    if (!entry) return null;
+    const uid = 'mask:' + entry.id;
+    const host = { uid, maskId: entry.id, kind: 'library', name: entry.name };
+    Object.defineProperty(host, 'mask', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return entry;
+      },
+      set(value) {
+        if (!value || !lib.isMask(value)) return;
+        const wasGroup = lib.isGroup(entry);
+        lib.setGeometry(entry, value);
+        lib.syncFromLibrary(state.masks, state.pipeline, entry.id);
+        // Союз двигается целиком и хранит части у себя: пересборка из исходных
+        // масок вернула бы его на место. Пересобираем только одиночную маску.
+        if (!wasGroup) lib.refreshGroups(state.masks, entry.id);
+      }
+    });
+    return host;
+  }
+
+  function activeMaskEntry() {
+    const lib = window.DSA_MASKS;
+    if (!lib || !Array.isArray(state.masks)) return null;
+    return lib.findMask(state.masks, state.activeMaskId);
   }
 
   function refreshMaskSelect() {
@@ -582,8 +618,6 @@
     const panel = $('#globalMaskPanel');
     if (!panel) return;
     const global = state.global || { enabled: false, mask: null };
-    const meta = $('#globalMaskMeta');
-    if (meta) meta.textContent = global.mask ? maskShapeLabel(global.mask.shape) : 'не задана';
     panel.innerHTML = '';
 
     panel.appendChild(el('p', 'dlg-note',
@@ -596,13 +630,14 @@
 
     const card = buildMaskCard(global, {
       title: 'Маска холста',
-      switchLabel: 'Работать только с маской',
+      switchLabel: 'Ограничить эффект маской холста',
       switchAria: 'Применять все эффекты только внутри маски холста',
       switchChecked: Boolean(global.mask && global.enabled),
-      emptyText: 'Маски нет. Включите «Работать только с маской» или нажмите «Выделить область» и протяните рамку на холсте.',
+      emptyText: 'Маски холста нет. Включите «Ограничить эффект маской холста» или нажмите «Выделить область» и протяните рамку на холсте.',
       refresh: renderGlobalMask,
       onToggle: (on) => {
         if (on && !global.mask) {
+          state.activeMaskId = null;
           global.mask = clampMask(maskDefaults());
           maskEditUid = 'global';
           maskLassoArmed = true;
@@ -624,6 +659,8 @@
         drawOverlay();
       },
       onCreate: () => {
+        // Правка на холсте переключается на маску холста: активная маска библиотеки остаётся записью, но не рамкой.
+        state.activeMaskId = null;
         global.mask = clampMask(maskDefaults());
         global.enabled = true;
         maskEditUid = 'global';
@@ -631,7 +668,7 @@
         maskDrawHide = true;
         polyPending = [];
         APP.pushHistory();
-        renderGlobalMask();
+        renderMaskPage();
         APP.refreshAfterPipeline();
         if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         announce('Протяните область на холсте — все эффекты будут работать внутри неё');
@@ -662,11 +699,166 @@
     refreshMaskSelect();
   }
 
+  /* --- страница «Маска»: библиотека, активная маска и маска холста -------- */
+  /* Одна страница показывает три независимых состояния: библиотека масок,
+   * маска, которую правят (activeMaskId), и маска холста. Правка не включает
+   * ограничение эффекта — это делает только переключатель на карточке. */
+  function renderMaskPage() {
+    if (state.page !== 'mask') return;
+    const entry = activeMaskEntry();
+    if (entry) maskEditUid = 'mask:' + entry.id;
+    else if (state.global && state.global.mask) maskEditUid = 'global';
+    else maskEditUid = null;
+    const meta = $('#globalMaskMeta');
+    if (meta) {
+      meta.textContent = entry
+        ? `${entry.name} · ${maskShapeLabel(entry.shape)}`
+        : (state.global && state.global.mask ? T('маска холста') : T('не задана'));
+    }
+    renderActiveMaskPanel();
+    renderGlobalMask();
+    if (typeof APP.renderMaskLibrary === 'function') APP.renderMaskLibrary();
+    refreshMaskSelect();
+    drawOverlay();
+  }
+
+  function renderActiveMaskPanel() {
+    const panel = $('#activeMaskPanel');
+    if (!panel) return;
+    panel.innerHTML = '';
+    const entry = activeMaskEntry();
+    if (!entry) {
+      panel.appendChild(el('p', 'hint mask-active-empty',
+        'Маска не выбрана: щёлкните маску в списке или нажмите «+ Новая» — она сразу откроется для правки.'));
+      return;
+    }
+    const lib = window.DSA_MASKS;
+    const group = isGroupMask(entry);
+    const step = APP.currentStep();
+    const used = lib ? lib.stepsUsing(state.pipeline, entry.id).length : 0;
+
+    // Инструменты правки: сразу видно, чем сейчас работаешь на холсте.
+    const tools = el('div', 'mask-tools');
+    tools.setAttribute('role', 'group');
+    tools.setAttribute('aria-label', T('Инструмент маски'));
+    [['select', 'Перемещение'], ['rect', 'Рамка'], ['ellipse', 'Эллипс'], ['poly', 'Контур']]
+      .forEach(([mode, label]) => {
+        const button = el('button', 'btn tiny mask-tool', T(label));
+        button.type = 'button';
+        button.dataset.maskTool = mode;
+        button.setAttribute('aria-pressed', String((state.maskEditMode || 'select') === mode));
+        button.disabled = group && mode !== 'select';
+        button.addEventListener('click', () => APP.setMaskEditMode(mode));
+        tools.appendChild(button);
+      });
+    panel.appendChild(tools);
+
+    const card = buildMaskCard(activeMaskHost(), {
+      title: `Маска «${entry.name}»`,
+      switchLabel: 'Ограничить эффект этой маской',
+      switchAria: 'Применять выбранный шаг только внутри этой маски',
+      switchChecked: Boolean(step && step.maskId === entry.id),
+      refresh: renderMaskPage,
+      onToggle: (on) => {
+        if (!step) {
+          announce('Сначала выберите шаг в Pipeline', true);
+          return;
+        }
+        APP.assignMaskToStep(on ? entry.id : null);
+        renderMaskPage();
+      },
+      onClear: () => APP.dropActiveMask(),
+      note: group
+        ? 'Союз двигается на холсте целиком; отдельные области правятся в своих масках.'
+        : (entry.shape === 'poly'
+          ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки можно двигать, Shift — пропорции, Alt — от центра.'
+          : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область.')
+    });
+    panel.appendChild(card);
+
+    const summary = el('p', 'dlg-note',
+      used
+        ? `Шагов с этой маской: ${used}. Правка отражается во всех сразу.`
+        : 'Маска в библиотеке, но эффект не ограничен: включите «Ограничить эффект этой маской».');
+    if (!used) summary.classList.add('mask-warn');
+    panel.appendChild(summary);
+    if (step && step.maskId !== entry.id && used) {
+      panel.appendChild(el('p', 'dlg-note',
+        'Выбранный шаг использует другую маску: переключатель на карточке меняет привязку только этого шага.'));
+    }
+  }
+
+  /* Навести правку на конкретную маску: сам шаг и его привязка не меняются. */
+  function focusMask(maskId, options) {
+    const lib = window.DSA_MASKS;
+    const entry = lib ? lib.findMask(state.masks, maskId) : null;
+    if (!entry) return;
+    const opts = options || {};
+    polyPending = [];
+    maskLassoArmed = false;
+    maskDrawHide = false;
+    maskEditUid = 'mask:' + entry.id;
+    const mode = opts.mode || 'select';
+    state.maskEditMode = mode;
+    if (mode !== 'select') {
+      applyMaskTool(mode);
+      return;
+    }
+    refreshMaskSelect();
+    drawOverlay();
+  }
+
+  /* После правки маски: обновить панель и миниатюры, не уводя с холста. */
+  function afterMaskEdit() {
+    if (state.page === 'mask') renderMaskPage();
+    else APP.renderParams();
+    refreshMaskSelect();
+  }
+
+  /* Инструмент правки: «Перемещение» — ручки, остальные сразу готовят рисование. */
+  function applyMaskTool(mode) {
+    const host = maskHost();
+    polyPending = [];
+    maskLassoArmed = false;
+    maskDrawHide = false;
+    if (!host || !host.mask) {
+      drawOverlay();
+      return;
+    }
+    if (isGroupMask(host.mask)) {
+      if (mode !== 'select') announce('Части объединённой маски правятся в исходных масках');
+      drawOverlay();
+      return;
+    }
+    if (mode === 'select') {
+      drawOverlay();
+      return;
+    }
+    host.mask = clampMask(Object.assign({}, host.mask, { shape: mode }));
+    maskEditUid = host.uid;
+    maskLassoArmed = true;
+    maskDrawHide = true;
+    APP.pushHistory();
+    if (state.page === 'mask') renderMaskPage();
+    if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
+    announce(mode === 'poly'
+      ? 'Обведите область мышью или расставьте точки, Enter — замкнуть'
+      : 'Протяните область на холсте');
+    drawOverlay();
+  }
+
   function renderStepOptions(panel, step) {
     // После undo/redo шаги пересоздаются с новыми uid: ссылка на старый
     // «редактируемый шаг» иначе навсегда остаётся мёртвой и маску не сдвинуть.
-    if (maskEditUid && maskEditUid !== 'global' && !(state.pipeline || []).some((entry) => entry.uid === maskEditUid)) {
+    if (maskEditUid && maskEditUid !== 'global' && String(maskEditUid).indexOf('mask:') !== 0 &&
+        !(state.pipeline || []).some((entry) => entry.uid === maskEditUid)) {
       maskEditUid = null;
+    }
+    // Маска из библиотеки могла исчезнуть через undo или удаление.
+    if (maskEditUid && String(maskEditUid).indexOf('mask:') === 0) {
+      const lib = window.DSA_MASKS;
+      const maskId = Number(String(maskEditUid).slice(5));
+      if (!lib || !lib.findMask(state.masks, maskId)) maskEditUid = null;
     }
     const wrap = el('div', 'step-options');
 
@@ -719,19 +911,43 @@
 
     wrap.appendChild(buildMaskCard(step, {
       title: 'Маска',
-      switchLabel: 'Только в маске',
-      switchAria: 'Применять шаг только в маске',
+      switchLabel: 'Ограничить эффект этой маской',
+      switchAria: 'Применять шаг только внутри маски',
       switchChecked: Boolean(step.mask),
+      onCreate: () => {
+        // Маски ещё нет: создаём запись библиотеки и привязываем её к шагу.
+        APP.addMaskForStep(step);
+      },
       onToggle: (on) => {
-        step.mask = on ? clampMask(maskDefaults()) : null;
-        maskEditUid = on ? step.uid : null;
-        maskLassoArmed = false;
-        maskDrawHide = false;
-        polyPending = [];
-        APP.pushHistory();
-        APP.refreshAfterPipeline();
-        if (on && window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
-        drawOverlay();
+        const lib = window.DSA_MASKS;
+        if (!on) {
+          step.mask = null;
+          step.maskId = null;
+          maskEditUid = maskEditUid === step.uid ? null : maskEditUid;
+          maskLassoArmed = false;
+          maskDrawHide = false;
+          polyPending = [];
+          APP.pushHistory();
+          APP.refreshAfterPipeline();
+          drawOverlay();
+          return;
+        }
+        const existing = lib ? lib.findMask(state.masks, step.maskId) : null;
+        if (existing) {
+          lib.assignToStep(step, existing);
+          APP.pushHistory();
+          APP.refreshAfterPipeline();
+          drawOverlay();
+          return;
+        }
+        if (state.masks.length) {
+          lib.assignToStep(step, state.masks[0]);
+          APP.pushHistory();
+          APP.refreshAfterPipeline();
+          drawOverlay();
+          return;
+        }
+        APP.addMaskForStep(step);
       }
     }));
 
@@ -1364,8 +1580,7 @@
       maskDrawHide = false;
       APP.pushHistory();
       APP.scheduleRender('commit');
-      if (state.page === 'mask') renderGlobalMask();
-      else APP.renderParams();
+      afterMaskEdit();
     }
     polyPending = [];
     drawOverlay();
@@ -1537,8 +1752,7 @@
           maskDrawHide = false;
           APP.pushHistory();
           APP.scheduleRender('commit');
-          if (state.page === 'mask') renderGlobalMask();
-          else APP.renderParams();
+          afterMaskEdit();
         }
       } else {
         polyPending = [[drag.startX, drag.startY]];
@@ -1550,8 +1764,7 @@
     maskDrawHide = false;
     APP.pushHistory();
     APP.scheduleRender('commit');
-    if (state.page === 'mask') renderGlobalMask();
-    else APP.renderParams();
+    afterMaskEdit();
     refreshMaskSelect();
     drawOverlay();
   }
@@ -2149,6 +2362,8 @@
       pipeline: APP.serializePipeline(),
       tint: state.tint,
       globalMask: APP.serializeGlobalMask(),
+      masks: APP.serializeMasks ? APP.serializeMasks() : [],
+      maskBindings: APP.maskBindings ? APP.maskBindings() : [],
       sourceBytes: state.sourceBytes,
       sourceName: state.sourceName,
       thumbnailPng: thumbnail,
@@ -2242,7 +2457,21 @@
     const global = parsed.globalMask || null;
     state.global.enabled = Boolean(global && global.enabled && global.mask);
     state.global.mask = global && global.mask ? clampMask(global.mask) : null;
-    if (state.page === 'mask') renderGlobalMask();
+    // Библиотека масок из манифеста: у старых проектов её нет — тогда маски
+    // поднимутся из шагов миграцией в refreshAfterPipeline.
+    const lib = window.DSA_MASKS;
+    state.masks = [];
+    if (lib && Array.isArray(parsed.masks)) {
+      parsed.masks.forEach((raw) => {
+        if (!lib.isMask(raw)) return;
+        const entry = { id: Number(raw.id), name: String(raw.name || `Маска ${raw.id}`) };
+        Object.assign(entry, lib.geometryOf(raw));
+        if (Array.isArray(raw.sourceIds)) entry.sourceIds = raw.sourceIds.slice();
+        state.masks.push(entry);
+      });
+    }
+    state.activeMaskId = null;
+    state.maskEditMode = 'select';
     if (parsed.tint) APP.setTint(parsed.tint);
     state.projectName = opts.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
     state.projectCreated = parsed.created || nowIso();
@@ -2250,6 +2479,7 @@
     state.savedAt = opts.savedAt === undefined ? Date.now() : opts.savedAt;
     state.selectedMasks = [];
     state.maskPrimary = null;
+    if (APP.applyMaskBindings) APP.applyMaskBindings(state.pipeline, parsed.maskBindings);
     APP.pushHistory();
     state.touchedAt = state.savedAt;
     APP.refreshAfterPipeline();
@@ -2803,13 +3033,18 @@
     document.addEventListener('ds-page', (event) => {
       updateTabs(event.detail.page);
       if (event.detail.page === 'mask') {
-        maskEditUid = state.global && state.global.mask ? 'global' : null;
         maskLassoArmed = false;
         maskDrawHide = false;
         polyPending = [];
-        renderGlobalMask();
-      } else if (maskEditUid === 'global') {
+        state.maskEditMode = 'select';
+        renderMaskPage();
+      } else {
+        // С параметров правится маска выбранного шага; активная маска
+        // библиотеки при этом остаётся активной и переживает смену шага.
         const step = APP.currentStep();
+        maskLassoArmed = false;
+        maskDrawHide = false;
+        polyPending = [];
         maskEditUid = step && step.mask ? step.uid : null;
       }
       refreshMaskSelect();
@@ -3092,12 +3327,13 @@
           return;
         }
         if (uid === 'global') {
+          state.activeMaskId = null;
           maskEditUid = 'global';
           maskDrawHide = false;
           maskLassoArmed = false;
           polyPending = [];
           APP.setPage('mask');
-          renderGlobalMask();
+          renderMaskPage();
           const node = $('#maskSelect');
           if (node) node.hidden = true;
           if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
@@ -3135,13 +3371,19 @@
       previewSelectMask();
     });
 
-    document.addEventListener('ds-language', () => {
+    // i18n.js рассылает ds-language через window: слушатель на document его
+    // никогда не получал, и перерисовка после смены языка не запускалась.
+    window.addEventListener('ds-language', () => {
       APP.renderLibrary();
       APP.renderPresets();
       APP.updateActions();
       renderRecent();
       updateExportFields();
       updateBatchCount();
+      // Маски и карточки шага собираются из строк на лету: без перерисовки
+      // в EN-режиме остались бы русские подписи и старые значения.
+      APP.renderParams();
+      renderMaskPage();
     });
   }
 
@@ -3197,6 +3439,9 @@
     sourceChanged,
     renderStepOptions,
     renderGlobalMask,
+    renderMaskPage,
+    focusMask,
+    applyMaskTool,
     previewMask,
     setMaskOutlines,
     drawOverlay,

@@ -1,7 +1,7 @@
 {
- "date": "2026-11-30 22:32",
+ "date": "2026-12-01 15:13",
  "url": "http://127.0.0.1:8123/app/?lang=ru",
- "seconds": 18.5,
+ "seconds": 22.4,
  "viewports": [
   {
    "name": "mobile",
@@ -112,16 +112,7 @@
     "mask": {
      "overflowX": 0,
      "offenders": [],
-     "smallTargets": [
-      {
-       "tag": "button",
-       "id": "",
-       "cls": "link-btn",
-       "via": "element",
-       "w": 21,
-       "h": 24
-      }
-     ],
+     "smallTargets": [],
      "tapMinimum": 24,
      "screenshot": "desktop-mask.png",
      "errors": [],

@@ -45,13 +45,13 @@
 
   <main class="shell" id="shell">
     <nav class="rail" id="rail" aria-label="Разделы">
-      <button class="rail-btn" type="button" data-page="params" aria-pressed="true" title="Параметры" aria-label="Параметры">
+      <button class="rail-btn" type="button" data-page="params" aria-pressed="false" title="Параметры" aria-label="Параметры">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/>
         </svg>
         <span class="rail-lbl">Параметры</span>
       </button>
-      <button class="rail-btn" type="button" data-page="library" aria-pressed="false" title="Библиотека эффектов" aria-label="Библиотека эффектов">
+      <button class="rail-btn" type="button" data-page="library" aria-pressed="true" title="Библиотека эффектов" aria-label="Библиотека эффектов">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
           <rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/>
         </svg>
@@ -130,7 +130,7 @@
 
       <div class="deck" id="deck">
         <div id="paramsSlot" class="params-slot"></div>
-        <section class="page" data-page="params" data-active="1" aria-label="Параметры">
+        <section class="page" data-page="params" aria-label="Параметры">
           <div class="page-head">
             <button class="page-act back" id="backToLibraryBtn" type="button" title="К списку эффектов">← Эффекты</button>
             <h1>Параметры</h1>

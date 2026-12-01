@@ -216,7 +216,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     canvasMat: 'checker',
     zoom: null,
     effectiveScale: 1,
-    page: 'params',
+    page: 'library',
     theme: DEFAULT_THEME,
     themeChoice: 'default',
     tint: readTint(),
@@ -885,7 +885,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
    * в диалог «Ещё»: на широком экране панель всегда в диалоге, на узком
    * остаётся нижним листом, как раньше. */
   function syncPanel() {
-    const wide = window.innerWidth >= 1360;
+    const wide = window.innerWidth >= 1024;
     const button = $('#panelBtn');
     if (button) button.hidden = true;
     const sidebar = $('#sidebar');
@@ -941,7 +941,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const host = $('#cinspectorBody');
     const section = paramsSection();
     if (!shell || !aside || !host || !section) return;
-    const wide = window.innerWidth >= 1360 && !state.inspectorHidden;
+    const wide = window.innerWidth >= 1024 && !state.inspectorHidden;
     state.inspectorMode = wide;
     shell.classList.toggle('cinspector-on', wide);
     if (wide) {

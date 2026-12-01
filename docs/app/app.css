@@ -2757,3 +2757,10 @@ body.focus-mode .splitter { display: none; }
 @media (hover: none) {
   .pitem-quick-del { opacity: 1; }
 }
+
+.mask-part-chip.is-active {
+  border-color: var(--accent);
+  background: var(--accent_soft);
+  color: var(--accent);
+  font-weight: 600;
+}

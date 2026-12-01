@@ -34,6 +34,7 @@
   };
 
   let maskEditUid = null;
+  let globalActivePart = 0;
   let maskLassoArmed = false;
   let maskDrawHide = false;
   let polyPending = [];
@@ -418,6 +419,8 @@
     if (isGroupMask(host.mask)) {
       const lib = window.DSA_MASKS;
       const parts = lib.partsOf(host.mask);
+      const isGlobal = host.uid === 'global' || host.mask === (state.global && state.global.mask);
+      if (isGlobal) globalActivePart = clamp(globalActivePart, 0, Math.max(0, parts.length - 1));
       const record = host.maskId != null ? (state.masks || []).find((mask) => mask.id === host.maskId) : null;
       const sourceIds = record && Array.isArray(record.sourceIds) ? record.sourceIds : [];
       const entries = sourceIds.length
@@ -429,21 +432,34 @@
             shape: source ? source.shape : 'rect'
           };
         })
-        : parts.map((part, index) => ({ id: null, name: `часть ${index + 1}`, shape: part.shape }));
+        : parts.map((part, index) => ({ id: null, name: `область ${index + 1}`, shape: part.shape }));
       card.appendChild(el('p', 'dlg-note',
-        `Объединённая маска: областей — ${entries.length}. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама.`));
+        isGlobal
+          ? `Областей в маске холста: ${entries.length}. Выберите область ниже для настройки её формы, размера и края.`
+          : `Объединённая маска: областей — ${entries.length}. Один эффект работает во всех сразу; части правятся в своих масках, группа обновится сама.`));
       const chips = el('div', 'mask-part-chips');
       entries.forEach((entry, index) => {
-        const chip = el('span', 'mask-part-chip', `${index + 1} · ${entry.name}`);
-        chip.title = maskShapeLabel(entry.shape);
-        if ((entry.id != null || host.uid === 'global') && entries.length > 1) {
+        const chip = el('span', `mask-part-chip${isGlobal && index === globalActivePart ? ' is-active' : ''}`, `${index + 1} · ${entry.name}`);
+        chip.title = isGlobal ? `Редактировать: ${entry.name}` : maskShapeLabel(entry.shape);
+        if (isGlobal) {
+          chip.style.cursor = 'pointer';
+          chip.addEventListener('click', (event) => {
+            if (event.target.closest('.mask-part-drop')) return;
+            globalActivePart = index;
+            refreshUi();
+            drawOverlay();
+          });
+        }
+        if ((entry.id != null || isGlobal) && entries.length > 1) {
           const dropPart = el('button', 'mask-part-drop', '✕');
           dropPart.type = 'button';
-          dropPart.title = 'Убрать из объединённой маски';
-          dropPart.setAttribute('aria-label', `Убрать «${entry.name}» из объединённой маски`);
-          dropPart.addEventListener('click', () => {
-            if (host.uid === 'global') {
+          dropPart.title = 'Убрать область';
+          dropPart.setAttribute('aria-label', `Убрать «${entry.name}»`);
+          dropPart.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (isGlobal) {
               const nextParts = parts.filter((_, idx) => idx !== index);
+              globalActivePart = clamp(globalActivePart >= index ? globalActivePart - 1 : globalActivePart, 0, Math.max(0, nextParts.length - 1));
               if (nextParts.length === 1) {
                 host.mask = clampMask(Object.assign({}, nextParts[0], { invert: Boolean(host.mask.invert) }));
               } else {
@@ -461,6 +477,7 @@
               }
               APP.pushHistory();
               APP.refreshAfterPipeline();
+              refreshUi();
               drawOverlay();
             } else if (APP.removeUnionSource) {
               APP.removeUnionSource(record.id, entry.id);
@@ -471,9 +488,44 @@
         chips.appendChild(chip);
       });
       card.appendChild(chips);
-      card.appendChild(el('p', 'dlg-note',
-        'Тяните союз на холсте, чтобы сдвинуть все области сразу. Отдельную рамку части не тянут — она правится в своей маске.'));
-      return card;
+      if (!isGlobal) {
+        card.appendChild(el('p', 'dlg-note',
+          'Тяните союз на холсте, чтобы сдвинуть все области сразу. Отдельную рамку части не тянут — она правится в своей маске.'));
+        return card;
+      }
+      // Для маски холста продолжаем рендер карточки с полным набором полей для активной области!
+      const parentHost = host;
+      const partIdx = globalActivePart;
+      host = { uid: 'global' };
+      Object.defineProperty(host, 'mask', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          const cur = parentHost.mask;
+          if (!cur || !isGroupMask(cur)) return cur;
+          return cur.parts[partIdx] || cur.parts[0];
+        },
+        set(val) {
+          const cur = parentHost.mask;
+          if (!cur || !isGroupMask(cur)) {
+            parentHost.mask = val;
+            return;
+          }
+          const nextParts = cur.parts.slice();
+          nextParts[partIdx] = clampMask(val);
+          const box = lib ? lib.boundingBox(nextParts) : { x: 0, y: 0, w: 1, h: 1 };
+          parentHost.mask = clampMask({
+            shape: 'group',
+            parts: nextParts,
+            x: box.x,
+            y: box.y,
+            w: box.w,
+            h: box.h,
+            feather: cur.feather != null ? cur.feather : 0.12,
+            invert: Boolean(val && val.invert != null ? val.invert : cur.invert)
+          });
+        }
+      });
     }
 
     const shapeRow = el('div', 'opt-row');
@@ -749,6 +801,7 @@
               invert: false
             });
             parts.push(newPart);
+            globalActivePart = parts.length - 1;
             const box = lib.boundingBox(parts);
             global.mask = clampMask({
               shape: 'group',

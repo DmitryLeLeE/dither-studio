@@ -461,16 +461,23 @@
     });
     shape.value = host.mask.shape;
     shape.addEventListener('change', () => {
-      host.mask = clampMask(Object.assign({}, host.mask, { shape: shape.value }));
-      maskDrawHide = false;
+      const nextShape = shape.value;
+      const patch = { shape: nextShape };
+      if (nextShape === 'poly') {
+        patch.points = [];
+      }
+      host.mask = clampMask(Object.assign({}, host.mask, patch));
       polyPending = [];
-      if (shape.value === 'poly') {
+      if (nextShape === 'poly') {
         maskEditUid = host.uid;
         maskLassoArmed = true;
+        maskDrawHide = true;
+        state.maskEditMode = 'poly';
         if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         announce('Обведите область мышью или расставьте точки, Enter — замкнуть');
       } else {
         maskLassoArmed = false;
+        maskDrawHide = false;
       }
       APP.pushHistory();
       APP.scheduleRender('commit');
@@ -834,7 +841,11 @@
       drawOverlay();
       return;
     }
-    host.mask = clampMask(Object.assign({}, host.mask, { shape: mode }));
+    const patch = { shape: mode };
+    if (mode === 'poly') {
+      patch.points = [];
+    }
+    host.mask = clampMask(Object.assign({}, host.mask, patch));
     maskEditUid = host.uid;
     maskLassoArmed = true;
     maskDrawHide = true;
@@ -1147,7 +1158,7 @@
       const mask = host.mask;
       const group = Boolean(window.DSA_MASKS && window.DSA_MASKS.isGroup(mask));
       overlay.removeAttribute('data-cursor');
-      if (!maskDrawHide) {
+      if (!maskDrawHide && !polyPending.length) {
         if (group) {
           //: Объединённая маска: затемняем всё, кроме суммы областей.
           //: evenodd тут не годится — на пересечении частей он дал бы дырку,
@@ -1750,12 +1761,14 @@
           host.mask = clampMask(Object.assign({}, host.mask, { shape: 'poly', points }));
           maskLassoArmed = false;
           maskDrawHide = false;
+          if (state.maskEditMode === 'poly') state.maskEditMode = 'select';
           APP.pushHistory();
           APP.scheduleRender('commit');
           afterMaskEdit();
         }
       } else {
         polyPending = [[drag.startX, drag.startY]];
+        maskDrawHide = false;
       }
       refreshMaskSelect();
       drawOverlay();

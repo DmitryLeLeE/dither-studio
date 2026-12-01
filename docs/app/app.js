@@ -3424,7 +3424,60 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           announce(`Палитра удалена: ${matchedPalette.name}`);
           renderParams();
         });
-        tools.append(extract, load, save, exportGpl, remove);
+        const harmony = document.createElement('button');
+        harmony.type = 'button';
+        harmony.className = 'paltool';
+        harmony.textContent = 'Гармония';
+        harmony.title = 'Сгенерировать цветовую гармонию (Complementary / Triadic / Analogous / Tetradic)';
+        harmony.addEventListener('click', () => {
+          const baseList = customColors();
+          const baseHex = (baseList[0] || '#E85A8B').replace('#', '');
+          const r = parseInt(baseHex.slice(0, 2), 16) / 255 || 0.9;
+          const g = parseInt(baseHex.slice(2, 4), 16) / 255 || 0.35;
+          const b = parseInt(baseHex.slice(4, 6), 16) / 255 || 0.55;
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          const l = (max + min) / 2;
+          const d = max - min;
+          const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+          let h = 0;
+          if (d !== 0) {
+            if (max === r) h = ((g - b) / d) % 6;
+            else if (max === g) h = (b - r) / d + 2;
+            else h = (r - g) / d + 4;
+            h *= 60;
+            if (h < 0) h += 360;
+          }
+          const hslToHex = (hh, ss, ll) => {
+            const hue = ((hh % 360) + 360) % 360;
+            const c = (1 - Math.abs(2 * ll - 1)) * ss;
+            const x = c * (1 - Math.abs((hue / 60) % 2 - 1));
+            const m = ll - c / 2;
+            let rr = 0; let gg = 0; let bb = 0;
+            if (hue < 60) [rr, gg, bb] = [c, x, 0];
+            else if (hue < 120) [rr, gg, bb] = [x, c, 0];
+            else if (hue < 180) [rr, gg, bb] = [0, c, x];
+            else if (hue < 240) [rr, gg, bb] = [0, x, c];
+            else if (hue < 300) [rr, gg, bb] = [x, 0, c];
+            else [rr, gg, bb] = [c, 0, x];
+            const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0').toUpperCase();
+            return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`;
+          };
+          const modes = [
+            ['Triadic', [0, 120, 240]],
+            ['Complementary', [0, 180]],
+            ['Analogous', [-30, 0, 30]],
+            ['Split Complementary', [0, 150, 210]],
+            ['Tetradic', [0, 90, 180, 270]]
+          ];
+          const idx = (Number(harmony.dataset.modeIdx || 0)) % modes.length;
+          harmony.dataset.modeIdx = String(idx + 1);
+          const [modeName, offsets] = modes[idx];
+          const colors = offsets.map((off) => hslToHex(h + off, Math.max(0.35, s), Math.min(0.8, Math.max(0.22, l))));
+          applyPalette(colors);
+          announce(`Гармония (${modeName}): ${colors.join(', ')}`);
+        });
+        tools.append(extract, harmony, load, save, exportGpl, remove);
       }
       row.append(strip, select);
       if (tools.childElementCount) row.appendChild(tools);

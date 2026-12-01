@@ -546,6 +546,72 @@
     return { width, height, data: out };
   }
 
+  function shapeDist(fx, fy, shape) {
+    if (shape === 'square') return Math.max(Math.abs(fx), Math.abs(fy));
+    if (shape === 'diamond') return (Math.abs(fx) + Math.abs(fy)) * 0.70710678;
+    if (shape === 'line') return Math.abs(fy);
+    if (shape === 'triangle') {
+      const py = fy + 0.12;
+      return Math.max(Math.abs(fx) * 1.15 + py * 0.65, -py * 1.1) * 0.85;
+    }
+    return Math.hypot(fx, fy);
+  }
+
+  function shapeDesigner(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const cell = Math.max(2, Number(params.cell_size || 12) * scale);
+    const angleRad = (Number(params.angle || 0) * Math.PI) / 180;
+    const cosA = Math.cos(angleRad);
+    const sinA = Math.sin(angleRad);
+    const contrast = Number(params.contrast || 1);
+    const density = Number(params.density || 1);
+    const minS = Number(params.min_scale || 0.08);
+    const maxS = Math.max(minS, Number(params.max_scale || 0.48));
+    const jitter = Number(params.jitter || 0);
+    const seed = Number(params.seed || 42);
+    const mode = params.mode || 'tone_ranges';
+    const fg = hexToRgb(params.fg_color || '#141414');
+    const bg = hexToRgb(params.bg_color || '#FFFFFF');
+    const cx = width * 0.5;
+    const cy = height * 0.5;
+    const aa = 1 / Math.max(cell, 2);
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const rawLum = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
+        const lum = clamp((rawLum - 0.5) * contrast + 0.5, 0, 1);
+        const darkness = 1 - lum;
+        const rx = (x - cx) * cosA + (y - cy) * sinA;
+        const ry = -(x - cx) * sinA + (y - cy) * cosA;
+        const gx = Math.floor(rx / cell);
+        const gy = Math.floor(ry / cell);
+        let fx = (rx / cell) - gx - 0.5;
+        let fy = (ry / cell) - gy - 0.5;
+        if (jitter > 0) {
+          const h1 = Math.sin(gx * 12.9898 + gy * 78.233 + seed) * 43758.5453;
+          const h2 = Math.sin(gx * 39.346 + gy * 11.135 + seed * 1.7) * 24634.6345;
+          fx -= (h1 - Math.floor(h1) - 0.5) * jitter;
+          fy -= (h2 - Math.floor(h2) - 0.5) * jitter;
+        }
+        const radius = clamp((minS + darkness * (maxS - minS)) * density, 0, 0.75);
+        const shape = mode === 'single'
+          ? (params.shape || 'circle')
+          : (lum < 0.33 ? (params.dark_shape || 'circle') : (lum < 0.67 ? (params.mid_shape || 'square') : (params.light_shape || 'line')));
+        const dist = shapeDist(fx, fy, shape);
+        const mask = clamp((radius - dist) / aa + 0.5, 0, 1);
+        out[i] = mix(bg[0], fg[0], mask);
+        out[i + 1] = mix(bg[1], fg[1], mask);
+        out[i + 2] = mix(bg[2], fg[2], mask);
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
   function dotMask(fx, fy, shape, radius) {
     if (shape === 'square') return Math.max(Math.abs(fx), Math.abs(fy)) <= radius ? 1 : 0;
     if (shape === 'diamond') return Math.abs(fx) + Math.abs(fy) <= radius * 1.15 ? 1 : 0;
@@ -2219,6 +2285,28 @@
         { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
       ],
       apply: halftoneFM
+    },
+    'halftone.shape_designer': {
+      name: 'Shape Designer', category: 'Растр',
+      description: 'Геометрический дизеринг: круги, квадраты, треугольники, линии и ромбы по диапазонам яркости.',
+      params: [
+        { key: 'mode', label: 'Режим', type: 'choice', default: 'tone_ranges', options: [['single', 'Единая форма'], ['tone_ranges', 'По диапазонам яркости']] },
+        { key: 'shape', label: 'Форма', type: 'choice', default: 'circle', options: [['circle', 'Круг'], ['square', 'Квадрат'], ['triangle', 'Треугольник'], ['line', 'Линия'], ['diamond', 'Ромб']] },
+        { key: 'dark_shape', label: 'Тёмные тона', type: 'choice', default: 'circle', options: [['circle', 'Круг'], ['square', 'Квадрат'], ['triangle', 'Треугольник'], ['line', 'Линия'], ['diamond', 'Ромб']] },
+        { key: 'mid_shape', label: 'Средние тона', type: 'choice', default: 'square', options: [['circle', 'Круг'], ['square', 'Квадрат'], ['triangle', 'Треугольник'], ['line', 'Линия'], ['diamond', 'Ромб']] },
+        { key: 'light_shape', label: 'Светлые тона', type: 'choice', default: 'line', options: [['circle', 'Круг'], ['square', 'Квадрат'], ['triangle', 'Треугольник'], ['line', 'Линия'], ['diamond', 'Ромб']] },
+        { key: 'cell_size', label: 'Ячейка, px', type: 'range', default: 12, min: 4, max: 64, step: 1 },
+        { key: 'density', label: 'Плотность', type: 'range', default: 1, min: 0.2, max: 2, step: 0.05 },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 0, min: -180, max: 180, step: 1 },
+        { key: 'min_scale', label: 'Мин. размер', type: 'range', default: 0.08, min: 0, max: 0.5, step: 0.02 },
+        { key: 'max_scale', label: 'Макс. размер', type: 'range', default: 0.48, min: 0.1, max: 0.75, step: 0.02 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 1, min: 0.2, max: 3, step: 0.05 },
+        { key: 'jitter', label: 'Случайный сдвиг', type: 'range', default: 0, min: 0, max: 0.45, step: 0.02 },
+        { key: 'seed', label: 'Seed', type: 'int', default: 42, min: 0, max: 999999, step: 1 },
+        { key: 'fg_color', label: 'Цвет фигур', type: 'color', default: '#141414' },
+        { key: 'bg_color', label: 'Цвет фона', type: 'color', default: '#FFFFFF' }
+      ],
+      apply: shapeDesigner
     },
     'pattern.chars': {
       name: 'Печать символами', category: 'Узор', webOnly: true,

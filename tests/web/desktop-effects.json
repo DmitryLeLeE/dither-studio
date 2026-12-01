@@ -573,6 +573,157 @@
    }
   ]
  },
+ "halftone.shape_designer": {
+  "params": [
+   {
+    "key": "mode",
+    "kind": "choice",
+    "default": "tone_ranges",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "single",
+     "tone_ranges"
+    ]
+   },
+   {
+    "key": "shape",
+    "kind": "choice",
+    "default": "circle",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "circle",
+     "square",
+     "triangle",
+     "line",
+     "diamond"
+    ]
+   },
+   {
+    "key": "dark_shape",
+    "kind": "choice",
+    "default": "circle",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "circle",
+     "square",
+     "triangle",
+     "line",
+     "diamond"
+    ]
+   },
+   {
+    "key": "mid_shape",
+    "kind": "choice",
+    "default": "square",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "circle",
+     "square",
+     "triangle",
+     "line",
+     "diamond"
+    ]
+   },
+   {
+    "key": "light_shape",
+    "kind": "choice",
+    "default": "line",
+    "minimum": null,
+    "maximum": null,
+    "choices": [
+     "circle",
+     "square",
+     "triangle",
+     "line",
+     "diamond"
+    ]
+   },
+   {
+    "key": "cell_size",
+    "kind": "float",
+    "default": 12.0,
+    "minimum": 4.0,
+    "maximum": 64.0,
+    "choices": []
+   },
+   {
+    "key": "density",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.2,
+    "maximum": 2.0,
+    "choices": []
+   },
+   {
+    "key": "angle",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": -180.0,
+    "maximum": 180.0,
+    "choices": []
+   },
+   {
+    "key": "min_scale",
+    "kind": "float",
+    "default": 0.08,
+    "minimum": 0.0,
+    "maximum": 0.5,
+    "choices": []
+   },
+   {
+    "key": "max_scale",
+    "kind": "float",
+    "default": 0.48,
+    "minimum": 0.1,
+    "maximum": 0.75,
+    "choices": []
+   },
+   {
+    "key": "contrast",
+    "kind": "float",
+    "default": 1.0,
+    "minimum": 0.2,
+    "maximum": 3.0,
+    "choices": []
+   },
+   {
+    "key": "jitter",
+    "kind": "float",
+    "default": 0.0,
+    "minimum": 0.0,
+    "maximum": 0.45,
+    "choices": []
+   },
+   {
+    "key": "seed",
+    "kind": "int",
+    "default": 42,
+    "minimum": 0,
+    "maximum": 999999,
+    "choices": []
+   },
+   {
+    "key": "fg_color",
+    "kind": "color",
+    "default": "#141414",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   },
+   {
+    "key": "bg_color",
+    "kind": "color",
+    "default": "#FFFFFF",
+    "minimum": null,
+    "maximum": null,
+    "choices": []
+   }
+  ]
+ },
  "retro.scanlines": {
   "params": [
    {

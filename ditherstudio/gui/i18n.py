@@ -376,6 +376,10 @@ EFFECT_EN: dict[str, tuple[str, str]] = {
         "Riso: two inks",
         "Two inks on paper: the main screen carries midtones, the second adds density and hue. Misregistration and grain make it feel like a real risograph.",
     ),
+    "halftone.shape_designer": (
+        "Shape Designer",
+        "Geometric dithering with circles, squares, triangles, lines and diamonds mapped to luminance ranges.",
+    ),
     "retro.scanlines": (
         "Scanlines",
         "Regular dark CRT lines with soft edges and an adjustable phase.",

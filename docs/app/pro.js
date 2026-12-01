@@ -2697,12 +2697,16 @@
     const rows = await store.listProjects(8);
     recentUrls.forEach((url) => URL.revokeObjectURL(url));
     recentUrls = [];
-    ['#recentProjects', '#projectRecent'].forEach((selector) => {
+    const emptyWrap = $('#emptyRecent');
+    if (emptyWrap) emptyWrap.hidden = !rows.length;
+    ['#recentProjects', '#projectRecent', '#emptyRecentList'].forEach((selector) => {
       const host = $(selector);
       if (!host) return;
       host.innerHTML = '';
       if (!rows.length) {
-        host.appendChild(el('p', 'sb-hint', 'Пока пусто. Сохраните проект — он появится здесь.'));
+        if (selector !== '#emptyRecentList') {
+          host.appendChild(el('p', 'sb-hint', 'Пока пусто. Сохраните проект — он появится здесь.'));
+        }
         return;
       }
       rows.forEach((row) => {
@@ -3206,30 +3210,24 @@
       renderRecent();
       announce('Список недавних проектов очищен');
     });
-    $('#recentProjects').addEventListener('click', (event) => {
-      const del = event.target.closest('[data-recent-delete]');
-      if (del) {
-        event.stopPropagation();
-        deleteRecent(del.dataset.recentDelete);
-        return;
-      }
-      const item = event.target.closest('[data-recent-id]');
-      if (item) openRecent(item.dataset.recentId);
-    });
-    $('#projectRecent').addEventListener('click', (event) => {
-      const del = event.target.closest('[data-recent-delete]');
-      if (del) {
-        event.stopPropagation();
-        deleteRecent(del.dataset.recentDelete);
-        return;
-      }
-      const item = event.target.closest('[data-recent-id]');
-      if (item) openRecent(item.dataset.recentId);
-    });
-    $('#recentProjects').addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
-      const item = event.target.closest('[data-recent-id]');
-      if (item) openRecent(item.dataset.recentId);
+    ['#recentProjects', '#projectRecent', '#emptyRecentList'].forEach((selector) => {
+      const host = $(selector);
+      if (!host) return;
+      host.addEventListener('click', (event) => {
+        const del = event.target.closest('[data-recent-delete]');
+        if (del) {
+          event.stopPropagation();
+          deleteRecent(del.dataset.recentDelete);
+          return;
+        }
+        const item = event.target.closest('[data-recent-id]');
+        if (item) openRecent(item.dataset.recentId);
+      });
+      host.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        const item = event.target.closest('[data-recent-id]');
+        if (item) openRecent(item.dataset.recentId);
+      });
     });
 
     $('#batchBtn').addEventListener('click', openBatch);

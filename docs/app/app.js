@@ -524,6 +524,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     ['#tintColor', '#tintMode', '#tintOpacity'].forEach((selector) => {
       $(selector).disabled = !state.tint.enabled;
     });
+    const badge = $('#toneFoldBadge');
+    if (badge) {
+      badge.textContent = state.tint.enabled ? 'вкл' : 'выкл';
+      badge.classList.toggle('is-on', state.tint.enabled);
+    }
   }
 
   function setTint(patch) {
@@ -944,9 +949,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const wide = window.innerWidth >= 1024 && !state.inspectorHidden;
     state.inspectorMode = wide;
     shell.classList.toggle('cinspector-on', wide);
+    const paramsRailBtn = $('.rail-btn[data-page="params"]');
+    if (paramsRailBtn) paramsRailBtn.hidden = wide;
     if (wide) {
       if (section.parentElement !== host) host.appendChild(section);
       aside.hidden = false;
+      if (state.page === 'params') state.page = 'library';
     } else {
       const placeholder = $('#paramsSlot');
       if (placeholder && section.parentElement !== placeholder) placeholder.appendChild(section);
@@ -1062,6 +1070,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function wireHistogram() {
+    const collapseButton = $('#histCollapseBtn');
+    if (collapseButton && !collapseButton.dataset.wired) {
+      collapseButton.dataset.wired = '1';
+      collapseButton.addEventListener('click', () => {
+        const panel = $('#histPanel');
+        if (!panel) return;
+        const collapsed = panel.getAttribute('data-collapsed') === '1';
+        if (collapsed) {
+          panel.removeAttribute('data-collapsed');
+          collapseButton.setAttribute('aria-expanded', 'true');
+        } else {
+          panel.setAttribute('data-collapsed', '1');
+          collapseButton.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
     const sourceButton = $('#histSourceBtn');
     if (sourceButton && !sourceButton.dataset.wired) {
       sourceButton.dataset.wired = '1';
@@ -2749,28 +2773,65 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const mode = (A.blendModes || []).find(([key]) => key === step.blend);
         badges.push(`<span class="pitem-badge">${escapeHtml(mode ? mode[1] : step.blend)}</span>`);
       }
+      item.draggable = true;
       item.innerHTML = `
         <div class="pitem-top">
+          <span class="pitem-drag" title="Перетащите для изменения порядка" aria-hidden="true">⋮⋮</span>
           <button class="pitem-main" type="button" data-action="select" title="Настроить шаг">
             <span class="pitem-idx">${index + 1}</span>
             <span class="pitem-text"><b>${escapeHtml(effect ? effect.name : step.effect)}</b><span>${escapeHtml(step.effect)}</span></span>
             <span class="pitem-badges">${badges.join('')}</span>
           </button>
           <div class="pitem-acts">
-            <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
-            <button class="icon-btn" type="button" data-action="up" title="Выше" ${index === 0 ? 'disabled' : ''}>${svgIcon('up')}</button>
-            <button class="icon-btn" type="button" data-action="down" title="Ниже" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>${svgIcon('down')}</button>
-            <button class="icon-btn" type="button" data-action="duplicate" title="Дублировать">${svgIcon('copy')}</button>
-            <button class="icon-btn danger" type="button" data-action="remove" title="Удалить">${svgIcon('trash')}</button>
+            <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}" aria-label="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
+            <div class="pitem-menu-wrap">
+              <button class="icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="menu" title="Действия шага" aria-label="Действия шага">⋯</button>
+              <div class="pitem-menu" role="menu" hidden>
+                <button type="button" role="menuitem" data-action="up" ${index === 0 ? 'disabled' : ''}>Выше</button>
+                <button type="button" role="menuitem" data-action="down" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>Ниже</button>
+                <button type="button" role="menuitem" data-action="duplicate">Дублировать</button>
+                <button type="button" role="menuitem" class="danger" data-action="remove">Удалить</button>
+              </div>
+            </div>
           </div>
         </div>`;
-      const expanded = state.expandedStep === step.uid;
+      const expanded = !state.inspectorMode && state.expandedStep === step.uid;
       if (expanded) item.classList.add('expanded');
       const mainButton = item.querySelector('[data-action="select"]');
       if (mainButton) mainButton.setAttribute('aria-expanded', String(expanded));
       if (expanded && effect) {
         item.appendChild(buildInlineParams(step, effect));
       }
+      item.addEventListener('dragstart', (event) => {
+        item.classList.add('is-dragging');
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(step.uid));
+        }
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('is-dragging');
+        list.querySelectorAll('.pitem.drag-over').forEach((node) => node.classList.remove('drag-over'));
+      });
+      item.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+        if (!item.classList.contains('is-dragging')) item.classList.add('drag-over');
+      });
+      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+      item.addEventListener('drop', (event) => {
+        event.preventDefault();
+        item.classList.remove('drag-over');
+        const fromUid = event.dataTransfer ? Number(event.dataTransfer.getData('text/plain')) : NaN;
+        if (!fromUid || fromUid === step.uid) return;
+        const fromIdx = state.pipeline.findIndex((entry) => entry.uid === fromUid);
+        const toIdx = state.pipeline.findIndex((entry) => entry.uid === step.uid);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+        const [moved] = state.pipeline.splice(fromIdx, 1);
+        state.pipeline.splice(toIdx, 0, moved);
+        pushHistory();
+        refreshAfterPipeline();
+      });
       item.addEventListener('mouseenter', () => {
         if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(step.mask || null);
       });
@@ -3779,14 +3840,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     head.className = 'fx-head';
     head.style.setProperty('--cat', color);
     head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(effect.name)}</h2><p>${escapeHtml(effect.category)} · ${escapeHtml(step.effect)}</p></div>`;
-    const removeBtn = document.createElement('button');
-    removeBtn.type = 'button';
-    removeBtn.className = 'icon-btn danger fx-remove';
-    removeBtn.title = 'Удалить шаг';
-    removeBtn.setAttribute('aria-label', 'Удалить шаг');
-    removeBtn.innerHTML = svgIcon('trash');
-    removeBtn.addEventListener('click', () => removeStep(step.uid));
-    head.appendChild(removeBtn);
     panel.appendChild(head);
 
     const description = document.createElement('p');
@@ -3841,6 +3894,16 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       section.append(header, body);
       panel.appendChild(section);
     });
+
+    const resetFoot = document.createElement('div');
+    resetFoot.className = 'params-reset-foot';
+    const resetFootBtn = document.createElement('button');
+    resetFootBtn.type = 'button';
+    resetFootBtn.className = 'btn tiny ghost';
+    resetFootBtn.textContent = 'Сбросить параметры';
+    resetFootBtn.addEventListener('click', resetParams);
+    resetFoot.appendChild(resetFootBtn);
+    panel.appendChild(resetFoot);
 
     updateActions();
   }
@@ -4072,9 +4135,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const index = state.pipeline.findIndex((entry) => entry.uid === uidValue);
       if (index < 0) return;
       const name = action.dataset.action;
+      if (name === 'menu') {
+        const menu = item.querySelector('.pitem-menu');
+        const wasHidden = menu ? menu.hidden : true;
+        $$('#pipelineList .pitem-menu').forEach((m) => {
+          m.hidden = true;
+          const btn = m.parentElement && m.parentElement.querySelector('[data-action="menu"]');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+        if (menu && wasHidden) {
+          menu.hidden = false;
+          action.setAttribute('aria-expanded', 'true');
+        }
+        return;
+      }
       if (name === 'select') {
-        // Клик по слою раскрывает его параметры прямо здесь, без перехода вкладки.
-        toggleStepInline(uidValue);
+        if (state.inspectorMode) {
+          selectStep(uidValue);
+        } else {
+          toggleStepInline(uidValue);
+        }
         return;
       }
       if (name === 'toggle') {
@@ -4422,6 +4502,33 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (event.target === moreDialog) closeMore();
       });
     }
+    document.addEventListener('click', (event) => {
+      if (!event.target.closest('.pitem-menu-wrap')) {
+        $$('#pipelineList .pitem-menu').forEach((m) => {
+          m.hidden = true;
+          const btn = m.parentElement && m.parentElement.querySelector('[data-action="menu"]');
+          if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    const rail = $('#rail');
+    if (rail) {
+      rail.addEventListener('keydown', (event) => {
+        if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+        const buttons = $$('.rail-btn', rail).filter((b) => !b.hidden && getComputedStyle(b).display !== 'none');
+        const idx = buttons.indexOf(document.activeElement);
+        if (idx < 0) return;
+        event.preventDefault();
+        let next = idx;
+        if (event.key === 'ArrowDown') next = (idx + 1) % buttons.length;
+        else if (event.key === 'ArrowUp') next = (idx - 1 + buttons.length) % buttons.length;
+        else if (event.key === 'Home') next = 0;
+        else if (event.key === 'End') next = buttons.length - 1;
+        buttons[next].focus();
+      });
+    }
+
     const presetsButton = $('#presetsBtn');
     if (presetsButton) presetsButton.addEventListener('click', openGallery);
     const galleryButton = $('#openGalleryBtn');

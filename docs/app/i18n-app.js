@@ -27,6 +27,8 @@
     'Эффекты сброшены': 'Effects reset',
     'Создан пустой проект': 'Empty project created',
     'Есть несохранённые изменения. Закрыть текущий проект и создать пустой?': 'You have unsaved changes. Close current project and create an empty one?',
+    'в стеке': 'in pipeline',
+    'В Pipeline (нажмите, чтобы открыть параметры или убрать)': 'In Pipeline (click to open parameters or remove)',
     'Проект': 'Project',
     'Файл': 'File',
     'Сохранить проект': 'Save project',

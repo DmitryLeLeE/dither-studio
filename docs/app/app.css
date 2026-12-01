@@ -2728,3 +2728,13 @@ body.focus-mode .splitter { display: none; }
     padding: 0 8px;
   }
 }
+
+.fx-in-pipe {
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--on_accent);
+  font: 600 10.5px var(--sans);
+  vertical-align: 1px;
+}

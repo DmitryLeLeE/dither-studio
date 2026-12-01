@@ -1980,7 +1980,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           <button class="effect-btn" type="button" data-effect="${id}" title="${escapeHtml(effect.description)}">
             <img class="fx-thumb" data-thumb="${id}" alt="" width="44" height="44" loading="lazy">
             <span class="fx-text">
-              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}</span>
+              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}${applied ? '<b class="fx-in-pipe" title="В Pipeline (нажмите, чтобы открыть параметры или убрать)">в стеке</b>' : ''}</span>
               <span class="fx-desc">${escapeHtml(effect.description)}</span>
             </span>
           </button>
@@ -4135,7 +4135,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         return;
       }
       const button = event.target.closest('[data-effect]');
-      if (button) addEffect(button.dataset.effect);
+      if (button) {
+        const id = button.dataset.effect;
+        const existing = state.pipeline.find((step) => step.effect === id);
+        if (existing) {
+          if (state.selected === existing.uid) {
+            removeStep(existing.uid);
+          } else {
+            selectStep(existing.uid);
+            if (!state.inspectorMode) setPage('params');
+            announce(`Выбран эффект: ${A.effects[id] ? A.effects[id].name : id}`);
+          }
+        } else {
+          addEffect(id);
+        }
+      }
     });
 
     document.addEventListener('click', (event) => {

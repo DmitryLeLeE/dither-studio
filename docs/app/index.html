@@ -210,8 +210,6 @@
         <select id="maskSelect" class="mask-select" aria-label="Маски шагов">
           <option value="">Маски</option>
         </select>
-        <span class="stage-name" id="stageName">Изображение</span>
-        <span class="stage-info" id="stageInfo">—</span>
         <span class="pitem-badge" id="maskBadge" hidden>маска</span>
         <span class="pitem-badge" id="globalMaskBadge" hidden>маска холста</span>
       </div>
@@ -261,11 +259,13 @@
             </button>
             <button class="tb-btn tb-text" id="zoom100Btn" type="button" title="Масштаб 1:1 — один пиксель экрана на пиксель изображения" aria-label="Масштаб 100 %">1:1</button>
           </div>
+          <span class="tb-sep" aria-hidden="true"></span>
           <div class="seg mode-seg" id="modeSeg" role="group" aria-label="Режим рендера">
             <button class="seg-btn" type="button" data-mode="full" aria-pressed="false" title="Полный рендер 1:1: изображение считается в настоящем разрешении, пока режим включён. Точнее, но медленнее.">Полный</button>
             <button class="seg-btn" type="button" data-mode="live" aria-pressed="true" title="Живой превью: пересчёт на каждое движение ползунка, в размере окна. Быстро и наглядно.">Живой</button>
             <button class="seg-btn" type="button" data-mode="still" aria-pressed="false" title="По отпусканию: пересчёт, когда ползунок отпущен. Экономит вычисления на больших изображениях.">По отпусканию</button>
           </div>
+          <span class="tb-sep" aria-hidden="true"></span>
           <div class="histbox">
             <button class="tb-btn" id="updateBtn" type="button" title="Обновить превью" hidden>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4.5V11h-6.2"/></svg>

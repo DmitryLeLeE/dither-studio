@@ -2537,8 +2537,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     title.innerHTML = `<b>Маски шагов</b><span class="mask-lib-count">${state.masks.length}</span>`;
     const add = document.createElement('button');
     add.type = 'button';
-    add.className = 'link-btn';
-    add.textContent = '+ Новая';
+    add.className = state.masks.length ? 'link-btn' : 'btn tiny accent';
+    add.textContent = state.masks.length ? '+ Новая' : '+ Новая маска';
     add.title = 'Создать маску и сразу править её на холсте';
     add.addEventListener('click', () => addMask());
     title.appendChild(add);
@@ -2827,13 +2827,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           </button>
           <div class="pitem-acts">
             <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}" aria-label="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
+            <button class="icon-btn danger pitem-quick-del" type="button" data-action="remove" title="Удалить шаг" aria-label="Удалить шаг">${svgIcon('trash')}</button>
             <div class="pitem-menu-wrap">
-              <button class="icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="menu" title="Действия шага" aria-label="Действия шага">⋯</button>
+              <button class="icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="menu" title="Ещё действия" aria-label="Ещё действия">⋯</button>
               <div class="pitem-menu" role="menu" hidden>
                 <button type="button" role="menuitem" data-action="up" ${index === 0 ? 'disabled' : ''}>Выше</button>
                 <button type="button" role="menuitem" data-action="down" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>Ниже</button>
                 <button type="button" role="menuitem" data-action="duplicate">Дублировать</button>
-                <button type="button" role="menuitem" class="danger" data-action="remove">Удалить</button>
               </div>
             </div>
           </div>
@@ -4116,6 +4116,16 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (state.libraryMode === 'presets') {
         state.gallerySignature = '';
         renderPresetGallery();
+      }
+    });
+    $('#searchInput').addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && event.target.value) {
+        event.target.value = '';
+        renderLibrary('');
+        if (state.libraryMode === 'presets') {
+          state.gallerySignature = '';
+          renderPresetGallery();
+        }
       }
     });
     const libraryFilters = $('#libraryFilters');

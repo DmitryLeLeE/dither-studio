@@ -613,6 +613,16 @@
       drawOverlay();
     });
     actions.append(draw, half, invert, show, clear);
+    if (Array.isArray(opts.extraActions)) {
+      opts.extraActions.forEach((item) => {
+        if (!item || typeof item.run !== 'function') return;
+        const extra = el('button', 'btn tiny', item.label || '');
+        extra.type = 'button';
+        if (item.title) extra.title = item.title;
+        extra.addEventListener('click', item.run);
+        actions.appendChild(extra);
+      });
+    }
     card.appendChild(actions);
     card.appendChild(el('p', 'dlg-note', opts.note || (host.mask.shape === 'poly'
       ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Щелчок по ребру добавляет точку; точки можно двигать, Shift — пропорции, Alt — от центра.'
@@ -775,6 +785,10 @@
         renderMaskPage();
       },
       onClear: () => APP.dropActiveMask(),
+      extraActions: [
+        { label: 'Переименовать', title: 'Переименовать маску', run: () => APP.renameMask(entry.id) },
+        { label: 'Дублировать', title: 'Создать копию маски', run: () => APP.duplicateMask(entry.id) }
+      ],
       note: group
         ? 'Союз двигается на холсте целиком; отдельные области правятся в своих масках.'
         : (entry.shape === 'poly'

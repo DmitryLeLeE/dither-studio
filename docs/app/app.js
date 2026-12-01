@@ -2160,6 +2160,35 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
   }
 
+  function duplicateMask(maskId) {
+    const lib = maskLib();
+    if (!lib) return null;
+    const source = lib.findMask(state.masks, maskId == null ? state.activeMaskId : maskId);
+    if (!source) return null;
+    const copy = lib.createMask(state.masks, lib.copyGeometry(source), `${source.name} (копия)`);
+    state.masks = state.masks.concat([copy]);
+    activateMask(copy.id, { mode: 'select' });
+    pushHistory();
+    refreshAfterPipeline();
+    announce(`Создана копия: «${copy.name}»`);
+    return copy;
+  }
+
+  function renameMask(maskId, nextName) {
+    const lib = maskLib();
+    if (!lib) return null;
+    const entry = lib.findMask(state.masks, maskId == null ? state.activeMaskId : maskId);
+    if (!entry) return null;
+    const name = String(nextName != null ? nextName : (window.prompt('Название маски', entry.name) ?? '')).trim();
+    if (!name || name === entry.name) return entry;
+    entry.name = name;
+    pushHistory();
+    refreshAfterPipeline();
+    if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
+    announce(`Маска переименована: «${name}»`);
+    return entry;
+  }
+
   /* Выделение масок: одна — эффект только в ней, несколько — их можно
    * объединить в одну маску и повесить на шаг. */
   function maskSelection() {
@@ -2784,8 +2813,83 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!silent) announce('Pipeline очищен');
   }
 
+  function loadCustomPresets() {
+    const store = window.DSSTORE;
+    const saved = store && store.readJson ? store.readJson('presets.custom', {}) : {};
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  }
+
+  function saveCustomPresets(map) {
+    const store = window.DSSTORE;
+    if (store && store.writeJson) store.writeJson('presets.custom', map || {});
+  }
+
+  function loadPresetFavorites() {
+    const store = window.DSSTORE;
+    const saved = store && store.readJson ? store.readJson('favorites.presets', []) : [];
+    return new Set(Array.isArray(saved) ? saved : []);
+  }
+
+  function togglePresetFavorite(key) {
+    const favs = loadPresetFavorites();
+    if (favs.has(key)) favs.delete(key);
+    else favs.add(key);
+    const store = window.DSSTORE;
+    if (store && store.writeJson) store.writeJson('favorites.presets', Array.from(favs));
+    renderPresets();
+    if (state.page === 'presets') renderPresetGallery();
+  }
+
+  function allPresets() {
+    return Object.assign({}, loadCustomPresets(), PRESETS);
+  }
+
+  function saveCurrentAsPreset() {
+    if (!state.pipeline.length) {
+      announce('Сначала добавьте хотя бы один эффект в Pipeline', true);
+      return;
+    }
+    const name = String(window.prompt('Название пресета', 'Мой пресет') ?? '').trim();
+    if (!name) return;
+    const custom = loadCustomPresets();
+    const key = 'user.' + Date.now();
+    custom[key] = {
+      label: name,
+      category: 'Мои пресеты',
+      custom: true,
+      steps: state.pipeline.map((step) => [step.effect, Object.assign({}, step.params)])
+    };
+    saveCustomPresets(custom);
+    renderPresets();
+    if (state.page === 'presets') renderPresetGallery();
+    announce(`Пресет сохранён: «${name}»`);
+  }
+
+  function renameCustomPreset(key) {
+    const custom = loadCustomPresets();
+    if (!custom[key]) return;
+    const name = String(window.prompt('Новое название пресета', custom[key].label) ?? '').trim();
+    if (!name) return;
+    custom[key].label = name;
+    saveCustomPresets(custom);
+    renderPresets();
+    if (state.page === 'presets') renderPresetGallery();
+    announce(`Пресет переименован: «${name}»`);
+  }
+
+  function deleteCustomPreset(key) {
+    const custom = loadCustomPresets();
+    if (!custom[key]) return;
+    const name = custom[key].label;
+    delete custom[key];
+    saveCustomPresets(custom);
+    renderPresets();
+    if (state.page === 'presets') renderPresetGallery();
+    announce(`Пресет удалён: «${name}»`);
+  }
+
   function applyPreset(key, silent) {
-    const preset = PRESETS[key];
+    const preset = allPresets()[key];
     if (!preset) return;
     if (Array.isArray(preset.raw) && preset.raw.length) {
       state.pipeline = preset.raw.map((entry) => {
@@ -2900,7 +3004,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!grid || !window.DSA_GALLERY) return;
     const categoriesHost = $('#presetCategories');
     const source = gallerySource();
-    const items = window.DSA_GALLERY.filterPresets(PRESETS, {
+    const combined = allPresets();
+    const items = window.DSA_GALLERY.filterPresets(combined, {
       query: state.presetQuery || '',
       category: state.presetCategory || 'all'
     });
@@ -2908,7 +3013,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     // Категории строятся один раз на набор пресетов.
     if (categoriesHost && !categoriesHost.dataset.wired) {
       categoriesHost.dataset.wired = '1';
-      const categories = window.DSA_GALLERY.categories(PRESETS);
+      const categories = window.DSA_GALLERY.categories(combined);
       categoriesHost.innerHTML =
         '<button type="button" class="chip" data-category="all" aria-pressed="true">Все</button>' +
         categories.map((name) => `<button type="button" class="chip" data-category="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`).join('');
@@ -2957,7 +3062,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.addEventListener('click', () => {
         // Из галереи не уходим на «Параметры»: хочется сравнивать пресеты подряд.
         applyPreset(item.key, true);
-        announce(`Пресет: ${PRESETS[item.key].label}`);
+        announce(`Пресет: ${(combined[item.key] || PRESETS[item.key]).label}`);
         renderPresetGallery();
       });
       grid.appendChild(button);
@@ -3022,17 +3127,42 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function renderPresets() {
     const active = activePresetKey();
+    const combined = allPresets();
+    const favs = loadPresetFavorites();
     ['#presetList', '#presetListSide'].forEach((selector) => {
       const host = $(selector);
       if (!host) return;
       const compact = host.classList.contains('compact');
       host.innerHTML = '';
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'btn tiny accent';
+      saveBtn.style.marginBottom = '8px';
+      saveBtn.style.width = '100%';
+      saveBtn.textContent = '+ Сохранить текущий Pipeline как пресет';
+      saveBtn.addEventListener('click', saveCurrentAsPreset);
+      host.appendChild(saveBtn);
+
       const query = String(state.presetQuery || '').toLowerCase().trim();
-      Object.entries(PRESETS).forEach(([key, preset]) => {
+      const entries = Object.entries(combined).sort(([ka, a], [kb, b]) => {
+        const fa = favs.has(ka) ? 1 : 0;
+        const fb = favs.has(kb) ? 1 : 0;
+        if (fa !== fb) return fb - fa;
+        return (b.custom ? 1 : 0) - (a.custom ? 1 : 0);
+      });
+      entries.forEach(([key, preset]) => {
         if (query && !String(preset.label).toLowerCase().includes(query)) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'preset-item';
+        wrap.style.display = 'flex';
+        wrap.style.alignItems = 'center';
+        wrap.style.gap = '4px';
+
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'preset';
+        button.style.flex = '1';
         button.dataset.preset = key;
         button.setAttribute('aria-pressed', String(key === active));
         const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${color}"></i>`).join('');
@@ -3043,10 +3173,43 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             ${compact ? '' : `<span class="preset-steps">${stepsLabel(steps)}</span>`}
           </span>
           <span class="swatches">${colors}</span>`;
-        host.appendChild(button);
+
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.className = 'btn tiny ghost';
+        star.title = favs.has(key) ? 'Убрать из избранного' : 'В избранное';
+        star.textContent = favs.has(key) ? '★' : '☆';
+        star.addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePresetFavorite(key);
+        });
+
+        wrap.append(button, star);
+        if (preset.custom) {
+          const ren = document.createElement('button');
+          ren.type = 'button';
+          ren.className = 'btn tiny ghost';
+          ren.title = 'Переименовать пресет';
+          ren.textContent = '✎';
+          ren.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renameCustomPreset(key);
+          });
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'btn tiny ghost';
+          del.title = 'Удалить пресет';
+          del.textContent = '✕';
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteCustomPreset(key);
+          });
+          wrap.append(ren, del);
+        }
+        host.appendChild(wrap);
       });
       const counter = $('#presetCount');
-      if (counter) counter.textContent = String(Object.keys(PRESETS).length);
+      if (counter) counter.textContent = String(Object.keys(combined).length);
     });
   }
 
@@ -4140,6 +4303,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     setMaskEditMode,
     dropActiveMask,
     dropMask,
+    duplicateMask,
+    renameMask,
     assignMaskToStep,
     renderMaskLibrary,
     maskBindings,

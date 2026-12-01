@@ -161,7 +161,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
     assert page.is_visible("#activeMaskPanel .mask-active-empty"), \
         f"{tag}: пустая активная маска не подсказывает, что делать"
     before = mask_state(page)
-    page.click("#maskLibrary .mask-lib-head .link-btn")
+    page.click("#maskLibrary .mask-lib-head button")
     page.wait_for_timeout(600)
     create = mask_state(page)
     assert len(create["masks"]) == len(before["masks"]) + 1, f"{tag}: маска не создана {create['masks']}"
@@ -196,7 +196,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
 
     # --- 5: выбор существующей маски переключает активную --------------------
     open_mask_page(page, mobile)
-    page.click("#maskLibrary .mask-lib-head .link-btn")
+    page.click("#maskLibrary .mask-lib-head button")
     page.wait_for_timeout(500)
     close_sheet(page, mobile)
     second = mask_state(page)
@@ -274,7 +274,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
 
     # --- 9: undo отменяет создание, redo возвращает --------------------------
     open_mask_page(page, mobile)
-    page.click("#maskLibrary .mask-lib-head .link-btn")
+    page.click("#maskLibrary .mask-lib-head button")
     page.wait_for_timeout(500)
     close_sheet(page, mobile)
     with_new = mask_state(page)
@@ -351,7 +351,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
     assert grouped["selectedMasks"] != [active_before], \
         f"{tag}: флажки не изменили выделение {grouped['selectedMasks']}"
     assert grouped["activeMaskId"] == active_before, f"{tag}: выделение сбросило активную маску"
-    page.click("#maskLibrary .mask-lib-tools .btn:not(.accent)")
+    page.click('#maskLibrary .mask-lib-tools .btn:has-text("Объединить")')
     page.wait_for_timeout(600)
     merged = mask_state(page)
     assert any(mask["parts"] >= 2 for mask in merged["masks"]), f"{tag}: союз не собрался {merged['masks']}"

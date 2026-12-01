@@ -2414,6 +2414,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return { mask, reused: false };
   }
 
+  function assignSelectionToGlobal() {
+    const lib = maskLib();
+    if (!lib) return;
+    const selected = maskSelection();
+    if (!selected.length) return;
+    const geom = selected.length === 1
+      ? lib.geometryOf(selected[0])
+      : lib.geometryOf(lib.combineMasks(state.masks, state.selectedMasks));
+    if (!geom) return;
+    state.global.mask = geom;
+    state.global.enabled = true;
+    state.maskSession = true;
+    pushHistory();
+    refreshAfterPipeline();
+    if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
+    announce(selected.length > 1
+      ? `Объединённая маска (${selected.length}) назначена холсту`
+      : `Маска «${selected[0].name}» назначена холсту`);
+  }
+
   /* Объединить выделенные маски в одну: один эффект покрывает все области. */
   function combineSelectedMasks() {
     const lib = maskLib();
@@ -2534,7 +2554,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
     const title = document.createElement('div');
     title.className = 'mask-lib-head';
-    title.innerHTML = `<b>Маски шагов</b><span class="mask-lib-count">${state.masks.length}</span>`;
+    title.innerHTML = `<b>Библиотека масок</b><span class="mask-lib-count">${state.masks.length}</span>`;
     const add = document.createElement('button');
     add.type = 'button';
     add.className = state.masks.length ? 'link-btn' : 'btn tiny accent';
@@ -2556,6 +2576,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       ? 'Объединить выделенные маски и назначить выбранному шагу'
       : 'Назначить выделенную маску выбранному шагу: эффект будет работать только в ней';
     assign.addEventListener('click', assignSelectionToStep);
+    const assignGlobal = document.createElement('button');
+    assignGlobal.type = 'button';
+    assignGlobal.className = 'btn tiny';
+    assignGlobal.textContent = selected.length > 1 ? `Холсту (${selected.length})` : 'Холсту';
+    assignGlobal.disabled = !selected.length;
+    assignGlobal.title = selected.length > 1
+      ? 'Объединить выделенные маски и назначить маске холста'
+      : 'Назначить выделенную маску маске холста (для всех эффектов)';
+    assignGlobal.addEventListener('click', assignSelectionToGlobal);
     const merge = document.createElement('button');
     merge.type = 'button';
     merge.className = 'btn tiny';
@@ -2576,7 +2605,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     selectAll.title = 'Выделить все маски (Ctrl+A)';
     selectAll.disabled = !state.masks.length;
     selectAll.addEventListener('click', selectAllMasks);
-    tools.append(assign, merge, selectAll, clear);
+    tools.append(assign, assignGlobal, merge, selectAll, clear);
     host.appendChild(tools);
 
     if (!state.masks.length) {

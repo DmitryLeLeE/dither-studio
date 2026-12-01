@@ -436,13 +436,35 @@
       entries.forEach((entry, index) => {
         const chip = el('span', 'mask-part-chip', `${index + 1} · ${entry.name}`);
         chip.title = maskShapeLabel(entry.shape);
-        if (entry.id != null && entries.length > 1) {
+        if ((entry.id != null || host.uid === 'global') && entries.length > 1) {
           const dropPart = el('button', 'mask-part-drop', '✕');
           dropPart.type = 'button';
           dropPart.title = 'Убрать из объединённой маски';
           dropPart.setAttribute('aria-label', `Убрать «${entry.name}» из объединённой маски`);
           dropPart.addEventListener('click', () => {
-            if (APP.removeUnionSource) APP.removeUnionSource(record.id, entry.id);
+            if (host.uid === 'global') {
+              const nextParts = parts.filter((_, idx) => idx !== index);
+              if (nextParts.length === 1) {
+                host.mask = clampMask(Object.assign({}, nextParts[0], { invert: Boolean(host.mask.invert) }));
+              } else {
+                const box = lib ? lib.boundingBox(nextParts) : { x: 0, y: 0, w: 1, h: 1 };
+                host.mask = clampMask({
+                  shape: 'group',
+                  parts: nextParts,
+                  x: box.x,
+                  y: box.y,
+                  w: box.w,
+                  h: box.h,
+                  feather: host.mask.feather || 0.12,
+                  invert: Boolean(host.mask.invert)
+                });
+              }
+              APP.pushHistory();
+              APP.refreshAfterPipeline();
+              drawOverlay();
+            } else if (APP.removeUnionSource) {
+              APP.removeUnionSource(record.id, entry.id);
+            }
           });
           chip.appendChild(dropPart);
         }
@@ -706,6 +728,47 @@
         APP.refreshAfterPipeline();
         drawOverlay();
       },
+      extraActions: [
+        {
+          label: '+ Добавить область',
+          title: 'Добавить ещё одну область к маске холста',
+          run: () => {
+            const lib = window.DSA_MASKS;
+            if (!lib || !global.mask) return;
+            const parts = lib.partsOf(global.mask).map((p) => lib.geometryOf(p));
+            const last = parts[parts.length - 1] || { x: 0.15, y: 0.15, w: 0.4, h: 0.4 };
+            const nx = clamp((last.x || 0.1) + 0.18, 0.05, 0.65);
+            const ny = clamp((last.y || 0.1) + 0.18, 0.05, 0.65);
+            const newPart = clampMask({
+              shape: 'rect',
+              x: nx,
+              y: ny,
+              w: Math.min(0.35, 0.95 - nx),
+              h: Math.min(0.35, 0.95 - ny),
+              feather: global.mask.feather != null ? global.mask.feather : 0.12,
+              invert: false
+            });
+            parts.push(newPart);
+            const box = lib.boundingBox(parts);
+            global.mask = clampMask({
+              shape: 'group',
+              parts,
+              x: box.x,
+              y: box.y,
+              w: box.w,
+              h: box.h,
+              feather: global.mask.feather != null ? global.mask.feather : 0.12,
+              invert: Boolean(global.mask.invert)
+            });
+            global.enabled = true;
+            maskEditUid = 'global';
+            APP.pushHistory();
+            APP.refreshAfterPipeline();
+            drawOverlay();
+            announce(`Добавлена область ${parts.length} к маске холста`);
+          }
+        }
+      ],
       note: global.mask && global.mask.shape === 'poly'
         ? 'Тяните по холсту или щёлкайте точки, Enter — замкнуть. Точки можно двигать, Shift — пропорции, Alt — от центра. Снаружи маски остаётся исходное изображение.'
         : 'Тяните углы и стороны рамки; Shift — пропорции, Alt — от центра. Клик вне рамки начинает новую область. Снаружи маски остаётся исходное изображение.'

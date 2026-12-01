@@ -4372,6 +4372,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     const moreButton = $('#moreBtn');
     if (moreButton) moreButton.addEventListener('click', openMore);
+    const timelineButton = $('#timelineBtn');
+    if (timelineButton) {
+      timelineButton.addEventListener('click', () => {
+        if (window.DSA_TIMELINE) window.DSA_TIMELINE.open();
+      });
+    }
     const moreClose = $('#moreCloseBtn');
     if (moreClose) moreClose.addEventListener('click', closeMore);
     const moreDialog = $('#moreDialog');

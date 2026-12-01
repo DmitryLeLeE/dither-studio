@@ -43,7 +43,10 @@ def open_page(page, name: str, mobile: bool) -> None:
     if mobile:
         page.click(f'#tabbar [data-tab="{name}"]')
     else:
-        page.click(f'.rail-btn[data-page="{name}"]')
+        btn = page.locator(f'.rail-btn[data-page="{name}"]')
+        if name == "params" and btn.is_hidden():
+            return
+        btn.click()
     page.wait_for_timeout(350)
 
 
@@ -84,12 +87,12 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     open_page(page, "params", mobile)
     assert page.is_visible("#deleteStepBtn") and not page.is_disabled("#deleteStepBtn"), \
         f"{tag}: «Удалить шаг» недоступна"
-    assert page.is_visible(".fx-remove"), f"{tag}: нет крестика в карточке эффекта"
-    assert page.is_visible("#backToLibraryBtn"), f"{tag}: нет кнопки «← Эффекты»"
-    page.click("#backToLibraryBtn")
-    page.wait_for_timeout(250)
-    assert page.evaluate('() => window.DSAPP.state.page') == "library", f"{tag}: «← Эффекты» не ведёт в библиотеку"
-    open_page(page, "params", mobile)
+    if mobile:
+        assert page.is_visible("#backToLibraryBtn"), f"{tag}: нет кнопки «← Эффекты»"
+        page.click("#backToLibraryBtn")
+        page.wait_for_timeout(250)
+        assert page.evaluate('() => window.DSAPP.state.page') == "library", f"{tag}: «← Эффекты» не ведёт в библиотеку"
+        open_page(page, "params", mobile)
 
     open_page(page, "mask", mobile)
     assert page.evaluate('() => document.getElementById("maskSelect").hidden'), \
@@ -154,7 +157,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     # Удаление эффекта со страницы эффекта и отмена через историю.
     open_page(page, "params", mobile)
     before = page.evaluate("() => window.DSAPP.state.pipeline.length")
-    page.click(".fx-remove")
+    page.click("#deleteStepBtn")
     page.wait_for_timeout(500)
     after = page.evaluate("() => window.DSAPP.state.pipeline.length")
     assert after == before - 1, f"{tag}: шаг не удалился ({before} -> {after})"

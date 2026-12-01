@@ -151,17 +151,23 @@ def check_inline(page, problems):
     expanded = page.evaluate("""() => {
         const body = document.querySelector('#pipelineList .pitem-body');
         return {
+            inspectorMode: Boolean(window.DSAPP.state.inspectorMode),
             bodies: document.querySelectorAll('#pipelineList .pitem-body').length,
             rows: body ? body.querySelectorAll('.prow').length : 0,
             mask: body ? Boolean(body.querySelector('.pitem-mask-row')) : false,
             page: window.DSAPP.state.page,
+            selected: window.DSAPP.state.selected,
         };
     }""")
     print('раскрытие слоя:', expanded)
-    if expanded['bodies'] != 1 or expanded['rows'] < 1 or not expanded['mask']:
-        problems.append(f"слой не раскрылся: {expanded}")
     if expanded['page'] != 'pipeline':
         problems.append('раскрытие слоя увело со вкладки Pipeline')
+    if expanded['inspectorMode']:
+        if expanded['bodies'] != 0 or not expanded['selected']:
+            problems.append(f"на широком экране инспектор не должен дублироваться в Pipeline: {expanded}")
+        return
+    if expanded['bodies'] != 1 or expanded['rows'] < 1 or not expanded['mask']:
+        problems.append(f"слой не раскрылся: {expanded}")
 
     page.click('#pipelineList .pitem-mask-row input')
     page.wait_for_timeout(1000)

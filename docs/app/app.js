@@ -2058,7 +2058,39 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return mask;
   }
 
-  /* Сделать маску активной для правки. Шаг pipeline при этом не меняется. */
+  function syncMaskSessionBar() {
+    const bar = $('#maskSessionBar');
+    const txt = $('#maskSessionText');
+    if (!bar) return;
+    const active = Boolean(state.maskSession && state.global && state.global.enabled && state.global.mask);
+    bar.hidden = !active;
+    if (active && txt) {
+      const entry = maskLib() ? maskLib().findMask(state.masks, state.activeMaskId) : null;
+      const label = entry ? `«${entry.name}»` : 'выделенной области';
+      txt.textContent = `Режим маски (${label}): все слои работают только внутри области`;
+    }
+  }
+
+  function enterMaskSession(mask) {
+    const lib = maskLib();
+    if (!lib || !mask) return;
+    state.maskSession = true;
+    state.global.mask = lib.copyGeometry(mask);
+    state.global.enabled = true;
+    syncMaskSessionBar();
+    scheduleRender('commit');
+  }
+
+  function exitMaskSession() {
+    state.maskSession = false;
+    state.global.enabled = false;
+    syncMaskSessionBar();
+    refreshAfterPipeline();
+    if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
+    announce('Выход из режима маски: эффекты действуют на всё изображение');
+  }
+
+  /* Сделать маску активной для правки. */
   function activateMask(maskId, options) {
     const opts = options || {};
     const lib = maskLib();
@@ -4318,6 +4350,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     dropMask,
     duplicateMask,
     renameMask,
+    enterMaskSession,
+    exitMaskSession,
     assignMaskToStep,
     renderMaskLibrary,
     maskBindings,
@@ -4378,6 +4412,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (window.DSA_TIMELINE) window.DSA_TIMELINE.open();
       });
     }
+    const maskExitBtn = $('#maskSessionExitBtn');
+    if (maskExitBtn) maskExitBtn.addEventListener('click', exitMaskSession);
     const moreClose = $('#moreCloseBtn');
     if (moreClose) moreClose.addEventListener('click', closeMore);
     const moreDialog = $('#moreDialog');

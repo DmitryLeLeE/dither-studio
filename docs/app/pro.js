@@ -311,6 +311,10 @@
         // Союз двигается целиком и хранит части у себя: пересборка из исходных
         // масок вернула бы его на место. Пересобираем только одиночную маску.
         if (!wasGroup) lib.refreshGroups(state.masks, entry.id);
+        if (state.maskSession && state.global) {
+          state.global.mask = lib.copyGeometry(entry);
+          state.global.enabled = true;
+        }
       }
     });
     return host;
@@ -786,6 +790,7 @@
       },
       onClear: () => APP.dropActiveMask(),
       extraActions: [
+        { label: state.maskSession ? 'Выйти из режима маски' : 'Все слои внутри (Lightroom)', title: 'Применять все эффекты и новые слои только внутри этой маски', run: () => (state.maskSession ? APP.exitMaskSession() : APP.enterMaskSession(entry)) },
         { label: 'Переименовать', title: 'Переименовать маску', run: () => APP.renameMask(entry.id) },
         { label: 'Дублировать', title: 'Создать копию маски', run: () => APP.duplicateMask(entry.id) }
       ],
@@ -1454,8 +1459,9 @@
         event.preventDefault();
         return;
       }
-      if (maskLassoArmed) {
-        startMaskGesture(host, point, host.mask.shape === 'poly' ? 'mask-lasso' : 'mask-draw');
+      if (maskLassoArmed || (state.page === 'mask' && state.maskEditMode && state.maskEditMode !== 'select')) {
+        const drawKind = (state.maskEditMode === 'poly' || host.mask.shape === 'poly') ? 'mask-lasso' : 'mask-draw';
+        startMaskGesture(host, point, drawKind);
       } else {
         const hit = maskHit(host.mask, point);
         if (hit) {
@@ -1585,7 +1591,7 @@
       }
       return [seq[0], seq[seq.length - 1]];
     };
-    const simplified = rdp(points, 1.2);
+    const simplified = rdp(points, 0.5);
     return simplified.length >= 3 ? simplified : points.map((point) => point.slice());
   }
 

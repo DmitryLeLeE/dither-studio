@@ -839,6 +839,27 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
+.mask-session-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--accent_soft);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.mask-session-bar[hidden] { display: none; }
+.mask-session-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: 0 0 auto;
+}
+.mask-session-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-gap { flex: 1 1 auto; }
 .mask-select {
   max-width: 220px;

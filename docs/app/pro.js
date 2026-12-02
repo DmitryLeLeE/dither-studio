@@ -212,7 +212,12 @@
   function clampMask(mask) {
     const lib = window.DSA_MASKS;
     if (lib && lib.isGroup(mask)) {
-      const parts = mask.parts.map((part) => clampMask(part));
+      const flat = [];
+      for (const part of mask.parts) {
+        if (isGroupMask(part) && lib) flat.push(...lib.partsOf(part));
+        else flat.push(part);
+      }
+      const parts = flat.map((part) => clampMask(part));
       return Object.assign(
         {
           shape: 'group',
@@ -453,10 +458,11 @@
 
     if (isGroupMask(host.mask)) {
       const lib = window.DSA_MASKS;
-      const parts = lib.partsOf(host.mask);
-      const isGlobal = host.uid === 'global' || host.mask === (state.global && state.global.mask);
+      const rootHost = host;
+      const parts = lib.partsOf(rootHost.mask);
+      const isGlobal = rootHost.uid === 'global' || rootHost.mask === (state.global && state.global.mask);
       if (isGlobal) globalActivePart = clamp(globalActivePart, 0, Math.max(0, parts.length - 1));
-      const record = host.maskId != null ? (state.masks || []).find((mask) => mask.id === host.maskId) : null;
+      const record = rootHost.maskId != null ? (state.masks || []).find((mask) => mask.id === rootHost.maskId) : null;
       const sourceIds = record && Array.isArray(record.sourceIds) ? record.sourceIds : [];
       const entries = sourceIds.length
         ? sourceIds.map((id) => {
@@ -496,18 +502,18 @@
               const nextParts = parts.filter((_, idx) => idx !== index);
               globalActivePart = clamp(globalActivePart >= index ? globalActivePart - 1 : globalActivePart, 0, Math.max(0, nextParts.length - 1));
               if (nextParts.length === 1) {
-                host.mask = clampMask(Object.assign({}, nextParts[0], { invert: Boolean(host.mask.invert) }));
+                rootHost.mask = clampMask(Object.assign({}, nextParts[0], { invert: Boolean(rootHost.mask.invert) }));
               } else {
                 const box = lib ? lib.boundingBox(nextParts) : { x: 0, y: 0, w: 1, h: 1 };
-                host.mask = clampMask({
+                rootHost.mask = clampMask({
                   shape: 'group',
                   parts: nextParts,
                   x: box.x,
                   y: box.y,
                   w: box.w,
                   h: box.h,
-                  feather: host.mask.feather || 0.12,
-                  invert: Boolean(host.mask.invert)
+                  feather: rootHost.mask.feather || 0.12,
+                  invert: Boolean(rootHost.mask.invert)
                 });
               }
               APP.pushHistory();

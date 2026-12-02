@@ -632,3 +632,16 @@ test('empty merged mask degrades to a box instead of failing', () => {
   const mask = asObject.steps[0].mask;
   assert.equal(mask.shape, 'rect');
 });
+
+test('phase 3: step label survives save/load and stays out of desktop keys', () => {
+  const manifest = plain(P.pipelineToObject([
+    { effect: 'retro.vhs', params: {}, label: '  Мой скан  ' },
+    { effect: 'color.grayscale', params: {} }
+  ]));
+  assert.equal(manifest.steps[0].label, 'Мой скан');
+  assert.equal(manifest.steps[1].label, undefined);
+  const back = plain(P.pipelineFromObject(manifest));
+  assert.equal(back.steps[0].label, 'Мой скан');
+  const long = plain(P.pipelineToObject([{ effect: 'retro.vhs', params: {}, label: 'x'.repeat(90) }]));
+  assert.equal(long.steps[0].label.length, 60);
+});

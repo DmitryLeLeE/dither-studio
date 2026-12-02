@@ -157,3 +157,11 @@ if (failures) {
   process.exit(1);
 }
 console.log('cache tests: PASS');
+
+// Phase 3: подпись шага не зависит от его названия — переименование не сбрасывает кэш.
+{
+  const base = { effect: 'dither.ordered', params: { matrix: 8, strength: 1 }, opacity: 1, blend: 'normal' };
+  const first = C.stepSignature(base);
+  const renamed = C.stepSignature(Object.assign({}, base, { label: 'Мой слой' }));
+  check('label не участвует в подписи кэша', first === renamed);
+}

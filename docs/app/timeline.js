@@ -114,7 +114,7 @@
     const tracks = {};
 
     function currentPipeline() {
-      return window.APP && window.APP.state ? window.APP.state.pipeline : [];
+      return window.DSAPP && window.DSAPP.state ? window.DSAPP.state.pipeline : [];
     }
 
     function populateParams() {

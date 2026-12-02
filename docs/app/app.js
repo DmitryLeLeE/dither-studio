@@ -203,11 +203,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     global: { uid: 'global', enabled: false, mask: null },
     selected: null,
     worker: null,
+    workerGeneration: -1,
+    workerSteps: 0,
+    sourceSeq: 0,
+    renderStamp: 0,
+    cacheStats: null,
+    lastWorkerError: null,
+    lastHistogram: null,
+    blinkPhase: 0,
     generation: 0,
     busy: false,
     exporting: false,
     compare: false,
     diffMode: false,
+    // Показ оригинала по удержанию клавиши O (как «до/после» в редакторах).
+    showOriginal: false,
     blink: false,
     split: 50,
     mode: 'live',
@@ -242,6 +252,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     // привязка к шагу живёт в step.maskId и меняется только явной командой.
     activeMaskId: null,
     maskEditMode: 'select',
+    maskSession: false,
     inspectorMode: false,
     // Правая колонка видна по умолчанию; «Панель» в шапке освобождает место холсту.
     panelHidden: false,
@@ -404,6 +415,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function setBusy(value, label, done, total) {
     state.busy = value;
+    document.body.classList.toggle('is-busy', Boolean(value));
     const badge = $('#renderBadge');
     badge.hidden = !value;
     if (value) badge.textContent = T(label || 'Рендер…');
@@ -445,7 +457,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       ? `${state.sourceName} · ${state.sourceWidth}×${state.sourceHeight}`
       : 'Файл не выбран';
     const count = state.pipeline.length;
-    $('#pipelineCount').textContent = stepsLabel(count);
+    $('#pipelineCount').textContent = count ? `${stepsLabel(count)} · применяются сверху вниз` : stepsLabel(count);
     $('#updateBtn').hidden = state.mode === 'live';
     $('#updateBtn').disabled = !hasImage;
     const undo = $('#undoBtn');
@@ -813,6 +825,129 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
   }
 
+  /* Ширина правого инспектора: 260–460 px, живёт в localStorage.
+   * Двойной щелчок по ручке или Enter возвращают исходные 320 px. */
+  const INSP_KEY = 'ds.inspWidth';
+  const INSP_MIN = 260;
+  const INSP_MAX = 460;
+  const INSP_DEFAULT = 320;
+  const SIDE_COLLAPSE_KEY = 'ds.sideCollapsed';
+  const INSPECTOR_KEY = 'ds.inspector';
+
+  function setInspWidth(width, persist) {
+    const value = Math.round(clamp(width, INSP_MIN, INSP_MAX));
+    document.documentElement.style.setProperty('--insp-w', `${value}px`);
+    if (persist) {
+      try { window.localStorage.setItem(INSP_KEY, String(value)); } catch (error) { /* приватный режим */ }
+    }
+    return value;
+  }
+
+  function wireInspSplitter() {
+    const handle = $('#inspSplitter');
+    try {
+      const stored = Number(window.localStorage.getItem(INSP_KEY));
+      if (stored >= INSP_MIN && stored <= INSP_MAX) setInspWidth(stored, false);
+    } catch (error) { /* приватный режим */ }
+    if (!handle) return;
+    let dragging = false;
+    const move = (event) => {
+      if (!dragging) return;
+      setInspWidth(window.innerWidth - event.clientX, false);
+      applyZoom();
+    };
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      handle.removeAttribute('data-dragging');
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      const width = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp-w')) || INSP_DEFAULT;
+      setInspWidth(width, true);
+      applyZoom();
+    };
+    handle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      dragging = true;
+      handle.setAttribute('data-dragging', '');
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', end);
+      event.preventDefault();
+    });
+    handle.addEventListener('dblclick', () => {
+      setInspWidth(INSP_DEFAULT, true);
+      applyZoom();
+    });
+    handle.addEventListener('keydown', (event) => {
+      const step = event.shiftKey ? 40 : 16;
+      if (event.key === 'Enter' || event.key === 'Home') {
+        event.preventDefault();
+        setInspWidth(INSP_DEFAULT, true);
+        applyZoom();
+        return;
+      }
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const current = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp-w')) || INSP_DEFAULT;
+      setInspWidth(current + (event.key === 'ArrowLeft' ? step : -step), true);
+      applyZoom();
+    });
+  }
+
+  /* Панель слева можно свернуть: холст получает всю ширину, а разделы
+   * остаются доступны с рельса (клик по разделу разворачивает панель). */
+  function setSideCollapsed(collapsed, persist) {
+    const shell = $('#shell');
+    if (!shell) return;
+    shell.classList.toggle('side-collapsed', Boolean(collapsed));
+    const toggle = $('#sideToggleBtn');
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(Boolean(collapsed)));
+      toggle.setAttribute('aria-label', collapsed ? 'Развернуть панель' : 'Свернуть панель');
+    }
+    if (persist) {
+      try { window.localStorage.setItem(SIDE_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (error) { /* приватный режим */ }
+    }
+    applyZoom();
+  }
+
+  function toggleSideCollapsed() {
+    const shell = $('#shell');
+    setSideCollapsed(!(shell && shell.classList.contains('side-collapsed')), true);
+  }
+
+  function persistInspectorHidden() {
+    try {
+      window.localStorage.setItem(INSPECTOR_KEY, state.inspectorHidden ? '1' : '0');
+    } catch (error) { /* приватный режим */ }
+  }
+
+  /* Восстанавливает раскладку до первого syncInspector/syncPanel: иначе
+   * сохранённая ширина и свёрнутые панели применяются с миганием. */
+  function restoreLayout() {
+    const shell = $('#shell');
+    if (!shell) return;
+    try {
+      const storedCollapse = window.localStorage.getItem(SIDE_COLLAPSE_KEY);
+      if (storedCollapse === '1') setSideCollapsed(true, false);
+      // На первом запуске в узком окне (1024–1099) панель свёрнута: иначе
+      // три колонки оставляют холсту меньше половины ширины.
+      if (storedCollapse === null && window.innerWidth < 1100 && window.innerWidth > 900) {
+        setSideCollapsed(true, false);
+      }
+      if (window.localStorage.getItem(INSPECTOR_KEY) === '0') state.inspectorHidden = true;
+    } catch (error) { /* приватный режим */ }
+  }
+
+  function updateStatusDims() {
+    const node = $('#statDims');
+    if (!node) return;
+    node.textContent = state.sourceWidth && state.sourceHeight
+      ? `${state.sourceWidth} × ${state.sourceHeight}`
+      : '—';
+  }
+
+
   function compareSource(result) {
     if (!state.originalCanvas) return null;
     if (result.width === state.sourceWidth && result.height === state.sourceHeight && state.sourceCanvas) {
@@ -933,6 +1068,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       hide.dataset.wired = '1';
       hide.addEventListener('click', () => {
         state.inspectorHidden = true;
+        persistInspectorHidden();
         syncInspector();
       });
     }
@@ -968,6 +1104,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       aside.hidden = true;
     }
     applyDeckPage(state.page);
+    if (state.sourceCanvas) applyZoom();
   }
 
   /* ------------------------------------------------------------ гистограмма */
@@ -1132,7 +1269,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     const showDiff = state.diffMode && sameSizedImage && window.DSA_COMPARE;
     const showBlinkOriginal = state.blink && state.blinkPhase && sameSizedCanvas && !showDiff;
-    if (showBlinkOriginal) {
+    const showOriginalHold = state.showOriginal && sameSizedCanvas && !showDiff;
+    if (showOriginalHold) {
+      context.drawImage(sameSizedCanvas, 0, 0, result.width, result.height);
+    } else if (showBlinkOriginal) {
       context.drawImage(sameSizedCanvas, 0, 0, result.width, result.height);
     } else if (showDiff) {
       let diffImage = null;
@@ -1155,7 +1295,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     } else {
       context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
     }
-    if (state.compare && !showDiff && !showBlinkOriginal) {
+    if (state.compare && !showDiff && !showBlinkOriginal && !showOriginalHold) {
       const original = compareSource(result);
       if (original) {
         const split = Math.max(1, Math.min(result.width - 1, Math.round((result.width * state.split) / 100)));
@@ -1186,7 +1326,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       }
     }
     canvas.dataset.ready = '1';
-    $('#canvasLabels').hidden = !state.compare || showDiff || showBlinkOriginal;
+    $('#canvasLabels').hidden = !state.compare || showDiff || showBlinkOriginal || showOriginalHold;
     const statsLabel = $('#diffStats');
     if (statsLabel && !showDiff) statsLabel.hidden = true;
     $('#emptyState').hidden = true;
@@ -1208,12 +1348,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     canvas.height = image.height;
     const context = canvas.getContext('2d', { willReadFrequently: true });
     context.drawImage(image, 0, 0);
+    // ImageBitmap держит декодированные пиксели (до 200 МБ на 50 Мп) до close().
+    if (image && typeof image.close === 'function') image.close();
     return canvas;
   }
 
   function setSource(canvas, name, bytes, options) {
     if (!canvas || !canvas.width || !canvas.height) return;
     const opts = options || {};
+    resetLibraryPreviewSource();
     state.sourceCanvas = canvas;
     state.sourceName = name || 'image';
     state.sourceWidth = canvas.width;
@@ -1253,8 +1396,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     };
     state.zoom = null;
     $('#emptyState').hidden = true;
+    document.body.classList.remove('no-image');
     draw();
     updateActions();
+    updateStatusDims();
     scheduleRender('commit');
     if (window.DSPRO && window.DSPRO.sourceChanged) window.DSPRO.sourceChanged();
   }
@@ -1361,6 +1506,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         });
       }
       if (source.width * source.height > MAX_SOURCE_PIXELS) {
+        if (source && typeof source.close === 'function') source.close();
         announce(`Файл больше 50 Мп (${formatPixels(source.width * source.height)}). Уменьшите его или используйте Windows-версию.`, true);
         return;
       }
@@ -1391,11 +1537,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* ----------------------------------------------------------------- worker */
+  const RENDER_WORKER_TIMEOUT = 180000;
+  const renderWorkers = new Set();
+
   function stopWorker() {
     if (state.worker) {
       state.worker.terminate();
       state.worker = null;
     }
+    stopRenderWorkers();
+  }
+
+  function stopRenderWorkers() {
+    for (const record of Array.from(renderWorkers)) {
+      record.cancel(new Error('Рендер остановлен'));
+    }
+    renderWorkers.clear();
   }
 
   function renderDirect(image, steps, scale) {
@@ -1407,6 +1564,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function renderImageInWorker(imageData, steps, scale) {
+    // Полные рендеры (1:1, экспорт, пачка) идут в отдельных воркерах. Держим их
+    // в наборе, чтобы stopRenderWorkers() прерывал тяжёлый кадр при смене
+    // изображения и закрытии вкладки, а таймаут не оставлял экспорт в вечном busy.
     return new Promise((resolve, reject) => {
       let worker;
       try {
@@ -1416,6 +1576,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         return;
       }
       const id = 900000 + Math.floor(Math.random() * 100000);
+      const record = {
+        worker,
+        settled: false,
+        timer: null,
+        cancel(reason) {
+          settle(() => reject(reason || new Error('Рендер остановлен')));
+        }
+      };
+      const settle = (callback) => {
+        if (record.settled) return;
+        record.settled = true;
+        clearTimeout(record.timer);
+        renderWorkers.delete(record);
+        worker.terminate();
+        callback();
+      };
+      renderWorkers.add(record);
+      record.timer = setTimeout(() => {
+        record.cancel(new Error('Полный рендер не завершился за 3 минуты и был остановлен'));
+      }, RENDER_WORKER_TIMEOUT);
       worker.onmessage = (event) => {
         const message = event.data || {};
         if (message.id !== id) return;
@@ -1424,34 +1604,36 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           return;
         }
         if (message.type === 'error') {
-          worker.terminate();
-          reject(new Error(message.message));
+          settle(() => reject(new Error(message.message || 'Ошибка рендера в Web Worker')));
           return;
         }
         if (message.type === 'result') {
-          worker.terminate();
-          resolve({
+          settle(() => resolve({
             width: message.width,
             height: message.height,
             data: new Uint8ClampedArray(message.buffer),
             elapsed: message.elapsed
-          });
+          }));
         }
       };
-      worker.onerror = () => {
-        worker.terminate();
-        reject(new Error('Web Worker недоступен'));
+      worker.onerror = (event) => {
+        const detail = event && event.message ? `: ${event.message}` : '';
+        settle(() => reject(new Error(`Web Worker недоступен${detail}`)));
       };
-      const copy = new Uint8ClampedArray(imageData.data);
-      worker.postMessage({
-        type: 'render', id,
-        width: imageData.width,
-        height: imageData.height,
-        buffer: copy.buffer,
-        steps,
-        globalMask: serializeGlobalMask(),
-        scale
-      }, [copy.buffer]);
+      try {
+        const copy = new Uint8ClampedArray(imageData.data);
+        worker.postMessage({
+          type: 'render', id,
+          width: imageData.width,
+          height: imageData.height,
+          buffer: copy.buffer,
+          steps,
+          globalMask: serializeGlobalMask(),
+          scale
+        }, [copy.buffer]);
+      } catch (error) {
+        settle(() => reject(error));
+      }
     });
   }
 
@@ -1557,6 +1739,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function renderPreviewNow() {
     if (!state.sourceCanvas || !state.preview) return;
     const generation = ++state.generation;
+    // Поколение фиксируем сразу: иначе поздний ответ воркера на предыдущий
+    // рендер проходит проверку в handlePreviewMessage и перерисовывает холст
+    // кадром с уже удалённым эффектом.
+    state.workerGeneration = generation;
+    state.workerSteps = 0;
     const steps = serializePipeline();
     if (steps.length === 0) {
       state.result = applyTintTo({
@@ -1578,7 +1765,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       fallbackPreview(generation);
       return;
     }
-    state.workerGeneration = generation;
     state.workerSteps = steps.length;
     const copy = new Uint8ClampedArray(state.preview.data);
     try {
@@ -1922,6 +2108,70 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     libraryPreviewSource = null;
   }
 
+  /* Похожие эффекты: та же категория, ближайшие по алфавиту, плюс текущий.
+   * Сравнение идёт на реальном изображении пользователя и не меняет pipeline,
+   * пока не нажата кнопка «Добавить». */
+  function similarEffects(effectId, limit) {
+    const current = A.effects[effectId];
+    if (!current) return [];
+    const pool = A.effectIds
+      .filter((id) => id !== effectId && A.effects[id] && A.effects[id].category === current.category)
+      .map((id) => [id, A.effects[id]]);
+    pool.sort((left, right) => T(left[1].name).localeCompare(T(right[1].name), 'ru'));
+    const rest = A.effectIds
+      .filter((id) => id !== effectId && A.effects[id] && A.effects[id].category !== current.category)
+      .map((id) => [id, A.effects[id]]);
+    return pool.concat(rest).slice(0, Math.max(1, limit || 3));
+  }
+
+  function openEffectsCompare() {
+    const dialog = $('#compareEffectsDialog');
+    const grid = $('#compareEffectsGrid');
+    const image = $('#libraryPreviewImg');
+    if (!dialog || !grid) return;
+    const currentId = image && image.dataset.effect;
+    if (!currentId || !A.effects[currentId]) {
+      announce('Наведите курсор на эффект в библиотеке — и сравнивайте его с похожими', true);
+      return;
+    }
+    const source = previewSourceImage();
+    if (!source) {
+      announce('Сначала загрузите изображение — сравнение идёт на нём', true);
+      return;
+    }
+    const entries = [[currentId, A.effects[currentId]]].concat(similarEffects(currentId, 3));
+    grid.innerHTML = '';
+    entries.forEach(([id, effect], index) => {
+      const card = document.createElement('article');
+      card.className = 'fx-compare-card' + (index === 0 ? ' is-current' : '');
+      card.dataset.effect = id;
+      let src = '';
+      try {
+        src = DSA_THUMBS.toDataUrl(DSA_THUMBS.renderOn(id, source));
+      } catch (error) {
+        src = '';
+      }
+      const inStack = state.pipeline.some((step) => step.effect === id);
+      card.innerHTML = `
+        <img src="${src}" alt="Предпросмотр ${escapeHtml(T(effect.name))}" loading="lazy">
+        <div class="fx-compare-head"><b>${escapeHtml(T(effect.name))}</b><span>${escapeHtml(effect.category)}</span></div>
+        <p>${escapeHtml(T(effect.description))}</p>
+        <div class="fx-compare-actions">
+          <button class="btn tiny accent" type="button" data-compare-add="${id}">${inStack ? 'Добавить ещё' : 'Добавить'}</button>
+          ${index === 0 ? '<span class="pitem-badge">текущий предпросмотр</span>' : ''}
+        </div>`;
+      grid.appendChild(card);
+    });
+    const note = $('#compareEffectsNote');
+    if (note) note.textContent = `Похожие на «${T(A.effects[currentId].name)}»: предпросмотр на текущем изображении. Настройки не меняются, пока не нажато «Добавить».`;
+    if (typeof dialog.showModal === 'function' && !dialog.open) dialog.showModal();
+  }
+
+  function closeCompareDialog() {
+    const dialog = $('#compareEffectsDialog');
+    if (dialog && dialog.open) dialog.close();
+  }
+
   /* Миниатюры эффектов: рендер крошечный (28×28), поэтому считаем пачками
    * по 4 штуки в свободном такте, чтобы не подвешивать ввод и прокрутку.
    * Кэш живёт в памяти страницы: повторная отрисовка списка мгновенная. */
@@ -1959,11 +2209,36 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     let count = 0;
     const favorites = new Set(state.favorites || []);
     const recent = new Set(state.recentEffects || []);
-    const matches = ([id, effect]) => !query
-      || T(effect.name).toLowerCase().includes(query)
-      || T(effect.description).toLowerCase().includes(query)
-      || effect.category.toLowerCase().includes(query)
-      || id.toLowerCase().includes(query);
+    // Поиск по назначению: пользователь пишет «печать», «ретро», «глитч» —
+    // находим эффекты соответствующих категорий, даже если слова нет в имени.
+    const PURPOSE_TERMS = {
+      'печат': ['Растр', 'Узор'],
+      'полиграф': ['Растр', 'Узор'],
+      'ретро': ['Retro'],
+      'глитч': ['Glitch'],
+      'шум': ['Дизеринг', 'шум'],
+      'пиксел': ['Растр', 'Узор'],
+      'скан': ['Retro'],
+      'экран': ['Retro'],
+      'контур': ['Узор'],
+      'цвет': ['Цвет', 'палитра'],
+      'дизер': ['Дизеринг'],
+      'искаж': ['Distort'],
+      'ч/б': ['Дизеринг']
+    };
+    const matches = ([id, effect]) => {
+      if (!query) return true;
+      const haystack = `${T(effect.name)} ${T(effect.description)} ${effect.category} ${id}`.toLowerCase();
+      const tokens = query.split(/\s+/).filter(Boolean);
+      return tokens.every((token) => {
+        if (haystack.includes(token)) return true;
+        const categories = Object.keys(PURPOSE_TERMS)
+          .filter((prefix) => token.startsWith(prefix))
+          .flatMap((prefix) => PURPOSE_TERMS[prefix])
+          .map((item) => item.toLowerCase());
+        return categories.some((needle) => haystack.includes(needle));
+      });
+    };
     const renderGroup = (title, category, entries, order) => {
       const group = document.createElement('div');
       group.className = 'library-group';
@@ -1980,7 +2255,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           <button class="effect-btn" type="button" data-effect="${id}" title="${escapeHtml(effect.description)}">
             <img class="fx-thumb" data-thumb="${id}" alt="" width="44" height="44" loading="lazy">
             <span class="fx-text">
-              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}${applied ? '<b class="fx-in-pipe" title="В Pipeline (нажмите, чтобы открыть параметры или убрать)">в стеке</b>' : ''}</span>
+              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}${applied ? '<b class="fx-in-pipe" title="Уже в Pipeline: нажмите, чтобы открыть шаг">в стеке</b>' : ''}</span>
               <span class="fx-desc">${escapeHtml(effect.description)}</span>
             </span>
           </button>
@@ -2829,6 +3104,49 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     updateActions();
   }
 
+  /* Подпись шага: двойной щелчок по названию или пункт меню «Переименовать».
+   * Подпись хранится в шаге как `label` (расширение веб-версии, desktop её
+   * игнорирует) и переживает сохранение проекта. */
+  function beginStepRename(step, item) {
+    if (!step || !item) return;
+    const nameNode = item.querySelector('.pitem-text b');
+    if (!nameNode || nameNode.dataset.editing) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'pitem-rename';
+    input.maxLength = 60;
+    input.value = step.label || (A.effects[step.effect] ? A.effects[step.effect].name : '');
+    input.setAttribute('aria-label', 'Название шага');
+    nameNode.dataset.editing = '1';
+    nameNode.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const commit = (save) => {
+      if (done) return;
+      done = true;
+      const value = input.value.replace(/\s+/g, ' ').trim().slice(0, 60);
+      const fallback = A.effects[step.effect] ? A.effects[step.effect].name : '';
+      if (save) {
+        if (value && value !== fallback) step.label = value;
+        else delete step.label;
+        pushHistory();
+      }
+      refreshAfterPipeline();
+    };
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        commit(true);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        commit(false);
+      }
+    });
+    input.addEventListener('blur', () => commit(true));
+    input.addEventListener('click', (event) => event.stopPropagation());
+  }
+
   function renderPipelineList() {
     const list = $('#pipelineList');
     if (!list) return;
@@ -2839,6 +3157,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     state.pipeline.forEach((step, index) => {
       const effect = A.effects[step.effect];
+      const title = step.label || (effect ? effect.name : step.effect);
       const item = document.createElement('div');
       item.className = 'pitem';
       item.dataset.uid = String(step.uid);
@@ -2861,7 +3180,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           <span class="pitem-drag" title="Перетащите для изменения порядка" aria-hidden="true">⋮⋮</span>
           <button class="pitem-main" type="button" data-action="select" title="Настроить шаг">
             <span class="pitem-idx">${index + 1}</span>
-            <span class="pitem-text"><b>${escapeHtml(effect ? effect.name : step.effect)}</b><span>${escapeHtml(step.effect)}</span></span>
+            <span class="pitem-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(step.label ? `${effect ? effect.name : step.effect} · ${step.effect}` : step.effect)}</span></span>
             <span class="pitem-badges">${badges.join('')}</span>
           </button>
           <div class="pitem-acts">
@@ -2873,6 +3192,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
                 <button type="button" role="menuitem" data-action="up" ${index === 0 ? 'disabled' : ''}>Выше</button>
                 <button type="button" role="menuitem" data-action="down" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>Ниже</button>
                 <button type="button" role="menuitem" data-action="duplicate">Дублировать</button>
+                <button type="button" role="menuitem" data-action="rename">Переименовать</button>
               </div>
             </div>
           </div>
@@ -2920,6 +3240,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       item.addEventListener('mouseleave', () => {
         if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(null);
       });
+      const nameButton = item.querySelector('.pitem-text b');
+      if (nameButton) {
+        nameButton.title = 'Двойной щелчок — переименовать шаг';
+        nameButton.addEventListener('dblclick', (event) => {
+          event.stopPropagation();
+          beginStepRename(step, item);
+        });
+      }
       list.appendChild(item);
     });
   }
@@ -3404,9 +3732,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return { id: 'main', title: 'Основные' };
   }
 
-  function rowShell(labelText) {
+  function rowShell(labelText, paramKey) {
     const row = document.createElement('div');
     row.className = 'prow';
+    if (paramKey) row.dataset.param = paramKey;
     const head = document.createElement('div');
     head.className = 'prow-head';
     const label = document.createElement('span');
@@ -3417,7 +3746,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return { row, head };
   }
 
+  /* Помечает параметры, отличающиеся от значений по умолчанию: пользователь
+   * видит, что именно он изменил, не сверяясь с исходником эффекта. */
+  function updateParamMarks() {
+    const step = currentStep();
+    if (!step) return;
+    const defaults = A.defaults(step.effect) || {};
+    $$('#paramsPanel .prow[data-param]').forEach((row) => {
+      const key = row.dataset.param;
+      const changed = JSON.stringify(step.params[key]) !== JSON.stringify(defaults[key]);
+      row.classList.toggle('is-modified', changed);
+    });
+  }
+
   function onParamInput() {
+    updateParamMarks();
     scheduleRender('auto');
   }
 
@@ -3474,7 +3817,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function renderParamRow(step, param) {
     const value = step.params[param.key];
     if (param.type === 'bool') {
-      const { row, head } = rowShell(param.label);
+      const { row, head } = rowShell(param.label, param.key);
       const wrap = document.createElement('label');
       wrap.className = 'switch';
       const input = document.createElement('input');
@@ -3495,7 +3838,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
 
     if (param.type === 'color') {
-      const { row, head } = rowShell(param.label);
+      const { row, head } = rowShell(param.label, param.key);
       const box = document.createElement('label');
       box.className = 'colorbox';
       const swatch = document.createElement('span');
@@ -3523,7 +3866,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
 
     if (param.key === 'seed' || param.type === 'int') {
-      const { row, head } = rowShell(param.label);
+      const { row, head } = rowShell(param.label, param.key);
       const wrap = document.createElement('span');
       wrap.className = 'seed-row';
       const input = document.createElement('input');
@@ -3559,7 +3902,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
 
     if (param.type === 'text') {
-      const { row } = rowShell(param.label);
+      const { row } = rowShell(param.label, param.key);
       const input = document.createElement('input');
       input.type = 'text';
       input.className = 'ptext';
@@ -3575,7 +3918,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
 
     if (param.type === 'palette' || (param.type === 'choice' && param.key === 'palette')) {
-      const { row, head } = rowShell(param.label);
+      const { row, head } = rowShell(param.label, param.key);
       const strip = document.createElement('div');
       strip.className = 'palstrip';
       const customColors = () => {
@@ -3836,7 +4179,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
 
     if (param.type === 'choice') {
-      const { row } = rowShell(param.label);
+      const { row } = rowShell(param.label, param.key);
       const select = document.createElement('select');
       select.className = 'pselect';
       select.setAttribute('aria-label', param.label);
@@ -3858,7 +4201,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       return row;
     }
 
-    const { row, head } = rowShell(param.label);
+    const { row, head } = rowShell(param.label, param.key);
     const min = param.min != null ? param.min : 0;
     const max = param.max != null ? param.max : 1;
     const stepSize = param.step || 0.01;
@@ -3891,6 +4234,40 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       commitParam();
     });
     row.appendChild(input);
+    return row;
+  }
+
+  /* Сброс одного параметра и подсказка о диапазоне/значении по умолчанию.
+   * Кнопка видна только у изменённых параметров (CSS .prow.is-modified). */
+  function decorateParamRow(row, step, param) {
+    if (!row || !param) return row;
+    const defaults = A.defaults(step.effect) || {};
+    const fallback = defaults[param.key] !== undefined ? defaults[param.key] : param.default;
+    const range = param.min != null && param.max != null ? ` · ${param.min}…${param.max}${param.unit ? ' ' + param.unit : ''}` : '';
+    row.title = `${param.label || param.key}${range} · по умолчанию: ${String(fallback)}`;
+    const head = row.querySelector('.prow-head') || row;
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'prow-reset';
+    reset.title = `Сбросить «${param.label || param.key}» к значению по умолчанию`;
+    reset.setAttribute('aria-label', `Сбросить параметр ${param.label || param.key}`);
+    reset.innerHTML = svgIcon('reset', 11);
+    reset.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      step.params[param.key] = fallback;
+      pushHistory();
+      renderParams();
+      scheduleRender('commit');
+      announce(`Параметр «${param.label || param.key}» сброшен`);
+    });
+    head.appendChild(reset);
+    if (param.hint) {
+      const hint = document.createElement('p');
+      hint.className = 'prow-hint';
+      hint.textContent = param.hint;
+      row.appendChild(hint);
+    }
     return row;
   }
 
@@ -3971,7 +4348,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
       const body = document.createElement('div');
       body.className = 'pgroup-body';
-      group.params.forEach((param) => body.appendChild(renderParamRow(step, param)));
+      group.params.forEach((param) => body.appendChild(decorateParamRow(renderParamRow(step, param), step, param)));
 
       section.append(header, body);
       panel.appendChild(section);
@@ -3987,6 +4364,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     resetFoot.appendChild(resetFootBtn);
     panel.appendChild(resetFoot);
 
+    updateParamMarks();
     updateActions();
   }
 
@@ -4115,7 +4493,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   /* ------------------------------------------------------------------- bind */
   function bind() {
     $$('.rail-btn[data-page]').forEach((button) => {
-      button.addEventListener('click', () => setPage(button.dataset.page));
+      button.addEventListener('click', () => {
+        const shell = $('#shell');
+        if (shell && shell.classList.contains('side-collapsed')) setSideCollapsed(false, true);
+        setPage(button.dataset.page);
+      });
     });
 
     $('#helpBtn').addEventListener('click', () => {
@@ -4188,13 +4570,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const id = button.dataset.effect;
         const existing = state.pipeline.find((step) => step.effect === id);
         if (existing) {
-          if (state.selected === existing.uid) {
-            removeStep(existing.uid);
-          } else {
+          // Повторный клик не удаляет шаг: выделяем его в Pipeline и показываем
+          // параметры. Удаление — только осознанно, через шаг или Delete.
+          if (state.selected !== existing.uid) {
             selectStep(existing.uid);
-            if (!state.inspectorMode) setPage('params');
-            announce(`Выбран эффект: ${A.effects[id] ? A.effects[id].name : id}`);
           }
+          if (!state.inspectorMode) setPage('params');
+          announce(`Выбран шаг: ${A.effects[id] ? A.effects[id].name : id}. Удалить — «Удалить шаг» в параметрах.`);
         } else {
           addEffect(id);
         }
@@ -4232,6 +4614,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const resetPageBtn = $('#resetAllBtnPage');
     if (resetPageBtn) resetPageBtn.addEventListener('click', resetAll);
 
+    const compareSimilarBtn = $('#compareSimilarBtn');
+    if (compareSimilarBtn) compareSimilarBtn.addEventListener('click', openEffectsCompare);
+    const compareDialog = $('#compareEffectsDialog');
+    if (compareDialog) {
+      compareDialog.addEventListener('click', (event) => {
+        if (event.target.closest('[data-close-dialog]')) closeCompareDialog();
+        const add = event.target.closest('[data-compare-add]');
+        if (add) {
+          addEffect(add.dataset.compareAdd);
+          add.textContent = 'Добавлено';
+          add.disabled = true;
+        }
+      });
+      compareDialog.addEventListener('close', () => { /* нативное закрытие по Esc */ });
+    }
+
     $('#pipelineList').addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]');
       if (!action) return;
@@ -4256,6 +4654,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         return;
       }
       if (name === 'select') {
+        // Второй щелчок по названию (detail = 2) — переименование. Список
+        // перерисовывается после первого щелчка, поэтому dblclick на самой
+        // кнопке ненадёжен: считаем по detail и цели.
+        if (event.detail >= 2 && event.target.closest('.pitem-text')) {
+          beginStepRename(state.pipeline[index], item);
+          return;
+        }
         if (state.inspectorMode) {
           selectStep(uidValue);
         } else {
@@ -4275,8 +4680,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         copy.opacity = source.opacity == null ? 1 : source.opacity;
         copy.blend = source.blend || 'normal';
         copy.mask = source.mask ? Object.assign({}, source.mask) : null;
+        if (source.label) copy.label = source.label;
         state.pipeline.splice(index + 1, 0, copy);
         state.selected = copy.uid;
+      } else if (name === 'rename') {
+        const menu = item.querySelector('.pitem-menu');
+        if (menu) menu.hidden = true;
+        beginStepRename(state.pipeline[index], item);
+        return;
       } else if (name === 'up' && index > 0) {
         const [moved] = state.pipeline.splice(index, 1);
         state.pipeline.splice(index - 1, 0, moved);
@@ -4334,7 +4745,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     wireSideSplitter();
 
     $$('#modeSeg .seg-btn').forEach((button) => {
-      button.addEventListener('click', () => setMode(button.dataset.mode));
+      button.addEventListener('click', () => {
+        // На телефоне виден только текущий режим: повторный тап переключает
+        // по кругу, чтобы не занимать холст тремя кнопками.
+        if (window.matchMedia('(max-width: 900px)').matches && button.getAttribute('aria-pressed') === 'true') {
+          const modes = ['full', 'live', 'still'];
+          const index = modes.indexOf(state.mode);
+          setMode(modes[(index + 1) % modes.length]);
+          return;
+        }
+        setMode(button.dataset.mode);
+      });
     });
     $('#updateBtn').addEventListener('click', () => renderNow());
     $('#undoBtn').addEventListener('click', undo);
@@ -4360,6 +4781,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       }
       event.preventDefault();
     });
+    canvas.addEventListener('dblclick', (event) => {
+      if (event.button !== 0) return;
+      // Двойной щелчок по холсту — «вписать в окно», как в графических редакторах.
+      resetZoom();
+    });
+
     canvas.addEventListener('pointermove', (event) => {
       if (!drag) return;
       shell.scrollLeft = drag.left - (event.clientX - drag.x);
@@ -4393,7 +4820,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const pro = window.DSPRO || {};
       const meta = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
-      if (meta && key === 'o' && event.shiftKey) {
+      if (meta && key === '\\') {
+        event.preventDefault();
+        toggleSideCollapsed();
+      } else if (meta && key === 'o' && event.shiftKey) {
         event.preventDefault();
         if (pro.openProjectDialog) pro.openProjectDialog();
       } else if (meta && key === 'o') {
@@ -4428,6 +4858,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           copy.opacity = step.opacity;
           copy.blend = step.blend;
           copy.mask = step.mask ? Object.assign({}, step.mask) : null;
+          if (step.label) copy.label = step.label;
           state.pipeline.splice(index + 1, 0, copy);
           state.selected = copy.uid;
           pushHistory();
@@ -4470,6 +4901,23 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       } else if (event.key === '1' && !meta) {
         state.zoom = 1;
         applyZoom();
+      } else if (!meta && (event.key === '+' || event.key === '=')) {
+        event.preventDefault();
+        zoomBy(1.25);
+      } else if (!meta && event.key === '-') {
+        event.preventDefault();
+        zoomBy(1 / 1.25);
+      } else if (!meta && event.key === '0') {
+        event.preventDefault();
+        resetZoom();
+      } else if (!meta && key === 'o' && !event.repeat) {
+        // Удержание O показывает оригинал; отпускание возвращает результат.
+        state.showOriginal = true;
+        draw();
+      } else if (!meta && (event.key === '?' || event.key === '/')) {
+        event.preventDefault();
+        const dialog = $('#helpDialog');
+        if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
       } else if (event.key === 'F11') {
         event.preventDefault();
         if (pro.toggleFocus) pro.toggleFocus();
@@ -4479,6 +4927,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
       } else if (event.key === 'Escape' && pro.escape) {
         pro.escape();
+      }
+    });
+
+    window.addEventListener('keyup', (event) => {
+      if (event.key && event.key.toLowerCase() === 'o' && state.showOriginal) {
+        state.showOriginal = false;
+        draw();
       }
     });
 
@@ -4497,27 +4952,39 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function clearWorkspace() {
+    // Сначала гасим рендеры: поздний кадр от прошлого изображения не должен
+    // вернуться на пустой холст (см. тест web_phase1_check.py).
+    stopWorker();
+    state.generation += 1;
+    state.workerGeneration = -1;
     state.sourceCanvas = null;
     state.sourceBytes = null;
     state.sourceName = '';
+    state.sourceMime = '';
+    state.sourceType = '';
+    state.sourceDpi = null;
     state.sourceWidth = 0;
     state.sourceHeight = 0;
-    state.previewCanvas = null;
+    state.preview = null;
+    state.previewScale = 1;
+    state.originalCanvas = null;
     state.result = null;
+    resetLibraryPreviewSource();
     state.pipeline = [];
     state.selected = null;
     state.expandedStep = null;
     state.masks = [];
     state.activeMaskId = null;
     state.selectedMasks = [];
-    state.global = { enabled: false, mask: null };
+    state.global = { uid: 'global', enabled: false, mask: null };
     state.maskSession = false;
     state.compare = false;
     state.diffMode = false;
-    state.blinkMode = false;
+    state.blink = false;
     state.history = [];
     state.historyIndex = -1;
     state.touchedAt = 0;
+    state.cacheStats = null;
     const canvas = $('#canvas');
     if (canvas) {
       delete canvas.dataset.ready;
@@ -4541,6 +5008,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (sessionBar) sessionBar.hidden = true;
     refreshAfterPipeline();
     updateActions();
+    updateStatusDims();
+    document.body.classList.add('no-image');
   }
 
   /* ------------------------------------------------------------------- boot */
@@ -4627,14 +5096,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function boot() {
     readTheme();
+    restoreLayout();
     wireHistogram();
     wireInspector();
     syncInspector();
     syncPanel();
+    wireInspSplitter();
+    const sideToggle = $('#sideToggleBtn');
+    if (sideToggle) sideToggle.addEventListener('click', toggleSideCollapsed);
     const panelButton = $('#panelBtn');
     if (panelButton) {
       panelButton.addEventListener('click', () => {
         state.inspectorHidden = !state.inspectorHidden;
+        persistInspectorHidden();
         syncInspector();
       });
     }

@@ -1,0 +1,146 @@
+# Веб-версия: факты из реестров
+
+> Файл сгенерирован из реестров кода скриптом `tools/docs_facts.cjs`.
+> Руками не править: числа берутся из `docs/app/algorithms.js`, `docs/app/app.js`,
+> `docs/app/index.html`, модулей экспорта и `tests/web/*.json`.
+> Проверка — `node tools/docs_facts.cjs --check` и `tests/web/docs-facts.test.cjs`.
+
+## Счётчики
+
+| Показатель | Значение | Источник |
+|---|---:|---|
+| Эффекты (web) | 35 | `docs/app/algorithms.js` |
+| Категории эффектов | 7 | `docs/app/algorithms.js` |
+| Эффекты только в вебе | 3 | пометка `webOnly` в реестре |
+| Пресеты (web) | 32 | `docs/app/app.js` (`const PRESETS`) |
+| Пресеты только в вебе | 12 | `tests/web/web-only-presets.json` |
+| Палитры | 13 | `A.palettes` в `docs/app/algorithms.js` |
+| Темы оформления | 1 | `docs/app/app.js` (`const THEMES`) |
+| Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
+| Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
+| Модулей в `docs/app/index.html` | 23 | теги `<script src>` |
+| Файлов веб-тестов | 22 | `tests/web/*.test.cjs` |
+
+## Категории эффектов
+
+| Категория | Эффектов | Из них только в вебе |
+|---|---:|---:|
+| Дизеринг | 5 | 0 |
+| Растр | 5 | 0 |
+| Узор | 2 | 2 |
+| Retro | 11 | 0 |
+| Glitch | 7 | 0 |
+| Цвет | 4 | 1 |
+| Distort | 1 | 0 |
+
+## Пресеты
+
+| Ключ | Название | Категория | Шагов | Только в вебе |
+|---|---|---|---:|---|
+| `amber_terminal` | Amber Terminal | Retro | 3 | — |
+| `ascii_terminal` | ASCII-терминал | Узор | 2 | да |
+| `blue_etch` | Blue Noise Etching | Узор | 3 | — |
+| `blueprint` | Blueprint | Печать | 3 | — |
+| `c64` | Commodore 64 | Retro | 2 | — |
+| `cga_title` | CGA Title Screen | Retro | 2 | — |
+| `cmyk_press` | CMYK Press | Печать | 2 | — |
+| `crt_arcade` | CRT Arcade | Retro | 4 | — |
+| `cyanotype` | Цианотипия | Цвет | 3 | да |
+| `datamosh` | Datamosh | Глитч | 3 | — |
+| `fax_dither` | Факс, диффузия 1 бит | Печать | 3 | да |
+| `gameboy_camera` | Game Boy Camera | Retro | 1 | — |
+| `gameboy_pocket` | Game Boy Pocket | Retro | 2 | да |
+| `jpeg_damage` | JPEG Damage | Глитч | 2 | — |
+| `laser_print` | Лазерный принтер | Печать | 2 | да |
+| `neon_noir` | Neon Noir | Цвет | 3 | — |
+| `newsprint` | Newsprint 45° | Печать | 3 | — |
+| `newsprint_fine` | Газета, мелкий растр | Печать | 4 | да |
+| `onebit_ink` | 1-Bit Ink | Дизеринг | 3 | — |
+| `pen_hatch` | Перо и штриховка | Узор | 3 | да |
+| `photocopy` | Photocopy | Печать | 4 | — |
+| `portra_film` | Portra 400 | Retro | 3 | — |
+| `riso_pink` | Riso Pink | Печать | 2 | — |
+| `riso_two_ink` | Riso Two Ink | Печать | 2 | — |
+| `scope_film` | Кино, широкий кадр | Retro | 2 | да |
+| `sepia_print` | Сепия, старая книга | Цвет | 3 | да |
+| `stencil` | Трафарет | Дизеринг | 3 | да |
+| `super8` | Super 8 | Retro | 3 | — |
+| `thermal_cam` | Thermal Camera | Цвет | 4 | — |
+| `thermal_fax` | Термобумага, факс | Печать | 3 | да |
+| `vhs_1987` | VHS 1987 | Retro | 3 | — |
+| `vhs_tracking` | VHS, сбой трекинга | Retro | 2 | да |
+
+Всего пресетов: **32**, из них только в вебе: **12**. Пресетов по категориям: Retro (11), Глитч (2), Дизеринг (2), Печать (10), Узор (3), Цвет (4).
+
+## Форматы экспорта
+
+| Модуль | Формат | Публичный API |
+|---|---|---|
+| `codec.js` | PNG / TIFF / BMP (+ чтение JPEG, WebP) | `sniff`, `srgbICC`, `encodePNG`, `encodeTIFF`, `encodeBMP`, `decodePNG`, `decodeTIFF`, `decodeBMP`, `exifOrientation1`, `estimateBytes` |
+| `vector.js` | SVG Режимы: `region`, `pixel`, `shape`. | `MODES`, `MAX_ELEMENTS`, `VectorError`, `defaults`, `imageToSvg` |
+| `pdf.js` | PDF | `buildPdf`, `flattenToRgb`, `toGray`, `points`, `PdfError` |
+| `separations.js` | PNG-пластины CMYK/RGB + отчёт Режимы: `none`, `cmyk`, `rgb`. | `MODES`, `separate`, `separateCmyk`, `separateRgb`, `coverage`, `reportText` |
+| `timeline.js` | кадры анимации (keyframes) | `open`, `evalTrack`, `ease` |
+
+## Карта модулей
+
+Порядок — как в `docs/app/index.html`.
+
+| Файл | Роль (из шапки файла) |
+|---|---|
+| `docs/i18n.js` | Dither Studio — Russian/English UI layer for the static site and web app. |
+| `docs/app/i18n-app.js` | английские строки для новых функций (проекты, экспорт, пачка, маски, слои, мобильные вкладки). Подключается после docs/i18n.js. |
+| `docs/app/algorithms.js` | real image-processing algorithms for the browser. |
+| `docs/app/thumbs.js` | миниатюры эффектов для библиотеки. |
+| `docs/app/vector.js` | векторный экспорт SVG. |
+| `docs/app/palettes.js` | палитры: извлечение из изображения и импорт GPL. |
+| `docs/app/palette-studio.js` | Palette Studio: RGB/HEX/HSL, гармонии, сортировка, градиенты 4K и JSON. |
+| `docs/app/timeline.js` | Timeline Editor, Keyframe Animation & Local Video Processing. |
+| `docs/app/compare.js` | сравнение «до/после» для холста. |
+| `docs/app/histogram.js` | гистограмма и статистика изображения. |
+| `docs/app/masklib.js` | библиотека масок. |
+| `docs/app/preset-gallery.js` | геометрия и выборка для галереи пресетов. |
+| `docs/app/packs.js` | паки пресетов: экспорт и импорт списком. |
+| `docs/app/project-repair.js` | починка повреждённых проектов .dstudio (JSON). |
+| `docs/app/separations.js` | разделение на каналы (печатные формы). |
+| `docs/app/pdf.js` | запись PDF. |
+| `docs/app/tint.js` | global tint post-process. |
+| `docs/app/codec.js` | self-contained image codec (PNG / TIFF / BMP). |
+| `docs/app/zip.js` | minimal ZIP reader/writer for .dstudio projects. |
+| `docs/app/project.js` | .dstudio project files (format version 2). |
+| `docs/app/storage.js` | локальное хранилище проектов и автосейвов. |
+| `docs/app/app.js` | интерфейс и оркестрация рендера. |
+| `docs/app/pro.js` | проекты, экспорт, пачки, маски и мобильные шторки. |
+
+## Веб-тесты
+
+| Файл | Случаев | Утверждений | Роль |
+|---|---:|---:|---|
+| `algorithms.test.cjs` | 21 | 55 | Node tests for the browser algorithm core. They do not need a DOM or npm |
+| `cache.test.cjs` | 11 | 23 | Кэш префиксов pipeline: сколько шагов можно не пересчитывать. |
+| `chars.test.cjs` | 10 | 24 | «Печать символами» (pattern.chars) — глифы 5×7, плотность следует за тоном. |
+| `codec.test.cjs` | 20 | 144 | Node tests for the browser image codec in docs/app/codec.js. |
+| `compare.test.cjs` | 8 | 31 | Сравнение «до/после»: разница по каналам и статистика. |
+| `docs-facts.test.cjs` | 14 | 31 | Факты о веб-версии не должны расходиться с кодом и документацией. |
+| `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |
+| `histogram.test.cjs` | 17 | 47 | Гистограмма, автоуровни и эффект «Уровни». |
+| `layers.test.cjs` | 26 | 0 | Node tests for the step layers added to the web engine: opacity, blend modes, region masks and the wave/line distortion. No DOM, no npm |
+| `masklib.test.cjs` | 31 | 90 | Библиотека масок: несколько масок, привязка к шагам, миграция проектов. |
+| `packs.test.cjs` | 9 | 33 | Паки пресетов: сборка, разбор, слияние и защита от мусора. |
+| `palettes.test.cjs` | 14 | 38 | Палитры веб-версии: извлечение из изображения (median cut) и импорт GPL/hex. |
+| `parity.test.cjs` | 9 | 24 | Desktop/web parity guard. |
+| `pattern.test.cjs` | 10 | 29 | Штриховка (pattern.crosshatch) — первый эффект, которого пока нет в Windows-сборке. Проверяем не «не падает», а физику: белое — бумага, чёрное — сплошная краска… |
+| `pdf.test.cjs` | — | 30 | Запись PDF: структура, xref, размер страницы, сжатие и распаковка обратно. |
+| `preset-gallery.test.cjs` | 14 | 37 | Галерея пресетов: геометрия плиток, обрезка и фильтрация. |
+| `project-repair.test.cjs` | 17 | 44 | Починка повреждённых проектов .dstudio. |
+| `project.test.cjs` | 12 | 179 | Node tests for the browser .dstudio project module (zip.js + project.js). |
+| `separations.test.cjs` | 13 | 47 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
+| `thumbs.test.cjs` | 9 | 25 | Миниатюры эффектов в веб-версии: демо-картинка, рендер, отсутствие пустых миниатюр у всех эффектов, различимость и детерминизм. |
+| `tint.test.cjs` | 6 | 14 | Global tint math in the browser build (docs/app/tint.js). |
+| `vector.test.cjs` | 11 | 30 | Векторный экспорт SVG в веб-версии: геометрия, дыры, структура, лимиты. |
+
+## Сверка с desktop-манифестами
+
+Расхождений нет: реестры веба и desktop-манифесты согласованы.
+
+- Только в вебе: 3 эффект(ов) — color.levels, pattern.chars, pattern.crosshatch; 12 пресет(ов) — ascii_terminal, cyanotype, fax_dither, gameboy_pocket, laser_print, newsprint_fine, pen_hatch, scope_film, sepia_print, stencil, thermal_fax, vhs_tracking.

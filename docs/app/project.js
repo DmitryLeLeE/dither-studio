@@ -276,17 +276,20 @@
       return { error: 'params шага ' + effect + ' должен быть объектом', effect: effect };
     }
     var enabled = raw.enabled === undefined ? true : Boolean(raw.enabled);
-    return {
-      step: {
-        uid: stepUid(raw.uid, index, used),
-        effect: effect,
-        enabled: enabled,
-        params: cloneParams(raw.params),
-        opacity: round6(clamp(numberOr(raw.opacity, 1), 0, 1)),
-        blend: BLENDS.indexOf(raw.blend) >= 0 ? raw.blend : 'normal',
-        mask: maskToObject(raw.mask)
-      }
+    var label = typeof raw.label === 'string' ? raw.label.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    var step = {
+      uid: stepUid(raw.uid, index, used),
+      effect: effect,
+      enabled: enabled,
+      params: cloneParams(raw.params),
+      opacity: round6(clamp(numberOr(raw.opacity, 1), 0, 1)),
+      blend: BLENDS.indexOf(raw.blend) >= 0 ? raw.blend : 'normal',
+      mask: maskToObject(raw.mask)
     };
+    // Подпись шага — расширение веб-версии: desktop игнорирует неизвестные
+    // ключи шага (allowed в Step.from_dict), поэтому формат остаётся совместим.
+    if (label) step.label = label;
+    return { step: step };
   }
 
   //: pipelineToObject -> desktop Pipeline.to_dict() shape.

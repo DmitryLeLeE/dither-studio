@@ -95,6 +95,22 @@ async function main() {
     });
   });
 
+  await check('содержимое страницы рисует изображение (Im0 Do, точный Length)', async () => {
+    const image = rgbImage(4, 3, () => [10, 200, 30]);
+    const bytes = await P.buildPdf({ width: 4, height: 3, dpi: 72, pixels: image.pixels, deflate });
+    const pdfText = text(bytes);
+    const objStart = pdfText.indexOf('4 0 obj');
+    assert.ok(objStart >= 0, 'объект содержимого 4 0 obj');
+    const streamStart = pdfText.indexOf('stream\n', objStart) + 'stream\n'.length;
+    const end = pdfText.indexOf('endstream', streamStart);
+    const content = pdfText.slice(streamStart, end);
+    assert.ok(content.includes('/Im0 Do'), 'оператор вывода изображения');
+    assert.ok(content.includes(' cm'), 'масштаб изображения на страницу');
+    const declared = Number(/\/Length (\d+)/.exec(pdfText.slice(objStart, streamStart))[1]);
+    assert.equal(declared, content.length, '/Length совпадает с потоком');
+    assert.ok(pdfText.includes('/XObject << /Im0 5 0 R >>'), 'ссылка на изображение');
+  });
+
   await check('сжатие: поток распаковывается в исходные пиксели', async () => {
     const image = rgbImage(5, 4, (i) => [i * 10, 255 - i, 128]);
     const bytes = await P.buildPdf({ width: 5, height: 4, pixels: image.pixels, deflate });

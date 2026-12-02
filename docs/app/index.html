@@ -16,6 +16,7 @@
   <meta property="og:image" content="../screenshot-main.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="design.css">
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -89,6 +90,12 @@
         </svg>
         <span class="rail-lbl">Фокус</span>
       </button>
+      <button class="rail-btn rail-toggle" type="button" id="sideToggleBtn" title="Свернуть или развернуть панель (Ctrl+\)" aria-label="Свернуть панель" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><path d="M9.5 4.5v15"/><path d="M15.5 10l-2 2 2 2"/>
+        </svg>
+        <span class="rail-lbl">Панель</span>
+      </button>
       <button class="rail-btn" type="button" id="helpBtn" title="Справка" aria-label="Справка">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 015-.3c0 1.8-2.6 1.9-2.6 3.7"/><circle cx="12" cy="16.6" r=".95" fill="currentColor" stroke="none"/>
@@ -133,7 +140,7 @@
         <section class="page" data-page="library" aria-label="Библиотека эффектов и пресетов">
           <div class="page-head">
             <h1>Библиотека</h1>
-            <span class="page-meta" id="effectCount">34</span>
+            <span class="page-meta" id="effectCount">35</span>
           </div>
           <div class="page-body">
             <div class="seg" id="libraryMode" role="tablist" aria-label="Что показывать">
@@ -150,11 +157,27 @@
             <div class="preset-grid" id="presetGrid" hidden></div>
             <div class="library-list" id="libraryList"></div>
             <div class="library-preview" id="libraryPreview" hidden>
-              <div class="lp-head"><b id="libraryPreviewName">—</b><span>клик добавит эффект в pipeline</span></div>
+              <div class="lp-head">
+                <b id="libraryPreviewName">—</b>
+                <span>клик — выбрать шаг или добавить в pipeline</span>
+                <button class="btn tiny ghost" id="compareSimilarBtn" type="button" title="Сравнить эффект с похожими на текущем изображении">Сравнить похожие</button>
+              </div>
               <img id="libraryPreviewImg" alt="Предпросмотр эффекта на текущем изображении">
             </div>
           </div>
         </section>
+
+        <dialog class="app-dialog effects-compare" id="compareEffectsDialog" aria-label="Сравнение похожих эффектов">
+          <div class="dialog-head">
+            <h2>Похожие эффекты</h2>
+            <button class="icon-btn" type="button" data-close-dialog title="Закрыть" aria-label="Закрыть">✕</button>
+          </div>
+          <p class="dlg-note" id="compareEffectsNote">Предпросмотр на текущем изображении. «Добавить» создаёт шаг в pipeline.</p>
+          <div class="fx-compare-grid" id="compareEffectsGrid"></div>
+          <div class="dialog-foot">
+            <button class="btn" type="button" data-close-dialog>Закрыть</button>
+          </div>
+        </dialog>
 
         <section class="page" data-page="pipeline" aria-label="Pipeline">
           <div class="page-head">
@@ -284,6 +307,8 @@
       </div>
     </section>
 
+    <div class="splitter" id="inspSplitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ширина инспектора" title="Потяните, чтобы изменить ширину инспектора; двойной щелчок — вернуть исходную"></div>
+
     <aside class="cinspector" id="cinspector" aria-label="Инспектор выбранного шага" hidden>
       <div class="cinspector-head">
         <span class="cinspector-title">Инспектор шага</span>
@@ -402,6 +427,7 @@
     <span class="status-text" id="statusText">Загрузите изображение или откройте пример.</span>
     <span class="progress" id="progress" hidden><i id="progressBar"></i></span>
     <span class="status-gap"></span>
+    <span class="stat stat-dims" title="Размер изображения"><span id="statDims">—</span></span>
     <span class="stat stat-zoom" title="Масштаб холста"><span id="zoomStatusBar">100%</span></span>
     <span class="stat stat-mode" id="statMode" title="Режим рендера">Живой</span>
     <span class="stat" title="Время рендера"><span id="speedStatus">— мс</span></span>
@@ -676,7 +702,9 @@
             <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> — отмена и повтор</li>
             <li><kbd>Ctrl</kbd>+<kbd>D</kbd> — дублировать шаг, <kbd>Delete</kbd> — удалить</li>
             <li><kbd>Ctrl</kbd>+<kbd>0</kbd> — вписать, <kbd>Ctrl</kbd>+<kbd>1</kbd> — 100%, <kbd>C</kbd> — сравнить</li>
-            <li><kbd>F11</kbd> — фокус-режим, <kbd>F1</kbd> — справка</li>
+            <li><kbd>+</kbd> / <kbd>−</kbd> — зум, <kbd>0</kbd> или <kbd>F</kbd> — вписать, <kbd>1</kbd> — 100%</li>
+            <li>Удерживайте <kbd>O</kbd> — показать оригинал, отпустите — вернуться к результату</li>
+            <li><kbd>F11</kbd> — фокус-режим, <kbd>F1</kbd> или <kbd>?</kbd> — справка, <kbd>Ctrl</kbd>+<kbd>\</kbd> — свернуть панель</li>
           </ul>
         </div>
         <div>
@@ -684,13 +712,15 @@
           <ul>
             <li>Колесо мыши — зум к курсору; перетаскивание — панорама; <kbd>1:1</kbd> — масштаб 100 %.</li>
             <li>Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.</li>
-            <li>Ручка на границе левой панели меняет её ширину, двойной щелчок возвращает исходную.</li>
+            <li>Ручки на границах панелей меняют их ширину, двойной щелчок возвращает исходную; ширина и свёрнутость запоминаются.</li>
             <li>На телефоне: два пальца — зум, один — панорама, двойной тап — вписать.</li>
             <li>Маска шага: «Ограничить эффект этой маской» в параметрах или переключатель на карточке маски.</li>
             <li>Раздел «Маска» — библиотека масок: «+ Новая» создаёт маску и сразу открывает её для правки на холсте.</li>
             <li>Маска не привязывается к шагу сама: её назначают кнопкой «Шагу» или переключателем «Ограничить эффект этой маской».</li>
             <li>Одна маска может работать в нескольких шагах: правка отражается во всех сразу.</li>
             <li>«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.</li>
+            <li>Создание маски («+ Новая») сразу открывает её правку на холсте; форма, край и инверсия — на карточке маски.</li>
+            <li>Маска не меняет область при переключении шагов Pipeline: правка идёт в своей записи библиотеки, привязка — только явным переключателем.</li>
             <li>Удалить текущий эффект можно кнопкой «Удалить шаг» в шапке «Параметров», крестиком в карточке эффекта или клавишей <kbd>Delete</kbd>.</li>
             <li>Линия волны тянется прямо на холсте.</li>
           </ul>

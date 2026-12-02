@@ -104,6 +104,7 @@ jobs:
           tests/web/separations.test.cjs
           tests/web/pdf.test.cjs
           tests/web/effects-doc.test.cjs
+          tests/web/docs-facts.test.cjs
           tests/web/histogram.test.cjs
           tests/web/preset-gallery.test.cjs
           tests/web/masklib.test.cjs
@@ -130,6 +131,9 @@ jobs:
       - name: Run browser smoke
         run: python tools/web_smoke.py
 
+      - name: Run phase 1 regressions (stale render, clearWorkspace, timeline, export)
+        run: python tools/web_phase1_check.py
+
       - name: Run canvas-mask and delete-step check
         run: python tools/web_mask_check.py
 
@@ -138,6 +142,12 @@ jobs:
 
       - name: Run interface check (inspector, preset gallery, inline layers)
         run: python tools/web_ui_check.py
+
+      - name: Run phase 2 layout and panel checks
+        run: python tools/web_phase2_check.py
+
+      - name: Run phase 3 editing checks
+        run: python tools/web_phase3_check.py
 
       - name: Run SVG visual check (region is pixel-exact)
         run: |

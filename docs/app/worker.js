@@ -51,7 +51,10 @@ self.onmessage = function (event) {
       globalMask: globalMask || null,
       startIndex: plan.startIndex,
       onStep: (index, frame) => {
-        pipelineCache.store(keys, index, frame);
+        // С глобальной маской кэш не читается (маска композитится с настоящим
+        // источником), поэтому и писать кадры не стоит: они только вытесняют
+        // полезные префиксы из LRU.
+        if (!globalMask) pipelineCache.store(keys, index, frame);
       },
       onProgress: (done, total) => {
         self.postMessage({ type: 'progress', id, done, total });

@@ -1,6 +1,6 @@
 # PROJECT STATUS — Dither Studio 1.1.0
 
-Обновлено: 29.11.2026. Это честный срез: **Implemented** подтверждён тестом или
+Обновлено: 02.12.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
 **Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой.
 
@@ -9,12 +9,12 @@
 | Показатель | Значение |
 |---|---|
 | Версия | **1.1.0** — релиз [v1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) |
-| Эффектов | 31 (desktop), **31 (web)** |
+| Эффектов | 32 (desktop), **35 (web)** |
 | Встроенных палитр | 13 + адаптивная + своя (обе версии) |
-| Встроенных пресетов | 20 (обе версии) |
+| Встроенных пресетов | 20 (desktop), **32 (web)** |
 | Автотестов Python | **640 passed** в CI 1.1 (Windows, Python 3.11); локально после wave/mask — **235 точечных** |
 | Время полного pytest | 117,96 с — CI 1.1, Windows, Python 3.11 |
-| Node-тесты веб-версии | algorithms 19, layers 18, codec 20, project 9, parity, tint 6 |
+| Node-тесты веб-версии | algorithms 21, layers 26, codec 20, project 11, parity 9, tint 6 |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -23,7 +23,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 35 эффектов, 20 пресетов, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
+| Веб-версия | 35 эффектов, 32 пресета, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
 | GPU | не требуется и не используется |
 
 ## Ключевые функции
@@ -49,9 +49,9 @@
 | 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
-| Effect Explorer: миниатюры 32 эффектов, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в web-версии миниатюр нет |
+| Effect Explorer: миниатюры 32 эффектов, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в вебе своя библиотека миниатюр (docs/app/thumbs.js) |
 | Живое превью эффекта в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js` (`renderOn`), `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (+2), браузерная проверка | Превью на уменьшенной копии (220 px) с параметрами по умолчанию; на тач-устройствах hover не работает |
-| Несколько масок (web) | Implemented (web) | `docs/app/masklib.js`, `docs/app/app.js` (`renderMaskLibrary`, `assignMaskToStep`, `syncMasksFromStep`) | `tests/web/masklib.test.cjs` (16), браузерная проверка (2 маски, назначение, распространение правки, удаление) | Имена масок не сохраняются в `.dstudio`: формат проекта не менялся, библиотека восстанавливается из шагов при открытии |
+| Несколько масок (web) | Implemented (web) | `docs/app/masklib.js`, `docs/app/app.js` (`renderMaskLibrary`, `assignMaskToStep`, `syncMasksFromStep`) | `tests/web/masklib.test.cjs` (31), браузерная проверка (2 маски, назначение, распространение правки, удаление) | Имена, формы и привязки масок сохраняются в `.dstudio` (`masks`, `mask_bindings`); старые проекты поднимаются миграцией из `step.mask` |
 | Инспектор справа и верхняя панель (web) | Implemented (web) | `docs/app/app.js` (`syncInspector`, `syncPanel`), `docs/app/app.css` | `tools/web_ui_check.py` (в CI) | Только от 1360 px; «Тон» в левой колонке, остальное в меню «⋯» |
 | Галерея пресетов на своём кадре (web) | Implemented (web) | `docs/app/preset-gallery.js`, `docs/app/app.js` | `tests/web/preset-gallery.test.cjs` (14), браузерная проверка (32 плитки) | Миниатюры считаются в главном потоке; постоянного инспектора справа пока нет |
 | Параметры в списке слоёв (web) | Implemented (web) | `docs/app/app.js` (`buildInlineParams`) | браузерная проверка (раскрытие, маска, слайдер) | Точная настройка формы маски остаётся на странице «Параметры» |
@@ -62,7 +62,7 @@
 | Разделение на каналы CMYK/RGB (web) | Implemented (web) | `docs/app/separations.js`, `docs/app/pro.js` | `tests/web/separations.test.cjs` (13), браузерная проверка (ZIP, 4 PNG + отчёт) | Без ICC-профиля и без цветопробы; формы всегда 8 бит PNG; desktop этой функции пока не имеет |
 | Починка повреждённых проектов (web) | Implemented (web) | `docs/app/project-repair.js`, `docs/app/pro.js` | `tests/web/project-repair.test.cjs` (17), браузерная проверка | Чинится только JSON; zip-архивы `.dstudio` не восстанавливаются |
 | Кэш префиксов pipeline (web) | Implemented (web) | `docs/app/cache.js`, `docs/app/worker.js`, `docs/app/app.js` | `tests/web/cache.test.cjs` (10), `tools/web_cache_check.py` | Кэш в памяти вкладки; полный рендер и экспорт кэш не используют |
-| Паки пресетов: экспорт/импорт .json (web) | Implemented (web) | `docs/app/packs.js`, `docs/app/pro.js` | `tests/web/packs.test.cjs` (9), браузерная проверка | Только свои пресеты (20 встроенных не выгружаются); категорий и тегов у пресетов пока нет |
+| Паки пресетов: экспорт/импорт .json (web) | Implemented (web) | `docs/app/packs.js`, `docs/app/pro.js` | `tests/web/packs.test.cjs` (9), браузерная проверка | Только свои пресеты (32 встроенных не выгружаются); категорий и тегов у пресетов пока нет |
 | Экспорт палитры в .gpl (web) | Implemented (web) | `docs/app/palettes.js` (`toGpl`), `docs/app/app.js` | `tests/web/palettes.test.cjs` (+1), браузерная проверка | ASE не поддерживается; имя файла берётся из названия палитры |
 | Сравнение: разница и мигание (web) | Implemented (web) | `docs/app/compare.js`, `docs/app/app.js` | `tests/web/compare.test.cjs` (8), браузерная проверка | Усиление разницы фиксировано ×3 (в интерфейсе не регулируется); мигание — 600 мс |
 | Свои палитры по именам (web) | Implemented (web) | `docs/app/palettes.js` (`upsertPalette`, `matchPalette`), `docs/app/app.js` | `tests/web/palettes.test.cjs` (+2), браузерная проверка (сохранение, выбор, удаление, перезагрузка) | Экспорта своих палитр в файл (GPL) пока нет; список хранится в localStorage |
@@ -108,12 +108,12 @@
     `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
-    на 31 эффекте, лендинге и в help; `visual_check` EN PASS 390/1440.
+    на 35 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
     Полный прогон локально не запускался по просьбе; CI дал 640 passed.
 12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
-    codec 20, project 9, parity pass, tint 6. Browser smoke: 31 эффект,
-    экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 31
-    эффект рендерятся без ошибок; desktop-проект открывается в web, web-проект
+    codec 20, project 9, parity pass, tint 6. Browser smoke: 35 эффектов,
+    экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 35
+    эффектов рендерятся без ошибок; desktop-проект открывается в web, web-проект
     открывается Python `Project.load`; PNG 16-bit/TIFF/BMP/JPEG/WebP проверены
     Pillow (ICC 588 Б, DPI 150–300); автосейв/восстановление, избранное и свои
     пресеты переживают перезагрузку.

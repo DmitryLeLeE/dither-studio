@@ -696,6 +696,34 @@
       APP.pushHistory();
       APP.refreshAfterPipeline();
     });
+    const fillAll = el('button', 'btn tiny', 'Всё');
+    fillAll.type = 'button';
+    fillAll.title = 'Заполнить маской всё изображение';
+    fillAll.addEventListener('click', () => {
+      host.mask = clampMask({
+        shape: host.mask.shape === 'poly' ? 'rect' : host.mask.shape,
+        x: 0, y: 0, w: 1, h: 1,
+        feather: host.mask.feather,
+        invert: host.mask.invert
+      });
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+      announce('Маска заполнила всё изображение');
+    });
+    const resetShape = el('button', 'btn tiny ghost', 'Сброс');
+    resetShape.type = 'button';
+    resetShape.title = 'Вернуть рамку по умолчанию';
+    resetShape.addEventListener('click', () => {
+      host.mask = clampMask(maskDefaults());
+      maskLassoArmed = false;
+      maskDrawHide = false;
+      maskEditUid = host.uid;
+      APP.pushHistory();
+      APP.refreshAfterPipeline();
+      announce('Маска сброшена к рамке по умолчанию');
+    });
     const invert = el('label', 'check');
     const invertInput = document.createElement('input');
     invertInput.type = 'checkbox';
@@ -731,7 +759,7 @@
       APP.refreshAfterPipeline();
       drawOverlay();
     });
-    actions.append(draw, half, invert, show, clear);
+    actions.append(draw, half, fillAll, resetShape, invert, show, clear);
     if (Array.isArray(opts.extraActions)) {
       opts.extraActions.forEach((item) => {
         if (!item || typeof item.run !== 'function') return;
@@ -2271,6 +2299,14 @@
     markExportPreset(name);
   }
 
+  // showModal() на уже открытом диалоге бросает InvalidStateError и обрывает
+  // обработчик горячей клавиши, поэтому открываем только закрытый диалог.
+  function openModal(dialog) {
+    if (!dialog || typeof dialog.showModal !== 'function' || dialog.open) return false;
+    dialog.showModal();
+    return true;
+  }
+
   function openExport() {
     if (!state.sourceCanvas) return;
     markExportPreset(null);
@@ -2296,7 +2332,7 @@
     $('#exportHeight').value = String(state.sourceHeight);
     updateExportFields();
     const dialog = $('#exportDialog');
-    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    openModal(dialog);
   }
 
   function compositeOver(data, width, height, color) {
@@ -2605,29 +2641,42 @@
     return String(value || 'project').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 80) || 'project';
   }
 
-  function thumbnailBytes() {
-    return new Promise((resolve) => {
-      if (!state.result) {
-        resolve(null);
-        return;
+  async function thumbnailBytes() {
+    if (!state.result) return null;
+    const scale = Math.min(1, 320 / Math.max(state.result.width, state.result.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(state.result.width * scale));
+    canvas.height = Math.max(1, Math.round(state.result.height * scale));
+    const context = canvas.getContext('2d');
+    let bitmap = null;
+    try {
+      if ('createImageBitmap' in window) {
+        // Кадр меньше в 5–30 раз: полноразмерный canvas на 50 Мп ради плитки
+        // 320 px выделял сотни мегабайт на каждом автосейве.
+        bitmap = await createImageBitmap(
+          new ImageData(new Uint8ClampedArray(state.result.data), state.result.width, state.result.height)
+        );
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      } else {
+        const source = document.createElement('canvas');
+        source.width = state.result.width;
+        source.height = state.result.height;
+        source.getContext('2d').putImageData(
+          new ImageData(new Uint8ClampedArray(state.result.data), state.result.width, state.result.height),
+          0, 0
+        );
+        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        source.width = 0;
+        source.height = 0;
       }
-      const scale = Math.min(1, 320 / Math.max(state.result.width, state.result.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(state.result.width * scale));
-      canvas.height = Math.max(1, Math.round(state.result.height * scale));
-      const source = document.createElement('canvas');
-      source.width = state.result.width;
-      source.height = state.result.height;
-      source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(state.result.data), state.result.width, state.result.height), 0, 0);
-      canvas.getContext('2d').drawImage(source, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          resolve(null);
-          return;
-        }
-        blob.arrayBuffer().then((buffer) => resolve(new Uint8Array(buffer))).catch(() => resolve(null));
-      }, 'image/png');
-    });
+    } finally {
+      if (bitmap && typeof bitmap.close === 'function') bitmap.close();
+    }
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    canvas.width = 0;
+    canvas.height = 0;
+    if (!blob) return null;
+    return new Uint8Array(await blob.arrayBuffer());
   }
 
   async function buildProjectBytes() {
@@ -2669,11 +2718,15 @@
     const mime = type || sourceMime(bytes, name);
     if ('createImageBitmap' in window) {
       const bitmap = await createImageBitmap(new Blob([bytes], { type: mime }));
-      const canvas = document.createElement('canvas');
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      canvas.getContext('2d').drawImage(bitmap, 0, 0);
-      return canvas;
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        return canvas;
+      } finally {
+        if (typeof bitmap.close === 'function') bitmap.close();
+      }
     }
     return new Promise((resolve, reject) => {
       const image = new Image();
@@ -2706,6 +2759,7 @@
       step.opacity = entry.opacity == null ? 1 : clamp(Number(entry.opacity), 0, 1);
       step.blend = entry.blend || 'normal';
       step.mask = entry.mask ? clampMask(entry.mask) : null;
+      if (entry.label) step.label = String(entry.label).replace(/\s+/g, ' ').trim().slice(0, 60);
       steps.push(step);
     });
     return steps;
@@ -2714,7 +2768,8 @@
   async function applyProject(parsed, options) {
     const opts = options || {};
     let canvas = null;
-    if (parsed.sourceBytes && parsed.sourceBytes.length) {
+    const hasSource = Boolean(parsed.sourceBytes && parsed.sourceBytes.length);
+    if (hasSource) {
       canvas = await decodeToCanvas(parsed.sourceBytes, parsed.sourceName);
       if (canvas.width * canvas.height > APP.MAX_SOURCE_PIXELS) throw new Error('Изображение проекта больше 50 Мп');
     }
@@ -2726,7 +2781,17 @@
         dpi: canvas.dpi || (parsed.metadata && parsed.metadata.dpi) || null
       });
     }
+    // Проект без встроенного изображения (старый JSON) применяется к текущему
+    // холсту, как пресет: pipeline меняется, картинка остаётся. Об этом
+    // сообщаем в announce, чтобы не выдавать чужой кадр за содержимое проекта.
     const steps = applyProjectSteps(parsed);
+    const rawSteps = Array.isArray(parsed.pipeline) ? parsed.pipeline.length : 0;
+    const skippedParsed = Array.isArray(parsed.skipped) ? parsed.skipped : [];
+    const skipped = Math.max(0, rawSteps - steps.length);
+    const skippedNote = skipped || skippedParsed.length
+      ? ` · пропущено шагов: ${skipped + skippedParsed.length} (эффект не поддерживается)`
+      : '';
+    const noImageNote = hasSource ? '' : ' · изображение не встроено (старый формат)';
     state.pipeline = steps;
     state.selected = steps.length ? steps[0].uid : null;
     const global = parsed.globalMask || null;
@@ -2761,7 +2826,7 @@
     APP.updateActions();
     drawOverlay();
     renderRecent();
-    announce(opts.message || 'Проект открыт');
+    announce(`${opts.message || 'Проект открыт'}${skippedNote}${noImageNote}`);
   }
 
   function webOnlySteps() {
@@ -2791,7 +2856,7 @@
       downloadBytes(built.bytes, `${name}.dstudio`, 'application/zip');
       const id = state.projectId || ('p' + Date.now().toString(36));
       const thumbBuffer = thumbnail ? thumbnail.buffer.slice(thumbnail.byteOffset, thumbnail.byteOffset + thumbnail.byteLength) : null;
-      await store.putProject({
+      const stored = await store.putProject({
         id,
         name,
         created: state.projectCreated || nowIso(),
@@ -2808,7 +2873,12 @@
       state.touchedAt = state.savedAt;
       APP.updateActions();
       renderRecent();
-      announce(`Проект сохранён: ${name}.dstudio`);
+      if (stored) {
+        announce(`Проект сохранён: ${name}.dstudio`);
+      } else {
+        // Файл уже скачан; в «недавних» его нет — молчать об этом нельзя.
+        announce(`Файл ${name}.dstudio скачан, но сохранить его в браузере не удалось: хранилище недоступно или переполнено.`, true);
+      }
       setStatus(`Проект · ${state.sourceWidth}×${state.sourceHeight} · ${built.bytes.length} байт`);
       const dialog = $('#projectDialog');
       if (dialog && dialog.open) dialog.close();
@@ -2831,7 +2901,7 @@
         : 'Проект хранит изображение, pipeline, тон и маску в одном ZIP-файле .dstudio.';
     }
     renderRecent();
-    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    openModal(dialog);
   }
 
   /* Повреждённый JSON-проект пробуем починить: собрать заново из того, что
@@ -3037,7 +3107,7 @@
       info.textContent = `Найден автосейв «${snapshot.name || snapshot.sourceName || 'проект'}» от ${date}: ${snapshot.steps || 0} шаг(ов), ${snapshot.width || '?'}×${snapshot.height || '?'}.`;
     }
     const dialog = $('#recoveryDialog');
-    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    openModal(dialog);
   }
 
   async function restoreRecovery() {
@@ -3203,7 +3273,7 @@
     $('#batchResults').innerHTML = '';
     $('#batchProgressText').textContent = 'Готов к запуску';
     $('#batchProgress').hidden = true;
-    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    openModal(dialog);
   }
 
   /* ----------------------------------------------------------- пресеты */
@@ -3214,7 +3284,7 @@
     }
     $('#presetName').value = activePresetLabel() || 'Мой пресет';
     const dialog = $('#presetDialog');
-    if (dialog && typeof dialog.showModal === 'function') dialog.showModal();
+    openModal(dialog);
   }
 
   function activePresetLabel() {
@@ -3598,6 +3668,13 @@
 
     $('#recoveryRestore').addEventListener('click', restoreRecovery);
     $('#recoveryDelete').addEventListener('click', discardRecovery);
+    // Закрытие автосейв-диалога (Esc, клик вне) не должно оставлять снимок:
+    // иначе диалог возвращается в каждой сессии, пока не нажмут «Удалить».
+    $('#recoveryDialog').addEventListener('close', () => {
+      if (!pendingRecovery) return;
+      pendingRecovery = null;
+      store.clearAutosave();
+    });
 
     $('#focusBtn').addEventListener('click', toggleFocus);
     $('#focusChk').addEventListener('change', (event) => setFocus(event.target.checked));
@@ -3650,24 +3727,23 @@
         const effect = A.effects[step.effect];
         announce(`Маска: ${effect ? effect.name : step.effect}`);
       });
+      const previewSelectMask = () => {
+        const uid = maskSelect.value;
+        if (!uid) { previewMask(null); return; }
+        if (uid === 'global') { previewMask(state.global.mask); return; }
+        const step = (state.pipeline || []).find((entry) => String(entry.uid) === String(uid));
+        previewMask(step && step.mask ? step.mask : null);
+      };
+      maskSelect.addEventListener('mouseenter', previewSelectMask);
+      maskSelect.addEventListener('focus', previewSelectMask);
+      maskSelect.addEventListener('mouseleave', () => previewMask(null));
+      maskSelect.addEventListener('blur', () => previewMask(null));
+      maskSelect.addEventListener('change', () => {
+        previewMask(null);
+        previewSelectMask();
+      });
       refreshMaskSelect();
     }
-
-    const previewSelectMask = () => {
-      const uid = maskSelect.value;
-      if (!uid) { previewMask(null); return; }
-      if (uid === 'global') { previewMask(state.global.mask); return; }
-      const step = (state.pipeline || []).find((entry) => String(entry.uid) === String(uid));
-      previewMask(step && step.mask ? step.mask : null);
-    };
-    maskSelect.addEventListener('mouseenter', previewSelectMask);
-    maskSelect.addEventListener('focus', previewSelectMask);
-    maskSelect.addEventListener('mouseleave', () => previewMask(null));
-    maskSelect.addEventListener('blur', () => previewMask(null));
-    maskSelect.addEventListener('change', () => {
-      previewMask(null);
-      previewSelectMask();
-    });
 
     // i18n.js рассылает ds-language через window: слушатель на document его
     // никогда не получал, и перерисовка после смены языка не запускалась.

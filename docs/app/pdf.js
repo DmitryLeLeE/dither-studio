@@ -83,7 +83,10 @@
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth.toFixed(3)} ${pageHeight.toFixed(3)}]`,
       ' /Resources << /XObject << /Im0 5 0 R >> >> /Contents 4 0 R >>\n'
     ]);
-    addObject(4, ['<< /Length 0 >>\nstream\n', 'endstream\n']);
+    // Содержимое страницы: изображение масштабируется на весь MediaBox.
+    // Без этого оператора PDF открывается пустой страницей (было до фазы 1).
+    const content = `q\n${pageWidth.toFixed(3)} 0 0 ${pageHeight.toFixed(3)} 0 0 cm\n/Im0 Do\nQ\n`;
+    addObject(4, [`<< /Length ${ascii(content).length} >>\nstream\n`, content, 'endstream\n']);
     addObject(5, [
       `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height}`,
       ` /ColorSpace /${gray ? 'DeviceGray' : 'DeviceRGB'} /BitsPerComponent 8`,

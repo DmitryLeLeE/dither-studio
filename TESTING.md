@@ -119,8 +119,8 @@ node --test tests\web\*.cjs
 python tools\serve_web.py --port 8000
 ```
 
-Node-тесты: algorithms **19**, layers **18**, codec **20**, project **9**,
-parity и tint **6**. Покрыто: размеры/конечные байты всех 31 эффекта, 1×1 и
+Node-тесты: algorithms **21**, layers **26**, codec **20**, project **11**,
+parity **9** и tint **6**. Покрыто: размеры/конечные байты всех 35 эффектов, 1×1 и
 прозрачный пиксель, детерминизм Riemersma и палитр, адаптивная/своя палитры,
 Oklab, слои и шесть blend-режимов, маски, PNG/TIFF/BMP 8/16, ICC/DPI/EXIF,
 ZIP и `.dstudio`, открытие web-проекта через Python `Project.load`, совпадение
@@ -129,7 +129,7 @@ ZIP и `.dstudio`, открытие web-проекта через Python `Projec
 Playwright-прогон (Chromium, локальный сервер):
 
 - стартовый пример 1200×800, VHS + хроматическая аберрация + скан-линии;
-- добавление эффекта, слои, маска, все 31 эффект рендерятся без ошибок;
+- добавление эффекта, слои, маска, все 35 эффектов рендерятся без ошибок;
 - сравнение, Fit/100%, двойной тап и sheet-панели на 390×844;
 - экспорт через диалог: PNG 8/16, TIFF 8/16, BMP, JPEG, WebP; DPI 150–300,
   ICC 588 Б, TIFF BitsPerSample 16 — проверено Pillow;
@@ -292,7 +292,7 @@ CI 1.1 (`46262058565`, коммит `de8d26c`) прогнал **640 passed за 
 прошли 235 тестов (wave/mask 8, effects 171, GUI 20,
 layers/pipeline/project 31, i18n 5). Веб-версия и лендинг проверены
 Playwright на `?lang=en`: 0 русских текстовых узлов и 0 русских
-title/aria-label/placeholder/alt на всех 31 эффекте.
+title/aria-label/placeholder/alt на всех 35 эффектах.
 
 ## 7. Скриншоты интерфейса
 

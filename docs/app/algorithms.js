@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Dither Studio Web — real image-processing algorithms for the browser.
  * This file has no DOM dependencies: the page reads effect metadata from it,
  * and the Web Worker imports it to render previews and full-resolution files.
@@ -2197,7 +2197,7 @@
       name: 'Байер', category: 'Дизеринг',
       description: 'Пороговая матрица 2×2…16×16.',
       params: [
-        { key: 'matrix', label: 'Матрица', type: 'choice', default: 8, options: [[2, '2×2'], [4, '4×4'], [8, '8×8'], [16, '16×16']] },
+        { key: 'matrix', label: 'Матрица', type: 'choice', default: 8, hint: 'Размер матрицы Байера: больше — мельче и ровнее точки.', options: [[2, '2×2'], [4, '4×4'], [8, '8×8'], [16, '16×16']] },
         ...PALETTE_PARAMS,
         SPACE_PARAM,
         STRENGTH_PARAM,
@@ -2215,7 +2215,7 @@
       name: 'Порог', category: 'Дизеринг',
       description: 'Два цвета с настраиваемой мягкостью границы.',
       params: [
-        { key: 'threshold', label: 'Порог', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'threshold', label: 'Порог', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01, hint: 'Порог отсечки: ниже — больше тёмных пикселей.' },
         { key: 'softness', label: 'Мягкость', type: 'range', default: 0, min: 0, max: 0.5, step: 0.01 },
         { key: 'ink', label: 'Чернила', type: 'color', default: '#000000' },
         { key: 'paper', label: 'Бумага', type: 'color', default: '#FFFFFF' }
@@ -2232,11 +2232,11 @@
       name: 'AM-растр', category: 'Растр',
       description: 'Поворотный точечный растр с формой точки и dot gain.',
       params: [
-        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 8, min: 2, max: 64, step: 1 },
-        { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'cell', label: 'Ячейка, px', type: 'range', default: 8, min: 2, max: 64, step: 1, hint: 'Размер растровой ячейки: меньше — мельче точки, больше деталей.' },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 180, step: 1, hint: 'Угол поворота растра: 45° не даёт муара на сетке пикселей.' },
         { key: 'shape', label: 'Форма', type: 'choice', default: 'round', options: SHAPES },
         { key: 'dot_gain', label: 'Dot gain', type: 'range', default: 0, min: 0, max: 1, step: 0.05 },
-        { key: 'samples', label: 'Сглаживание', type: 'choice', default: 2, options: [[1, 'Выкл (1x)'], [2, '2x2'], [3, '3x3']] },
+        { key: 'samples', label: 'Сглаживание', type: 'choice', default: 2, hint: 'Сглаживание краёв ячейки: 2–3× убирает пилообразность.', options: [[1, 'Выкл (1x)'], [2, '2x2'], [3, '3x3']] },
         { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
         { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
       ],
@@ -2254,7 +2254,7 @@
         { key: 'black', label: 'Генерация чёрного', type: 'range', default: 0.7, min: 0, max: 1, step: 0.05 },
         { key: 'ink_limit', label: 'Предел краски, %', type: 'range', default: 300, min: 100, max: 400, step: 10 },
         { key: 'dot_gain', label: 'Прирост точки', type: 'range', default: 0.1, min: 0, max: 1, step: 0.05 },
-        { key: 'samples', label: 'Сглаживание', type: 'choice', default: 2, options: [[1, 'Выкл (1x)'], [2, '2x2'], [3, '3x3']] },
+        { key: 'samples', label: 'Сглаживание', type: 'choice', default: 2, hint: 'Сглаживание краёв ячейки: 2–3× убирает пилообразность.', options: [[1, 'Выкл (1x)'], [2, '2x2'], [3, '3x3']] },
         { key: 'paper', label: 'Бумага', type: 'color', default: '#FFFFFF' }
       ],
       apply: halftoneCMYK
@@ -2324,7 +2324,7 @@
       description: 'Гравировальная сетка линий: тёмные тона — крест, светлые — бумага.',
       params: [
         { key: 'spacing', label: 'Шаг штриховки, px', type: 'range', default: 8, min: 2, max: 40, step: 0.5 },
-        { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 45, min: 0, max: 180, step: 1, hint: 'Угол поворота растра: 45° не даёт муара на сетке пикселей.' },
         { key: 'thickness', label: 'Толщина линии', type: 'range', default: 0.35, min: 0.05, max: 0.9, step: 0.05 },
         { key: 'levels', label: 'Плотность тонов', type: 'int', default: 3, min: 2, max: 4, step: 1 },
         { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },

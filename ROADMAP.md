@@ -19,7 +19,7 @@
 | 7 | Tests: unit, edge cases, regression, CLI, GUI, 595 тестов | Implemented |
 | 8 | Бенчмарки 720p/1080p/4K, CSV/JSON | Implemented |
 | 9 | Документация, PROJECT_STATUS, DECISIONS, git checkpoint | Implemented |
-| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 31 эффект, слои, маски и проекты | Implemented |
+| 17 | Web-версия на GitHub Pages: Canvas + Web Worker, 35 эффектов, слои, маски и проекты | Implemented |
 | 19 | Дизайн-система: токены, контраст, QSplitter, фокус-режим | Implemented |
 | 20 | Проекты `.dstudio` v2, автосейв, восстановление, недавние | Implemented |
 | 21 | Экспорт 16-bit/ICC/DPI/EXIF, диалог по формату | Implemented |

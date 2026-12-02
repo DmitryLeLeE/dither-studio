@@ -17,7 +17,6 @@ with absolute paths or ``..`` are refused and the uncompressed size is capped.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 import zipfile

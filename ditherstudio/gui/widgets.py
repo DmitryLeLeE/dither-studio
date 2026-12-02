@@ -89,7 +89,7 @@ class IconRail(QWidget):
             button.setChecked(True)
 
     def refresh_icons(self) -> None:
-        for key, button in self._buttons.items():
+        for button in self._buttons.values():
             icon_name = button.property("iconName") or "sliders"
             button.setIcon(make_icon(icon_name, COLORS["muted"], 48))
 

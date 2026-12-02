@@ -279,10 +279,10 @@ def main() -> int:
             )
             page = context.new_page()
             errors: list[str] = []
-            page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
+            page.on("pageerror", lambda error, errors=errors: errors.append(f"pageerror: {error}"))
             page.on(
                 "console",
-                lambda message: errors.append(f"console: {message.text}")
+                lambda message, errors=errors: errors.append(f"console: {message.text}")
                 if message.type == "error"
                 else None,
             )

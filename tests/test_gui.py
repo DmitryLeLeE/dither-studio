@@ -12,8 +12,7 @@ os.environ.setdefault("QT_QPA_FONTDIR", r"C:\Windows\Fonts")
 
 from PySide6.QtCore import QEventLoop, QSettings, Qt, QTimer  # noqa: E402
 
-from ditherstudio.core.image import ImageData, save_image  # noqa: E402
-from ditherstudio.core.pipeline import Pipeline  # noqa: E402
+from ditherstudio.core.image import save_image  # noqa: E402
 from ditherstudio.gui.dialogs import ExportDialog  # noqa: E402
 from ditherstudio.gui.main_window import MainWindow  # noqa: E402
 from ditherstudio.gui.preview import qimage_from_imagedata  # noqa: E402

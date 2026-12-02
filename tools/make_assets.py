@@ -15,7 +15,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from ditherstudio.core.bluenoise import BLUE_NOISE_SIZE, BLUE_NOISE_SEED, generate_blue_noise
+from ditherstudio.core.bluenoise import (  # noqa: E402
+    BLUE_NOISE_SEED,
+    BLUE_NOISE_SIZE,
+    generate_blue_noise,
+)
 
 
 def main() -> int:

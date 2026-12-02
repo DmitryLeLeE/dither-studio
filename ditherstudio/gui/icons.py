@@ -15,7 +15,6 @@ from PySide6.QtGui import (
     QPixmap,
     QPolygonF,
 )
-from PySide6.QtWidgets import QApplication
 
 from .theme import COLORS
 

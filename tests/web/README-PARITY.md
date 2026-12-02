@@ -3,7 +3,7 @@
 `desktop-effects.json` и `desktop-presets.json` — снимок Python-движка:
 
 - `EFFECTS` — ключи, вид параметра, значение по умолчанию, границы и варианты
-  выбора для всех 31 эффекта Windows-сборки;
+  выбора для всех 32 эффектов Windows-сборки;
 - `BUILTIN_PRESETS` — названия и шаги всех 20 пресетов.
 
 `parity.test.cjs` сравнивает с ними `docs/app/algorithms.js` и блок `PRESETS`

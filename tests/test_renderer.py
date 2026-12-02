@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from PIL import Image
 
 from ditherstudio.core.errors import ImageSaveError, RenderCancelled
 from ditherstudio.core.image import ImageData, load_image

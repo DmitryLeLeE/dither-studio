@@ -256,11 +256,16 @@ def run_batch(
                     )
                 image = load_image(input_path)
 
-                def _file_progress(fraction: float, message: str, _index: int = index) -> None:
+                def _file_progress(
+                    fraction: float,
+                    message: str,
+                    _index: int = index,
+                    _name: str = input_path.name,
+                ) -> None:
                     if progress is not None:
                         progress(
                             ((_index - 1) + min(1.0, max(0.0, fraction))) / total,
-                            f"[{_index}/{total}] {input_path.name}: {message}",
+                            f"[{_index}/{total}] {_name}: {message}",
                         )
 
                 exported = export_image(

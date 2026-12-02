@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from ditherstudio.core.effects import get_effect
 from ditherstudio.core.effects.base import RenderContext
 from ditherstudio.core.errors import ParamError, PipelineError, RenderCancelled
 from ditherstudio.core.pipeline import Pipeline, Step

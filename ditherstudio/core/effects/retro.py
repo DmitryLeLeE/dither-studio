@@ -8,7 +8,6 @@ from typing import Any
 import numpy as np
 
 from ..color import luminance
-from ..errors import RenderCancelled
 from ..image import ImageData
 from ..params import Param
 from ._utils import (

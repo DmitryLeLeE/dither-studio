@@ -21,6 +21,24 @@ jobs:
       - name: Check version.py, pyproject.toml and CHANGELOG.md
         run: python tools/check_version.py
 
+  lint:
+    name: Lint (ruff)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run ruff
+        run: |
+          python -m pip install ruff
+          ruff check .
+
   desktop:
     name: Desktop tests (Windows, Python 3.11)
     runs-on: windows-latest
@@ -48,6 +66,9 @@ jobs:
       - name: Run pytest
         shell: pwsh
         run: python -m pytest -q
+
+      - name: Check effect and preset counts in the docs
+        run: python tools/check_doc_counts.py
 
   web:
     name: Web algorithm tests (Node 22)

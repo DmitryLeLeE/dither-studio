@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 from ..color import luminance
-from ..errors import RenderCancelled
 from ..image import ImageData
 from ..params import Param
 from .base import Effect, RenderContext, color_param_to_rgb

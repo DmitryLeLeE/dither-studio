@@ -8,9 +8,10 @@ import numpy as np
 import pytest
 
 from ditherstudio.core.effects.base import RenderContext
+from ditherstudio.core.errors import PipelineError
 from ditherstudio.core.mask import StepMask
 from ditherstudio.core.pipeline import Pipeline, Step, composite_global_mask
-from ditherstudio.core.presets import Preset, load_user_presets, save_user_preset
+from ditherstudio.core.presets import load_user_presets, save_user_preset
 from ditherstudio.core.project import Project
 from ditherstudio.core.renderer import render_full, render_preview
 from tests.conftest import make_gradient
@@ -68,7 +69,7 @@ def test_global_mask_needs_at_least_one_step():
 def test_composite_rejects_size_mismatch():
     image = make_gradient(12, 12)
     smaller = make_gradient(6, 6)
-    with pytest.raises(Exception):
+    with pytest.raises(PipelineError):
         composite_global_mask(image, smaller, StepMask())
 
 
@@ -83,7 +84,6 @@ def test_renderer_passes_global_mask():
 
 
 def test_project_roundtrip_keeps_global_mask(tmp_path):
-    image = make_gradient(20, 20)
     mask = StepMask(shape="ellipse", x=0.2, y=0.1, w=0.5, h=0.6, feather=0.25)
     project = Project(
         pipeline=_grayscale_pipeline(),
@@ -99,7 +99,6 @@ def test_project_roundtrip_keeps_global_mask(tmp_path):
 
 
 def test_project_reads_web_global_mask_and_omits_it_when_empty(tmp_path):
-    image = make_gradient(8, 8)
     payload = {
         "format": "ditherstudio.project",
         "version": 2,

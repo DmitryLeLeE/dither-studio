@@ -12,7 +12,7 @@
     // -- app shell ---------------------------------------------------------
     'Dither Studio Web — дизеринг и глитч в браузере': 'Dither Studio Web — dithering and glitch in the browser',
     'Браузерная версия Dither Studio: 30 реальных эффектов, pipeline, пресеты, загрузка и полноразмерный экспорт. Работает локально, без сервера и загрузки файлов.': 'The browser edition of Dither Studio: 30 real effects, a pipeline, presets, image loading and full-resolution export. Runs locally, with no server or uploads.',
-    '30 эффектов дизеринга, растра, retro и glitch в браузере. Изображение не покидает ваш компьютер.': '30 dithering, halftone, retro and glitch effects in the browser. Your image never leaves your computer.',
+    '35 эффектов дизеринга, растра, retro и glitch в браузере. Изображение не покидает ваш компьютер.': '35 dithering, halftone, retro and glitch effects in the browser. Your image never leaves your computer.',
     'Dither Studio — на главную': 'Dither Studio — home',
     'Разделы': 'Sections',
     'Параметры': 'Parameters',

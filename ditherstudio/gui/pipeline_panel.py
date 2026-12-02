@@ -127,7 +127,7 @@ class PipelinePanel(QWidget):
 
     def _fill_add_menu(self) -> None:
         self._add_menu.clear()
-        for category, label, effects in grouped_effects():
+        for _category, label, effects in grouped_effects():
             submenu = self._add_menu.addMenu(category_label(label))
             for effect in effects:
                 action = submenu.addAction(effect_name(effect))

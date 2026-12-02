@@ -10,7 +10,6 @@ import numpy as np
 from PIL import Image, UnidentifiedImageError
 
 from ..color import luminance
-from ..errors import DitherStudioError, RenderCancelled
 from ..image import ImageData
 from ..params import Param
 from ._utils import shift_plane, shift_rows
@@ -61,7 +60,6 @@ class SliceEffect(Effect):
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        height, width = image.height, image.width
         rng = np.random.default_rng(int(params["seed"]))
         vertical = params["direction"] == "vertical"
         rgb = np.transpose(image.rgb, (1, 0, 2)).copy() if vertical else image.rgb.copy()
@@ -296,7 +294,6 @@ class DatamoshEffect(Effect):
 
     def apply(self, image: ImageData, params: dict[str, Any], ctx: RenderContext) -> ImageData:
         ctx.check_cancel()
-        height, width = image.height, image.width
         rng = np.random.default_rng(int(params["seed"]))
         block = max(4, ctx.px(int(params["block"])))
         vertical = params["direction"] == "vertical"

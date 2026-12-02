@@ -23,7 +23,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 31 эффект, 20 пресетов, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
+| Веб-версия | 35 эффектов, 20 пресетов, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
 | GPU | не требуется и не используется |
 
 ## Ключевые функции
@@ -45,11 +45,11 @@
 | Общая маска холста | Implemented | `core/pipeline.py` (`composite_global_mask`), `gui/mask_editor.py`, `gui/mask_page.py`, `docs/app/app.js` (`state.global`) | `tests/test_canvas_mask.py`, `tests/test_gui.py`, `tests/web/layers.test.cjs`, `tools/web_mask_check.py` | Обе версии; ключ `global_mask` в `.dstudio` |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
-| 31 эффект (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 31, паритет параметров |
+| 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 35 (32 общих, 3 только в вебе), паритет параметров |
 | 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
-| Effect Explorer: миниатюры 31 эффекта, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в web-версии миниатюр нет |
+| Effect Explorer: миниатюры 32 эффектов, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в web-версии миниатюр нет |
 | Живое превью эффекта в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js` (`renderOn`), `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (+2), браузерная проверка | Превью на уменьшенной копии (220 px) с параметрами по умолчанию; на тач-устройствах hover не работает |
 | Несколько масок (web) | Implemented (web) | `docs/app/masklib.js`, `docs/app/app.js` (`renderMaskLibrary`, `assignMaskToStep`, `syncMasksFromStep`) | `tests/web/masklib.test.cjs` (16), браузерная проверка (2 маски, назначение, распространение правки, удаление) | Имена масок не сохраняются в `.dstudio`: формат проекта не менялся, библиотека восстанавливается из шагов при открытии |
 | Инспектор справа и верхняя панель (web) | Implemented (web) | `docs/app/app.js` (`syncInspector`, `syncPanel`), `docs/app/app.css` | `tools/web_ui_check.py` (в CI) | Только от 1360 px; «Тон» в левой колонке, остальное в меню «⋯» |

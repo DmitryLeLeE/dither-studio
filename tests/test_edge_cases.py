@@ -8,6 +8,7 @@ from PIL import Image
 
 from ditherstudio.core.effects import list_effects
 from ditherstudio.core.effects.base import RenderContext
+from ditherstudio.core.errors import PipelineError
 from ditherstudio.core.image import ImageData, load_image, save_image
 from ditherstudio.core.pipeline import Pipeline
 from tests.conftest import make_alpha
@@ -102,7 +103,7 @@ def test_repeated_effect_chain():
 def test_invalid_pipeline_json_reports_error(tmp_path):
     path = tmp_path / "bad.json"
     path.write_text("{ not json", encoding="utf-8")
-    with pytest.raises(Exception):
+    with pytest.raises(PipelineError):
         Pipeline.load(path)
 
 

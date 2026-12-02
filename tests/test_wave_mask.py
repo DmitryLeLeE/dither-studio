@@ -6,7 +6,6 @@ import numpy as np
 
 from ditherstudio.core.effects import get_effect
 from ditherstudio.core.effects.base import RenderContext
-from ditherstudio.core.image import ImageData
 from ditherstudio.core.mask import StepMask
 from ditherstudio.core.pipeline import Pipeline, Step
 from tests.conftest import make_gradient

@@ -8,9 +8,7 @@ running previews are cancelled through a shared int32 flag.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
-import numpy as np
 from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal
 
 from ..core.errors import DitherStudioError, RenderCancelled

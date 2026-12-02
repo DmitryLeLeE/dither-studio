@@ -408,7 +408,7 @@ class PreviewWidget(QWidget):
             painter.setPen(QPen(accent, 1.4))
             painter.setBrush(QColor(COLORS["surface"]))
             if not _is_poly(mask):
-                for name, fx, fy in _HANDLES:
+                for _name, fx, fy in _HANDLES:
                     center = QPointF(
                         rect.left() + rect.width() * (float(mask["x"]) + float(mask["w"]) * fx),
                         rect.top() + rect.height() * (float(mask["y"]) + float(mask["h"]) * fy),

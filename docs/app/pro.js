@@ -321,6 +321,41 @@
     return host;
   }
 
+  function globalPartHost(parentHost, partIdx) {
+    const lib = window.DSA_MASKS;
+    const proxy = { uid: 'global', partIdx };
+    Object.defineProperty(proxy, 'mask', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        const cur = parentHost.mask;
+        if (!cur || !isGroupMask(cur)) return cur;
+        return cur.parts[partIdx] || cur.parts[0];
+      },
+      set(val) {
+        const cur = parentHost.mask;
+        if (!cur || !isGroupMask(cur)) {
+          parentHost.mask = val;
+          return;
+        }
+        const nextParts = cur.parts.slice();
+        nextParts[partIdx] = clampMask(val);
+        const box = lib ? lib.boundingBox(nextParts) : { x: 0, y: 0, w: 1, h: 1 };
+        parentHost.mask = clampMask({
+          shape: 'group',
+          parts: nextParts,
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: box.h,
+          feather: cur.feather != null ? cur.feather : 0.12,
+          invert: Boolean(cur.invert)
+        });
+      }
+    });
+    return proxy;
+  }
+
   function activeMaskEntry() {
     const lib = window.DSA_MASKS;
     if (!lib || !Array.isArray(state.masks)) return null;
@@ -1320,6 +1355,30 @@
             ctx.stroke();
             ctx.restore();
           }
+          if (host.uid === 'global' && mask.parts.length) {
+            const activePart = mask.parts[clamp(globalActivePart, 0, mask.parts.length - 1)];
+            if (activePart && activePart.shape !== 'poly') {
+              const handleSize = 9 * scale;
+              ctx.fillStyle = '#FFFFFF';
+              ctx.strokeStyle = '#A62B58';
+              ctx.lineWidth = Math.max(1, 1.6 * scale);
+              MASK_HANDLES.forEach(([, fx, fy]) => {
+                const hx = (activePart.x + activePart.w * fx) * width;
+                const hy = (activePart.y + activePart.h * fy) * height;
+                ctx.beginPath();
+                ctx.rect(hx - handleSize / 2, hy - handleSize / 2, handleSize, handleSize);
+                ctx.fill();
+                ctx.stroke();
+              });
+            } else if (activePart && activePart.shape === 'poly') {
+              ctx.fillStyle = '#A62B58';
+              maskPoints(activePart).forEach((pt) => {
+                ctx.beginPath();
+                ctx.arc(pt[0] * width, pt[1] * height, 3.6 * scale, 0, Math.PI * 2);
+                ctx.fill();
+              });
+            }
+          }
         } else {
           ctx.save();
           ctx.fillStyle = 'rgba(32, 10, 20, 0.42)';
@@ -1554,7 +1613,53 @@
     const point = overlayPoint(event);
     if (!point) return;
     if (host.mask && maskEditUid === host.uid && isGroupMask(host.mask)) {
-      // Союз двигаем целиком: отдельные части живут в своих масках.
+      if (host.uid === 'global' && host.mask.parts && host.mask.parts.length) {
+        const parts = host.mask.parts;
+        let idx = clamp(globalActivePart, 0, parts.length - 1);
+        let hit = maskHit(parts[idx], point);
+        if (!hit) {
+          for (let i = parts.length - 1; i >= 0; i -= 1) {
+            if (i === idx) continue;
+            const otherHit = maskHit(parts[i], point);
+            if (otherHit) {
+              idx = i;
+              globalActivePart = i;
+              hit = otherHit;
+              renderGlobalMask();
+              drawOverlay();
+              break;
+            }
+          }
+        }
+        if (hit) {
+          const pHost = globalPartHost(host, idx);
+          let partMask = Object.assign({}, pHost.mask);
+          let index = hit.index;
+          if (hit.kind === 'mask-edge') {
+            const points = maskPoints(partMask);
+            const sp = points[hit.index];
+            const ep = points[(hit.index + 1) % points.length];
+            points.splice(hit.index + 1, 0, [sp[0] + (ep[0] - sp[0]) * hit.t, sp[1] + (ep[1] - sp[1]) * hit.t]);
+            partMask = clampMask(Object.assign({}, partMask, { points }));
+            pHost.mask = partMask;
+            index = hit.index + 1;
+            APP.scheduleRender('auto');
+          }
+          overlayDrag = Object.assign({
+            host: pHost,
+            startX: point.x,
+            startY: point.y,
+            startCssX: point.cssX,
+            startCssY: point.cssY,
+            moved: false,
+            mask: partMask
+          }, hit.kind === 'mask-edge' ? { kind: 'mask-vertex', index } : hit);
+          try { event.currentTarget.setPointerCapture(event.pointerId); } catch (error) { /* synthetic */ }
+          event.preventDefault();
+          return;
+        }
+      }
+      // Союз двигаем целиком.
       overlayDrag = {
         kind: 'group-move',
         startX: point.x,
@@ -1777,12 +1882,21 @@
   }
 
   function overlayMove(event) {
-    const host = maskHost();
+    const host = (overlayDrag && overlayDrag.host) || maskHost();
     const step = APP.currentStep();
     if (!host) return;
     const point = overlayPoint(event);
     if (!point) return;
     if (!overlayDrag) {
+      if (host.uid === 'global' && host.mask && maskEditUid === host.uid && isGroupMask(host.mask)) {
+        const activePart = host.mask.parts[clamp(globalActivePart, 0, host.mask.parts.length - 1)];
+        const hit = activePart ? maskHit(activePart, point) : null;
+        let cursor = 'move';
+        if (hit && hit.kind === 'mask-handle') cursor = MASK_CURSORS[hit.handle] || 'default';
+        else if (hit && (hit.kind === 'mask-vertex' || hit.kind === 'mask-edge')) cursor = 'crosshair';
+        $('#overlay').style.cursor = cursor;
+        return;
+      }
       if (host.mask && maskEditUid === host.uid && isGroupMask(host.mask)) {
         $('#overlay').style.cursor = 'move';
         return;
@@ -1890,8 +2004,8 @@
 
   function overlayUp() {
     if (!overlayDrag) return;
-    const host = maskHost();
     const drag = overlayDrag;
+    const host = (drag && drag.host) || maskHost();
     overlayDrag = null;
     if (drag.kind === 'mask-lasso') {
       if (drag.moved && drag.points.length >= 3) {

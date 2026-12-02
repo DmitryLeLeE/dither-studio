@@ -2115,6 +2115,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       : lib.combineMasks(state.masks, state.selectedMasks);
     if (!target) return;
     state.maskSession = true;
+    state.maskSessionOwnsGlobal = true;
     state.global.mask = lib.geometryOf(target);
     state.global.enabled = true;
     syncMaskSessionBar();
@@ -2125,6 +2126,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const lib = maskLib();
     if (!lib || !mask) return;
     state.maskSession = true;
+    state.maskSessionOwnsGlobal = true;
     state.global.mask = lib.geometryOf(mask);
     state.global.enabled = true;
     syncMaskSessionBar();
@@ -2134,6 +2136,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function exitMaskSession() {
     state.maskSession = false;
     state.global.enabled = false;
+    if (state.maskSessionOwnsGlobal) {
+      state.global.mask = null;
+      state.maskSessionOwnsGlobal = false;
+    }
     syncMaskSessionBar();
     refreshAfterPipeline();
     if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
@@ -2231,6 +2237,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     state.selectedMasks = (state.selectedMasks || []).filter((id) => lib.findMask(state.masks, id));
     if (!lib.findMask(state.masks, state.activeMaskId)) state.activeMaskId = null;
+    syncMaskSessionFromSelection();
     pushHistory();
     refreshAfterPipeline();
     announce(used ? `Маска удалена, шагов освобождено: ${used}` : 'Маска удалена');
@@ -2372,6 +2379,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     state.selectedMasks = [];
     state.maskPrimary = null;
+    if (!lib.findMask(state.masks, state.activeMaskId)) state.activeMaskId = null;
+    syncMaskSessionFromSelection();
     pushHistory();
     refreshAfterPipeline();
     announce(freed
@@ -2426,6 +2435,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.global.mask = geom;
     state.global.enabled = true;
     state.maskSession = true;
+    state.maskSessionOwnsGlobal = false;
     pushHistory();
     refreshAfterPipeline();
     if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();

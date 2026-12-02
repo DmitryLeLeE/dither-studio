@@ -17,7 +17,7 @@ from PySide6.QtGui import (
     QPen,
     QPixmap,
 )
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from ..core.image import ImageData
 from .i18n import tr
@@ -97,10 +97,15 @@ def _bbox(points: list[QPointF]) -> tuple[float, float, float, float]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+# Vertical offset of the empty-canvas hint; the open button sits just below it.
+_EMPTY_HINT_SHIFT = 0.0
+
+
 class PreviewWidget(QWidget):
     zoomChanged = Signal(float)
     maskChanged = Signal(dict)
     guideMoved = Signal(float)
+    openRequested = Signal()
 
     MIN_ZOOM = 0.02
     MAX_ZOOM = 32.0
@@ -123,6 +128,13 @@ class PreviewWidget(QWidget):
         self._dragging_split = False
         self._mask: dict | None = None
         self._wave: dict | None = None
+        # Empty-state call to action: the canvas is the first thing a new user
+        # looks at, so it offers the one thing they can do here.
+        self._open_button = QPushButton(tr("Открыть изображение…"), self)
+        self._open_button.setObjectName("Accent")
+        self._open_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._open_button.setToolTip(tr("Открыть изображение") + " (Ctrl+O)")
+        self._open_button.clicked.connect(self.openRequested.emit)
         self._drag_mask: str | None = None
         self._drag_guide = False
         self._mask_start: dict | None = None
@@ -157,6 +169,7 @@ class PreviewWidget(QWidget):
         self._full_size = full_size
         if self._fit_mode:
             self.fit()
+        self._update_open_button()
         self.update()
 
     def clear(self) -> None:
@@ -170,7 +183,22 @@ class PreviewWidget(QWidget):
         self._mask = None
         self._wave = None
         self._reset_mask_gesture()
+        self._update_open_button()
         self.update()
+
+    def _update_open_button(self) -> None:
+        """Show the "open image" button only on the empty canvas, under the hint."""
+
+        button = self._open_button
+        button.setVisible(not self.has_image)
+        if self.has_image:
+            return
+        button.adjustSize()
+        center = self.viewport_rect().center()
+        button.move(
+            int(center.x() - button.width() / 2),
+            int(center.y() + _EMPTY_HINT_SHIFT + 30),
+        )
 
     def _reset_mask_gesture(self) -> None:
         self._drag_mask = None
@@ -529,7 +557,7 @@ class PreviewWidget(QWidget):
         font.setPixelSize(18)
         painter.setFont(font)
         painter.drawText(
-            self.viewport_rect(),
+            self.viewport_rect().translated(0.0, _EMPTY_HINT_SHIFT - 18.0),
             Qt.AlignmentFlag.AlignCenter,
             tr("Откройте изображение\nили перетащите файл сюда"),
         )
@@ -539,6 +567,11 @@ class PreviewWidget(QWidget):
         super().resizeEvent(event)
         if self._fit_mode:
             self.fit()
+        self._update_open_button()
+
+    def showEvent(self, event) -> None:  # noqa: N802
+        super().showEvent(event)
+        self._update_open_button()
 
     def wheelEvent(self, event) -> None:  # noqa: N802
         if not self.has_image:

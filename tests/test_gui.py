@@ -628,3 +628,76 @@ def test_library_favorites_and_recent_are_persisted(qapp, tmp_path):
     assert "dither.error_diffusion" in reopened.library._favorites
     reopened._dirty = False
     reopened.close()
+
+
+def test_params_panel_fits_its_column_for_every_effect(qapp, tmp_path):
+    """No inspector row may be wider than the column: the scroll area has no
+    horizontal scrollbar, so anything wider is silently clipped on the right."""
+
+    from PySide6.QtWidgets import QScrollArea
+
+    from ditherstudio.core.effects import EFFECTS
+
+    window = MainWindow(_settings(tmp_path))
+    window.resize(1500, 940)
+    window.show()
+    qapp.processEvents()
+    area = next(
+        scroll
+        for scroll in window.findChildren(QScrollArea)
+        if type(scroll.parent()).__name__ == "ParamsPanel"
+    )
+    too_wide = []
+    for name in sorted(EFFECTS):
+        window.add_effect(name)
+        qapp.processEvents()
+        needed = area.widget().minimumSizeHint().width()
+        available = area.viewport().width()
+        if needed > available:
+            too_wide.append((name, needed, available))
+        window.remove_step(window.pipeline[-1].uid)
+        qapp.processEvents()
+    window._dirty = False
+    window.close()
+    assert not too_wide, too_wide
+
+
+def test_empty_canvas_offers_an_open_button(qapp, tmp_path, monkeypatch):
+    from PySide6.QtGui import QImage
+
+    calls: list[int] = []
+
+    def fake_dialog(*args, **kwargs):
+        calls.append(1)
+        return "", ""
+
+    monkeypatch.setattr(
+        "ditherstudio.gui.main_window_project.QFileDialog.getOpenFileName",
+        staticmethod(fake_dialog),
+    )
+    window = MainWindow(_settings(tmp_path))
+    button = window.preview._open_button
+    assert not button.isHidden()
+    button.click()
+    assert calls == [1]
+
+    image = QImage(10, 10, QImage.Format.Format_RGB32)
+    window.preview.set_images(image, image, (10, 10))
+    assert button.isHidden()
+    window.preview.clear()
+    assert not button.isHidden()
+    window._dirty = False
+    window.close()
+
+
+def test_params_panel_empty_state_has_a_single_hint(qapp, tmp_path):
+    window = MainWindow(_settings(tmp_path))
+    panel = window.params_panel
+    assert panel.step is None
+    assert panel._description.isHidden()
+    assert not panel._empty.isHidden()
+    window.add_effect("dither.ordered")
+    assert not panel._description.isHidden()
+    assert panel._empty.isHidden()
+    window._dirty = False
+    window.close()

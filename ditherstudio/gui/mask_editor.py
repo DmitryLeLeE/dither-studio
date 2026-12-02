@@ -125,10 +125,12 @@ class MaskEditor(QWidget):
         self._clear.setToolTip(tr("Сбросить маску к области по умолчанию"))
         self._clear.clicked.connect(self._reset_mask)
         action_row.addWidget(self._clear)
-        self._invert = QCheckBox(tr("Инверсия"))
-        action_row.addWidget(self._invert)
         action_row.addStretch(1)
         layout.addLayout(action_row)
+        # Own row: three chips plus the checkbox made this the widest row of the
+        # whole inspector and clipped the panel on the right.
+        self._invert = QCheckBox(tr("Инверсия"))
+        layout.addWidget(self._invert)
 
         self._hint = QLabel("")
         self._hint.setObjectName("Faint")

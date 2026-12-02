@@ -491,8 +491,11 @@ class ParamsPanel(QWidget):
         )
         self._empty.setObjectName("Faint")
         self._empty.setWordWrap(True)
-        self._empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        outer.addWidget(self._empty)
+        self._empty.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
+        self._empty.setContentsMargins(16, 28, 16, 0)
+        # Stretch 1: the hint takes the free space under the header instead of the
+        # header, hint and button spreading over the whole column.
+        outer.addWidget(self._empty, 1)
         self._empty.hide()
 
         self._build()
@@ -579,6 +582,7 @@ class ParamsPanel(QWidget):
             self._badge.hide()
             self._title.setText(tr("Параметры"))
             self._description.setText(tr("Выберите шаг pipeline, чтобы настроить его."))
+            self._description.hide()  # the hint below says the same, once
             self._scroll.hide()
             self._empty.show()
             self._delete_button.hide()
@@ -586,6 +590,7 @@ class ParamsPanel(QWidget):
             return
         self._scroll.show()
         self._empty.hide()
+        self._description.show()
         self._delete_button.show()
         effect = get_effect(step.effect)
         category_color = CATEGORY_COLORS.get(effect.category, COLORS["accent"])

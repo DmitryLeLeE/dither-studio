@@ -273,11 +273,11 @@ docs/                   скриншоты, дизайн-спека, аудит,
 - [WEB.md](WEB.md) — браузерная версия: архитектура, ограничения, тесты.
 - [docs/PERFORMANCE.md](docs/PERFORMANCE.md) — кэш префиксов pipeline: цифры и пределы.
 - [docs/VECTOR_EXPORT.md](docs/VECTOR_EXPORT.md) — векторный экспорт SVG в обеих версиях.
-- [docs/QA_SCREENS.md](docs/QA_SCREENS.md) — сквозной QA-прогон интерфейса на двух ширинах.
+- [docs/qa/QA_SCREENS.md](docs/qa/QA_SCREENS.md) — сквозной QA-прогон интерфейса на двух ширинах.
 - [PROJECT_STATUS.md](PROJECT_STATUS.md) — статус каждой функции.
-- [HANDOFF.md](HANDOFF.md) — точное состояние и инструкция для продолжения.
-- [ROADMAP.md](ROADMAP.md) — что сделано и что дальше.
-- [DECISIONS.md](DECISIONS.md) — архитектурные решения.
+- [HANDOFF.md](docs/project/HANDOFF.md) — точное состояние и инструкция для продолжения.
+- [ROADMAP.md](docs/project/ROADMAP.md) — что сделано и что дальше.
+- [DECISIONS.md](docs/project/DECISIONS.md) — архитектурные решения.
 - [CHANGELOG.md](CHANGELOG.md) — история изменений.
 
 ## Ограничения текущей версии

@@ -23,6 +23,7 @@ UI_EN: dict[str, str] = {
     "Справка": "Help",
     "Открыть…": "Open…",
     "Открыть изображение": "Open image",
+    "Открыть изображение…": "Open image…",
     "Новый проект": "New project",
     "Открыть проект…": "Open project…",
     "Сохранить проект": "Save project",

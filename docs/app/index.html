@@ -2,6 +2,9 @@
 <html lang="ru" data-theme="pink">
 <head>
   <meta charset="utf-8">
+  <!-- Network lockdown: the page may only talk to its own origin, so an uploaded image can't be
+       sent anywhere.  style-src needs 'unsafe-inline' because the UI writes style="" attributes. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dither Studio Web — дизеринг, печать и глитч в браузере</title>
   <meta name="description" content="Браузерная версия Dither Studio: 35 эффектов, слои и маски, проекты .dstudio, 16-битный PNG/TIFF, ICC и DPI, пакетная обработка. Работает локально, без сервера.">

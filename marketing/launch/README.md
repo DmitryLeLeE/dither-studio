@@ -4,8 +4,27 @@
 система обратной связи. Всё, что можно было сделать в этой среде, сделано файлами; ничего не
 публиковалось, не коммитилось и не пушилось.
 
-Дата сборки: **03.12.2026** · Версия репозитория: HEAD `bdfb578` · Продукт: **Web 2.0.0**,
+Дата сборки: **03.12.2026** · Версия репозитория: HEAD `d6b82d0` · Продукт: **Web 2.0.0**,
 **Windows 1.1.0**.
+
+## 0. Опубликовано (03.12.2026)
+
+| Что | Где | Статус |
+|---|---|---|
+| Страница EN | https://dmitrylelee.github.io/dither-studio/launch/ | живая, 200 OK |
+| Страница RU | https://dmitrylelee.github.io/dither-studio/launch/ru/ | живая, 200 OK |
+| Коммиты | `6c7b796` (пакет), `d6b82d0` (починка кодировки) в `main` | запушены, Pages задеплоен |
+| Описание репозитория | About + homepage → `/launch/` | применено |
+| Топики | 20 шт. (dithering … browser-app) | применено |
+| Discussions | включены, анонс в категории Announcements: [discussions/2](https://github.com/DmitryLeLeE/dither-studio/discussions/2) | опубликован |
+| Формы обратной связи | https://github.com/DmitryLeLeE/dither-studio/issues/new/choose | 4 формы + 3 ссылки-контакта видны |
+| Метки | `needs-triage`, `feedback`, `ux`, `web`, `windows`, `priority-p0…p3` | созданы |
+| Первый реальный отзыв | [#1 «Linux version»](https://github.com/DmitryLeLeE/dither-studio/issues/1) | размечен и отвечен, внесён в трекер |
+
+Не опубликовано (и почему): Reddit, X, Instagram, TikTok, YouTube Shorts, LinkedIn — в этой среде
+нет доступа к аккаунтам и API этих площадок, автоматический постинг не выполнялся. Тексты лежат
+в `social/` и готовы к копированию. Social preview в настройках GitHub нельзя загрузить через API —
+файл лежит в `press-kit/social-preview/github-1280x640.png`, загружается вручную.
 
 ---
 
@@ -15,7 +34,7 @@
 |---|---|---|
 | Продуктовый brief (проверенные факты) | READY | [`PRODUCT_BRIEF.md`](PRODUCT_BRIEF.md) |
 | Бренд-гайд и визуальная система | READY | [`BRAND_GUIDE.md`](BRAND_GUIDE.md) |
-| Продуктовая страница EN + RU | READY (нужен commit/push) | `docs/launch/index.html`, `docs/launch/ru/index.html` |
+| Продуктовая страница EN + RU | PUBLISHED | https://dmitrylelee.github.io/dither-studio/launch/ · `docs/launch/index.html`, `docs/launch/ru/index.html` |
 | Демо-видео 9:16, 36.4 с | READY | [`video/dither-studio-demo-9x16.mp4`](video/dither-studio-demo-9x16.mp4) |
 | Короткая версия 15 с | READY | [`video/dither-studio-demo-15s.mp4`](video/dither-studio-demo-15s.mp4) |
 | Обложка видео 1080×1920 | READY | [`video/cover-9x16.png`](video/cover-9x16.png) |
@@ -78,21 +97,25 @@ python marketing\launch\tools\build_manifest.py      # qa/ASSETS.json
   собранные `ffmpeg` в 1080×1920/30 fps; звук синтезирован, чужих треков нет.
 - **Тексты.** Только факты из `PRODUCT_BRIEF.md`, проверенные по коду/реестрам/релизам.
 
-## 5. Что требует ручного решения владельца
+## 5. Что осталось за владельцем
 
-1. **Публикация.** Страница и всё остальное лежат как незакоммиченные файлы. Нужен
-   `git add` + `commit` + `push` (правило проекта: только по явному разрешению). После push
-   страница появится по адресу `https://dmitrylelee.github.io/dither-studio/launch/`.
-2. **GitHub.** Включить Discussions (Settings → Features), создать метки из
-   `FEEDBACK_TRACKER.md`; вставить в README hero-блок из `social/github.md` и загрузить
-   `press-kit/social-preview/github-1280x640.png` как Social preview.
-3. **Reddit.** Пост для r/graphic_design требует подтверждения формулировки «бесплатно для
-   личного использования»; посты не публикуются автоматически.
-4. **Локализация интерфейса.** В EN-версии приложения остаются русские строки в маске и части
+Сделано публикацией 03.12.2026: страница (EN+RU), коммиты в `main`, деплой Pages, About и топики,
+Discussions с анонсом, метки, формы обратной связи, ответ на первый отзыв.
+
+Осталось именно то, что нельзя сделать из этой среды:
+
+1. **Соцсети.** Reddit, X, Instagram, TikTok, YouTube, LinkedIn — нужны аккаунты и ручная загрузка
+   медиа. Тексты готовы в `social/`, к каждому посту указан файл-вложение.
+2. **Social preview репозитория.** GitHub не даёт API для загрузки картинки: Settings → General →
+   Social preview → загрузить `press-kit/social-preview/github-1280x640.png`.
+3. **README hero-блок** (`social/github.md` §2) — предложение; README.md намеренно не правился.
+4. **Reddit r/graphic_design.** Пост требует подтверждения формулировки «бесплатно для личного
+   использования»; остальные два поста готовы к публикации.
+5. **Локализация интерфейса.** В EN-версии приложения остаются русские строки в маске и части
    подсказок (`Режим маски`, `Выход из режима маски`, «N шага(ов)» в галерее пресетов). Это
    фактическое состояние продукта; на скриншотах оно видно. Правка i18n — отдельная задача вне
    маркетингового пакета.
-5. **Версия.** Тэга `v2.0.1` и релиза с таким номером не существует; везде указана 2.0.0.
+6. **Версия.** Тэга `v2.0.1` и релиза с таким номером не существует; везде указана 2.0.0.
 
 ## 6. Ограничения среды
 

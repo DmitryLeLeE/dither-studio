@@ -1,0 +1,111 @@
+name: Сообщение об ошибке
+description: Что-то работает не так — шаги, ожидание, фактический результат.
+title: "[Bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Перед отправкой
+
+        - Проверьте, что ошибка повторяется: перезагрузите вкладку (веб) или перезапустите приложение (Windows).
+        - Пишите шаги так, чтобы их можно было повторить, не открывая ваш файл.
+        - **Не прикладывайте чужие или конфиденциальные изображения.** Не нужны имя, почта и телефон —
+          обратная связь собирается только здесь, в Issues.
+        - Писать можно по-русски или по-английски (RU/EN).
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: Версия Dither Studio
+      description: Веб и Windows обновляются независимо. Актуальные версии — Web 2.0.0 и Windows 1.1.0.
+      options:
+        - Web 2.0.0 (в браузере)
+        - Windows 1.1.0 (desktop)
+        - Не знаю или другая версия
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Как запущено приложение
+      options:
+        - Веб-приложение в браузере
+        - Windows, установщик (setup.exe)
+        - Windows, портативная папка (ZIP)
+    validations:
+      required: true
+
+  - type: input
+    id: environment_browser_os
+    attributes:
+      label: Браузер или версия Windows
+      description: Для веба — браузер и его версия, для desktop — редакция Windows.
+      placeholder: "Chrome 131, Windows 11 24H2 / Safari 18, macOS 15 / Firefox 133, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги, чтобы повторить
+      description: По шагам, от загрузки файла до момента, где всё ломается.
+      placeholder: |
+        1. Открыть https://dmitrylelee.github.io/dither-studio/app/
+        2. Загрузить PNG 2000×3000
+        3. Включить эффект Halftone → CMYK
+        4. Нажать «Экспорт → PDF»
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что ожидалось
+      placeholder: "Ожидал(а), что PDF сохранится и откроется в просмотрщике."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Что произошло на самом деле
+      description: Текст ошибки, пустой экран, зависание, неверный результат рендера — что видно.
+      placeholder: "Вкладка зависла на 30 с, затем «Приложение не отвечает»; в консоли ошибка …"
+      render: markdown
+    validations:
+      required: true
+
+  - type: input
+    id: screenshot
+    attributes:
+      label: Скриншот (необязательно)
+      description: Ссылка на изображение. Можно не вставлять ссылку, а перетащить картинку в комментарий после создания issue. Чужие и конфиденциальные изображения не прикладывайте.
+      placeholder: "https://… или приложите файл в комментарии"
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra_environment
+    attributes:
+      label: Дополнительное окружение (необязательно)
+      description: Что может влиять — размер изображения, эффект и параметры, маска или слой, формат экспорта, свободная память.
+      placeholder: "Например: 6000×4000 PNG, эффект Scanlines + маска-лассо, экспорт WebP, 8 ГБ RAM"
+      render: markdown
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Подтверждения
+      options:
+        - label: Ошибка повторяется, я проверил(а) это после перезагрузки или перезапуска.
+          required: true
+        - label: В отчёте нет чужих или конфиденциальных изображений и персональных данных.
+          required: true
+        - label: Я сверился(ась) со списком известных ограничений (8 бит в вебе, EXIF только ориентация, PDF без PDF/X, WebM без звука).
+          required: false

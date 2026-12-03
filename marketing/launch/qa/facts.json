@@ -1,0 +1,76 @@
+{
+  "project": "Dither Studio",
+  "verified_on": "2026-12-03",
+  "versions": {
+    "web": "2.0.0",
+    "windows": "1.1.0",
+    "web_tag": "v2.0.0",
+    "windows_tag": "v1.1.0"
+  },
+  "counts": {
+    "web_effects": 35,
+    "desktop_effects": 32,
+    "web_presets": 32,
+    "desktop_presets": 20,
+    "web_only_effects": 3,
+    "web_only_presets": 12,
+    "effect_categories": 7,
+    "palettes": 13,
+    "blend_modes": 6,
+    "error_diffusion_kernels": 9,
+    "bayer_max": 16,
+    "undo_steps": 80,
+    "autosave_seconds": 30,
+    "timeline_max_seconds": 15,
+    "timeline_fps_min": 2,
+    "timeline_fps_max": 30,
+    "max_preview_megapixels": 24
+  },
+  "formats": {
+    "import": ["PNG", "JPEG", "WebP", "BMP", "TIFF"],
+    "export": ["PNG", "TIFF", "BMP", "JPEG", "WebP", "SVG", "PDF"],
+    "bit_depths": [8, 16],
+    "web_engine_bits": 8
+  },
+  "platforms": {
+    "web": "Any modern browser",
+    "windows": "Windows 10/11 x64"
+  },
+  "pricing": {
+    "price": 0,
+    "currency": "USD",
+    "note": "free for personal use, proprietary license"
+  },
+  "sizes": {
+    "windows_zip_bytes": 123844080,
+    "windows_setup_bytes": 86942366,
+    "video_width": 1080,
+    "video_height": 1920,
+    "video_fps": 30,
+    "video_duration_seconds": 36.4,
+    "short_duration_seconds": 15.0,
+    "gif_width": 720,
+    "gif_height": 596
+  },
+  "links": {
+    "web_app": "https://dmitrylelee.github.io/dither-studio/app/",
+    "site": "https://dmitrylelee.github.io/dither-studio/",
+    "launch": "https://dmitrylelee.github.io/dither-studio/launch/",
+    "repo": "https://github.com/DmitryLeLeE/dither-studio",
+    "releases": "https://github.com/DmitryLeLeE/dither-studio/releases",
+    "windows_zip": "https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip",
+    "windows_setup": "https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe"
+  },
+  "limitations": [
+    "web render pipeline is 8-bit; 16-bit PNG/TIFF is a container (v * 257)",
+    "web export writes EXIF Orientation=1 only",
+    "TIFF 16-bit has no compression and no alpha; EXIF is not copied",
+    "masks are rectangle, ellipse or lasso",
+    "PDF export is a single page, not PDF/X",
+    "channel separation is UCR, not a colour proof",
+    "Timeline exports WebM without audio",
+    "Windows installer is unsigned and not tested on a clean machine",
+    "no native Linux or macOS build"
+  ],
+  "license": "proprietary, source-available; free for personal use, no redistribution"
+}

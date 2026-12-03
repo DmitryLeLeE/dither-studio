@@ -1,0 +1,12 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: Обсуждения — вопросы, идеи, показ работ
+    url: https://github.com/DmitryLeLeE/dither-studio/discussions
+    about: Свободные вопросы и разговоры, которым не нужна форма issue. Обсуждения должны быть включены в настройках репозитория.
+  - name: Открыть Dither Studio в браузере (Web 2.0.0)
+    url: https://dmitrylelee.github.io/dither-studio/app/
+    about: Прежде чем сообщать об ошибке — проверьте, повторяется ли она в актуальной веб-версии.
+  - name: Windows 1.1.0 — сборка и файлы релиза
+    url: https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0
+    about: Установщик, портативная сборка и контрольные суммы SHA256 для настольной версии.

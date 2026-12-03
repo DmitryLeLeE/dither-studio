@@ -1,0 +1,19 @@
+1
+00:00:00,500 --> 00:00:02,500
+Turn photos into pixel art.
+
+2
+00:00:02,700 --> 00:00:06,000
+35 effects in the browser.
+
+3
+00:00:06,200 --> 00:00:09,000
+Sliders and masks.
+
+4
+00:00:09,200 --> 00:00:11,600
+Before and after.
+
+5
+00:00:12,000 --> 00:00:14,800
+Dither Studio — try it now.

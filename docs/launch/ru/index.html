@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dither Studio — фото в пиксель-арт, растры и глитч</title>
+<meta name="description" content="Бесплатная студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, пакетная обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows.">
+<link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/launch/ru/">
+<link rel="alternate" hreflang="en" href="https://dmitrylelee.github.io/dither-studio/launch/">
+<link rel="alternate" hreflang="ru" href="https://dmitrylelee.github.io/dither-studio/launch/ru/">
+<link rel="alternate" hreflang="x-default" href="https://dmitrylelee.github.io/dither-studio/launch/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dither Studio">
+<meta property="og:title" content="Dither Studio — фото в пиксель-арт, растры и глитч">
+<meta property="og:description" content="Бесплатная студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, пакетная обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows.">
+<meta property="og:url" content="https://dmitrylelee.github.io/dither-studio/launch/ru/">
+<meta property="og:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dither Studio — фото в пиксель-арт, растры и глитч">
+<meta name="twitter:description" content="Бесплатная студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, пакетная обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows.">
+<meta name="twitter:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
+<meta name="theme-color" content="#1F1519">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="preload" href="../img/hero-art.webp" as="image" type="image/webp">
+<link rel="stylesheet" href="../styles.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "Dither Studio Web",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Any (web browser)",
+      "softwareVersion": "2.0.0",
+      "url": "https://dmitrylelee.github.io/dither-studio/app/",
+      "description": "Browser studio for dithering, halftone, retro and glitch effects with 35 effects, 32 presets, masks, layers and batch export.",
+      "featureList": ["35 effects", "32 presets", "Masks", "Layers and blend modes", "Batch processing", "PNG/TIFF/SVG/PDF export"],
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "license": "https://github.com/DmitryLeLeE/dither-studio/blob/main/LICENSE.txt",
+      "isAccessibleForFree": true,
+      "sameAs": ["https://github.com/DmitryLeLeE/dither-studio"]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "Dither Studio for Windows",
+      "applicationCategory": "DesignApplication",
+      "operatingSystem": "Windows 10, Windows 11",
+      "softwareVersion": "1.1.0",
+      "url": "https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0",
+      "downloadUrl": "https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip",
+      "description": "Native Windows build of Dither Studio with 32 effects and 20 presets, EXIF-aware export and offline processing.",
+      "featureList": ["32 effects", "20 presets", "Offline processing", "EXIF metadata", "SVG export"],
+      "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+      "license": "https://github.com/DmitryLeLeE/dither-studio/blob/main/LICENSE.txt",
+      "isAccessibleForFree": true
+    },
+    {
+      "@type": "WebPage",
+      "name": "Dither Studio — launch page",
+      "url": "https://dmitrylelee.github.io/dither-studio/launch/ru/",
+      "inLanguage": "ru",
+      "about": {"@type": "SoftwareApplication", "name": "Dither Studio"}
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="" aria-label="Dither Studio">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#FFF6F8"/><path d="M12 7h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z" fill="#D94A7C"/></svg><span class="brand-name">Dither<br>Studio</span>
+    </a>
+    <nav class="nav" aria-label="Sections"><a href="#before-after">До / после</a><a href="#effects">Эффекты</a><a href="#workflow">Как работает</a><a href="#versions">Веб и Windows</a><a href="#faq">Вопросы</a></nav>
+    <div class="topbar-actions">
+      <a class="lang" href="../" hreflang="en" lang="en">EN</a>
+      <a class="btn btn-accent btn-sm" href="https://dmitrylelee.github.io/dither-studio/app/">Открыть веб-версию</a>
+    </div>
+  </header>
+
+<main id="main">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="kicker">DITHER STUDIO · ВЕБ 2.0.0 · WINDOWS 1.1.0</p>
+        <h1>Превратите фото<br><span class="accent">в пиксель-арт.</span></h1>
+        <p class="lead">Dither Studio — студия дизеринга, растров, retro-экранов и глитча в браузере. Загрузите фотографию, соберите конвейер эффектов, ограничьте их маской, выгрузите файл для печати. Всё считается на вашем компьютере.</p>
+        <div class="cta-row">
+          <a class="btn btn-accent" href="https://dmitrylelee.github.io/dither-studio/app/">Открыть веб-версию</a>
+          <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Скачать для Windows</a>
+        </div>
+        <p class="note">Без регистрации. Без загрузки на сервер. Работает в современном браузере.</p>
+        <ul class="badge-row"><li>35 эффектов в вебе</li><li>32 пресета</li><li>маски и слои</li><li>пакетный экспорт</li></ul>
+      </div>
+      <figure class="hero-figure">
+        <img src="../img/hero-art.webp" width="1200" height="900" alt="Пресет Amber Terminal · дуотон, упорядоченный дизеринг, скан-линии" loading="eager" decoding="async" class="hero-art">
+        <figcaption>Пресет Amber Terminal · дуотон, упорядоченный дизеринг, скан-линии</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="before-after">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">01 · Before / after</p>
+        <h2>Потяните за ручку</h2>
+        <p class="lead">Три настоящих результата из трёх разных семейств алгоритмов. Каждый пиксель здесь вывело приложение, а не Photoshop.</p>
+      </div>
+      <div class="ba-tabs" role="tablist" aria-label="Examples"><button class="ba-tab is-active" type="button" data-pair="portrait" aria-pressed="true">1-Bit Ink</button><button class="ba-tab" type="button" data-pair="facade" aria-pressed="false">Amber Terminal</button><button class="ba-tab" type="button" data-pair="nebula" aria-pressed="false">Neon Noir</button></div>
+      <div class="ba-stage">
+      <div class="ba-pane is-active" data-pane="portrait" role="group"
+           aria-label="1-Bit Ink — before and after">
+        <div class="ba-frame" data-slider tabindex="0" role="slider"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="52"
+             aria-label="1-Bit Ink: drag to compare before and after">
+          <div class="ba-before"><img src="../img/pair-portrait-before.webp" width="1000" height="750" alt="1-Bit Ink: original photo" loading="lazy" decoding="async"></div>
+          <div class="ba-after"><img src="../img/pair-portrait-after.webp" width="1000" height="750" alt="1-Bit Ink: rendered in Dither Studio" loading="lazy" decoding="async"></div>
+          <div class="ba-handle" data-handle aria-hidden="true"><span></span></div>
+          <span class="ba-label ba-label-before">Before</span>
+          <span class="ba-label ba-label-after">After</span>
+        </div>
+        <p class="ba-caption"><b>1-Bit Ink</b><span>Диффузия ошибки Atkison, 1-битная палитра</span></p>
+      </div>
+      <div class="ba-pane" data-pane="facade" role="group"
+           aria-label="Amber Terminal — before and after">
+        <div class="ba-frame" data-slider tabindex="0" role="slider"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="52"
+             aria-label="Amber Terminal: drag to compare before and after">
+          <div class="ba-before"><img src="../img/pair-facade-before.webp" width="1000" height="750" alt="Amber Terminal: original photo" loading="lazy" decoding="async"></div>
+          <div class="ba-after"><img src="../img/pair-facade-after.webp" width="1000" height="750" alt="Amber Terminal: rendered in Dither Studio" loading="lazy" decoding="async"></div>
+          <div class="ba-handle" data-handle aria-hidden="true"><span></span></div>
+          <span class="ba-label ba-label-before">Before</span>
+          <span class="ba-label ba-label-after">After</span>
+        </div>
+        <p class="ba-caption"><b>Amber Terminal</b><span>Дуотон, упорядоченный дизеринг, скан-линии</span></p>
+      </div>
+      <div class="ba-pane" data-pane="nebula" role="group"
+           aria-label="Neon Noir — before and after">
+        <div class="ba-frame" data-slider tabindex="0" role="slider"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="52"
+             aria-label="Neon Noir: drag to compare before and after">
+          <div class="ba-before"><img src="../img/pair-nebula-before.webp" width="1000" height="750" alt="Neon Noir: original photo" loading="lazy" decoding="async"></div>
+          <div class="ba-after"><img src="../img/pair-nebula-after.webp" width="1000" height="750" alt="Neon Noir: rendered in Dither Studio" loading="lazy" decoding="async"></div>
+          <div class="ba-handle" data-handle aria-hidden="true"><span></span></div>
+          <span class="ba-label ba-label-before">Before</span>
+          <span class="ba-label ba-label-after">After</span>
+        </div>
+        <p class="ba-caption"><b>Neon Noir</b><span>Палитра с розовой осью</span></p>
+      </div></div>
+      <p class="hint">Тяните розовую ручку мышью или стрелками на клавиатуре</p>
+    </div>
+  </section>
+
+
+  <section class="section" id="effects">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">02 · Effects</p>
+        <h2>Десять эффектов, по кадру на каждый</h2>
+        <p class="lead">В библиотеке 35 эффектов в семи категориях. Каждая карточка — реальный рендер с указанными параметрами.</p>
+      </div>
+      <div class="fx-grid">
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-error-diffusion.webp" width="900" height="675" alt="Диффузия ошибки: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Дизеринг</span>
+          <h3>Диффузия ошибки</h3>
+          <p>9 ядер: Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra, Atkinson, Riemersma</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-ordered-bayer.webp" width="900" height="675" alt="Упорядоченный (Байер 4×4): real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Дизеринг</span>
+          <h3>Упорядоченный (Байер 4×4)</h3>
+          <p>Матрицы порогов от 2×2 до 16×16</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-halftone-am.webp" width="900" height="675" alt="AM-растр: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Растр</span>
+          <h3>AM-растр</h3>
+          <p>Точки: круг, квадрат, ромб, эллипс, линия, крест; dot gain</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-halftone-cmyk.webp" width="900" height="675" alt="CMYK-растр: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Растр</span>
+          <h3>CMYK-растр</h3>
+          <p>Четыре формы под углами 15/75/0/45°, GCR и предел краски</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-crosshatch.webp" width="900" height="675" alt="Штриховка: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Узор</span>
+          <h3>Штриховка</h3>
+          <p>Гравюрная штриховка с 2–4 уровнями плотности</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-chars.webp" width="900" height="675" alt="Печать символами: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Узор</span>
+          <h3>Печать символами</h3>
+          <p>Глифы 5×7: плотность следует за тоном</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-crt.webp" width="900" height="675" alt="CRT-экран: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Retro</span>
+          <h3>CRT-экран</h3>
+          <p>Скан-линии, изгиб, свечение и виньетка</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-vhs.webp" width="900" height="675" alt="VHS: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Retro</span>
+          <h3>VHS</h3>
+          <p>Дрожание, смазывание цвета, сбой трекинга и выпадения</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-pixel-sort.webp" width="900" height="675" alt="Pixel sort: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Glitch</span>
+          <h3>Pixel sort</h3>
+          <p>Сортировка по яркости внутри порогового окна</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="../img/fx-duotone.webp" width="900" height="675" alt="Дуотон: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Цвет</span>
+          <h3>Дуотон</h3>
+          <p>Двухцветная карта с контрастом и гаммой</p>
+        </div>
+      </article></div>
+    </div>
+  </section>
+
+
+  <section class="section section-alt" id="workflow">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">03 · Workflow</p>
+        <h2>Как это работает на самом деле</h2>
+        <p class="lead">Семь шагов от фотографии до файла. Скриншоты — из живого приложения.</p>
+      </div>
+      <div class="wf">
+        <ol class="wf-steps"><li><h3>Импорт изображения</h3><p>PNG, JPEG, WebP, BMP или TIFF — файл не покидает браузер.</p></li><li><h3>Выбор эффекта</h3><p>Поиск по библиотеке и живое превью прямо на вашем кадре.</p></li><li><h3>Настройка параметров</h3><p>Ползунки, редактируемые поля, сброс на группу.</p></li><li><h3>Маска</h3><p>Прямоугольник, эллипс или лассо; мягкий край и инверсия.</p></li><li><h3>Слои</h3><p>Непрозрачность, шесть режимов смешивания, маска шага, undo до 80 шагов.</p></li><li><h3>Пресет</h3><p>32 встроенных, свои пресеты и паки в JSON.</p></li><li><h3>Сравнение и экспорт</h3><p>Ползунок «до/после», режим разницы, затем PNG/TIFF/SVG/PDF.</p></li></ol>
+        <div class="wf-shots">
+        <figure class="wf-shot wf-shot-wide">
+          <img src="../img/ui-main-ru.webp" width="1600" height="1000" alt="Библиотека, конвейер и инспектор шага" loading="eager" decoding="async">
+          <figcaption>Библиотека, конвейер и инспектор шага</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="../img/ui-mask-ru.webp" width="1600" height="1000" alt="Маска ограничивает эффект одной областью" loading="eager" decoding="async">
+          <figcaption>Маска ограничивает эффект одной областью</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="../img/ui-presets-ru.webp" width="1600" height="1000" alt="32 пресета считаются на вашем кадре" loading="lazy" decoding="async">
+          <figcaption>32 пресета считаются на вашем кадре</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="../img/ui-compare-ru.webp" width="1600" height="1000" alt="Ползунок сравнения и режим разницы" loading="lazy" decoding="async">
+          <figcaption>Ползунок сравнения и режим разницы</figcaption>
+        </figure></div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">04 · Features</p>
+        <h2>Что внутри</h2>
+        <p class="lead">Числа взяты из реестров в коде, а не из рекламного текста.</p>
+      </div>
+      <ul class="feat-grid"><li><h3>35 эффектов</h3><p>Семь категорий: дизеринг, растр, узор, retro, глитч, цвет, искажение.</p></li><li><h3>32 пресета</h3><p>От 1-Bit Ink и Newsprint до Portra 400, VHS и Thermal Camera.</p></li><li><h3>Маски</h3><p>Маски шага и маска холста; несколько масок можно объединить в одну.</p></li><li><h3>Слои</h3><p>Непрозрачность 0–100 % и шесть режимов смешивания на шаг, та же математика, что в desktop.</p></li><li><h3>Пакет</h3><p>Папка или список файлов на входе — один ZIP и CSV-отчёт на выходе.</p></li><li><h3>Сравнение</h3><p>Ползунок-разделитель, режим разницы со статистикой, режим мигания.</p></li><li><h3>Экспорт</h3><p>PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, CMYK-пластины.</p></li><li><h3>Проекты</h3><p>Файлы .dstudio с изображением, конвейером, масками и настройками холста.</p></li><li><h3>Видео</h3><p>Timeline: ключевые кадры параметра, экспорт WebM (до 15 с, 2–30 fps, без звука).</p></li><li><h3>Палитры</h3><p>13 встроенных, адаптивная median cut, свои hex-списки, импорт/экспорт .gpl.</p></li></ul>
+    </div>
+  </section>
+
+
+  <section class="section section-alt" id="versions">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">05 · Web and Windows</p>
+        <h2>Веб-версия и Windows — разные сборки</h2>
+        <p class="lead">Общее ядро эффектов, но релизы независимы. Выбирайте по задаче.</p>
+      </div>
+      <div class="ver-grid">
+        
+        <article class="ver-card">
+          <img src="../img/ui-main-ru.webp" width="1600" height="1000" alt="Веб 2.0.0" loading="lazy" decoding="async">
+          <div class="ver-body">
+            <p class="tag">В браузере</p>
+            <h3>Веб 2.0.0</h3>
+            <ul><li>Ничего не устанавливать, работает на любой ОС</li><li>35 эффектов, 32 пресета</li><li>Маски, слои, проекты, пакет</li><li>Движок 8-битный; 16-битный PNG/TIFF — контейнер</li><li>EXIF: ориентация при экспорте сбрасывается в 1</li></ul>
+            <a class="btn btn-ghost" href="https://dmitrylelee.github.io/dither-studio/app/">Открыть веб-версию →</a>
+          </div>
+        </article>
+        
+        <article class="ver-card">
+          <img src="../img/ui-desktop.webp" width="1500" height="940" alt="Windows 1.1.0" loading="lazy" decoding="async">
+          <div class="ver-body">
+            <p class="tag">Приложение</p>
+            <h3>Windows 1.1.0</h3>
+            <ul><li>Нативное приложение на Qt, Python не нужен</li><li>32 эффекта, 20 пресетов</li><li>Быстрее на очень больших файлах</li><li>Копирует EXIF с нормализацией ориентации</li><li>Установщик без подписи — SmartScreen может предупредить</li></ul>
+            <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Скачать ZIP →</a>
+          </div>
+        </article>
+      </div>
+      <p class="note">Установщик ещё не проверялся на чистой Windows, подписи кода нет. Портативный ZIP надёжнее.</p>
+    </div>
+  </section>
+
+
+  <section class="section" id="privacy">
+    <div class="wrap privacy">
+      <div>
+        <p class="kicker">06 · Privacy</p>
+        <h2>Изображения остаются на вашем компьютере</h2>
+        <p class="lead">Рендер идёт в Web Worker внутри вкладки браузера. Нет ни точки загрузки, ни аккаунта, ни аналитики: страница отдаёт только собственные скрипты и картинки с GitHub Pages. Экспорт, пакет и проекты пишутся сразу на диск.</p>
+      </div>
+      <ul class="privacy-list"><li>Никакой обработки на сервере</li><li>Нет аккаунта и трекинговых cookie</li><li>Работает офлайн после загрузки страницы</li></ul>
+    </div>
+  </section>
+
+
+  <section class="section" id="presets">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">07 · Presets</p>
+        <h2>Шесть из 32 пресетов</h2>
+      </div>
+      <div class="preset-row"><figure><img src="../img/preset-onebit.webp" width="640" height="480" alt="Preset 1-Bit Ink" loading="lazy" decoding="async"><figcaption>1-Bit Ink</figcaption></figure><figure><img src="../img/preset-newsprint.webp" width="640" height="480" alt="Preset Newsprint 45°" loading="lazy" decoding="async"><figcaption>Newsprint 45°</figcaption></figure><figure><img src="../img/preset-amber.webp" width="640" height="480" alt="Preset Amber Terminal" loading="lazy" decoding="async"><figcaption>Amber Terminal</figcaption></figure><figure><img src="../img/preset-riso.webp" width="640" height="480" alt="Preset Riso Two Ink" loading="lazy" decoding="async"><figcaption>Riso Two Ink</figcaption></figure><figure><img src="../img/preset-blueprint.webp" width="640" height="480" alt="Preset Blueprint" loading="lazy" decoding="async"><figcaption>Blueprint</figcaption></figure><figure><img src="../img/preset-neon.webp" width="640" height="480" alt="Preset Neon Noir" loading="lazy" decoding="async"><figcaption>Neon Noir</figcaption></figure></div>
+    </div>
+  </section>
+
+
+  <section class="section section-rose" id="feedback">
+    <div class="wrap feedback">
+      <div>
+        <p class="kicker kicker-dark">08 · Feedback</p>
+        <h2>Расскажите, что ломается</h2>
+        <p class="lead lead-dark">Обратная связь — через GitHub Issues и Discussions: ошибки, идеи, замечания по интерфейсу и первые впечатления. Почта и имя не нужны.</p>
+      </div>
+      <a class="btn btn-dark" href="https://github.com/DmitryLeLeE/dither-studio/issues/new/choose">Открыть форму обратной связи →</a>
+    </div>
+  </section>
+
+
+  <section class="section" id="faq">
+    <div class="wrap wrap-narrow">
+      <div class="section-head">
+        <p class="kicker">09 · FAQ</p>
+        <h2>Вопросы, которые задают чаще всего</h2>
+      </div>
+      <div class="faq"><details><summary>Dither Studio бесплатна?</summary><p>Веб-версией можно пользоваться бесплатно для своих изображений и проектов. Исходный код открыт для чтения, но лицензия проприетарная: читать, изучать и собирать для личной оценки можно, распространять и продавать — нет.</p></details><details><summary>Работает ли в браузере?</summary><p>Да. Веб-сборка работает в актуальных Chrome, Edge, Firefox и Safari на компьютере и телефоне; нужен браузер с Web Workers и canvas 2D.</p></details><details><summary>Можно ли работать офлайн?</summary><p>После загрузки страницы и скриптов рендер не требует сети. Полностью офлайн — это Windows-сборка.</p></details><details><summary>Чем отличается веб-версия от Windows?</summary><p>В вебе 35 эффектов и 32 пресета; в Windows — 32 эффекта и 20 пресетов, нативное приложение, быстрее на очень больших файлах, копирует EXIF. Версии независимы: веб 2.0.0, Windows 1.1.0.</p></details><details><summary>Можно экспортировать PNG с прозрачностью?</summary><p>Да, 8-битный PNG с альфой. В 16-битном выводе альфа теряется — диалог экспорта об этом предупреждает.</p></details><details><summary>Поддерживаются 16-битные изображения?</summary><p>16-битные PNG и TIFF можно выгрузить, но движок 8-битный: значения расширяются как v × 257, дополнительной точности не появляется. Импорт 16-битного файла тоже приводится к 8 битам. Полноценного 16-битного конвейера в 2.0.x нет.</p></details><details><summary>Изображения загружаются на сервер?</summary><p>Нет. Точки загрузки не существует: рендер идёт в браузере, файл пишется локально.</p></details><details><summary>Подходит для пиксель-арта?</summary><p>Да. Масштаб пикселя, палитровые эффекты, упорядоченный дизеринг, пикселизация и пиксельный режим SVG-экспорта рассчитаны именно на это: движок 8-битный и палитровый, как того требует пиксель-арт.</p></details><details><summary>Можно использовать результаты в коммерческой работе?</summary><p>Ваши изображения и ваши выгрузки — ваши. Лицензия ограничивает программу, а не результат: нельзя распространять и продавать само приложение и использовать его имя для форка.</p></details><details><summary>Есть версия для Linux или macOS?</summary><p>Нативной сборки нет: настольное приложение только для Windows 10/11. Веб-версия работает в любом современном браузере на Linux и macOS.</p></details></div>
+    </div>
+  </section>
+
+
+  <section class="section final" id="start">
+    <div class="wrap final-inner">
+      <img src="../img/final-art.webp" width="1000" height="750" alt="Neon Noir preset rendered in Dither Studio" loading="lazy" decoding="async" class="final-art">
+      <div class="final-copy">
+        <h2>Создайте что-то другое.</h2>
+        <p class="lead">Откройте студию, бросьте фотографию, выберите эффект. Десять секунд.</p>
+        <div class="cta-row">
+          <a class="btn btn-accent" href="https://dmitrylelee.github.io/dither-studio/app/">Открыть веб-версию</a>
+          <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Скачать для Windows</a>
+        </div>
+        <p class="note">Web 2.0.0 · Windows 1.1.0 · <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>© 2026 Dmitry Papilin · Dither Studio</span>
+      <nav aria-label="Links"><a href="https://dmitrylelee.github.io/dither-studio/app/">Веб-версия</a> · <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a> · <a href="https://github.com/DmitryLeLeE/dither-studio/releases">Релизы</a> · <a href="https://github.com/DmitryLeLeE/dither-studio/issues/new/choose">Обратная связь</a> · <a href="https://dmitrylelee.github.io/dither-studio/">Страница проекта</a></nav>
+      <span>Исходники открыты для чтения, © 2026 Дмитрий Папилин. Изображения остаются у вас.</span>
+    </div>
+  </footer>
+
+<script src="../app.js" defer></script>
+</body>
+</html>

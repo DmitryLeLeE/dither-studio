@@ -1,0 +1,97 @@
+name: Общее впечатление
+description: "Свободный отзыв о продукте: первое впечатление, что понравилось, что мешает."
+title: "[Feedback]: "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Свободный отзыв
+
+        Здесь не нужно ничего воспроизводить и доказывать — достаточно рассказать, как прошла работа
+        с Dither Studio. Если хотите сообщить о поломке, используйте «Сообщение об ошибке»:
+        там есть шаги и версия, так разбор быстрее.
+
+        **Не прикладывайте чужие или конфиденциальные изображения.** Имя, почта и телефон не нужны —
+        ответ появится в этом issue. RU/EN.
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: Какой версией пользовались
+      options:
+        - Web 2.0.0 (в браузере)
+        - Windows 1.1.0 (desktop)
+        - Обеими
+    validations:
+      required: true
+
+  - type: textarea
+    id: first_impression
+    attributes:
+      label: Первое впечатление
+      description: Что было понятно сразу, а что пришлось искать.
+      placeholder: "Открыл ссылку, загрузил фото, за 30 секунд получил оттиск. Не сразу нашёл, где включается маска."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: favorite_feature
+    attributes:
+      label: Что понравилось больше всего
+      description: Эффект, пресет, экспорт, интерфейс — что оказалось полезным именно в вашей работе.
+      placeholder: "Пресет «Газета, мелкий растр» и экспорт SVG: контуры чистые."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: confusing
+    attributes:
+      label: Что оказалось непонятным или неудобным
+      description: Места, где пришлось догадываться; названия, которые не совпали с ожиданием.
+      placeholder: "Не понял разницу между маской шага и маской холста."
+      render: markdown
+    validations:
+      required: false
+
+  - type: textarea
+    id: missing
+    attributes:
+      label: Чего не хватило
+      description: Функции, формата, подсказки — всё, что заставило прерваться.
+      placeholder: "Не нашёл, как сохранить свою палитру отдельным файлом."
+      render: markdown
+    validations:
+      required: false
+
+  - type: dropdown
+    id: overall
+    attributes:
+      label: Общая оценка работы с продуктом
+      options:
+        - Всё получилось с первого раза
+        - В целом получилось, но пришлось разбираться
+        - Получилось, но с трудом
+        - Не получилось доделать задуманное
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Контекст (необязательно)
+      description: Для чего делали изображение, какой опыт с подобными инструментами.
+      placeholder: "Постер для локального концерта, раньше работал(а) в Photoshop + плагин растров."
+      render: markdown
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Подтверждения
+      options:
+        - label: В отзыве нет чужих или конфиденциальных изображений и персональных данных.
+          required: true

@@ -1,0 +1,147 @@
+{
+  "generated_at": "2026-12-03T20:33:14+04:00",
+  "facts": "marketing\\launch\\qa\\facts.json",
+  "strict": false,
+  "verdict": "WARN",
+  "allowed_numbers": [
+    "0",
+    "0.0",
+    "03",
+    "1",
+    "1.0",
+    "1.1",
+    "1.1.0",
+    "10",
+    "1080",
+    "11",
+    "12",
+    "123844080",
+    "13",
+    "15",
+    "15.0",
+    "16",
+    "1920",
+    "2",
+    "2.0",
+    "2.0.0",
+    "20",
+    "2026",
+    "24",
+    "257",
+    "3",
+    "30",
+    "32",
+    "35",
+    "36.4",
+    "596",
+    "6",
+    "64",
+    "7",
+    "720",
+    "8",
+    "80",
+    "86942366",
+    "9"
+  ],
+  "findings": [
+    {
+      "file": "index.html",
+      "line": 180,
+      "text": "Ordered (Bayer 4×4)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "index.html",
+      "line": 180,
+      "text": "Ordered (Bayer 4×4)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "index.html",
+      "line": 206,
+      "text": "Four screens at 15/75/0/45°, GCR and ink limit",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "index.html",
+      "line": 206,
+      "text": "Four screens at 15/75/0/45°, GCR and ink limit",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "index.html",
+      "line": 218,
+      "text": "Engraving-style hatch with 2–4 density levels",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "index.html",
+      "line": 230,
+      "text": "5×7 glyphs: density follows tone",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "index.html",
+      "line": 351,
+      "text": "04 · Features",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «04» нет ни в facts, ни в --allow",
+      "token": "04"
+    },
+    {
+      "file": "index.html",
+      "line": 363,
+      "text": "From 1-Bit Ink and Newsprint to Portra 400, VHS and Thermal Camera.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «400» нет ни в facts, ни в --allow",
+      "token": "400"
+    },
+    {
+      "file": "index.html",
+      "line": 369,
+      "text": "Opacity 0–100 % and six blend modes per step, same maths as the desktop core.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «100» нет ни в facts, ни в --allow",
+      "token": "100"
+    },
+    {
+      "file": "index.html",
+      "line": 398,
+      "text": "05 · Web and Windows",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «05» нет ни в facts, ни в --allow",
+      "token": "05"
+    },
+    {
+      "file": "index.html",
+      "line": 481,
+      "text": "1-Bit Ink Newsprint 45° Amber Terminal Riso Two Ink Blueprint Neon Noir",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+name: Замечание по интерфейсу
+description: Где в интерфейсе неудобно и как вы ожидали, что это будет работать.
+title: "[UX]: "
+labels: ["ux", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Замечание по удобству
+
+        Здесь — про интерфейс, а не про ошибки: непонятное название, мелкая кнопка, лишний шаг,
+        неочевидный порядок действий. Поломку описывайте в «Сообщении об ошибке».
+
+        **Не прикладывайте чужие или конфиденциальные изображения.** Персональные данные не нужны.
+        RU/EN.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Где именно
+      description: Ближайшая область интерфейса; точное место опишите ниже.
+      options:
+        - Холст и сравнение с оригиналом
+        - Панель эффектов и параметры шага
+        - Pipeline (порядок шагов, слои, непрозрачность)
+        - Маски (шаг, холст, библиотека масок)
+        - Пресеты и палитры
+        - Проекты, автосохранение, недавние
+        - Пакетная обработка
+        - Экспорт и печать
+        - Timeline и видео
+        - Мобильная раскладка (телефон)
+        - Другое
+    validations:
+      required: true
+
+  - type: input
+    id: where_exactly
+    attributes:
+      label: Точное место в интерфейсе
+      description: Панель, кнопка, подпись — так, чтобы это можно было найти.
+      placeholder: "Правая панель → «Маски» → кнопка «Объединить», подпись под списком"
+    validations:
+      required: true
+
+  - type: textarea
+    id: what_felt_wrong
+    attributes:
+      label: Что сбивает с толку
+      description: Что вы подумали или сделали не так, как ожидал интерфейс.
+      placeholder: "Кнопка «Объединить» рядом с «Удалить»: один раз промахнулся и потерял маску."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Как вы ожидали
+      description: Предлагаемое поведение — расположение, подпись, подтверждение, порядок.
+      placeholder: "Ожидал(а) подтверждение перед объединением и разделение опасных кнопок."
+      render: markdown
+    validations:
+      required: true
+
+  - type: input
+    id: screenshot
+    attributes:
+      label: Скриншот (необязательно)
+      description: Ссылка на изображение или файл в комментарии. Чужие и конфиденциальные изображения не прикладывайте.
+      placeholder: "https://…"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: Версия
+      options:
+        - Web 2.0.0 (в браузере)
+        - Windows 1.1.0 (desktop)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Подтверждения
+      options:
+        - label: В замечании нет чужих или конфиденциальных изображений и персональных данных.
+          required: true

@@ -1,0 +1,1650 @@
+{
+  "generated_at": "2026-12-03T20:33:09+04:00",
+  "facts": "marketing\\launch\\qa\\facts.json",
+  "strict": false,
+  "verdict": "WARN",
+  "allowed_numbers": [
+    "0",
+    "0.0",
+    "03",
+    "1",
+    "1.0",
+    "1.1",
+    "1.1.0",
+    "10",
+    "1080",
+    "11",
+    "12",
+    "123844080",
+    "13",
+    "15",
+    "15.0",
+    "16",
+    "1920",
+    "2",
+    "2.0",
+    "2.0.0",
+    "20",
+    "2026",
+    "24",
+    "257",
+    "3",
+    "30",
+    "32",
+    "35",
+    "36.4",
+    "596",
+    "6",
+    "64",
+    "7",
+    "720",
+    "8",
+    "80",
+    "86942366",
+    "9"
+  ],
+  "findings": [
+    {
+      "file": "feedback-cta.md",
+      "line": 3,
+      "text": "Дата: 03.12.2026. Канал один — GitHub Issues и Discussions. Вёрстка использует токены веб-приложения",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «03.12.2026» нет ни в facts, ни в --allow",
+      "token": "03.12.2026"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 30,
+      "text": ".dsf{--dsf-rose:#A62B58;--dsf-rose-hover:#B93A68;--dsf-ink:#1F1519;--dsf-paper:#FCFAFB;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «62» нет ни в facts, ни в --allow",
+      "token": "62"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 30,
+      "text": ".dsf{--dsf-rose:#A62B58;--dsf-rose-hover:#B93A68;--dsf-ink:#1F1519;--dsf-paper:#FCFAFB;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «58» нет ни в facts, ни в --allow",
+      "token": "58"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 30,
+      "text": ".dsf{--dsf-rose:#A62B58;--dsf-rose-hover:#B93A68;--dsf-ink:#1F1519;--dsf-paper:#FCFAFB;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «93» нет ни в facts, ни в --allow",
+      "token": "93"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 30,
+      "text": ".dsf{--dsf-rose:#A62B58;--dsf-rose-hover:#B93A68;--dsf-ink:#1F1519;--dsf-paper:#FCFAFB;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «68» нет ни в facts, ни в --allow",
+      "token": "68"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 30,
+      "text": ".dsf{--dsf-rose:#A62B58;--dsf-rose-hover:#B93A68;--dsf-ink:#1F1519;--dsf-paper:#FCFAFB;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1519» нет ни в facts, ни в --allow",
+      "token": "1519"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 31,
+      "text": "--dsf-field:#F3EFF1;--dsf-line:#DCD1D6;--dsf-muted:#5F4E56;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 31,
+      "text": "--dsf-field:#F3EFF1;--dsf-line:#DCD1D6;--dsf-muted:#5F4E56;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 31,
+      "text": "--dsf-field:#F3EFF1;--dsf-line:#DCD1D6;--dsf-muted:#5F4E56;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «56» нет ни в facts, ни в --allow",
+      "token": "56"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 34,
+      "text": "border-radius:9px;padding:24px;max-width:760px;margin:40px auto;box-sizing:border-box}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «760» нет ни в facts, ни в --allow",
+      "token": "760"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 34,
+      "text": "border-radius:9px;padding:24px;max-width:760px;margin:40px auto;box-sizing:border-box}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «40» нет ни в facts, ни в --allow",
+      "token": "40"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 36,
+      "text": ".dsf h2{margin:0 0 8px;font-size:18px;line-height:1.25;font-weight:600}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1.25» нет ни в facts, ни в --allow",
+      "token": "1.25"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 36,
+      "text": ".dsf h2{margin:0 0 8px;font-size:18px;line-height:1.25;font-weight:600}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «18» нет ни в facts, ни в --allow",
+      "token": "18"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 36,
+      "text": ".dsf h2{margin:0 0 8px;font-size:18px;line-height:1.25;font-weight:600}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «600» нет ни в facts, ни в --allow",
+      "token": "600"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 37,
+      "text": ".dsf p{margin:0 0 16px;font-size:14px;line-height:1.45}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1.45» нет ни в facts, ни в --allow",
+      "token": "1.45"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 37,
+      "text": ".dsf p{margin:0 0 16px;font-size:14px;line-height:1.45}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «14» нет ни в facts, ни в --allow",
+      "token": "14"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 40,
+      "text": "@media (min-width:640px){.dsf ul{grid-template-columns:1fr 1fr}}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «640» нет ни в facts, ни в --allow",
+      "token": "640"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 41,
+      "text": ".dsf li{display:flex;flex-direction:column;gap:4px}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 42,
+      "text": ".dsf a.dsf-btn{display:inline-block;padding:10px 14px;border-radius:9px;font-size:14px;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «14» нет ни в facts, ни в --allow",
+      "token": "14"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 42,
+      "text": ".dsf a.dsf-btn{display:inline-block;padding:10px 14px;border-radius:9px;font-size:14px;",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «14» нет ни в facts, ни в --allow",
+      "token": "14"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 43,
+      "text": "font-weight:600;text-decoration:none;text-align:center;border:1px solid var(--dsf-line);",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «600» нет ни в facts, ни в --allow",
+      "token": "600"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 44,
+      "text": "background:var(--dsf-field);color:var(--dsf-ink);min-height:44px;line-height:22px}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «44» нет ни в facts, ни в --allow",
+      "token": "44"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 44,
+      "text": "background:var(--dsf-field);color:var(--dsf-ink);min-height:44px;line-height:22px}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «22» нет ни в facts, ни в --allow",
+      "token": "22"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 48,
+      "text": ".dsf a.dsf-btn:focus-visible{outline:none;box-shadow:0 0 0 2px var(--dsf-paper),0 0 0 4px var(--dsf-rose)}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 49,
+      "text": ".dsf .dsf-hint{font-size:12.5px;color:var(--dsf-muted);line-height:1.4}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1.4» нет ни в facts, ни в --allow",
+      "token": "1.4"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 49,
+      "text": ".dsf .dsf-hint{font-size:12.5px;color:var(--dsf-muted);line-height:1.4}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «12.5» нет ни в facts, ни в --allow",
+      "token": "12.5"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 50,
+      "text": ".dsf .dsf-note{font-size:12.5px;color:var(--dsf-muted);margin:0;line-height:1.45}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1.45» нет ни в facts, ни в --allow",
+      "token": "1.45"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 50,
+      "text": ".dsf .dsf-note{font-size:12.5px;color:var(--dsf-muted);margin:0;line-height:1.45}",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «12.5» нет ни в facts, ни в --allow",
+      "token": "12.5"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 156,
+      "text": "- Тап-таргет ≥ 44 px по высоте, фокус видимый, контраст текста ≥ 4.5:1 — в сниппете это уже так.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4.5» нет ни в facts, ни в --allow",
+      "token": "4.5"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 156,
+      "text": "- Тап-таргет ≥ 44 px по высоте, фокус видимый, контраст текста ≥ 4.5:1 — в сниппете это уже так.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «44» нет ни в facts, ни в --allow",
+      "token": "44"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 160,
+      "text": "1. Вставить блок из §1 в `docs/index.html` перед футером, проверить на 390 px и на десктопе.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «390» нет ни в facts, ни в --allow",
+      "token": "390"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 164,
+      "text": "4. Включить Discussions: Settings → General → Features → **Discussions** (без этого ссылка из",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 165,
+      "text": "`config.yml` ведёт на 404).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «404» нет ни в facts, ни в --allow",
+      "token": "404"
+    },
+    {
+      "file": "feedback-cta.md",
+      "line": 166,
+      "text": "5. Открыть `issues/new/choose` и проверить, что видны четыре формы и три контактные ссылки.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "github.md",
+      "line": 3,
+      "text": "LANG: EN (primary) + RU (Discussions body kept in EN; RU template in section 4, because the repo README is",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "github.md",
+      "line": 31,
+      "text": "> - 35 effects in 7 categories: dithering (5), halftone (5), pattern (2), retro (11), glitch (7), colour (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "github.md",
+      "line": 31,
+      "text": "> - 35 effects in 7 categories: dithering (5), halftone (5), pattern (2), retro (11), glitch (7), colour (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "github.md",
+      "line": 31,
+      "text": "> - 35 effects in 7 categories: dithering (5), halftone (5), pattern (2), retro (11), glitch (7), colour (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "github.md",
+      "line": 66,
+      "text": "Current opening, for reference (`README.md` lines 1–14, unchanged):",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «14» нет ни в facts, ни в --allow",
+      "token": "14"
+    },
+    {
+      "file": "github.md",
+      "line": 114,
+      "text": "**About / description (≤ 140 characters, current proposal is 135):**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «140» нет ни в facts, ни в --allow",
+      "token": "140"
+    },
+    {
+      "file": "github.md",
+      "line": 114,
+      "text": "**About / description (≤ 140 characters, current proposal is 135):**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «135» нет ни в facts, ни в --allow",
+      "token": "135"
+    },
+    {
+      "file": "github.md",
+      "line": 118,
+      "text": "Count alternative if the owner prefers no licence line (96 chars):",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «96» нет ни в facts, ни в --allow",
+      "token": "96"
+    },
+    {
+      "file": "github.md",
+      "line": 144,
+      "text": "> - 35 эффектов в 7 категориях: дизеринг (5), растр (5), узор (2), retro (11), глитч (7), цвет (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "github.md",
+      "line": 144,
+      "text": "> - 35 эффектов в 7 категориях: дизеринг (5), растр (5), узор (2), retro (11), глитч (7), цвет (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "github.md",
+      "line": 144,
+      "text": "> - 35 эффектов в 7 категориях: дизеринг (5), растр (5), узор (2), retro (11), глитч (7), цвет (4),",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "github.md",
+      "line": 178,
+      "text": "- [x] About description 135 characters (limit 140), plus a 96-character alternative without the licence line",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «135» нет ни в facts, ни в --allow",
+      "token": "135"
+    },
+    {
+      "file": "github.md",
+      "line": 178,
+      "text": "- [x] About description 135 characters (limit 140), plus a 96-character alternative without the licence line",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «140» нет ни в facts, ни в --allow",
+      "token": "140"
+    },
+    {
+      "file": "github.md",
+      "line": 178,
+      "text": "- [x] About description 135 characters (limit 140), plus a 96-character alternative without the licence line",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «96» нет ни в facts, ни в --allow",
+      "token": "96"
+    },
+    {
+      "file": "instagram.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — caption final, 78 words (limit 60–100).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «78» нет ни в facts, ни в --allow",
+      "token": "78"
+    },
+    {
+      "file": "instagram.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — caption final, 78 words (limit 60–100).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «60» нет ни в facts, ни в --allow",
+      "token": "60"
+    },
+    {
+      "file": "instagram.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — caption final, 78 words (limit 60–100).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «100» нет ни в facts, ни в --allow",
+      "token": "100"
+    },
+    {
+      "file": "instagram.md",
+      "line": 5,
+      "text": "ATTACH: carousel, 4 slides:",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "instagram.md",
+      "line": 9,
+      "text": "4) marketing/launch/gifs/masks-and-layers.gif        (last slide: masks, so it does not read as a filter app)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "instagram.md",
+      "line": 15,
+      "text": "Posting notes: first line is the hook and must survive the \"more\" cut (about 125 characters on mobile). Put",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «125» нет ни в facts, ни в --allow",
+      "token": "125"
+    },
+    {
+      "file": "instagram.md",
+      "line": 23,
+      "text": "> 35 effects, 32 presets: error diffusion down to Riemersma on a Hilbert curve, CMYK halftone at 15/75/0/45°,",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "instagram.md",
+      "line": 23,
+      "text": "> 35 effects, 32 presets: error diffusion down to Riemersma on a Hilbert curve, CMYK halftone at 15/75/0/45°,",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "instagram.md",
+      "line": 41,
+      "text": "> 15/75/0/45°, маски на шаг, 6 режимов смешивания. Экспорт: PNG, TIFF, SVG, PDF и пластины CMYK.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "instagram.md",
+      "line": 41,
+      "text": "> 15/75/0/45°, маски на шаг, 6 режимов смешивания. Экспорт: PNG, TIFF, SVG, PDF и пластины CMYK.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "instagram.md",
+      "line": 61,
+      "text": "- [x] EN caption 78 words, RU 71 — inside the 60–100 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «78» нет ни в facts, ни в --allow",
+      "token": "78"
+    },
+    {
+      "file": "instagram.md",
+      "line": 61,
+      "text": "- [x] EN caption 78 words, RU 71 — inside the 60–100 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «71» нет ни в facts, ни в --allow",
+      "token": "71"
+    },
+    {
+      "file": "instagram.md",
+      "line": 61,
+      "text": "- [x] EN caption 78 words, RU 71 — inside the 60–100 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «60» нет ни в facts, ни в --allow",
+      "token": "60"
+    },
+    {
+      "file": "instagram.md",
+      "line": 61,
+      "text": "- [x] EN caption 78 words, RU 71 — inside the 60–100 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «100» нет ни в facts, ни в --allow",
+      "token": "100"
+    },
+    {
+      "file": "instagram.md",
+      "line": 64,
+      "text": "- [x] numbers from the brief only (35/32, 9 implied via \"Riemersma\", 6 blend modes, 15/75/0/45°)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "instagram.md",
+      "line": 64,
+      "text": "- [x] numbers from the brief only (35/32, 9 implied via \"Riemersma\", 6 blend modes, 15/75/0/45°)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "instagram.md",
+      "line": 69,
+      "text": "- [x] 4-slide carousel named by intended filename, all ASSET PENDING",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — text final, 182 words EN / 169 RU (window 120–200).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «182» нет ни в facts, ни в --allow",
+      "token": "182"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — text final, 182 words EN / 169 RU (window 120–200).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «169» нет ни в facts, ни в --allow",
+      "token": "169"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — text final, 182 words EN / 169 RU (window 120–200).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «120» нет ни в facts, ни в --allow",
+      "token": "120"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 4,
+      "text": "STATUS: READY TO PUBLISH — text final, 182 words EN / 169 RU (window 120–200).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «200» нет ни в facts, ни в --allow",
+      "token": "200"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 31,
+      "text": "> The result: 35 effects, 32 presets, CMYK halftone with real screen angles (15/75/0/45°), colour",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 31,
+      "text": "> The result: 35 effects, 32 presets, CMYK halftone with real screen angles (15/75/0/45°), colour",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 55,
+      "text": "> В итоге: 35 эффектов, 32 пресета, CMYK-растр с настоящими углами экранов (15/75/0/45°), цветоделение с",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 55,
+      "text": "> В итоге: 35 эффектов, 32 пресета, CMYK-растр с настоящими углами экранов (15/75/0/45°), цветоделение с",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 75,
+      "text": "- [x] EN 182 words, RU 169 — inside the 120–200 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «182» нет ни в facts, ни в --allow",
+      "token": "182"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 75,
+      "text": "- [x] EN 182 words, RU 169 — inside the 120–200 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «169» нет ни в facts, ни в --allow",
+      "token": "169"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 75,
+      "text": "- [x] EN 182 words, RU 169 — inside the 120–200 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «120» нет ни в facts, ни в --allow",
+      "token": "120"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 75,
+      "text": "- [x] EN 182 words, RU 169 — inside the 120–200 window",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «200» нет ни в facts, ни в --allow",
+      "token": "200"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 79,
+      "text": "- [x] numbers from the brief only: 35/32 effects, 32/20 presets, 15/75/0/45°, 8-bit, v×257 wording implied",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "linkedin.md",
+      "line": 79,
+      "text": "- [x] numbers from the brief only: 35/32 effects, 32/20 presets, 15/75/0/45°, 8-bit, v×257 wording implied",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "README.md",
+      "line": 20,
+      "text": "| `reddit.md` | 3 posts (r/SideProject, r/creativecoding, r/graphic_design), 9 alt titles, 5 reply kits, blocked-subreddit report | EN + short RU note | Posts 1–2 ready, post 3 nee",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "README.md",
+      "line": 21,
+      "text": "| `x.md` | 5-tweet thread + single post, alt text, RU variants | EN + RU | Ready |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "README.md",
+      "line": 22,
+      "text": "| `instagram.md` | 4-slide carousel caption (78 words), 12 hashtags, first comment | EN + RU | Ready |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "README.md",
+      "line": 22,
+      "text": "| `instagram.md` | 4-slide carousel caption (78 words), 12 hashtags, first comment | EN + RU | Ready |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «78» нет ни в facts, ни в --allow",
+      "token": "78"
+    },
+    {
+      "file": "README.md",
+      "line": 23,
+      "text": "| `tiktok.md` | Short caption, 4-beat on-screen script, pinned comment | EN + RU | Ready, video not cut |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "README.md",
+      "line": 24,
+      "text": "| `youtube.md` | Short title, description, 26 tags, RU version, long-form skeleton | EN + RU | Ready, video not cut |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «26» нет ни в facts, ни в --allow",
+      "token": "26"
+    },
+    {
+      "file": "README.md",
+      "line": 25,
+      "text": "| `linkedin.md` | Engineering-angle post (181 words), first comment | EN + RU | Ready |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «181» нет ни в facts, ни в --allow",
+      "token": "181"
+    },
+    {
+      "file": "README.md",
+      "line": 33,
+      "text": "4. **LinkedIn** — same day as X is fine; the audiences barely overlap.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "README.md",
+      "line": 34,
+      "text": "5. **r/creativecoding** — only after the code questions in the comments can be answered on the day.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "README.md",
+      "line": 51,
+      "text": "| `gifs/masks-and-layers.gif` | Reddit post 3, Instagram slide 4 |",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 17,
+      "text": "Rules were checked on 03.12.2026. Reddit refuses unauthenticated server-side fetches from this machine:",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «03.12.2026» нет ни в facts, ни в --allow",
+      "token": "03.12.2026"
+    },
+    {
+      "file": "reddit.md",
+      "line": 18,
+      "text": "`https://www.reddit.com/r/{subreddit}/about/rules` returned **HTTP 403** for every subreddit tried",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 27,
+      "text": "\"Updated October 05, 2026\"): posting your own content is allowed \"within reason\", with the widely used",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «05» нет ни в facts, ни в --allow",
+      "token": "05"
+    },
+    {
+      "file": "reddit.md",
+      "line": 37,
+      "text": "**Target:** r/SideProject (926k members as rendered on the page, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «03.12.2026» нет ни в facts, ни в --allow",
+      "token": "03.12.2026"
+    },
+    {
+      "file": "reddit.md",
+      "line": 37,
+      "text": "**Target:** r/SideProject (926k members as rendered on the page, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «926» нет ни в facts, ни в --allow",
+      "token": "926"
+    },
+    {
+      "file": "reddit.md",
+      "line": 40,
+      "text": "- Canonical: https://www.reddit.com/r/SideProject/about/rules → HTTP 403 to this machine, not readable.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 67,
+      "text": "- 35 effects in 7 categories: dithering 5, halftone 5, pattern 2, retro 11, glitch 7, colour 4, distort 1",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 67,
+      "text": "- 35 effects in 7 categories: dithering 5, halftone 5, pattern 2, retro 11, glitch 7, colour 4, distort 1",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 67,
+      "text": "- 35 effects in 7 categories: dithering 5, halftone 5, pattern 2, retro 11, glitch 7, colour 4, distort 1",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 105,
+      "text": "**Target:** r/creativecoding (79k members as rendered, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «03.12.2026» нет ни в facts, ни в --allow",
+      "token": "03.12.2026"
+    },
+    {
+      "file": "reddit.md",
+      "line": 105,
+      "text": "**Target:** r/creativecoding (79k members as rendered, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «79» нет ни в facts, ни в --allow",
+      "token": "79"
+    },
+    {
+      "file": "reddit.md",
+      "line": 108,
+      "text": "- Canonical: https://www.reddit.com/r/creativecoding/about/rules → HTTP 403, not readable.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 114,
+      "text": "> \"4. No AI art.\"",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 115,
+      "text": "> \"5. No spam. This includes NFT / Crypto spam.\"",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 118,
+      "text": "the post: a screenshot plus a link is exactly what rule 3 removes. Rule 5 means the author relationship has",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 120,
+      "text": "diffusion, screen angles — and says plainly that I wrote it. No AI imagery anywhere (rule 4).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 149,
+      "text": "**Screens with real angles.** The CMYK halftone step builds four screens at 15° / 75° / 0° / 45° with a GCR",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "reddit.md",
+      "line": 149,
+      "text": "**Screens with real angles.** The CMYK halftone step builds four screens at 15° / 75° / 0° / 45° with a GCR",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "reddit.md",
+      "line": 156,
+      "text": "interface stays alive. There is no bundler and no framework — 26 plain script modules, and the PNG/TIFF/BMP",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «26» нет ни в facts, ни в --allow",
+      "token": "26"
+    },
+    {
+      "file": "reddit.md",
+      "line": 177,
+      "text": "**Target:** r/graphic_design (2.9m members as rendered, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «03.12.2026» нет ни в facts, ни в --allow",
+      "token": "03.12.2026"
+    },
+    {
+      "file": "reddit.md",
+      "line": 177,
+      "text": "**Target:** r/graphic_design (2.9m members as rendered, 03.12.2026)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «2.9» нет ни в facts, ни в --allow",
+      "token": "2.9"
+    },
+    {
+      "file": "reddit.md",
+      "line": 180,
+      "text": "- Canonical: https://www.reddit.com/r/graphic_design/about/rules → HTTP 403, not readable.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 218,
+      "text": "screens at 15° / 75° / 0° / 45° with GCR and an ink limit, and the separations module writes CMYK plates as",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "reddit.md",
+      "line": 218,
+      "text": "screens at 15° / 75° / 0° / 45° with GCR and an ink limit, and the separations module writes CMYK plates as",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "reddit.md",
+      "line": 220,
+      "text": "specific rather than moody: Newsprint 45°, CMYK Press, Photocopy, Laser printer, Thermal fax, Riso Two Ink.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "reddit.md",
+      "line": 253,
+      "text": "**r/pixelart — BLOCKED.** https://www.reddit.com/r/pixelart/about/rules returned HTTP 403; rules read from",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 256,
+      "text": "- \"4. No Self-Promotion — We do not allow posts or comments that are self-promotion. This includes: shop",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 259,
+      "text": "post\", \"10. 100 karma is required to POST\", \"11. Two posts per 24 hours\".",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «100» нет ни в facts, ни в --allow",
+      "token": "100"
+    },
+    {
+      "file": "reddit.md",
+      "line": 261,
+      "text": "links the app is self-promotion by rule 4.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 263,
+      "text": "**r/glitch_art — BLOCKED.** https://www.reddit.com/r/glitch_art/about/rules returned HTTP 403; rules read",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 267,
+      "text": "- \"4. No ads, no sales of any kind, no linking to your store in the comments — We are not a marketplace.\"",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 269,
+      "text": "A tool announcement is an ad under rule 4. The sub also has a pinned mod post titled \"AI Isn't Allowed",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 273,
+      "text": "**r/photography — not evaluated.** Not needed for three posts and its rules page was equally 403; do not",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «403» нет ни в facts, ни в --allow",
+      "token": "403"
+    },
+    {
+      "file": "reddit.md",
+      "line": 305,
+      "text": "**K4 — \"Is it free? What's the catch?\"**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "reddit.md",
+      "line": 310,
+      "text": "**K5 — \"Why not just use Aseprite / Photoshop / ImageMagick?\"**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 336,
+      "text": "- [x] 3 posts, 3 different subreddits, no duplicate titles; body lengths 343 / 416 / 341 words",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «343» нет ни в facts, ни в --allow",
+      "token": "343"
+    },
+    {
+      "file": "reddit.md",
+      "line": 336,
+      "text": "- [x] 3 posts, 3 different subreddits, no duplicate titles; body lengths 343 / 416 / 341 words",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «416» нет ни в facts, ни в --allow",
+      "token": "416"
+    },
+    {
+      "file": "reddit.md",
+      "line": 336,
+      "text": "- [x] 3 posts, 3 different subreddits, no duplicate titles; body lengths 343 / 416 / 341 words",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «341» нет ни в facts, ни в --allow",
+      "token": "341"
+    },
+    {
+      "file": "reddit.md",
+      "line": 340,
+      "text": "- [x] 6 reply kits (K1–K5 cover the five questions from the brief, K6 the follow-up)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "reddit.md",
+      "line": 350,
+      "text": "13 palettes, 9 diffusion kernels, 7 categories, 6 blend modes, 80 undo steps, 26 modules",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «26» нет ни в facts, ни в --allow",
+      "token": "26"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 20,
+      "text": "> this is a photo turning into a 1987 screen, in a browser tab. no filters, real algorithms.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1987» нет ни в facts, ни в --allow",
+      "token": "1987"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 22,
+      "text": "**Hashtags (4):** `#dithering #glitchart #creativecoding #printdesign`",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 26,
+      "text": "> фото превращается в экран 1987 года прямо во вкладке. не фильтр — настоящие алгоритмы.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «1987» нет ни в facts, ни в --allow",
+      "token": "1987"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 28,
+      "text": "**Хештеги (4):** `#дизеринг #глитч #креативныйкодинг #дизайн`",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 34,
+      "text": "3. `5–9 s` — \"The dots are computed, not a texture.\" (zoom into halftone dots; overlay: 15/75/0/45°, dot gain)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 34,
+      "text": "3. `5–9 s` — \"The dots are computed, not a texture.\" (zoom into halftone dots; overlay: 15/75/0/45°, dot gain)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 35,
+      "text": "4. `9–12 s` — \"Runs in the browser. Nothing uploaded.\" (the app UI, a pipeline step being dragged)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 46,
+      "text": "- [x] caption is one line, short by design (EN 90 chars, RU 86)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «90» нет ни в facts, ни в --allow",
+      "token": "90"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 46,
+      "text": "- [x] caption is one line, short by design (EN 90 chars, RU 86)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «86» нет ни в facts, ни в --allow",
+      "token": "86"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 48,
+      "text": "- [x] 4 hashtags per version (spec: 3–5), no trending-bait tags, no giveaway hooks",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 48,
+      "text": "- [x] 4 hashtags per version (spec: 3–5), no trending-bait tags, no giveaway hooks",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 51,
+      "text": "- [x] numbers from the brief only: 35/32 effects, 32/20 presets, 15/75/0/45°, Web 2.0.0, Windows 1.1.0",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "tiktok.md",
+      "line": 51,
+      "text": "- [x] numbers from the brief only: 35/32 effects, 32/20 presets, 15/75/0/45°, Web 2.0.0, Windows 1.1.0",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "x.md",
+      "line": 13,
+      "text": "Posting notes: X counts links as 23 characters regardless of length, so link-heavy tweets are cheaper than",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «23» нет ни в facts, ни в --allow",
+      "token": "23"
+    },
+    {
+      "file": "x.md",
+      "line": 20,
+      "text": "**1/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 27,
+      "text": "**2/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 33,
+      "text": "**3/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 37,
+      "text": "> CMYK: four screens at 15/75/0/45°, GCR, ink limit. Separations come out as plates plus a TAC report.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "x.md",
+      "line": 37,
+      "text": "> CMYK: four screens at 15/75/0/45°, GCR, ink limit. Separations come out as plates plus a TAC report.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "x.md",
+      "line": 39,
+      "text": "**4/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "x.md",
+      "line": 39,
+      "text": "**4/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 46,
+      "text": "**5/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 46,
+      "text": "**5/5**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 66,
+      "text": "**Тред (5 твитов)**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 68,
+      "text": "1/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 76,
+      "text": "2/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 82,
+      "text": "3/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 86,
+      "text": "> CMYK: четыре экрана 15/75/0/45°, GCR и предел краски. Цветоделение выгружается пластинами и отчётом TAC.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "x.md",
+      "line": 86,
+      "text": "> CMYK: четыре экрана 15/75/0/45°, GCR и предел краски. Цветоделение выгружается пластинами и отчётом TAC.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "x.md",
+      "line": 88,
+      "text": "4/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «4» нет ни в facts, ни в --allow",
+      "token": "4"
+    },
+    {
+      "file": "x.md",
+      "line": 88,
+      "text": "4/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 95,
+      "text": "5/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 95,
+      "text": "5/5",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 126,
+      "text": "- [x] thread is 5 tweets (spec: 3–5); each tweet is one idea and stands alone if quoted out of order",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 126,
+      "text": "- [x] thread is 5 tweets (spec: 3–5); each tweet is one idea and stands alone if quoted out of order",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «5» нет ни в facts, ни в --allow",
+      "token": "5"
+    },
+    {
+      "file": "x.md",
+      "line": 127,
+      "text": "- [x] single-post variant included, under the old 280 limit in spirit (short, link last)",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «280» нет ни в facts, ни в --allow",
+      "token": "280"
+    },
+    {
+      "file": "x.md",
+      "line": 131,
+      "text": "15/75/0/45°, v × 257, Windows 1.1.0 / 32 / 20",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "x.md",
+      "line": 131,
+      "text": "15/75/0/45°, v × 257, Windows 1.1.0 / 32 / 20",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "youtube.md",
+      "line": 6,
+      "text": "-> effects-comparison.gif (3–9 s) -> creative-workflow.gif (9–15 s) -> masks-and-layers.gif (15–22 s).",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «22» нет ни в facts, ни в --allow",
+      "token": "22"
+    },
+    {
+      "file": "youtube.md",
+      "line": 37,
+      "text": "> angles 15/75/0/45°, and a per-step mask.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "youtube.md",
+      "line": 37,
+      "text": "> angles 15/75/0/45°, and a per-step mask.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "youtube.md",
+      "line": 54,
+      "text": "**Заголовок (79 символов):**",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «79» нет ни в facts, ни в --allow",
+      "token": "79"
+    },
+    {
+      "file": "youtube.md",
+      "line": 66,
+      "text": "> В видео: диффузия Floyd–Steinberg и Riemersma, Байер 8×8, CMYK-растр с углами 15/75/0/45° и маска на шаг.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "youtube.md",
+      "line": 66,
+      "text": "> В видео: диффузия Floyd–Steinberg и Riemersma, Байер 8×8, CMYK-растр с углами 15/75/0/45° и маска на шаг.",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «45» нет ни в facts, ни в --allow",
+      "token": "45"
+    },
+    {
+      "file": "youtube.md",
+      "line": 84,
+      "text": "- [x] EN title 75 chars (limit 100), `#Shorts` present; RU title 79 chars",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «75» нет ни в facts, ни в --allow",
+      "token": "75"
+    },
+    {
+      "file": "youtube.md",
+      "line": 84,
+      "text": "- [x] EN title 75 chars (limit 100), `#Shorts` present; RU title 79 chars",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «100» нет ни в facts, ни в --allow",
+      "token": "100"
+    },
+    {
+      "file": "youtube.md",
+      "line": 84,
+      "text": "- [x] EN title 75 chars (limit 100), `#Shorts` present; RU title 79 chars",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «79» нет ни в facts, ни в --allow",
+      "token": "79"
+    },
+    {
+      "file": "youtube.md",
+      "line": 87,
+      "text": "- [x] tags comma-separated, 345 characters (limit 500), no competitor channel names",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «345» нет ни в facts, ни в --allow",
+      "token": "345"
+    },
+    {
+      "file": "youtube.md",
+      "line": 87,
+      "text": "- [x] tags comma-separated, 345 characters (limit 500), no competitor channel names",
+      "kind": "number",
+      "verdict": "WARN",
+      "detail": "число «500» нет ни в facts, ни в --allow",
+      "token": "500"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+1
+00:00:00,600 --> 00:00:03,200
+Turn photos into pixel art.
+
+2
+00:00:03,600 --> 00:00:07,200
+Meet Dither Studio.
+Web app and Windows build.
+
+3
+00:00:07,600 --> 00:00:14,400
+35 effects: dithering, halftone,
+retro and glitch.
+
+4
+00:00:14,800 --> 00:00:17,800
+Every parameter is a slider.
+
+5
+00:00:17,900 --> 00:00:21,000
+Masks keep an effect inside one area.
+
+6
+00:00:21,400 --> 00:00:26,400
+Compare before and after.
+
+7
+00:00:26,700 --> 00:00:30,800
+Export PNG, TIFF, SVG, PDF
+or CMYK plates.
+
+8
+00:00:31,200 --> 00:00:36,200
+Create something different — try it now.

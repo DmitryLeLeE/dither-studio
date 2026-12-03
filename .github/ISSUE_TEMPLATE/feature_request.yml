@@ -1,0 +1,94 @@
+name: Идея или новая возможность
+description: Какую задачу должна решать новая функция и зачем она нужна.
+title: "[Feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### О чём писать
+
+        Здесь — предложения по возможностям, которых в Dither Studio нет: новые эффекты, форматы
+        экспорта, работа с проектами. Если что-то сломалось — это «Сообщение об ошибке».
+
+        **Не прикладывайте чужие или конфиденциальные изображения.** Не нужны имя, почта и телефон —
+        ответ придёт прямо в этом issue. RU/EN — оба языка подходят.
+
+  - type: dropdown
+    id: version
+    attributes:
+      label: Где нужна возможность
+      options:
+        - Web 2.0.0 (в браузере)
+        - Windows 1.1.0 (desktop)
+        - В обеих версиях
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую задачу это решает
+      description: Опишите ситуацию в работе, где сейчас приходится обходиться костылями.
+      placeholder: "Готовлю зин: нужно 20 кадров в одной палитре, сейчас каждый кадр настраиваю вручную."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Как вы это видите
+      description: Предлагаемое поведение — где кнопка, что происходит, что получается на выходе.
+      placeholder: "Хочу сохранять палитру как отдельный файл и применять её к папке в batch."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Сценарий использования
+      description: "Конкретный пример: что за изображения, какой результат, как часто."
+      placeholder: "12–20 кадров за сессию, пакетная обработка, результат — PNG 8 бит."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: why_matters
+    attributes:
+      label: Почему это важно
+      description: "Что меняется без этой функции: теряется время, приходится уходить в другой инструмент, результат хуже."
+      placeholder: "Сейчас ручная правка 20 кадров — около 40 минут; в другом редакторе теряется качество дизеринга."
+      render: markdown
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Чем обходитесь сейчас (необязательно)
+      description: Другие программы, ручные шаги — чтобы понять, что действительно нужно.
+      render: markdown
+    validations:
+      required: false
+
+  - type: input
+    id: screenshot
+    attributes:
+      label: Скриншот или пример (необязательно)
+      description: Ссылка на изображение. Чужие и конфиденциальные изображения не прикладывайте.
+      placeholder: "https://…"
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Подтверждения
+      options:
+        - label: В описании и примерах нет чужих или конфиденциальных изображений и персональных данных.
+          required: true
+        - label: Я понимаю, что предложение не гарантирует появления функции и не имеет срока.
+          required: true

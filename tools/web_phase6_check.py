@@ -902,23 +902,37 @@ def main() -> int:
                 settle(perf_page)
                 perf = perf_page.evaluate(
                     """async () => {
-                      const wait = async () => {
+                      // Ждём не «простоя», а нового кадра: на быстрой машине
+                      // рендер ещё не поставлен в очередь, и простой наступает
+                      // сразу — тогда замер получался 0 мс.
+                      const waitFor = async (predicate, limit = 60000) => {
                         const start = performance.now();
-                        while (performance.now() - start < 60000) {
-                          if (!window.DSAPP.state.busy && !window.DSAPP.state.pendingPreview) return performance.now() - start;
-                          await new Promise((r) => setTimeout(r, 20));
+                        while (performance.now() - start < limit) {
+                          if (predicate()) return performance.now() - start;
+                          await new Promise((r) => setTimeout(r, 16));
                         }
                         return -1;
                       };
+                      const idle = () => !window.DSAPP.state.busy && !window.DSAPP.state.pendingPreview;
+                      const stamp = () => window.DSAPP.state.renderStamp || 0;
                       window.DSAPP.state.pipeline = ['dither.error_diffusion', 'retro.scanlines', 'retro.crt'].map((id) => window.DSAPP.makeStep(id, {}));
+                      const coldStamp = stamp();
+                      const coldStart = performance.now();
                       window.DSAPP.refreshAfterPipeline();
-                      const cold = await wait();
+                      await waitFor(() => stamp() > coldStamp && idle());
+                      const cold = performance.now() - coldStart;
+                      const warmStamp = stamp();
+                      const warmStart = performance.now();
                       window.DSAPP.renderPreviewNow();
-                      const warm = await wait();
+                      await waitFor(() => stamp() > warmStamp && idle());
+                      const warm = performance.now() - warmStart;
                       const step = window.DSAPP.state.pipeline.at(-1);
                       step.params = Object.assign({}, step.params, {strength: 0.8});
+                      const editStamp = stamp();
+                      const editStart = performance.now();
                       window.DSAPP.scheduleRender();
-                      const edit = await wait();
+                      await waitFor(() => stamp() > editStamp && idle());
+                      const edit = performance.now() - editStart;
                       const started = performance.now();
                       const full = await window.DSAPP.renderFullResult();
                       return {

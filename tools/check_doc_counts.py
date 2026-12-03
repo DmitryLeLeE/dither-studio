@@ -52,6 +52,17 @@ EFFECT_RE = re.compile(
 )
 PRESET_RE = re.compile(r"(?<![\d.,])(\d+)\s+(?:пресет[а-яё]*|presets?\b)")
 
+# Лендинг показывает пары «Windows / веб» в блоке цифр. Их проверяем отдельно:
+# формулировка «32 / 35» не совпадает с EFFECT_RE и раньше оставалась незамеченной.
+STATS_RE = re.compile(
+    r"<div><strong>(\d+)\s*/\s*(\d+)</strong><span>(эффектов|пресетов): Windows / веб</span></div>"
+)
+
+# Числа тестов на лендинге не публикуем: они зависят от машины и даты и устаревают
+# быстрее, чем их успевают править. Проверяем, что конкретных цифр там нет.
+TEST_CLAIM_FILES = ["docs/index.html", "docs/landing-i18n.js"]
+TEST_CLAIM_RE = re.compile(r"(?<![\d.,])\d+\s+(?:Node tests|passed|тест(?:ов|а)?\b)")
+
 
 def web_effect_count() -> int:
     text = (ROOT / "docs" / "EFFECTS.md").read_text(encoding="utf-8")
@@ -97,9 +108,35 @@ def main() -> int:
                             f"{sorted(allowed)} ({label})"
                         )
 
-    for problem in problems:
-        print(problem)
+    landing = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    stats = STATS_RE.findall(landing)
+    if len(stats) != 2:
+        problems.append(
+            f"docs/index.html: expected 2 stats pairs 'N / N: Windows / веб', found {len(stats)}"
+        )
+    for desktop_value, web_value, label in stats:
+        expected = (
+            (len(EFFECTS), web_effect_count()) if label == "эффектов"
+            else (len(BUILTIN_PRESETS), web_preset_count())
+        )
+        if (int(desktop_value), int(web_value)) != expected:
+            problems.append(
+                f"docs/index.html: stats {label} = {desktop_value} / {web_value}, "
+                f"expected {expected[0]} / {expected[1]}"
+            )
+
+    for name in TEST_CLAIM_FILES:
+        for number, line in enumerate((ROOT / name).read_text(encoding="utf-8").splitlines(), 1):
+            match = TEST_CLAIM_RE.search(line)
+            if match:
+                problems.append(
+                    f"{name}:{number}: {match.group(0)!r} - publish no test counts, "
+                    "only a reproducible 'passed / 0 fail' statement"
+                )
+
     if problems:
+        for problem in problems:
+            print(problem)
         print(f"\n{len(problems)} stale count(s). Update the text or the source of truth.")
         return 1
     print("Doc counts are consistent.")

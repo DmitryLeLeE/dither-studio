@@ -19,7 +19,7 @@
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
 | Модулей в `docs/app/index.html` | 26 | теги `<script src>` |
-| Файлов веб-тестов | 25 | `tests/web/*.test.cjs` |
+| Файлов веб-тестов | 26 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
@@ -140,6 +140,7 @@
 | `presets-model.test.cjs` | 12 | 43 | Единая модель пресетов: миграция двух старых форматов, фильтры и подпись. |
 | `project-repair.test.cjs` | 18 | 50 | Починка повреждённых проектов .dstudio. |
 | `project.test.cjs` | 15 | 189 | Node tests for the browser .dstudio project module (zip.js + project.js). |
+| `release-links.test.cjs` | 10 | 33 | Публичные ссылки на скачивание не должны расходиться с реальными релизами. |
 | `separations.test.cjs` | 16 | 59 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
 | `thumbs.test.cjs` | 9 | 25 | Миниатюры эффектов в веб-версии: демо-картинка, рендер, отсутствие пустых миниатюр у всех эффектов, различимость и детерминизм. |
 | `tint.test.cjs` | 6 | 14 | Global tint math in the browser build (docs/app/tint.js). |

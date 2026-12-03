@@ -31,10 +31,14 @@ $env:QT_QPA_PLATFORM = "offscreen"
 проекты. Там же проверяются горизонтальный вылет, ошибки консоли и тап-таргеты;
 скриншоты — `docs/qa/mask-edit/`.
 
-CI 1.1 (Windows, Python 3.11.9, Qt offscreen): **640 passed, 0 failed,
-0 skipped** за 117,96 секунды. Локально после wave/mask полный прогон не
-запускался по просьбе; точечно прошли 235 тестов. Время выросло после
-добавления GUI-тестов экспорта, проектов, автосейва и слоёв pipeline.
+Полный прогон 03.12.2026 (Windows 10, Python 3.11.9, Qt offscreen):
+**729 passed, 0 failed, 0 skipped** за 559,53 секунды. CI 1.1 на своём коммите
+давал 640 passed за 117,96 с — число зависит от набора тестов на дату, поэтому
+публичные страницы не показывают конкретную цифру, а сообщают «полный набор,
+0 fail». Node-тесты (`node --test tests/web/*.test.cjs`): 26 наборов, 65 pass,
+0 fail. Новые браузерные проверки 16-bit/EXIF —
+`tools/web_export_exif_check.py` (20 проверок), ссылки —
+`tests/web/release-links.test.cjs` и `tools/check_release_links.cjs`.
 
 ## 2. Что покрыто
 

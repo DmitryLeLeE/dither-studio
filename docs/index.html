@@ -25,16 +25,32 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "Dither Studio",
+    "name": "Dither Studio for Windows",
     "applicationCategory": "MultimediaApplication",
-    "operatingSystem": "Windows 10, Windows 11, Web",
-    "description": "Дизеринг, растры, плёночные эффекты и глитч: Windows-приложение и веб-версия: 32 эффекта в Windows и 35 в браузере.",
+    "operatingSystem": "Windows 10, Windows 11",
+    "description": "Дизеринг, растры, плёночные эффекты и глитч: настольная сборка Dither Studio для Windows.",
     "url": "https://dmitrylelee.github.io/dither-studio/",
-    "downloadUrl": "https://github.com/DmitryLeLeE/dither-studio/releases/latest",
-    "softwareVersion": "2.0.0",
+    "downloadUrl": "https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip",
+    "softwareVersion": "1.1.0",
     "inLanguage": ["ru", "en"],
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
     "screenshot": "https://dmitrylelee.github.io/dither-studio/screenshot-main.png"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Dither Studio Web",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Browser (Chromium, Firefox, Safari)",
+    "description": "Веб-версия Dither Studio: 35 эффектов, слои, маски, проекты и экспорт прямо в браузере, без установки и без загрузки файлов на сервер.",
+    "url": "https://dmitrylelee.github.io/dither-studio/app/",
+    "downloadUrl": "https://dmitrylelee.github.io/dither-studio/app/",
+    "softwareVersion": "2.0.0",
+    "inLanguage": ["ru", "en"],
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
+    "screenshot": "https://dmitrylelee.github.io/dither-studio/screenshot-web.png"
   }
   </script>
   <link rel="stylesheet" href="site.css">
@@ -86,9 +102,9 @@
         </p>
         <div class="actions">
           <a class="button primary" href="app/">Открыть веб-версию</a>
-          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">Скачать ZIP · 118 МБ</a>
+          <a class="button ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Скачать для Windows · ZIP · 118 МБ</a>
         </div>
-        <p class="fineprint">32 эффекта в Windows и 35 в браузере, 20 пресетов в Windows и 32 в браузере, слои и маски. Портативная сборка без Python; установщик 1.1.0 — 83 МБ.</p>
+        <p class="fineprint">Веб-версия 2.0.0 открывается в браузере и ничего не устанавливает. Windows-сборка — отдельная версия 1.1.0: портативный ZIP или установщик 83 МБ, без Python. 32 эффекта в Windows и 35 в браузере, 20 пресетов в Windows и 32 в браузере, слои и маски.</p>
         <p class="fineprint"><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/blob/main/PACKAGING.md">Собрать самому</a></p>
       </div>
       <figure class="hero-shot">
@@ -98,10 +114,10 @@
     </section>
 
     <section class="stats" aria-label="Цифры проекта">
-      <div><strong>31 / 33</strong><span>эффектов: Windows / веб</span></div>
+      <div><strong>32 / 35</strong><span>эффектов: Windows / веб</span></div>
       <div><strong>13</strong><span>палитр</span></div>
-      <div><strong>20</strong><span>пресетов</span></div>
-      <div><strong>16-bit</strong><span>PNG/TIFF экспорт</span></div>
+      <div><strong>20 / 32</strong><span>пресетов: Windows / веб</span></div>
+      <div><strong>16-bit</strong><span>PNG/TIFF файл · рендер 8 бит</span></div>
       <div><strong>2</strong><span>платформы: Windows и web</span></div>
     </section>
 
@@ -116,7 +132,7 @@
       </div>
       <figure class="web-shot">
         <img src="screenshot-web.png" width="1440" height="900" alt="Веб-версия Dither Studio: холст, сравнение с оригиналом, pipeline и параметры в браузере">
-        <figcaption>32 эффекта · слои и маски · проекты · batch · 16-bit экспорт · SVG</figcaption>
+        <figcaption>35 эффектов · слои и маски · проекты · batch · 16-bit контейнер · SVG</figcaption>
       </figure>
     </section>
 
@@ -160,7 +176,7 @@
         </article>
         <article class="card">
           <h3>Экспорт</h3>
-          <p>PNG/JPEG/TIFF/WebP/BMP, 8 и 16 бит для PNG/TIFF, ICC sRGB, DPI, копирование EXIF, изменение размера, оценка объёма и отмена.</p>
+          <p>PNG/JPEG/TIFF/WebP/BMP, 8 и 16 бит для PNG/TIFF, ICC sRGB, DPI, изменение размера, оценка объёма и отмена. EXIF: в вебе записывается только Orientation=1, в Windows метаданные копируются с нормализацией ориентации.</p>
         </article>
         <article class="card">
           <h3>Палитры из изображения</h3>
@@ -431,7 +447,7 @@
             <li>32 эффекта в Windows и 35 в браузере, 13 палитр, 20 пресетов в Windows и 32 в браузере</li>
             <li>Проекты <code>.dstudio</code> со встроенным изображением</li>
             <li>Автосохранение и восстановление</li>
-            <li>16-bit PNG/TIFF, ICC sRGB, DPI, EXIF</li>
+            <li>16-bit контейнер PNG/TIFF (обработка идёт в 8 бит, значения ×257), ICC sRGB, DPI, EXIF Orientation=1</li>
             <li>Непрозрачность, режимы смешивания и маска шага</li>
             <li>«Волна / линия» с подвижной осью на холсте</li>
             <li>Русский и английский интерфейс</li>
@@ -456,11 +472,11 @@
         <p class="muted">4K Game Boy: 1.95 с обработка, 2.82 с экспорт, 411 МБ peak. 4K CMYK: 15.61 / 16.54 с, 788 МБ.</p>
       </div>
       <div class="test-log" role="img" aria-label="Результат тестов">
-        <p class="test-log-title">pytest -q</p>
-        <pre>640 passed in CI · 117.96 s
-235 targeted locally after wave/mask
-19 Node tests · browser smoke · visual_check
-Windows 10 · Python 3.11.9 · Numba · Qt offscreen</pre>
+        <p class="test-log-title">Как проверяется</p>
+        <pre>pytest — полный набор, 0 fail
+node --test tests/web/*.test.cjs — 0 fail
+browser smoke · сквозная приёмка · visual_check
+Windows 10 · Python 3.11.9 · Chromium</pre>
       </div>
     </section>
 
@@ -478,10 +494,11 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
           <p class="muted">Python 3.11, зависимости только в локальном <code>.venv</code>. Системный Python не изменяется.</p>
         </div>
         <div>
-          <h3>Готовая сборка</h3>
-          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/latest">DitherStudio-1.1.0-win64.zip</a><br><span class="muted">118 МБ архив · ~298 МБ распакованная · Windows 10/11 x64 · без Python</span></p>
+          <h3>Готовая сборка Windows 1.1.0</h3>
+          <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">DitherStudio-1.1.0-win64.zip</a><br><span class="muted">118 МБ архив · ~298 МБ распакованная · Windows 10/11 x64 · без Python</span></p>
           <p><a class="download-link" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe">DitherStudio-1.1.0-setup.exe</a><br><span class="muted">установщик · 83 МБ · .dstudio · без администратора по умолчанию</span></p>
           <p class="muted">Распакуйте весь архив и запустите <code>DitherStudio.exe</code>. Один <code>.exe</code> без <code>_internal</code> не работает. Сборка не подписана — SmartScreen может предупредить.</p>
+          <p class="muted"><a href="https://github.com/DmitryLeLeE/dither-studio/releases">Все релизы и контрольные суммы ↗</a></p>
         </div>
         <div>
           <h3>Портативная сборка</h3>

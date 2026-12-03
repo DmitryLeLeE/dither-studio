@@ -2,14 +2,20 @@
 
 ## Готовая сборка
 
-Опубликована в GitHub Releases:
+Опубликована в GitHub Releases, тег `v1.1.0`:
 
-<https://github.com/DmitryLeLeE/dither-studio/releases/latest>
+- ZIP: <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip>
+- установщик: <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe>
+- контрольные суммы: <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/SHA256SUMS.txt>
 
-- `DitherStudio-1.1.0-win64.zip` — 123 741 858 байт (≈118 МБ), Windows 10/11 x64;
-- `DitherStudio-1.1.0-setup.exe` — 86 827 009 байт (≈82,8 МБ), установщик Inno Setup;
-- SHA-256 ZIP: `7debfb739c5ff445a6453ee1124bd5032c51a1fe3563fdbdd3bf470007f3bc79`;
-- SHA-256 setup: `a215cf43390398a06481b3dfe56e6d47a79fe1c1979d5e4db443be4e63d9e869`;
+Ссылка `releases/latest` для скачивания не годится: с 03.12.2026 latest — веб-релиз
+2.0.0 без прикреплённых файлов. Список всех релизов —
+<https://github.com/DmitryLeLeE/dither-studio/releases>.
+
+- `DitherStudio-1.1.0-win64.zip` — 123 844 080 байт (≈118 МБ), Windows 10/11 x64;
+- `DitherStudio-1.1.0-setup.exe` — 86 942 366 байт (≈82,9 МБ), установщик Inno Setup;
+- SHA-256 ZIP: `631eab440bc32df20599f16ad87bc42f42c867d53a0831faf41970d1982d09b4`;
+- SHA-256 setup: `446a6d66db05077f3bce7ebbf079ab6e94c7126db9867de139ae98ef79ef4c57`;
 - оба файла перечислены в `SHA256SUMS.txt`;
 - распакованная папка — 298 МБ, Python не требуется;
 - распаковывать **весь архив**, а не только `.exe`.

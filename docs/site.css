@@ -202,6 +202,8 @@ h3 { margin: 0 0 10px; font-size: 18px; }
 pre { margin: 0 0 12px; padding: 14px; max-width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; overflow: auto; color: var(--muted); font-size: 12px; line-height: 1.7; }
 pre code { color: inherit; }
 .download-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; }
+/* Ссылка на список релизов — обычная строчная, но с тап-таргетом 44 px. */
+.run-grid .muted a { display: inline-flex; align-items: center; min-height: 44px; }
 
 .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .status-box { border: 1px solid var(--line); border-radius: 6px; padding: 22px; background: var(--panel); }

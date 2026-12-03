@@ -111,6 +111,15 @@ jobs:
           tests/web/presets-model.test.cjs
           tests/web/export-plan.test.cjs
           tests/web/batch-model.test.cjs
+          tests/web/release-links.test.cjs
+
+      - name: Check public download links (offline)
+        run: node tools/check_release_links.cjs
+
+      - name: Check public download links and live URLs
+        run: node tools/check_release_links.cjs --live
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   browser:
     name: Browser smoke (Chromium)
@@ -154,6 +163,9 @@ jobs:
 
       - name: Run phase 4 advanced tools checks (presets, projects, batch, palettes, export, print, SVG)
         run: python tools/web_phase4_check.py
+
+      - name: Run 16-bit export and EXIF orientation checks
+        run: python tools/web_export_exif_check.py
 
       - name: Run phase 5 responsiveness, performance, worker, memory and a11y checks
         run: python tools/web_phase5_check.py

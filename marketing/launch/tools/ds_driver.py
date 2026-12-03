@@ -17,7 +17,6 @@ CLI:  python marketing/launch/tools/ds_driver.py --self-test
 from __future__ import annotations
 
 import base64
-import io
 import json
 import subprocess
 import sys

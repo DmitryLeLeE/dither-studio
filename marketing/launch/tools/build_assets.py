@@ -20,7 +20,7 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from ds_driver import CACHE, ROOT, Driver, save_png  # noqa: E402
+from ds_driver import CACHE, ROOT, Driver  # noqa: E402
 
 LAUNCH = ROOT / "marketing" / "launch"
 PHOTOS = LAUNCH / "source-photos"

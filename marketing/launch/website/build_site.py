@@ -15,7 +15,6 @@ Output:
 from __future__ import annotations
 
 import shutil
-import sys
 from html import escape
 from pathlib import Path
 

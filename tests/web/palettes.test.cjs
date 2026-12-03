@@ -58,7 +58,7 @@ const near = (hex, target, tolerance) => {
 
 check('модуль экспортирует API', () => {
   assert.ok(P, 'DSA_PALETTES не объявлен');
-  for (const name of ['parseGpl', 'parseHexList', 'extractPalette', 'toCsv', 'describe']) {
+  for (const name of ['parseGpl', 'parseHexList', 'extractPalette', 'toCsv', 'describe', 'renamePalette']) {
     assert.equal(typeof P[name], 'function', name);
   }
 });
@@ -164,6 +164,21 @@ check('свои палитры: слияние, замена одноимённ�
   assert.equal(P.findPalette(list, winter.id), null);
 });
 
+check('переименование без дубликата имени и защита чужого id', () => {
+  let list = P.upsertPalette([], 'Первая', ['#101010']);
+  list = P.upsertPalette(list, 'Вторая', ['#202020']);
+  assert.throws(() => P.renamePalette(list, list[0].id, 'вторая'), /уже есть/);
+  const renamed = P.renamePalette(list, list[0].id, '  Новая  ');
+  assert.equal(renamed[0].name, 'Новая');
+  assert.equal(renamed[0].id, list[0].id);
+  assert.equal(P.renamePalette(list, 'nope', 'X').length, 2);
+});
+
+check('id палитры уникален при создании в одну миллисекунду', () => {
+  const ids = new Set(Array.from({ length: 20 }, () => P.makePaletteId('Палитра')));
+  assert.equal(ids.size, 20);
+});
+
 check('свои палитры: пустая палитра и имя по умолчанию', () => {
   assert.throws(() => P.upsertPalette([], 'пусто', []), /Пустая палитра/);
   const list = P.upsertPalette([], '   ', ['#101010']);
@@ -182,7 +197,9 @@ check('экспорт в .gpl читается обратно нашим же п
 
 check('csv и описание для интерфейса', () => {
   assert.equal(P.toCsv(['#FF0000', '#ff0000', '#00FF00']), '#FF0000,#00FF00');
-  assert.equal(P.describe(['#000000', '#FFFFFF']), '2 цветов');
+  assert.equal(P.describe(['#000000', '#FFFFFF']), '2 цвета');
+  assert.equal(P.describe(['#000000']), '1 цвет');
+  assert.equal(P.describe(['#000000', '#111111', '#222222', '#333333', '#444444']), '5 цветов');
 });
 
 check('большое изображение прореживается, но остаётся быстрым', () => {

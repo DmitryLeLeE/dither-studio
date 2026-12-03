@@ -154,6 +154,7 @@
       enabled: raw.enabled === false ? false : true
     };
     if (isPlainObject(raw.mask)) step.mask = raw.mask;
+    if (typeof raw.label === 'string' && raw.label.trim()) step.label = raw.label.replace(/\s+/g, ' ').trim().slice(0, 60);
     stepsKept.push(step);
     return step;
   }
@@ -262,10 +263,16 @@
       format: FORMAT,
       version: VERSION,
       created: typeof data.created === 'string' ? data.created : new Date().toISOString().slice(0, 19),
+      name: typeof data.name === 'string' ? data.name : undefined,
       notes: typeof data.notes === 'string' ? data.notes : '',
       pipeline: { format: PIPELINE_FORMAT, version: VERSION, steps },
       tint: isPlainObject(data.tint) ? data.tint : null,
-      global_mask: isPlainObject(data.global_mask) ? data.global_mask : null
+      global_mask: isPlainObject(data.global_mask) ? data.global_mask : null,
+      masks: Array.isArray(data.masks) ? data.masks : [],
+      mask_bindings: Array.isArray(data.mask_bindings) ? data.mask_bindings : [],
+      workspace: isPlainObject(data.workspace) ? data.workspace : undefined,
+      preview_max: Number.isFinite(Number(data.preview_max)) ? Number(data.preview_max) : undefined,
+      image_path: typeof data.image_path === 'string' ? data.image_path : null
     };
     if (!steps.length && rawSteps.length) {
       throw new Error('в проекте не осталось ни одного рабочего шага');

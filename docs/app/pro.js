@@ -46,6 +46,7 @@
   let batchCancel = false;
   let autosaveBusy = false;
   let openSheetName = null;
+  let sheetOpener = null;
   let currentExportSettings = Object.assign({}, DEFAULT_EXPORT);
   let recentUrls = [];
   let lastAutosaveAt = 0;
@@ -54,27 +55,14 @@
   function loadSettings() {
     state.favorites = store.readJson('favorites.effects', []);
     state.recentEffects = store.readJson('recent.effects', []);
-    state.customPresets = store.readJson('presets.custom', {});
+    state.customPresets = APP.migrateCustomPresets();
     APP.loadUserPalettes();
     currentExportSettings = Object.assign({}, DEFAULT_EXPORT, store.readJson('export.settings', {}));
     state.exportSettings = currentExportSettings;
-    registerCustomPresets();
   }
 
-  /* Переносит свои пресеты из localStorage в общий список пресетов. */
-  function registerCustomPresets() {
-    Object.keys(APP.PRESETS).forEach((key) => {
-      if (key.startsWith('custom:')) delete APP.PRESETS[key];
-    });
-    Object.entries(state.customPresets).forEach(([id, preset]) => {
-      if (!preset || !Array.isArray(preset.raw) || !preset.raw.length) return;
-      APP.PRESETS['custom:' + id] = {
-        label: preset.label || 'Мой пресет',
-        steps: preset.raw.map((step) => [step.effect, step.params]),
-        raw: preset.raw,
-        globalMask: preset.global_mask || null
-      };
-    });
+  function refreshCustomPresets() {
+    state.customPresets = APP.getCustomPresets();
   }
 
   /* --------------------------------------------------- паки пресетов */
@@ -92,6 +80,7 @@
 
   function exportPresetPack() {
     try {
+      refreshCustomPresets();
       const text = DSA_PACKS.packToText(state.customPresets);
       const stamp = new Date().toISOString().slice(0, 10);
       downloadText(text, `dither-presets-${stamp}.json`);
@@ -102,12 +91,25 @@
   }
 
   function importPresetPack(text, filename) {
-    const parsed = DSA_PACKS.parsePack(text);
-    const merged = DSA_PACKS.mergePacks(state.customPresets, parsed.presets);
-    state.customPresets = merged.presets;
-    persistPresets();
-    registerCustomPresets();
+    const parsed = DSA_PACKS.parsePack(text, {
+      effects: Object.keys(A.effects),
+      maxBytes: 2 * 1024 * 1024
+    });
+    const existing = APP.getCustomPresets();
+    const merged = DSA_PACKS.mergePacks(existing, parsed.presets);
+    const normalized = {};
+    Object.entries(merged.presets).forEach(([id, preset]) => {
+      const model = window.DSA_PRESETS_MODEL;
+      const stored = model ? model.toStored(Object.assign({}, preset, { custom: true })) : null;
+      if (stored) normalized[id] = stored;
+    });
+    if (!APP.saveCustomPresetsMap(normalized)) {
+      announce('Пак прочитан, но сохранить пресеты не удалось: хранилище недоступно или переполнено.', true);
+      return;
+    }
+    refreshCustomPresets();
     APP.renderPresets();
+    if (state.libraryMode === 'presets' && APP.renderPresetGallery) APP.renderPresetGallery();
     const skipped = parsed.skipped ? `, пропущено ${parsed.skipped}` : '';
     announce(`Пак «${filename}»: добавлено ${merged.added}${skipped}`);
   }
@@ -139,10 +141,6 @@
 
   function persistRecent() {
     store.writeJson('recent.effects', state.recentEffects);
-  }
-
-  function persistPresets() {
-    store.writeJson('presets.custom', state.customPresets);
   }
 
   function toggleFavorite(id) {
@@ -1090,12 +1088,14 @@
     opacity.step = '1';
     opacity.value = String(Math.round((step.opacity == null ? 1 : step.opacity) * 100));
     opacity.setAttribute('aria-label', 'Непрозрачность шага');
+    opacity.setAttribute('aria-valuetext', opacity.value + ' %');
     const opacityValue = el('span', 'opt-value', opacity.value + '%');
     opacityWrap.append(opacity, opacityValue);
     opacityRow.appendChild(opacityWrap);
     opacity.addEventListener('input', () => {
       step.opacity = Number(opacity.value) / 100;
       opacityValue.textContent = opacity.value + '%';
+      opacity.setAttribute('aria-valuetext', opacity.value + ' %');
       APP.scheduleRender('auto');
     });
     opacity.addEventListener('change', () => {
@@ -2170,22 +2170,24 @@
 
   function readExportSettings() {
     const format = $('#exportFormat').value;
-    const depth = Number($('#exportDepth').value) || 8;
     const size = currentTargetSize();
     return {
       format,
-      depth,
+      depth: Number($('#exportDepth').value) || 8,
       quality: Number($('#exportQuality').value) || 92,
       alpha: $('#exportAlpha').value,
       background: $('#exportBackground').value,
-      dpi: Number($('#exportDpi').value) || 72,
+      dpi: clamp(Number($('#exportDpi').value) || 72, 1, 2400),
       dpiSource: $('#exportDpiSource').checked,
       icc: $('#exportIcc').checked,
       exif: $('#exportExif').checked,
       keepAspect: $('#exportKeepAspect').checked,
       channels: $('#exportChannels') ? $('#exportChannels').value : 'none',
+      black: $('#exportBlack') ? $('#exportBlack').value : 'ucr',
       width: size.width,
       height: size.height,
+      sourceWidth: state.sourceWidth || 0,
+      sourceHeight: state.sourceHeight || 0,
       vector: format === 'svg'
         ? {
           mode: $('#exportSvgMode').value,
@@ -2197,17 +2199,34 @@
     };
   }
 
+  /* Показ полей и оценка строятся на матрице возможностей формата: скрытый
+   * параметр не только прячется, но и сбрасывается, иначе он продолжает
+   * действовать (каналы CMYK раньше отменяли выбранный SVG). */
   function updateExportFields() {
-    const format = $('#exportFormat').value;
+    const planModule = window.DSA_EXPORT_PLAN;
+    const raw = readExportSettings();
+    const plan = planModule ? planModule.resolve(raw, state.sourceDpi) : null;
+    const format = raw.format;
+    const caps = plan ? plan.caps : {
+      depth: [8, 16], alpha: true, icc: true, exif: true, dpi: true, quality: false, channels: true
+    };
     const channelsField = $('#channelsField');
     const channelsHint = $('#channelsHint');
-    const raster = format !== 'svg' && format !== 'pdf';
-    if (channelsField) channelsField.hidden = !raster;
-    if (channelsHint) channelsHint.hidden = !raster || (($('#exportChannels') || {}).value || 'none') === 'none';
-    const depth = Number($('#exportDepth').value) || 8;
-    const quality = ['jpeg', 'webp'].includes(format);
-    const supportsDepth = ['png', 'tiff'].includes(format);
-    const supportsAlpha = format === 'png' || format === 'webp' || format === 'svg' || (format === 'tiff' && depth === 8);
+    const blackField = $('#blackField');
+    if (channelsField) {
+      channelsField.hidden = !caps.channels;
+      if (!caps.channels && $('#exportChannels') && $('#exportChannels').value !== 'none') {
+        $('#exportChannels').value = 'none';
+        raw.channels = 'none';
+      }
+    }
+    const channels = raw.channels;
+    if (channelsHint) channelsHint.hidden = !caps.channels || channels === 'none';
+    if (blackField) blackField.hidden = !caps.channels || channels !== 'cmyk';
+
+    const supportsDepth = caps.depth.length > 1;
+    const quality = Boolean(caps.quality);
+    const supportsAlpha = Boolean(caps.alpha);
     const vector = format === 'svg';
     const vectorBox = $('#vectorFields');
     const vectorBox2 = $('#vectorFields2');
@@ -2218,53 +2237,64 @@
     if (!supportsDepth) $('#exportDepth').value = '8';
     $('#alphaField').hidden = !supportsAlpha;
     if (!supportsAlpha) $('#exportAlpha').value = 'background';
-    $('#backgroundField').hidden = $('#exportAlpha').value === 'keep' && supportsAlpha;
-    const dpiCapable = format !== 'webp';  // SVG использует DPI для размера в мм
+    $('#backgroundField').hidden = plan ? plan.alpha : (raw.alpha === 'keep' && supportsAlpha);
+    const dpiCapable = Boolean(caps.dpi);
+    if ($('#dpiField')) $('#dpiField').hidden = !dpiCapable;
+    if ($('#dpiSourceField')) $('#dpiSourceField').hidden = !dpiCapable;
     $('#exportDpi').disabled = !dpiCapable;
     $('#exportDpiSource').disabled = !dpiCapable;
     const iccLabel = $('#exportIcc').closest('.check');
     const exifLabel = $('#exportExif').closest('.check');
-    if (iccLabel) iccLabel.hidden = !['png', 'tiff', 'jpeg'].includes(format);
-    if (exifLabel) exifLabel.hidden = !['png', 'jpeg'].includes(format);
-    const size = currentTargetSize();
-    const pixels = size.width * size.height;
-    $('#exportInfo').textContent = `${size.width}×${size.height} · ${formatPixels(pixels)}`;
+    if (iccLabel) iccLabel.hidden = !caps.icc;
+    if (exifLabel) exifLabel.hidden = !caps.exif;
+
+    const resolved = plan || {
+      width: raw.width, height: raw.height, pixels: raw.width * raw.height,
+      dpi: raw.dpi, format, separations: false, vector: raw.vector
+    };
+    $('#exportInfo').textContent = `${resolved.width}×${resolved.height} · ${formatPixels(resolved.width * resolved.height)}`;
+    if ($('#exportPhysical')) {
+      $('#exportPhysical').textContent = format === 'svg' && !plan
+        ? '—'
+        : (planModule ? planModule.physicalText(resolved.width, resolved.height, resolved.dpi) : '—');
+    }
     let estimate = null;
-    if (codec && codec.estimateBytes) {
+    if (planModule && !resolved.separations) {
+      estimate = planModule.estimateBytes(resolved);
+    } else if (!planModule && codec && codec.estimateBytes) {
       try {
         estimate = codec.estimateBytes({
-          format, width: size.width, height: size.height, bitDepth: depth,
-          alpha: $('#exportAlpha').value === 'keep' && supportsAlpha, quality: Number($('#exportQuality').value) || 92
+          format, width: resolved.width, height: resolved.height, bitDepth: raw.depth,
+          alpha: raw.alpha === 'keep' && supportsAlpha, quality: raw.quality
         });
       } catch (error) {
         estimate = null;
       }
     }
-    const channels = ($('#exportChannels') || {}).value || 'none';
-    const separatorPdf = format === 'pdf';
-    const separations = !vector && channels !== 'none';
-    const plateCount = channels === 'cmyk' ? 4 : 3;
+    const plateCount = raw.channels === 'cmyk' ? 4 : 3;
     $('#exportEstimate').textContent = vector
-      ? 'считается после экспорта'
-      : separatorPdf
-        ? `страница ${Math.round((size.width / (effectiveDpi(readExportSettings()) || 72)) * 25.4)}×${Math.round((size.height / (effectiveDpi(readExportSettings()) || 72)) * 25.4)} мм, размер файла — после экспорта`
-        : separations
+      ? (planModule && planModule.svgPreflight(resolved) ? 'после подтверждения' : 'считается после экспорта')
+      : resolved.separations
         ? `${plateCount} формы PNG + отчёт — считается после экспорта`
         : (estimate ? `≈ ${formatBytes(estimate)}` : '—');
-    const note = separatorPdf
-      ? 'PDF: одна страница с изображением (deflate). Прозрачность подмешивается к фону, DPI задаёт размер страницы в миллиметрах. Это не PDF/X: без профиля и меток обрезки.'
-      : separations
-      ? `Экспорт пойдёт ZIP: ${plateCount} серых PNG (${channels.toUpperCase()}) плюс отчёт о покрытии краски. Каждая форма — 8 бит, разрешение то же, ${Math.round(Number($('#exportDpi').value) || 72)} DPI. Профиль не применяется.`
-      : vector
-      ? 'SVG — вектор: масштабируется без потерь, вложенного растра нет. Прозрачность убирает подложку, DPI задаёт размер в миллиметрах.'
-      : format === 'webp'
-        ? 'WebP не хранит ICC/DPI: профиль и разрешение к нему не применяются.'
-        : $('#' + 'exportAlpha').value === 'keep' && supportsAlpha
-          ? 'Альфа сохраняется; фон не подмешивается.'
-          : 'Прозрачные пиксели будут подмешаны к выбранному фону.';
-    $('#exportNote').textContent = note;
+    $('#exportNote').textContent = planModule && plan ? planModule.note(plan) : 'Экспорт пересчитывает изображение в полном разрешении.';
+    const warn = $('#exportWarn');
+    if (warn) {
+      const list = planModule && plan
+        ? planModule.warnings(plan, { width: state.sourceWidth, height: state.sourceHeight })
+        : [];
+      if (list.length) {
+        warn.hidden = false;
+        warn.textContent = list.map((item) => item.text).join(' ');
+        warn.classList.toggle('is-error', list.some((item) => item.level === 'error'));
+      } else {
+        warn.hidden = true;
+        warn.textContent = '';
+        warn.classList.remove('is-error');
+      }
+    }
     $('#exportQualityValue').textContent = String(Number($('#exportQuality').value) || 92);
-    currentExportSettings = readExportSettings();
+    currentExportSettings = raw;
   }
 
   /* Быстрые сценарии экспорта: пресет выставляет те же поля, которые читает
@@ -2273,6 +2303,7 @@
     web: { format: 'png', depth: '8', quality: 92, alpha: 'background', background: '#ffffff', dpi: '72', dpiSource: false, icc: true, exif: false },
     social: { format: 'jpeg', quality: 88, alpha: 'background', background: '#ffffff', dpi: '72', dpiSource: false, icc: true, exif: false },
     print: { format: 'tiff', depth: '16', alpha: 'background', background: '#ffffff', dpi: '300', dpiSource: false, icc: true, exif: true },
+    separations: { format: 'png', channels: 'cmyk', black: 'ucr', alpha: 'background', dpi: '300', dpiSource: false },
     alpha: { format: 'png', depth: '8', alpha: 'keep', dpiSource: true, icc: true, exif: false },
     vector: { format: 'svg', alpha: 'keep', dpiSource: true }
   };
@@ -2295,6 +2326,9 @@
     if (preset.dpiSource != null) $('#exportDpiSource').checked = preset.dpiSource;
     if (preset.icc != null) $('#exportIcc').checked = preset.icc;
     if (preset.exif != null) $('#exportExif').checked = preset.exif;
+    if (preset.channels && $('#exportChannels')) $('#exportChannels').value = preset.channels;
+    if (preset.black && $('#exportBlack')) $('#exportBlack').value = preset.black;
+    if (preset.channels && $('#exportAdvanced')) $('#exportAdvanced').open = true;
     updateExportFields();
     markExportPreset(name);
   }
@@ -2315,7 +2349,7 @@
     $('#exportQuality').value = String(currentExportSettings.quality || 92);
     $('#exportAlpha').value = currentExportSettings.alpha || 'keep';
     $('#exportBackground').value = currentExportSettings.background || '#ffffff';
-    $('#exportDpi').value = String(Math.round(state.sourceDpi || currentExportSettings.dpi || 72));
+    $('#exportDpi').value = String(clamp(Math.round(state.sourceDpi || currentExportSettings.dpi || 72), 1, 2400));
     $('#exportDpiSource').checked = currentExportSettings.dpiSource !== false;
     $('#exportIcc').checked = currentExportSettings.icc !== false;
     $('#exportExif').checked = currentExportSettings.exif !== false;
@@ -2328,8 +2362,20 @@
         updateExportFields();
       };
     }
-    $('#exportWidth').value = String(state.sourceWidth);
-    $('#exportHeight').value = String(state.sourceHeight);
+    const blackSelect = $('#exportBlack');
+    if (blackSelect) blackSelect.value = currentExportSettings.black || 'ucr';
+    // Размер прошлого экспорта сохраняется, пока не сменили изображение.
+    const sameSource = currentExportSettings.sourceWidth === state.sourceWidth
+      && currentExportSettings.sourceHeight === state.sourceHeight;
+    $('#exportWidth').value = String(sameSource && currentExportSettings.width ? currentExportSettings.width : state.sourceWidth);
+    $('#exportHeight').value = String(sameSource && currentExportSettings.height ? currentExportSettings.height : state.sourceHeight);
+    if (currentExportSettings.vector) {
+      const vector = currentExportSettings.vector;
+      if (vector.mode) $('#exportSvgMode').value = vector.mode;
+      if (vector.maxColors) $('#exportSvgColors').value = String(vector.maxColors);
+      if (vector.simplify != null) $('#exportSvgSimplify').value = String(vector.simplify);
+      if (vector.minRegion != null) $('#exportSvgMinRegion').value = String(vector.minRegion);
+    }
     updateExportFields();
     const dialog = $('#exportDialog');
     openModal(dialog);
@@ -2366,11 +2412,16 @@
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(canvas, 0, 0, width, height);
+      canvas.width = 0;
+      canvas.height = 0;
       canvas = scaled;
     }
     const context = canvas.getContext('2d', { willReadFrequently: true });
     let image = context.getImageData(0, 0, width, height);
-    const keepAlpha = settings.alpha === 'keep' && (settings.format === 'png' || settings.format === 'webp' || (settings.format === 'tiff' && settings.depth === 8));
+    const format = settings.format;
+    const keepAlpha = settings.alpha === true
+      || (settings.alpha === 'keep'
+        && (format === 'png' || format === 'webp' || format === 'svg' || (format === 'tiff' && settings.depth === 8)));
     if (!keepAlpha) {
       image = { width, height, data: compositeOver(image.data, width, height, settings.background) };
     }
@@ -2475,66 +2526,69 @@
     });
   }
 
-  function encodePrepared(prepared, settings) {
+  function encodePrepared(prepared, plan) {
     const { width, height, data, hasAlpha } = prepared;
-    const dpi = effectiveDpi(settings);
-    if (settings.format === 'png') {
+    const dpi = plan.dpi;
+    if (plan.format === 'png') {
       return codec.encodePNG({
-        width, height, data, alpha: hasAlpha, bitDepth: settings.depth,
+        width, height, data, alpha: hasAlpha, bitDepth: plan.depth,
         dpi,
-        icc: settings.icc,
-        exif: settings.exif
+        icc: plan.icc,
+        exif: plan.exif
       }).then((bytes) => ({ bytes, mime: 'image/png', ext: 'png' }));
     }
-    if (settings.format === 'tiff') {
+    if (plan.format === 'tiff') {
       const bytes = codec.encodeTIFF({
-        width, height, data, alpha: hasAlpha && settings.depth === 8, bitDepth: settings.depth,
-        dpi, icc: settings.icc
+        width, height, data, alpha: hasAlpha && plan.depth === 8, bitDepth: plan.depth,
+        dpi, icc: plan.icc
       });
       return Promise.resolve({ bytes, mime: 'image/tiff', ext: 'tif' });
     }
-    if (settings.format === 'bmp') {
+    if (plan.format === 'bmp') {
       const bytes = codec.encodeBMP({ width, height, data, dpi });
       return Promise.resolve({ bytes, mime: 'image/bmp', ext: 'bmp' });
     }
-    if (settings.format === 'pdf') {
-      return encodePdf(prepared, settings).then((bytes) => ({ bytes, mime: 'application/pdf', ext: 'pdf' }));
+    if (plan.format === 'pdf') {
+      return encodePdf(prepared, plan).then((bytes) => ({ bytes, mime: 'application/pdf', ext: 'pdf' }));
     }
     const canvas = canvasFromResult(prepared);
-    const mime = mimeFor(settings.format);
+    const mime = mimeFor(plan.format);
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
+        canvas.width = 0;
+        canvas.height = 0;
         if (!blob) {
           reject(new Error('Браузер не смог собрать файл'));
           return;
         }
         blob.arrayBuffer().then((buffer) => {
           let bytes = new Uint8Array(buffer);
-          if (settings.format === 'jpeg') {
+          if (plan.format === 'jpeg') {
             bytes = jpegMetadata(bytes, {
-              dpi: effectiveDpi(settings),
-              icc: settings.icc,
-              exif: settings.exif
+              dpi,
+              icc: plan.icc,
+              exif: plan.exif
             });
           }
-          resolve({ bytes, mime, ext: extensionFor(settings.format) });
+          resolve({ bytes, mime, ext: extensionFor(plan.format) });
         }).catch(reject);
-      }, mime, clamp(settings.quality / 100, 0.3, 1));
+      }, mime, clamp(plan.quality / 100, 0.3, 1));
     });
   }
 
   /* Вектор: результат рендера уходит в `DSA_VECTOR`, файл — текстовый SVG. */
-  function encodeVector(result, settings) {
+  function encodeVector(prepared, plan) {
     if (!window.DSA_VECTOR) throw new Error('Модуль векторного экспорта не загружен');
-    const vector = settings.vector || {};
-    const transparent = settings.alpha === 'keep';
-    const svg = window.DSA_VECTOR.imageToSvg(result, {
+    const vector = plan.vector || {};
+    const transparent = plan.alpha;
+    const svg = window.DSA_VECTOR.imageToSvg(prepared, {
       mode: vector.mode || 'region',
       maxColors: vector.maxColors || 16,
       simplify: vector.simplify || 0,
       minRegion: vector.minRegion || 4,
-      background: transparent ? null : String(settings.background || '#ffffff').toLowerCase(),
-      dpi: Number(settings.dpi) || 72,
+      tolerance: vector.tolerance || 1,
+      background: transparent ? null : String(plan.background || '#ffffff').toLowerCase(),
+      dpi: plan.dpi || 72,
       scale: 1
     });
     const text = svg.svg;
@@ -2544,12 +2598,12 @@
   }
 
   /* Разделение на формы: каждая пластина — серый PNG, плюс отчёт о покрытии
-   * краски. Формат всегда PNG: печатные формы не сжимают «с потерями». */
-  async function exportSeparations(result, settings) {
+   * краски и TAC. Формат всегда PNG: печатные формы не сжимают «с потерями». */
+  async function exportSeparations(result, plan) {
     const separations = window.DSA_SEPARATIONS;
     if (!separations) throw new Error('модуль разделения каналов не загружен');
-    const prepared = prepareResult(result, settings);
-    const separated = separations.separate(prepared, settings.channels);
+    const prepared = prepareResult(result, plan);
+    const separated = separations.separate(prepared, plan.channels, { black: plan.black });
     const base = baseName();
     const entries = [];
     for (let index = 0; index < separated.plates.length; index += 1) {
@@ -2560,7 +2614,7 @@
         data: plate.data,
         alpha: false,
         bitDepth: 8,
-        dpi: settings.dpi || null,
+        dpi: plan.dpi,
         icc: false,
         exif: false
       });
@@ -2572,52 +2626,74 @@
     }
     entries.push({
       name: `${base}-report.txt`,
-      data: new TextEncoder().encode(separations.reportText(separated, { name: `${base}.png` })),
+      data: new TextEncoder().encode(separations.reportText(separated, { name: `${base}.png`, dpi: plan.dpi })),
       compress: true
     });
     const zipBytes = await ZIP.write(entries);
-    downloadBytes(zipBytes, `${base}-${settings.channels}.zip`, 'application/zip');
-    return { count: entries.length, bytes: zipBytes.length };
+    downloadBytes(zipBytes, `${base}-${plan.channels}.zip`, 'application/zip');
+    return { count: entries.length, bytes: zipBytes.length, coverage: separations.coverage(separated) };
   }
 
   async function runExport() {
     if (exportBusy || !state.sourceCanvas) return;
-    const settings = readExportSettings();
-    if (settings.width * settings.height > APP.MAX_SOURCE_PIXELS) {
-      announce('Итоговый размер больше 50 Мп. Уменьшите ширину или высоту.', true);
+    const planModule = window.DSA_EXPORT_PLAN;
+    const raw = readExportSettings();
+    const plan = planModule
+      ? planModule.resolve(raw, state.sourceDpi)
+      : Object.assign({}, raw, { pixels: raw.width * raw.height, caps: { alpha: true } });
+    const blocked = planModule ? planModule.blockingWarning(plan, { width: state.sourceWidth, height: state.sourceHeight }) : null;
+    if (blocked) {
+      announce(blocked.text, true);
       return;
+    }
+    if (plan.format === 'svg' && planModule) {
+      const preflight = planModule.svgPreflight(plan);
+      if (preflight && preflight.level === 'warn') {
+        const proceed = typeof window.confirm === 'function'
+          ? window.confirm(`${preflight.text}\n\nПродолжить экспорт SVG?`)
+          : true;
+        if (!proceed) return;
+      }
     }
     exportBusy = true;
     state.exporting = true;
-    APP.setBusy(true, 'Экспорт…');
-    setStatus('Экспорт в полном разрешении…');
+    APP.setBusy(true, plan.format === 'svg' ? 'Векторизация…' : 'Экспорт…');
+    setStatus(plan.format === 'svg' ? 'SVG: построение контуров в полном разрешении…' : 'Экспорт в полном разрешении…');
     APP.updateActions();
     try {
       const result = await APP.renderFullResult();
-      if (settings.channels && settings.channels !== 'none') {
-        const plates = await exportSeparations(result, settings);
-        currentExportSettings = settings;
-        state.exportSettings = settings;
-        store.writeJson('export.settings', settings);
-        announce(`Формы ${settings.channels.toUpperCase()}: ${plates.count} файлов · ${formatBytes(plates.bytes)}`);
-        setStatus(`Экспорт форм · ${settings.channels.toUpperCase()} · ${plates.count} файлов`);
+      if (plan.separations) {
+        const plates = await exportSeparations(result, plan);
+        currentExportSettings = raw;
+        state.exportSettings = raw;
+        store.writeJson('export.settings', raw);
+        const coverage = plates.coverage
+          .map((item) => `${item.name} ${(item.coverage * 100).toFixed(1)} %`)
+          .join(', ');
+        announce(`Формы ${plan.channels.toUpperCase()}: ${plates.count} файлов · ${formatBytes(plates.bytes)} · ${coverage}`);
+        setStatus(`Экспорт форм · ${plan.channels.toUpperCase()} · ${plates.count} файлов`);
         const dialog = $('#exportDialog');
         if (dialog && dialog.open) dialog.close();
         return;
       }
-      const encoded = settings.format === 'svg'
-        ? encodeVector(result, settings)
-        : await encodePrepared(prepareResult(result, settings), settings);
-      const filename = `${baseName()}-${settings.width}x${settings.height}.${encoded.ext}`;
+      let encoded;
+      if (plan.format === 'svg') {
+        // Даём браузеру отрисовать бейдж «Векторизация…» до синхронного расчёта.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        encoded = encodeVector(prepareResult(result, plan), plan);
+      } else {
+        encoded = await encodePrepared(prepareResult(result, plan), plan);
+      }
+      const filename = `${baseName()}-${plan.width}x${plan.height}.${encoded.ext}`;
       downloadBytes(encoded.bytes, filename, encoded.mime);
-      currentExportSettings = settings;
-      state.exportSettings = settings;
-      store.writeJson('export.settings', settings);
+      currentExportSettings = raw;
+      state.exportSettings = raw;
+      store.writeJson('export.settings', raw);
       const info = state.vectorInfo;
-      const vectorNote = settings.format === 'svg' && info
+      const vectorNote = plan.format === 'svg' && info
         ? ` · ${info.paths} путей, ${info.colors} цветов`
         : '';
-      announce(`Экспорт: ${settings.width}×${settings.height}, ${formatBytes(encoded.bytes.length)}${vectorNote}`);
+      announce(`Экспорт: ${plan.width}×${plan.height}, ${formatBytes(encoded.bytes.length)}${vectorNote}`);
       setStatus(`Экспорт готов · ${filename} · ${formatBytes(encoded.bytes.length)}`);
       const dialog = $('#exportDialog');
       if (dialog && dialog.open) dialog.close();
@@ -2679,9 +2755,10 @@
     return new Uint8Array(await blob.arrayBuffer());
   }
 
-  async function buildProjectBytes() {
+  async function buildProjectBytes(nameOverride) {
     if (!state.sourceBytes) throw new Error('У проекта нет встроенного изображения');
     const thumbnail = await thumbnailBytes();
+    const projectName = nameOverride || state.projectName || null;
     const built = await PROJECT.build({
       pipeline: APP.serializePipeline(),
       tint: state.tint,
@@ -2690,6 +2767,9 @@
       maskBindings: APP.maskBindings ? APP.maskBindings() : [],
       sourceBytes: state.sourceBytes,
       sourceName: state.sourceName,
+      name: projectName,
+      workspace: { mat: state.canvasMat || null },
+      dpi: state.sourceDpi || null,
       thumbnailPng: thumbnail,
       imagePath: null,
       created: state.projectCreated || nowIso(),
@@ -2778,7 +2858,7 @@
         keepProject: true,
         mime: sourceMime(parsed.sourceBytes, parsed.sourceName),
         type: codec && codec.sniff ? codec.sniff(parsed.sourceBytes) : 'image',
-        dpi: canvas.dpi || (parsed.metadata && parsed.metadata.dpi) || null
+        dpi: canvas.dpi || parsed.sourceDpi || (parsed.metadata && parsed.metadata.dpi) || null
       });
     }
     // Проект без встроенного изображения (старый JSON) применяется к текущему
@@ -2791,7 +2871,9 @@
     const skippedNote = skipped || skippedParsed.length
       ? ` · пропущено шагов: ${skipped + skippedParsed.length} (эффект не поддерживается)`
       : '';
-    const noImageNote = hasSource ? '' : ' · изображение не встроено (старый формат)';
+    const noImageNote = hasSource ? '' : (parsed.sourceError
+      ? ` · изображение не открыто: ${parsed.sourceError}`
+      : ' · изображение не встроено (старый формат)');
     state.pipeline = steps;
     state.selected = steps.length ? steps[0].uid : null;
     const global = parsed.globalMask || null;
@@ -2812,15 +2894,21 @@
     }
     state.activeMaskId = null;
     state.maskEditMode = 'select';
-    if (parsed.tint) APP.setTint(parsed.tint);
-    state.projectName = opts.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
+    // Настройки холста — необязательный блок; старый проект просто не трогает фон.
+    if (parsed.workspace && parsed.workspace.mat && APP.applyCanvasMat) {
+      APP.applyCanvasMat(parsed.workspace.mat, true);
+    }
+    if (parsed.tint) APP.setTint(parsed.tint, { history: false });
+    state.projectName = opts.name || parsed.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
     state.projectCreated = parsed.created || nowIso();
-    state.projectId = opts.id || state.projectId || ('p' + Date.now().toString(36));
+    state.projectId = opts.id || null;
     state.savedAt = opts.savedAt === undefined ? Date.now() : opts.savedAt;
     state.selectedMasks = [];
     state.maskPrimary = null;
     if (APP.applyMaskBindings) APP.applyMaskBindings(state.pipeline, parsed.maskBindings);
     APP.pushHistory();
+    // pushHistory отмечает правку временем «сейчас»; открытый проект считается
+    // сохранённым, поэтому флаг несохранённых изменений сбрасываем после него.
     state.touchedAt = state.savedAt;
     APP.refreshAfterPipeline();
     APP.updateActions();
@@ -2852,7 +2940,7 @@
     setBusy(true, 'Сохранение проекта…');
     setStatus('Сборка .dstudio…');
     try {
-      const { built, thumbnail } = await buildProjectBytes();
+      const { built, thumbnail } = await buildProjectBytes(name);
       downloadBytes(built.bytes, `${name}.dstudio`, 'application/zip');
       const id = state.projectId || ('p' + Date.now().toString(36));
       const thumbBuffer = thumbnail ? thumbnail.buffer.slice(thumbnail.byteOffset, thumbnail.byteOffset + thumbnail.byteLength) : null;
@@ -2871,6 +2959,13 @@
       state.projectName = name;
       state.savedAt = Date.now();
       state.touchedAt = state.savedAt;
+      // После явного сохранения старый автосейв не должен предлагаться снова.
+      try {
+        await store.clearAutosave();
+      } catch (error) {
+        /* автосейв мог не создаваться — это не ошибка сохранения */
+      }
+      lastAutosaveAt = state.touchedAt;
       APP.updateActions();
       renderRecent();
       if (stored) {
@@ -2932,16 +3027,47 @@
     return { parsed, fixes: result.fixes, steps: result.steps };
   }
 
+  function showProjectIssue(title, lines, isError) {
+    const dialog = $('#projectIssueDialog');
+    if (!dialog) {
+      announce(`${title}: ${(lines || []).join('; ')}`, Boolean(isError));
+      return;
+    }
+    const heading = $('#projectIssueTitle');
+    if (heading) heading.textContent = title;
+    const body = $('#projectIssueBody');
+    if (body) {
+      body.innerHTML = '';
+      (lines || []).forEach((line) => {
+        const row = el('p', 'issue-line' + (isError ? ' issue-error' : ''));
+        row.textContent = line;
+        body.appendChild(row);
+      });
+    }
+    dialog.classList.toggle('is-error', Boolean(isError));
+    openModal(dialog);
+  }
+
   async function loadProjectFile(file) {
     if (!file) return;
+    if (!APP.confirmDiscard('Открыть проект? Несохранённые правки текущего будут потеряны.')) return;
     setStatus('Чтение проекта…');
     let buffer = null;
     try {
       buffer = await file.arrayBuffer();
       const parsed = await PROJECT.parse(buffer);
-      await applyProject(parsed, { name: String(file.name || '').replace(/\.(dstudio|json)$/i, '') });
+      // Имя из манифеста важнее имени файла: пользователь мог переименовать
+      // скачанный .dstudio, но проект должен остаться «QA проект».
+      await applyProject(parsed, { name: parsed.name || String(file.name || '').replace(/\.(dstudio|json)$/i, '') });
       const dialog = $('#projectDialog');
       if (dialog && dialog.open) dialog.close();
+      if (parsed.sourceError) {
+        showProjectIssue('Проект открыт без изображения', [
+          `Pipeline и настройки прочитаны: ${stepsLabel(parsed.steps.length)}.`,
+          `Встроенное изображение не удалось прочитать: ${parsed.sourceError}.`,
+          'Откройте исходный файл изображения заново и сохраните проект ещё раз.'
+        ], false);
+      }
     } catch (error) {
       let repaired = null;
       if (buffer) {
@@ -2954,6 +3080,11 @@
       if (!repaired) {
         announce(`Не удалось загрузить проект: ${error.message}`, true);
         setStatus('Ошибка чтения проекта.');
+        showProjectIssue('Проект не открылся', [
+          error.message,
+          'Файл не изменён. Проверьте, что это .dstudio или JSON проекта Dither Studio.',
+          'Если файл повреждён, попробуйте открыть его резервную копию или автосейв.'
+        ], true);
         return;
       }
       const name = String(file.name || '').replace(/\.(dstudio|json)$/i, '');
@@ -2968,6 +3099,13 @@
       const dialog = $('#projectDialog');
       if (dialog && dialog.open) dialog.close();
       setStatus(`Проект починен · ${stepsLabel(repaired.steps)}`);
+      const report = [
+        `Восстановлено шагов: ${repaired.steps}.`,
+        count ? `Исправлений: ${count}.` : 'Критических повреждений не найдено.',
+        ...repaired.fixes.slice(0, 12),
+        'Проверьте маски и параметры и сохраните проект заново.'
+      ];
+      showProjectIssue('Проект восстановлен', report, false);
       if (window.console && console.info) {
         console.info('[Dither Studio] починка проекта:', repaired.fixes);
       }
@@ -2975,12 +3113,7 @@
   }
 
   function newProject() {
-    const hasUnsaved = Boolean(state.sourceCanvas && state.touchedAt > (state.savedAt || 0) && state.pipeline.length);
-    if (hasUnsaved && typeof window.confirm === 'function') {
-      if (!window.confirm(T('Есть несохранённые изменения. Закрыть текущий проект и создать пустой?'))) {
-        return false;
-      }
-    }
+    if (!APP.confirmDiscard('Закрыть текущий проект и создать пустой?')) return false;
     state.projectId = null;
     state.projectName = '';
     state.projectCreated = nowIso();
@@ -3041,23 +3174,31 @@
         const item = document.createElement('div');
         item.className = 'recent-item';
         item.dataset.recentId = row.id;
-        item.setAttribute('role', 'button');
-        item.tabIndex = 0;
+        item.setAttribute('role', 'group');
+        item.setAttribute('aria-label', row.name || row.sourceName || 'Проект');
         const thumb = el('span', 'recent-thumb');
         if (row.thumbnail) {
           const url = URL.createObjectURL(new Blob([row.thumbnail], { type: 'image/png' }));
           recentUrls.push(url);
           thumb.style.backgroundImage = `url("${url}")`;
         }
-        const text = el('span');
+        const text = el('span', 'recent-text');
         text.appendChild(el('span', 'recent-name', row.name || row.sourceName || 'Проект'));
         const date = row.updated ? new Date(row.updated).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
         text.appendChild(el('span', 'recent-date', `${row.steps || 0} шаг(ов) · ${date}`));
+        // Открытие — отдельная кнопка: вкладывать кнопку удаления внутрь
+        // role="button" нельзя, скринридер видит две вложенные кнопки.
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'recent-open';
+        open.dataset.recentOpen = row.id;
+        open.append(thumb, text);
         const del = el('button', 'recent-del', '✕');
         del.type = 'button';
         del.title = 'Удалить из недавних';
+        del.setAttribute('aria-label', `Удалить из недавних: ${row.name || row.sourceName || 'Проект'}`);
         del.dataset.recentDelete = row.id;
-        item.append(thumb, text, del);
+        item.append(open, del);
         host.appendChild(item);
       });
     });
@@ -3073,6 +3214,7 @@
   async function autoSave() {
     if (autosaveBusy || !state.sourceBytes || !state.sourceCanvas) return;
     if (/^demo\b/i.test(String(state.sourceName || ''))) return;
+    if (state.touchedAt <= Math.max(lastAutosaveAt, state.savedAt || 0)) return;
     autosaveBusy = true;
     try {
       const { built, thumbnail } = await buildProjectBytes();
@@ -3086,7 +3228,7 @@
         bytes: built.bytes,
         thumbnail: thumbBuffer
       });
-      lastAutosaveAt = Date.now();
+      lastAutosaveAt = state.touchedAt;
     } catch (error) {
       /* автосейв не должен мешать работе: ошибка видна только в консоли */
       if (window.console) console.warn('autosave failed', error);
@@ -3136,46 +3278,188 @@
   }
 
   /* ------------------------------------------------------------- пачка */
+  const batchModel = () => window.DSA_BATCH_MODEL;
+  let batchRows = [];
+  let batchUrls = [];
+  let batchLastFailed = [];
+
+  function batchOutputPlan() {
+    const plan = window.DSA_EXPORT_PLAN;
+    const format = $('#batchFormat').value;
+    const dpi = Number($('#batchDpi') ? $('#batchDpi').value : 72) || 72;
+    if (plan) {
+      return plan.resolve({
+        format,
+        depth: 8,
+        quality: Number($('#batchQuality').value) || 92,
+        alpha: $('#batchAlpha') ? $('#batchAlpha').value : 'keep',
+        background: $('#batchBackground') ? $('#batchBackground').value : '#ffffff',
+        dpi,
+        dpiSource: false,
+        icc: false,
+        exif: false,
+        channels: 'none'
+      }, null);
+    }
+    return { format, quality: 92, alpha: 'keep', background: '#ffffff', dpi, caps: { alpha: format !== 'jpeg' && format !== 'bmp' } };
+  }
+
+  function batchSteps() {
+    const select = $('#batchPipeline');
+    const value = select ? select.value : '';
+    if (value === 'none') return [];
+    if (value.startsWith('preset:')) {
+      const presets = APP.allPresets ? APP.allPresets() : APP.PRESETS;
+      const preset = presets[value.slice(7)];
+      return preset && Array.isArray(preset.raw) ? preset.raw : [];
+    }
+    return APP.serializePipeline();
+  }
+
+  function fillBatchPipelines() {
+    const select = $('#batchPipeline');
+    if (!select) return;
+    const current = select.value;
+    const presets = APP.allPresets ? APP.allPresets() : APP.PRESETS;
+    const rows = ['<option value="">Текущий Pipeline</option>', '<option value="none">Без эффектов</option>'];
+    Object.entries(presets).forEach(([key, preset]) => {
+      rows.push(`<option value="preset:${APP.escapeHtml(key)}">Пресет: ${APP.escapeHtml(preset.label)}</option>`);
+    });
+    select.innerHTML = rows.join('');
+    if (current) select.value = current;
+  }
+
+  function formatFileSize(bytes) {
+    return formatBytes(bytes);
+  }
+
+  function renderBatchList() {
+    const host = $('#batchList');
+    if (!host) return;
+    batchUrls.forEach((url) => URL.revokeObjectURL(url));
+    batchUrls = [];
+    host.innerHTML = '';
+    batchFiles.forEach((file, index) => {
+      const item = el('li', 'batch-item');
+      const thumb = document.createElement('img');
+      thumb.className = 'batch-thumb';
+      thumb.alt = '';
+      thumb.width = 40;
+      thumb.height = 40;
+      const url = URL.createObjectURL(file);
+      batchUrls.push(url);
+      thumb.src = url;
+      const name = el('span', 'batch-name', file.name);
+      const size = el('span', 'batch-size', formatFileSize(file.size));
+      const remove = el('button', 'batch-del', '✕');
+      remove.type = 'button';
+      remove.dataset.batchRemove = String(index);
+      remove.title = 'Убрать из пачки';
+      remove.setAttribute('aria-label', `Убрать ${file.name}`);
+      item.append(thumb, name, size, remove);
+      host.appendChild(item);
+    });
+    host.hidden = !batchFiles.length;
+  }
+
   function updateBatchCount() {
     const label = $('#batchCount');
     if (!label) return;
-    label.textContent = batchFiles.length
-      ? `${batchFiles.length} файл(ов) готово к обработке`
-      : 'или перетащите изображения сюда';
+    if (!batchFiles.length) {
+      label.textContent = 'или перетащите изображения сюда';
+      return;
+    }
+    const total = batchFiles.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
+    const model = batchModel();
+    const limit = model ? model.MAX_BATCH : 200;
+    label.textContent = `${batchFiles.length} файл(ов) · ${formatBytes(total)} · предел ${limit}`;
   }
 
   function setBatchFiles(files) {
-    batchFiles = Array.from(files || []).filter((file) => file && (file.type.startsWith('image/') || /\.(tif|tiff|bmp|png|jpe?g|webp)$/i.test(file.name))).slice(0, MAX_BATCH);
+    const model = batchModel();
+    if (!model) return;
+    const result = model.appendFiles(batchFiles, files);
+    batchFiles = result.files;
+    if (result.rejected.length) {
+      announce(`Не добавлено ${result.rejected.length} файл(ов): не изображения или превышен предел ${result.limit}.`, true);
+    } else if (result.duplicates) {
+      announce(`Пропущено дубликатов: ${result.duplicates}`);
+    }
+    renderBatchList();
     updateBatchCount();
   }
 
-  async function encodeForBatch(result, format, quality) {
-    const prepared = { width: result.width, height: result.height, data: result.data, hasAlpha: true };
-    if (format === 'png') return { bytes: await codec.encodePNG({ width: prepared.width, height: prepared.height, data: prepared.data, alpha: true, bitDepth: 8, dpi: null, icc: false, exif: false }), ext: 'png', mime: 'image/png' };
-    if (format === 'tiff') return { bytes: codec.encodeTIFF({ width: prepared.width, height: prepared.height, data: prepared.data, alpha: true, bitDepth: 8, dpi: null, icc: false }), ext: 'tif', mime: 'image/tiff' };
-    if (format === 'bmp') return { bytes: codec.encodeBMP({ width: prepared.width, height: prepared.height, data: prepared.data, dpi: null }), ext: 'bmp', mime: 'image/bmp' };
-    if (format === 'jpeg') {
-      prepared.data = compositeOver(prepared.data, prepared.width, prepared.height, '#ffffff');
+  function batchRowNode(row) {
+    const node = el('div', 'batch-row ' + (row.status === 'ok' ? 'ok' : row.status === 'cancel' ? 'cancel' : 'fail'));
+    node.append(
+      el('span', 'batch-row-name', row.name),
+      el('span', 'batch-row-meta', row.status === 'ok'
+        ? `${row.width}×${row.height} · ${formatBytes(row.bytes)} · ${row.ms} мс`
+        : (row.error || 'остановлено'))
+    );
+    return node;
+  }
+
+  async function encodeForBatch(result, plan) {
+    const format = plan.format;
+    const prepared = {
+      width: result.width,
+      height: result.height,
+      data: result.data,
+      hasAlpha: Boolean(plan.alpha)
+    };
+    if (format === 'jpeg' || (format === 'bmp' && plan.alphaRequested)) {
+      prepared.data = compositeOver(prepared.data, prepared.width, prepared.height, plan.background);
       prepared.hasAlpha = false;
     }
+    if (format === 'png') {
+      return {
+        bytes: await codec.encodePNG({
+          width: prepared.width, height: prepared.height, data: prepared.data,
+          alpha: prepared.hasAlpha, bitDepth: 8, dpi: plan.dpi, icc: false, exif: false
+        }),
+        ext: 'png', mime: 'image/png'
+      };
+    }
+    if (format === 'tiff') {
+      return {
+        bytes: codec.encodeTIFF({
+          width: prepared.width, height: prepared.height, data: prepared.data,
+          alpha: prepared.hasAlpha, bitDepth: 8, dpi: plan.dpi, icc: false
+        }),
+        ext: 'tif', mime: 'image/tiff'
+      };
+    }
+    if (format === 'bmp') {
+      return {
+        bytes: codec.encodeBMP({ width: prepared.width, height: prepared.height, data: prepared.data, dpi: plan.dpi }),
+        ext: 'bmp', mime: 'image/bmp'
+      };
+    }
     const canvas = canvasFromResult(prepared);
+    const mime = mimeFor(format);
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
+        canvas.width = 0;
+        canvas.height = 0;
         if (!blob) {
-          reject(new Error('Не удалось собрать файл'));
+          reject(new Error('Браузер не смог собрать файл'));
           return;
         }
-        blob.arrayBuffer().then((buffer) => resolve({ bytes: new Uint8Array(buffer), ext: extensionFor(format), mime: mimeFor(format) })).catch(reject);
-      }, mimeFor(format), clamp(Number(quality) / 100, 0.3, 1));
+        blob.arrayBuffer().then((buffer) => {
+          resolve({ bytes: new Uint8Array(buffer), ext: extensionFor(format), mime });
+        }).catch(reject);
+      }, mime, clamp((Number(plan.quality) || 92) / 100, 0.3, 1));
     });
   }
 
   function uniqueEntryName(name, ext, used) {
-    const base = String(name || 'image').replace(/\.[^.]+$/, '').replace(/[^\w\- ]+/g, '-').slice(0, 60) || 'image';
-    let candidate = `${base}.${ext}`;
+    const model = batchModel();
+    if (model) return model.uniqueEntryName(name, ext, used);
+    let candidate = `${String(name || 'image').replace(/\.[^.]+$/, '')}.${ext}`;
     let index = 2;
     while (used.has(candidate)) {
-      candidate = `${base}-${index}.${ext}`;
+      candidate = `${String(name || 'image').replace(/\.[^.]+$/, '')}-${index}.${ext}`;
       index += 1;
     }
     used.add(candidate);
@@ -3183,96 +3467,189 @@
   }
 
   async function runBatch() {
-    if (batchBusy || !batchFiles.length) {
+    if (batchBusy) {
+      batchCancel = true;
+      const startButton = $('#batchStart');
+      if (startButton) startButton.textContent = 'Останавливаю…';
+      return;
+    }
+    if (!batchFiles.length) {
       announce('Выберите файлы для пачки', true);
       return;
     }
-    const format = $('#batchFormat').value;
-    const quality = Number($('#batchQuality').value) || 92;
-    const steps = APP.serializePipeline();
+    const model = batchModel();
+    const plan = batchOutputPlan();
+    const format = plan.format;
+    const steps = batchSteps();
+    const prefix = String($('#batchPrefix') ? $('#batchPrefix').value : '').trim();
     batchBusy = true;
     batchCancel = false;
+    batchRows = [];
+    batchLastFailed = [];
     const startButton = $('#batchStart');
+    const retryButton = $('#batchRetry');
+    if (retryButton) retryButton.hidden = true;
     startButton.textContent = 'Остановить';
     $('#batchProgress').hidden = false;
+    $('#batchBar').style.width = '0%';
     $('#batchResults').innerHTML = '';
     const entries = [];
     const usedNames = new Set();
-    const rows = [];
-    let okCount = 0;
-    let failCount = 0;
+    const budget = model ? model.createBudget(model.MAX_TOTAL_BYTES) : null;
     const started = performance.now();
-    for (let index = 0; index < batchFiles.length; index += 1) {
-      if (batchCancel) break;
-      const file = batchFiles[index];
-      const fileStarted = performance.now();
-      $('#batchProgressText').textContent = `Файл ${index + 1} из ${batchFiles.length}: ${file.name}`;
-      $('#batchBar').style.width = `${Math.round((index / Math.max(1, batchFiles.length)) * 100)}%`;
-      try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const canvas = await decodeToCanvas(bytes, file.name, file.type);
-        if (canvas.width * canvas.height > APP.MAX_SOURCE_PIXELS) throw new Error('больше 50 Мп');
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        const source = context.getImageData(0, 0, canvas.width, canvas.height);
-        let result;
-        if (steps.length) {
-          try {
-            result = await APP.renderImageInWorker(source, steps, 1);
-          } catch (error) {
-            result = APP.renderDirect(source, steps, 1);
+
+    try {
+      for (let index = 0; index < batchFiles.length; index += 1) {
+        if (batchCancel) break;
+        const file = batchFiles[index];
+        const fileStarted = performance.now();
+        $('#batchProgressText').textContent = `Файл ${index + 1} из ${batchFiles.length}: ${file.name}`;
+        $('#batchBar').style.width = `${Math.round((index / Math.max(1, batchFiles.length)) * 100)}%`;
+        let canvas = null;
+        let result = null;
+        let tinted = null;
+        try {
+          const problem = model ? model.fileProblem(file) : null;
+          if (problem) throw new Error(problem);
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          if (batchCancel) throw new Error('остановлено пользователем');
+          canvas = await decodeToCanvas(bytes, file.name, file.type);
+          if (canvas.width * canvas.height > APP.MAX_SOURCE_PIXELS) throw new Error('больше 50 Мп');
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          const source = context.getImageData(0, 0, canvas.width, canvas.height);
+          // Пиксели уже скопированы в ImageData; полноразмерный canvas больше не нужен.
+          canvas.width = 0;
+          canvas.height = 0;
+          canvas = null;
+          if (steps.length) {
+            try {
+              result = await APP.renderImageInWorker(source, steps, 1);
+            } catch (error) {
+              result = APP.renderDirect(source, steps, 1);
+            }
+          } else {
+            result = { width: source.width, height: source.height, data: source.data };
           }
-        } else {
-          result = { width: source.width, height: source.height, data: source.data };
+          if (batchCancel) throw new Error('остановлено пользователем');
+          tinted = APP.applyTintTo(result);
+          result = null;
+          const encoded = await encodeForBatch(tinted, plan);
+          if (budget && !budget.add(encoded.bytes.length)) {
+            throw new Error(`предел пачки ${formatBytes(budget.limit)}: файл не вошёл в архив`);
+          }
+          const sourceStem = prefix ? `${prefix}-${file.name}` : file.name;
+          const entryName = uniqueEntryName(sourceStem, encoded.ext, usedNames);
+          entries.push({ name: `results/${entryName}`, data: encoded.bytes, compress: false });
+          const elapsed = Math.round(performance.now() - fileStarted);
+          const row = {
+            name: file.name, width: tinted.width, height: tinted.height,
+            status: 'ok', bytes: encoded.bytes.length, ms: elapsed, error: ''
+          };
+          batchRows.push(row);
+          $('#batchResults').appendChild(batchRowNode(row));
+        } catch (error) {
+          const cancelled = batchCancel || /остановлено пользователем/.test(error.message);
+          const row = {
+            name: file.name,
+            width: '',
+            height: '',
+            status: cancelled ? 'cancel' : 'error',
+            bytes: '',
+            ms: Math.round(performance.now() - fileStarted),
+            error: cancelled ? 'остановлено пользователем' : error.message
+          };
+          batchRows.push(row);
+          if (!cancelled) batchLastFailed.push(file);
+          $('#batchResults').appendChild(batchRowNode(row));
+          if (budget && /предел пачки/.test(error.message)) break;
+        } finally {
+          if (canvas) {
+            canvas.width = 0;
+            canvas.height = 0;
+          }
+          tinted = null;
         }
-        const tinted = APP.applyTintTo(result);
-        const encoded = await encodeForBatch(tinted, format, quality);
-        const entryName = uniqueEntryName(file.name, encoded.ext, usedNames);
-        entries.push({ name: `results/${entryName}`, data: encoded.bytes, compress: false });
-        okCount += 1;
-        const elapsed = Math.round(performance.now() - fileStarted);
-        rows.push({ name: file.name, width: tinted.width, height: tinted.height, status: 'ok', bytes: encoded.bytes.length, ms: elapsed, error: '' });
-      } catch (error) {
-        failCount += 1;
-        rows.push({ name: file.name, width: '', height: '', status: 'error', bytes: '', ms: Math.round(performance.now() - fileStarted), error: error.message });
+        $('#batchBar').style.width = `${Math.round(((index + 1) / Math.max(1, batchFiles.length)) * 100)}%`;
+        await new Promise((resolve) => setTimeout(resolve, 0));
       }
-      const row = el('div', 'batch-row ' + (rows[rows.length - 1].status === 'ok' ? 'ok' : 'fail'));
-      row.append(
-        el('span', '', rows[rows.length - 1].name),
-        el('span', '', rows[rows.length - 1].status === 'ok' ? `${rows[rows.length - 1].width}×${rows[rows.length - 1].height} · ${formatBytes(rows[rows.length - 1].bytes)}` : rows[rows.length - 1].error)
-      );
-      $('#batchResults').appendChild(row);
-      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      const summary = model ? model.summarize(batchRows) : {
+        ok: batchRows.filter((row) => row.status === 'ok').length,
+        failed: batchRows.filter((row) => row.status === 'error').length,
+        cancelled: batchRows.filter((row) => row.status === 'cancel').length,
+        bytes: entries.reduce((sum, entry) => sum + entry.data.length, 0),
+        ms: performance.now() - started
+      };
+      // Даже после отмены готовые файлы не выбрасываются: архив и отчёт уходят
+      // пользователю, а строки с ошибками видны в отчёте.
+      if (batchRows.length) {
+        if ($('#batchCsv').checked) {
+          const csv = model
+            ? model.reportCsv(batchRows)
+            : ['name;width;height;status;bytes;ms;error'].concat(batchRows.map((row) => [row.name, row.width, row.height, row.status, row.bytes, row.ms, row.error].join(';'))).join('\r\n');
+          entries.push({ name: 'report.csv', data: new TextEncoder().encode(csv), compress: true });
+          const text = [
+            model ? model.reportText(summary) : `Готово: ${summary.ok}, ошибок ${summary.failed}`,
+            '',
+            ...batchRows.map((row) => `${row.status === 'ok' ? '✓' : row.status === 'cancel' ? '■' : '✕'} ${row.name}${row.error ? ' — ' + row.error : ''}`)
+          ].join('\n');
+          entries.push({ name: 'report.txt', data: new TextEncoder().encode(text), compress: true });
+        }
+        try {
+          const zipBytes = await ZIP.write(entries);
+          downloadBytes(zipBytes, `${baseName()}-batch-${format}.zip`, 'application/zip');
+          announce(`${model ? model.reportText(summary, { prefix: 'Пачка' }) : 'Пачка'} · ${formatBytes(zipBytes.length)}`);
+        } catch (error) {
+          announce(`Не удалось собрать ZIP: ${error.message}`, true);
+        }
+      }
+      $('#batchProgressText').textContent = batchCancel
+        ? `Остановлено: ${summary.ok} готово, ${summary.failed} с ошибкой`
+        : `Готово: ${summary.ok} файлов, ошибок ${summary.failed}, ${((performance.now() - started) / 1000).toFixed(1)} с`;
+      $('#batchBar').style.width = '100%';
+    } finally {
+      entries.length = 0;
+      batchBusy = false;
+      batchCancel = false;
+      startButton.textContent = 'Обработать';
+      if (batchLastFailed.length && retryButton) {
+        retryButton.hidden = false;
+        retryButton.textContent = `Повторить ошибки (${batchLastFailed.length})`;
+      }
     }
-    if (!batchCancel && entries.length) {
-      if ($('#batchCsv').checked) {
-        const csv = ['\uFEFFname;width;height;status;bytes;ms;error'].concat(rows.map((row) => [
-          row.name, row.width, row.height, row.status, row.bytes, row.ms, String(row.error || '').replace(/;/g, ',')
-        ].join(';'))).join('\r\n');
-        entries.push({ name: 'report.csv', data: new TextEncoder().encode(csv), compress: true });
-      }
-      try {
-        const zipBytes = await ZIP.write(entries);
-        downloadBytes(zipBytes, `${baseName()}-batch-${format}.zip`, 'application/zip');
-        announce(`Пачка: ${okCount} готово, ${failCount} с ошибкой · ${formatBytes(zipBytes.length)}`);
-      } catch (error) {
-        announce(`Не удалось собрать ZIP: ${error.message}`, true);
-      }
-    }
-    $('#batchProgressText').textContent = batchCancel
-      ? `Остановлено: ${okCount} готово, ${failCount} с ошибкой`
-      : `Готово: ${okCount} файлов, ошибок ${failCount}, ${((performance.now() - started) / 1000).toFixed(1)} с`;
-    $('#batchBar').style.width = '100%';
-    batchBusy = false;
-    startButton.textContent = 'Обработать';
+  }
+
+  function retryFailedBatch() {
+    if (batchBusy || !batchLastFailed.length) return;
+    batchFiles = batchLastFailed.slice();
+    batchLastFailed = [];
+    const retryButton = $('#batchRetry');
+    if (retryButton) retryButton.hidden = true;
+    $('#batchResults').innerHTML = '';
+    $('#batchProgressText').textContent = 'Повтор проблемных файлов';
+    renderBatchList();
+    updateBatchCount();
+    runBatch();
   }
 
   function openBatch() {
+    if (batchBusy) return;
     const dialog = $('#batchDialog');
-    batchFiles = [];
+    fillBatchPipelines();
+    if (currentExportSettings) {
+      if ($('#batchDpi') && currentExportSettings.dpi) $('#batchDpi').value = String(currentExportSettings.dpi);
+      if ($('#batchAlpha') && currentExportSettings.alpha) $('#batchAlpha').value = currentExportSettings.alpha;
+      if ($('#batchBackground') && currentExportSettings.background) $('#batchBackground').value = currentExportSettings.background;
+    }
+    renderBatchList();
     updateBatchCount();
-    $('#batchResults').innerHTML = '';
-    $('#batchProgressText').textContent = 'Готов к запуску';
-    $('#batchProgress').hidden = true;
+    if (!batchRows.length) {
+      $('#batchResults').innerHTML = '';
+      $('#batchProgressText').textContent = 'Готов к запуску';
+      $('#batchProgress').hidden = true;
+    }
+    const retryButton = $('#batchRetry');
+    if (retryButton) retryButton.hidden = !batchLastFailed.length;
     openModal(dialog);
   }
 
@@ -3283,20 +3660,26 @@
       return;
     }
     $('#presetName').value = activePresetLabel() || 'Мой пресет';
+    fillPresetCategories();
     const dialog = $('#presetDialog');
     openModal(dialog);
   }
 
   function activePresetLabel() {
-    const key = Object.keys(APP.PRESETS).find((entry) => {
-      const preset = APP.PRESETS[entry];
-      if (!preset) return false;
-      return JSON.stringify(preset.raw || preset.steps) === JSON.stringify(APP.serializePipeline().map((step) => ({
-        effect: step.effect,
-        params: step.params
-      }))) && Boolean(preset.raw);
-    });
-    return key ? APP.PRESETS[key].label : '';
+    const key = APP.activePresetKey ? APP.activePresetKey() : null;
+    const presets = APP.allPresets ? APP.allPresets() : APP.PRESETS;
+    return key && presets[key] ? presets[key].label : '';
+  }
+
+  function fillPresetCategories() {
+    const select = $('#presetCategory');
+    if (!select) return;
+    const model = window.DSA_PRESETS_MODEL;
+    const presets = APP.allPresets ? APP.allPresets() : APP.PRESETS;
+    const categories = model ? model.categories(presets) : [];
+    const list = ['Мои пресеты'].concat(categories.filter((name) => name !== 'Мои пресеты'));
+    select.innerHTML = list.map((name) => `<option value="${APP.escapeHtml(name)}">${APP.escapeHtml(name)}</option>`).join('');
+    select.value = 'Мои пресеты';
   }
 
   function savePresetNow() {
@@ -3305,21 +3688,23 @@
       announce('Введите название пресета', true);
       return;
     }
-    const raw = APP.serializePipeline();
-    const globalMask = APP.serializeGlobalMask();
-    const id = 'u' + Date.now().toString(36);
-    state.customPresets[id] = { label: name, raw, global_mask: globalMask };
-    persistPresets();
-    APP.PRESETS['custom:' + id] = {
-      label: name,
-      steps: raw.map((step) => [step.effect, step.params]),
-      raw,
-      globalMask
-    };
-    APP.renderPresets();
-    announce(`Пресет сохранён: ${name}`);
-    const dialog = $('#presetDialog');
-    if (dialog && dialog.open) dialog.close();
+    const category = $('#presetCategory') ? $('#presetCategory').value : 'Мои пресеты';
+    try {
+      APP.addCustomPreset({
+        label: name,
+        category,
+        raw: APP.serializePipeline(),
+        global_mask: APP.serializeGlobalMask()
+      });
+      refreshCustomPresets();
+      APP.renderPresets();
+      if (state.libraryMode === 'presets' && APP.renderPresetGallery) APP.renderPresetGallery();
+      announce(`Пресет сохранён: ${name}`);
+      const dialog = $('#presetDialog');
+      if (dialog && dialog.open) dialog.close();
+    } catch (error) {
+      announce(`Не удалось сохранить пресет: ${error.message}`, true);
+    }
   }
 
   /* ------------------------------------------------------------- мобильное */
@@ -3343,28 +3728,63 @@
     if (!node) return;
     openSheetName = name;
     node.dataset.open = '1';
+    node.inert = false;
+    // На телефоне лист ведёт себя как модальный диалог: подложка перекрывает
+    // содержимое, фокус уходит внутрь, закрытие возвращает его на вкладку.
+    node.setAttribute('role', 'dialog');
+    node.setAttribute('aria-modal', 'true');
+    if (document.activeElement && document.activeElement.closest('#tabbar')) sheetOpener = document.activeElement;
+    const backdropEl = $('#sheetBackdrop');
+    if (backdropEl) backdropEl.setAttribute('aria-hidden', 'true');
     const backdrop = $('#sheetBackdrop');
     if (backdrop) {
       backdrop.hidden = false;
       requestAnimationFrame(() => { backdrop.dataset.open = '1'; });
     }
     if (name === 'sidebar') updateTabs('project');
+    // Открытый лист не должен закрывать холст целиком: сообщаем каркасу его
+    // высоту, и #canvasStage ужимается до свободной полосы над листом.
+    requestAnimationFrame(() => fitCanvasAboveSheet(node));
     const first = node.querySelector('button, input, select, [tabindex]');
     if (first && name === 'sidebar') setTimeout(() => first.focus({ preventScroll: true }), 120);
   }
 
+  function fitCanvasAboveSheet(node) {
+    if (!node) return;
+    const height = Math.round(node.getBoundingClientRect().height);
+    document.body.classList.add('sheet-open');
+    document.documentElement.style.setProperty('--sheet-open-h', `${height}px`);
+    if (APP.applyZoom) APP.applyZoom();
+    if (window.DSMASK && window.DSMASK.drawOverlay) window.DSMASK.drawOverlay();
+  }
+
   function closeSheet(silent) {
+    const wasOpen = openSheetName;
     if (openSheetName) {
       const node = openSheetName === 'sidebar' ? $('#sidebar') : $('#inspector');
-      if (node) delete node.dataset.open;
+      if (node) {
+        delete node.dataset.open;
+        node.setAttribute('role', 'complementary');
+        node.removeAttribute('aria-modal');
+      }
+      if (node && isMobile()) node.inert = true;
     }
     openSheetName = null;
+    document.body.classList.remove('sheet-open');
+    document.documentElement.style.removeProperty('--sheet-open-h');
     const backdrop = $('#sheetBackdrop');
     if (backdrop) {
       delete backdrop.dataset.open;
       backdrop.hidden = true;
     }
-    if (!silent) updateTabs(state.page);
+    if (!silent) {
+      updateTabs(state.page);
+      if (wasOpen && sheetOpener && sheetOpener.isConnected) {
+        sheetOpener.focus({ preventScroll: true });
+      }
+    }
+    if (wasOpen && APP.applyZoom) APP.applyZoom();
+    sheetOpener = null;
   }
 
   function bindSheets() {
@@ -3386,6 +3806,29 @@
     });
     const backdrop = $('#sheetBackdrop');
     if (backdrop) backdrop.addEventListener('click', () => closeSheet());
+    // Фокус не должен уходить за пределы открытого модального листа.
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || !openSheetName) return;
+      const node = openSheetName === 'sidebar' ? $('#sidebar') : $('#inspector');
+      if (!node) return;
+      const focusables = $$('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', node)
+        .filter((el) => !el.disabled && el.getClientRects().length && el.getAttribute('aria-hidden') !== 'true');
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!node.contains(document.activeElement)) {
+        event.preventDefault();
+        first.focus();
+        return;
+      }
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
     $$('.sheet-handle').forEach((handle) => {
       handle.addEventListener('click', () => closeSheet());
       handle.addEventListener('keydown', (event) => {
@@ -3421,11 +3864,26 @@
     });
     const media = window.matchMedia('(max-width: 900px)');
     const onChange = () => {
-      if (!media.matches) closeSheet(true);
-      else closeSheet(true);
+      closeSheet(true);
+      syncSheetsA11y();
     };
     if (media.addEventListener) media.addEventListener('change', onChange);
     else if (media.addListener) media.addListener(onChange);
+    syncSheetsA11y();
+  }
+
+  /* Закрытые нижние листы остаются в DOM (их уводит transform). Без inert они
+   * держат в себе Tab и озвучиваются скринридером, хотя визуально скрыты. */
+  function syncSheetsA11y() {
+    const mobile = isMobile();
+    [$('#inspector'), $('#sidebar')].forEach((node) => {
+      if (!node) return;
+      node.inert = mobile && node.dataset.open !== '1';
+    });
+    if (!mobile) {
+      document.body.classList.remove('sheet-open');
+      document.documentElement.style.removeProperty('--sheet-open-h');
+    }
   }
 
   function initTouchCanvas() {
@@ -3540,6 +3998,8 @@
       });
     }
     $('#projectClose').addEventListener('click', () => $('#projectDialog').close());
+    const issueClose = $('#projectIssueClose');
+    if (issueClose) issueClose.addEventListener('click', () => $('#projectIssueDialog').close());
     $('#pipelineSaveJson').addEventListener('click', () => APP.saveProject());
     $('#pipelineLoadJson').addEventListener('click', () => $('#projectInput').click());
     $('#clearRecent').addEventListener('click', async () => {
@@ -3597,26 +4057,49 @@
     $('#batchQuality').addEventListener('input', () => {
       $('#batchQualityValue').textContent = $('#batchQuality').value;
     });
-    $('#batchStart').addEventListener('click', () => {
-      if (batchBusy) {
-        batchCancel = true;
-        return;
-      }
-      runBatch();
-    });
+    $('#batchStart').addEventListener('click', () => runBatch());
+    const retryButton = $('#batchRetry');
+    if (retryButton) retryButton.addEventListener('click', retryFailedBatch);
     $('#batchClose').addEventListener('click', () => {
       if (batchBusy) {
         batchCancel = true;
+        announce('Пачка остановится после текущего файла; готовые файлы войдут в архив.');
         return;
       }
       $('#batchDialog').close();
     });
-    const syncBatchQuality = () => {
-      const quality = ['jpeg', 'webp'].includes($('#batchFormat').value);
+    const batchList = $('#batchList');
+    if (batchList) {
+      batchList.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-batch-remove]');
+        if (!remove || batchBusy) return;
+        const model = batchModel();
+        batchFiles = model ? model.removeFile(batchFiles, Number(remove.dataset.batchRemove)) : batchFiles;
+        renderBatchList();
+        updateBatchCount();
+      });
+    }
+    const syncBatchFormat = () => {
+      const format = $('#batchFormat').value;
+      const quality = ['jpeg', 'webp'].includes(format);
       $('#batchQualityField').hidden = !quality;
+      if ($('#batchDpi')) {
+        $('#batchDpi').disabled = format === 'webp';
+        $('#batchDpi').title = format === 'webp' ? 'WebP не хранит DPI' : '';
+      }
+      const alpha = $('#batchAlpha');
+      if (alpha) {
+        alpha.disabled = format === 'jpeg' || format === 'bmp';
+        if (alpha.disabled) alpha.value = 'background';
+      }
+      const background = $('#batchBackground');
+      if (background) {
+        background.disabled = alpha ? alpha.value === 'keep' && !alpha.disabled : false;
+      }
     };
-    $('#batchFormat').addEventListener('change', syncBatchQuality);
-    syncBatchQuality();
+    $('#batchFormat').addEventListener('change', syncBatchFormat);
+    if ($('#batchAlpha')) $('#batchAlpha').addEventListener('change', syncBatchFormat);
+    syncBatchFormat();
 
     $('#savePresetBtn').addEventListener('click', openPresetDialog);
     wirePackButtons();
@@ -3625,6 +4108,7 @@
     $('#presetSearch').addEventListener('input', (event) => {
       state.presetQuery = event.target.value;
       APP.renderPresets();
+      if (state.libraryMode === 'presets' && APP.renderPresetGallery) APP.renderPresetGallery();
     });
 
     $('#exportConfirm').addEventListener('click', runExport);
@@ -3635,7 +4119,9 @@
       markExportPreset(null);
       updateExportFields();
     };
-    ['#exportFormat', '#exportDepth', '#exportAlpha', '#exportIcc', '#exportExif', '#exportDpiSource'].forEach((selector) => {
+    ['#exportFormat', '#exportDepth', '#exportAlpha', '#exportIcc', '#exportExif', '#exportDpiSource',
+      '#exportChannels', '#exportBlack', '#exportSvgMode', '#exportSvgColors',
+      '#exportSvgSimplify', '#exportSvgMinRegion'].forEach((selector) => {
       const node = $(selector);
       if (node) node.addEventListener('change', manualExportChange);
     });
@@ -3823,6 +4309,7 @@
     addRecentEffect,
     saveProjectDialog: openProjectDialog,
     openProjectDialog,
+    openPresetDialog,
     loadProjectFile,
     newProject,
     openBatch,

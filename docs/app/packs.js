@@ -22,22 +22,24 @@
 
   const cleanLabel = (value) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim().slice(0, MAX_LABEL);
 
-  function cleanStep(step) {
+  function cleanStep(step, knownEffects) {
     if (!step || typeof step !== 'object') return null;
     const effect = String(step.effect || '');
     if (!effect) return null;
+    if (Array.isArray(knownEffects) && knownEffects.length && knownEffects.indexOf(effect) < 0) return null;
     const params = step.params && typeof step.params === 'object' ? step.params : {};
     return Object.assign({}, step, { effect, params });
   }
 
-  function cleanPreset(preset) {
+  function cleanPreset(preset, knownEffects) {
     if (!preset || typeof preset !== 'object') return null;
     const label = cleanLabel(preset.label);
     if (!label) return null;
-    const raw = Array.isArray(preset.raw) ? preset.raw.map(cleanStep).filter(Boolean) : [];
+    const raw = Array.isArray(preset.raw) ? preset.raw.map((step) => cleanStep(step, knownEffects)).filter(Boolean) : [];
     if (!raw.length) return null;
     return {
       label,
+      category: cleanLabel(preset.category),
       raw,
       global_mask: preset.global_mask || preset.globalMask || null
     };
@@ -69,7 +71,11 @@
   }
 
   /* Разбирает пак. Возвращает { presets: {id: {label, raw}}, skipped }. */
-  function parsePack(text) {
+  function parsePack(text, options) {
+    const opts = options || {};
+    if (String(text || '').length > (opts.maxBytes || 2 * 1024 * 1024)) {
+      throw PackError('Файл слишком большой для пака пресетов (предел 2 МБ)');
+    }
     let data;
     try {
       data = JSON.parse(String(text || ''));
@@ -87,7 +93,7 @@
     let skipped = 0;
     let count = 0;
     for (const [id, preset] of Object.entries(source)) {
-      const clean = cleanPreset(preset);
+      const clean = cleanPreset(preset, opts.effects);
       if (!clean || count >= MAX_PRESETS) {
         skipped += 1;
         continue;
@@ -120,7 +126,7 @@
       while (usedIds.has(newId)) newId = `${newId}x`;
       usedIds.add(newId);
       taken.add(label.toLowerCase());
-      base[newId] = { label, raw: preset.raw, global_mask: preset.global_mask || null };
+      base[newId] = { label, category: preset.category || '', raw: preset.raw, global_mask: preset.global_mask || null };
       added += 1;
     }
     return { presets: base, added, renamed };

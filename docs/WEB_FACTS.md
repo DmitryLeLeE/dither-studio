@@ -18,8 +18,8 @@
 | Темы оформления | 1 | `docs/app/app.js` (`const THEMES`) |
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
-| Модулей в `docs/app/index.html` | 23 | теги `<script src>` |
-| Файлов веб-тестов | 22 | `tests/web/*.test.cjs` |
+| Модулей в `docs/app/index.html` | 26 | теги `<script src>` |
+| Файлов веб-тестов | 25 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
@@ -79,7 +79,7 @@
 | `codec.js` | PNG / TIFF / BMP (+ чтение JPEG, WebP) | `sniff`, `srgbICC`, `encodePNG`, `encodeTIFF`, `encodeBMP`, `decodePNG`, `decodeTIFF`, `decodeBMP`, `exifOrientation1`, `estimateBytes` |
 | `vector.js` | SVG Режимы: `region`, `pixel`, `shape`. | `MODES`, `MAX_ELEMENTS`, `VectorError`, `defaults`, `imageToSvg` |
 | `pdf.js` | PDF | `buildPdf`, `flattenToRgb`, `toGray`, `points`, `PdfError` |
-| `separations.js` | PNG-пластины CMYK/RGB + отчёт Режимы: `none`, `cmyk`, `rgb`. | `MODES`, `separate`, `separateCmyk`, `separateRgb`, `coverage`, `reportText` |
+| `separations.js` | PNG-пластины CMYK/RGB + отчёт Режимы: `none`, `cmyk`, `rgb`. | `MODES`, `separate`, `separateCmyk`, `separateRgb`, `coverage`, `tac`, `reportText` |
 | `timeline.js` | кадры анимации (keyframes) | `open`, `evalTrack`, `ease` |
 
 ## Карта модулей
@@ -101,6 +101,9 @@
 | `docs/app/masklib.js` | библиотека масок. |
 | `docs/app/preset-gallery.js` | геометрия и выборка для галереи пресетов. |
 | `docs/app/packs.js` | паки пресетов: экспорт и импорт списком. |
+| `docs/app/presets-model.js` | единая модель пресетов. |
+| `docs/app/export-plan.js` | план экспорта: что формат реально умеет. |
+| `docs/app/batch-model.js` | модель пакетной обработки. |
 | `docs/app/project-repair.js` | починка повреждённых проектов .dstudio (JSON). |
 | `docs/app/separations.js` | разделение на каналы (печатные формы). |
 | `docs/app/pdf.js` | запись PDF. |
@@ -117,24 +120,27 @@
 | Файл | Случаев | Утверждений | Роль |
 |---|---:|---:|---|
 | `algorithms.test.cjs` | 21 | 55 | Node tests for the browser algorithm core. They do not need a DOM or npm |
-| `cache.test.cjs` | 11 | 23 | Кэш префиксов pipeline: сколько шагов можно не пересчитывать. |
+| `batch-model.test.cjs` | 11 | 40 | Пакетная обработка: очередь с добавлением, имена без потери кириллицы, отчёт и бюджет памяти. |
+| `cache.test.cjs` | 15 | 41 | Кэш префиксов pipeline: сколько шагов можно не пересчитывать. |
 | `chars.test.cjs` | 10 | 24 | «Печать символами» (pattern.chars) — глифы 5×7, плотность следует за тоном. |
 | `codec.test.cjs` | 20 | 144 | Node tests for the browser image codec in docs/app/codec.js. |
 | `compare.test.cjs` | 8 | 31 | Сравнение «до/после»: разница по каналам и статистика. |
 | `docs-facts.test.cjs` | 14 | 31 | Факты о веб-версии не должны расходиться с кодом и документацией. |
 | `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |
+| `export-plan.test.cjs` | 10 | 59 | План экспорта: матрица «формат × параметр», оценка размера, физический размер, предупреждения и SVG-пределы. |
 | `histogram.test.cjs` | 17 | 47 | Гистограмма, автоуровни и эффект «Уровни». |
 | `layers.test.cjs` | 26 | 0 | Node tests for the step layers added to the web engine: opacity, blend modes, region masks and the wave/line distortion. No DOM, no npm |
 | `masklib.test.cjs` | 31 | 90 | Библиотека масок: несколько масок, привязка к шагам, миграция проектов. |
-| `packs.test.cjs` | 9 | 33 | Паки пресетов: сборка, разбор, слияние и защита от мусора. |
-| `palettes.test.cjs` | 14 | 38 | Палитры веб-версии: извлечение из изображения (median cut) и импорт GPL/hex. |
+| `packs.test.cjs` | 11 | 38 | Паки пресетов: сборка, разбор, слияние и защита от мусора. |
+| `palettes.test.cjs` | 16 | 45 | Палитры веб-версии: извлечение из изображения (median cut) и импорт GPL/hex. |
 | `parity.test.cjs` | 9 | 24 | Desktop/web parity guard. |
 | `pattern.test.cjs` | 10 | 29 | Штриховка (pattern.crosshatch) — первый эффект, которого пока нет в Windows-сборке. Проверяем не «не падает», а физику: белое — бумага, чёрное — сплошная краска… |
 | `pdf.test.cjs` | — | 30 | Запись PDF: структура, xref, размер страницы, сжатие и распаковка обратно. |
 | `preset-gallery.test.cjs` | 14 | 37 | Галерея пресетов: геометрия плиток, обрезка и фильтрация. |
-| `project-repair.test.cjs` | 17 | 44 | Починка повреждённых проектов .dstudio. |
-| `project.test.cjs` | 12 | 179 | Node tests for the browser .dstudio project module (zip.js + project.js). |
-| `separations.test.cjs` | 13 | 47 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
+| `presets-model.test.cjs` | 12 | 43 | Единая модель пресетов: миграция двух старых форматов, фильтры и подпись. |
+| `project-repair.test.cjs` | 18 | 50 | Починка повреждённых проектов .dstudio. |
+| `project.test.cjs` | 15 | 189 | Node tests for the browser .dstudio project module (zip.js + project.js). |
+| `separations.test.cjs` | 16 | 59 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
 | `thumbs.test.cjs` | 9 | 25 | Миниатюры эффектов в веб-версии: демо-картинка, рендер, отсутствие пустых миниатюр у всех эффектов, различимость и детерминизм. |
 | `tint.test.cjs` | 6 | 14 | Global tint math in the browser build (docs/app/tint.js). |
 | `vector.test.cjs` | 11 | 30 | Векторный экспорт SVG в веб-версии: геометрия, дыры, структура, лимиты. |

@@ -1,0 +1,1296 @@
+{
+ "passed": 123,
+ "failed": 0,
+ "skipped": 0,
+ "checks": [
+  {
+   "name": "1920x1080: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=1920/1920"
+  },
+  {
+   "name": "1920x1080: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 396, 'y': 157, 'w': 1168, 'h': 779, 'right': 1564, 'bottom': 936, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1920x1080: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "1920x1080: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "1920x1080: кнопки «Экспорт» и «Открыть» видны",
+   "ok": true,
+   "detail": "{'x': 1698, 'y': 10, 'w': 73, 'h': 32, 'right': 1771, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1920x1080: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 650, 'y': 193, 'w': 620, 'h': 693, 'right': 1270, 'bottom': 887, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "1920x1080: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "1600x900: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=1600/1600"
+  },
+  {
+   "name": "1600x900: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 396, 'y': 174, 'w': 848, 'h': 565, 'right': 1244, 'bottom': 739, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1600x900: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "1600x900: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "1600x900: кнопки «Экспорт» и «Открыть» видны",
+   "ok": true,
+   "detail": "{'x': 1378, 'y': 10, 'w': 73, 'h': 32, 'right': 1451, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1600x900: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 490, 'y': 103, 'w': 620, 'h': 693, 'right': 1110, 'bottom': 797, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "1600x900: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "1366x768: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=1366/1366"
+  },
+  {
+   "name": "1366x768: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 396, 'y': 186, 'w': 614, 'h': 409, 'right': 1010, 'bottom': 595, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1366x768: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "1366x768: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "1366x768: кнопки «Экспорт» и «Открыть» видны",
+   "ok": true,
+   "detail": "{'x': 1144, 'y': 10, 'w': 73, 'h': 32, 'right': 1217, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1366x768: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 373, 'y': 46, 'w': 620, 'h': 676, 'right': 993, 'bottom': 722, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "1366x768: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "1024x768: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=1024/1024"
+  },
+  {
+   "name": "1024x768: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 92, 'y': 184, 'w': 620, 'h': 413, 'right': 712, 'bottom': 597, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1024x768: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "1024x768: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "1024x768: кнопки «Экспорт» и «Открыть» видны",
+   "ok": true,
+   "detail": "{'x': 802, 'y': 10, 'w': 73, 'h': 32, 'right': 875, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "1024x768: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 202, 'y': 46, 'w': 620, 'h': 676, 'right': 822, 'bottom': 722, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "1024x768: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "768x1024: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=768/768"
+  },
+  {
+   "name": "768x1024: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 12, 'y': 249, 'w': 744, 'h': 496, 'right': 756, 'bottom': 745, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "768x1024: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "768x1024: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "768x1024: нижний таббар на месте",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 966, 'w': 768, 'h': 58, 'right': 768, 'bottom': 1024, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "768x1024: лист «Параметры» открылся",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 486, 'w': 768, 'h': 480, 'right': 768, 'bottom': 966, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "768x1024: холст целиком выше листа",
+   "ok": true,
+   "detail": "canvasBottom=444 sheetTop=486 visible=1 canvas={'x': 142, 'y': 121, 'w': 485, 'h': 323, 'right': 627, 'bottom': 444, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "768x1024: открытый лист — dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "768x1024: фокус не выходит из открытого листа",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "768x1024: Escape закрывает лист и возвращает фокус",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "768x1024: лист «Проект» виден",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 486, 'w': 768, 'h': 480, 'right': 768, 'bottom': 966, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "768x1024: закрытые листы inert и не держат Tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "768x1024: pinch zoom увеличивает масштаб",
+   "ok": true,
+   "detail": "{'before': 0.62, 'after': 2.6039999999999996}"
+  },
+  {
+   "name": "768x1024: маска открывается и инструменты на месте",
+   "ok": true,
+   "detail": "{'open': True, 'tools': 7, 'visible': True, 'active': True}"
+  },
+  {
+   "name": "768x1024: экспорт доступен с телефона",
+   "ok": true,
+   "detail": "{'open': True, 'confirm': True, 'fits': True}"
+  },
+  {
+   "name": "768x1024: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 156, 'w': 768, 'h': 868, 'right': 768, 'bottom': 1024, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "768x1024: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "430x932: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=430/430"
+  },
+  {
+   "name": "430x932: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 12, 'y': 320, 'w': 406, 'h': 271, 'right': 418, 'bottom': 591, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "430x932: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "430x932: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "430x932: нижний таббар на месте",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 874, 'w': 430, 'h': 58, 'right': 430, 'bottom': 932, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "430x932: лист «Параметры» открылся",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 394, 'w': 430, 'h': 480, 'right': 430, 'bottom': 874, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "430x932: холст целиком выше листа",
+   "ok": true,
+   "detail": "canvasBottom=352 sheetTop=394 visible=1 canvas={'x': 49, 'y': 130, 'w': 333, 'h': 222, 'right': 382, 'bottom': 352, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "430x932: открытый лист — dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "430x932: фокус не выходит из открытого листа",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "430x932: Escape закрывает лист и возвращает фокус",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "430x932: лист «Проект» виден",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 394, 'w': 430, 'h': 480, 'right': 430, 'bottom': 874, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "430x932: закрытые листы inert и не держат Tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "430x932: pinch zoom увеличивает масштаб",
+   "ok": true,
+   "detail": "{'before': 0.3383333333333333, 'after': 1.421}"
+  },
+  {
+   "name": "430x932: маска открывается и инструменты на месте",
+   "ok": true,
+   "detail": "{'open': True, 'tools': 7, 'visible': True, 'active': True}"
+  },
+  {
+   "name": "430x932: экспорт доступен с телефона",
+   "ok": true,
+   "detail": "{'open': True, 'confirm': True, 'fits': True}"
+  },
+  {
+   "name": "430x932: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 24, 'w': 430, 'h': 908, 'right': 430, 'bottom': 932, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "430x932: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "390x844: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=390/390"
+  },
+  {
+   "name": "390x844: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 12, 'y': 289, 'w': 366, 'h': 244, 'right': 378, 'bottom': 533, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "390x844: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "390x844: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "390x844: нижний таббар на месте",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 786, 'w': 390, 'h': 58, 'right': 390, 'bottom': 844, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "390x844: лист «Параметры» открылся",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 322, 'w': 390, 'h': 464, 'right': 390, 'bottom': 786, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "390x844: холст целиком выше листа",
+   "ok": true,
+   "detail": "canvasBottom=280 sheetTop=322 visible=1 canvas={'x': 83, 'y': 130, 'w': 225, 'h': 150, 'right': 308, 'bottom': 280, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "390x844: открытый лист — dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844: фокус не выходит из открытого листа",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844: Escape закрывает лист и возвращает фокус",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844: лист «Проект» виден",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 322, 'w': 390, 'h': 464, 'right': 390, 'bottom': 786, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "390x844: закрытые листы inert и не держат Tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "390x844: pinch zoom увеличивает масштаб",
+   "ok": true,
+   "detail": "{'before': 0.305, 'after': 1.2809999999999995}"
+  },
+  {
+   "name": "390x844: маска открывается и инструменты на месте",
+   "ok": true,
+   "detail": "{'open': True, 'tools': 7, 'visible': True, 'active': True}"
+  },
+  {
+   "name": "390x844: экспорт доступен с телефона",
+   "ok": true,
+   "detail": "{'open': True, 'confirm': True, 'fits': True}"
+  },
+  {
+   "name": "390x844: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 24, 'w': 390, 'h': 820, 'right': 390, 'bottom': 844, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "390x844: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "375x812: нет горизонтального переполнения",
+   "ok": true,
+   "detail": "overflow=0 scrollWidth=375/375"
+  },
+  {
+   "name": "375x812: холст виден и не обрезан",
+   "ok": true,
+   "detail": "visible=1 canvas={'x': 12, 'y': 278, 'w': 351, 'h': 234, 'right': 363, 'bottom': 512, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "375x812: подписи не обрезаны",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "375x812: тап-таргеты ≥ 24 px",
+   "ok": true,
+   "detail": "small=0 []"
+  },
+  {
+   "name": "375x812: нижний таббар на месте",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 754, 'w': 375, 'h': 58, 'right': 375, 'bottom': 812, 'display': 'flex', 'visibility': 'visible'}"
+  },
+  {
+   "name": "375x812: лист «Параметры» открылся",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 307, 'w': 375, 'h': 447, 'right': 375, 'bottom': 754, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "375x812: холст целиком выше листа",
+   "ok": true,
+   "detail": "canvasBottom=265 sheetTop=307 visible=1 canvas={'x': 86, 'y': 130, 'w': 203, 'h': 135, 'right': 289, 'bottom': 265, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "375x812: открытый лист — dialog",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "375x812: фокус не выходит из открытого листа",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "375x812: Escape закрывает лист и возвращает фокус",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "375x812: лист «Проект» виден",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 307, 'w': 375, 'h': 447, 'right': 375, 'bottom': 754, 'display': 'block', 'visibility': 'visible'}"
+  },
+  {
+   "name": "375x812: закрытые листы inert и не держат Tab",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "375x812: pinch zoom увеличивает масштаб",
+   "ok": true,
+   "detail": "{'before': 0.2925, 'after': 1.2285}"
+  },
+  {
+   "name": "375x812: маска открывается и инструменты на месте",
+   "ok": true,
+   "detail": "{'open': True, 'tools': 7, 'visible': True, 'active': True}"
+  },
+  {
+   "name": "375x812: экспорт доступен с телефона",
+   "ok": true,
+   "detail": "{'open': True, 'confirm': True, 'fits': True}"
+  },
+  {
+   "name": "375x812: диалог экспорта вписан в экран",
+   "ok": true,
+   "detail": "{'x': 0, 'y': 24, 'w': 375, 'h': 788, 'right': 375, 'bottom': 812, 'fits': True, 'scrolls': False}"
+  },
+  {
+   "name": "375x812: консоль без ошибок",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "A11y: у диалогов есть доступные имена",
+   "ok": true,
+   "detail": "[{\"id\": \"exportDialog\", \"label\": \"exportTitle\", \"resolved\": true}, {\"id\": \"projectDialog\", \"label\": \"projectTitle\", \"resolved\": true}, {\"id\": \"batchDialog\", \"label\": \"batchTitle\", \"resolved\": true}, {\"id\": \"presetDialog\", \"label\": \"presetTitle\", \"resolved\": true}, {\"id\": \"recoveryDialog\", \"label\": \"recoveryTitle\", \"resolved\": true}]"
+  },
+  {
+   "name": "A11y: статус — live-регион, прогресс — progressbar",
+   "ok": true,
+   "detail": "{\"live\": \"polite\", \"role\": \"status\", \"progressRole\": \"progressbar\", \"progressMin\": \"0\", \"progressMax\": \"100\"}"
+  },
+  {
+   "name": "A11y: ошибка объявляется assertive",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "A11y: у ползунков aria-valuetext совпадает с экраном",
+   "ok": true,
+   "detail": "[{\"label\": \"Непрозрачность шага\", \"valueText\": \"100 %\", \"shown\": \"100%\"}, {\"label\": \"Дрожание, px\", \"valueText\": \"2.5\", \"shown\": \"2.5\"}, {\"label\": \"Сдвиг цвета, px\", \"valueText\": \"3.5\", \"shown\": \"3.5\"}]"
+  },
+  {
+   "name": "A11y: у сплиттера есть значение и зона нажатия",
+   "ok": true,
+   "detail": "{'w': 25, 'now': '304', 'min': '240', 'max': '460'}"
+  },
+  {
+   "name": "A11y: фокус видим с клавиатуры",
+   "ok": true,
+   "detail": "{'tag': 'A', 'id': '', 'outline': 'none', 'shadow': 'rgb(252, 250, 251) 0px 0px 0px 2px, rgb(166, 43, 88) 0px 0px 0px 4px', 'focused': True}"
+  },
+  {
+   "name": "A11y: граница поля ввода задана (3:1 проверяется статически)",
+   "ok": true,
+   "detail": "{'border': 'rgb(154, 133, 141)', 'background': 'rgb(246, 241, 243)'}"
+  },
+  {
+   "name": "i18n: в EN нет русского текста и подписей",
+   "ok": true,
+   "detail": "{}"
+  },
+  {
+   "name": "i18n: мобильный лист в EN без русского",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "i18n: EN-подписи не обрезаны на 390 px",
+   "ok": true,
+   "detail": "clipped=0"
+  },
+  {
+   "name": "Perf: первое превью посчитано worker'ом",
+   "ok": true,
+   "detail": "3 шага · 146 мс · Web Worker | 1200 × 800 | 57% | Живой | 146 мс | Web Worker | локально"
+  },
+  {
+   "name": "Perf: повторный рендер берёт весь кэш",
+   "ok": true,
+   "detail": "3 шага · 1 мс · Web Worker · кэш: 3 из 3 шагов | 1200 × 800 | 57% | Живой | 1 мс | Web Worker | локально"
+  },
+  {
+   "name": "Perf: повторный рендер быстрее 120 мс",
+   "ok": true,
+   "detail": "{'ms': 47}"
+  },
+  {
+   "name": "Perf: правка последнего параметра считает только хвост",
+   "ok": true,
+   "detail": "3 шага · 14 мс · Web Worker · кэш: 2 из 3 шагов"
+  },
+  {
+   "name": "Worker: шесть быстрых правок не считают шесть кадров",
+   "ok": true,
+   "detail": "{'elapsed': 70, 'stamps': 2}"
+  },
+  {
+   "name": "Perf: во время перетаскивания кадр обновляется",
+   "ok": true,
+   "detail": "{'renders': 6, 'settle': 286}"
+  },
+  {
+   "name": "Perf: кэш работает и с глобальной маской",
+   "ok": true,
+   "detail": "4 шага · 229 мс · Web Worker · кэш: 3 из 4 шагов | warm={'status': '4 шага · 661 мс · Web Worker', 'cache': {'size': 12, 'hits': 5, 'misses': 10, 'stored': 35, 'skipped': 0, 'evicted': 23, 'limit': 12, 'limitPixels': 32000000, 'bytes': 32640000}, 'mode': 'live', 'worker': True, 'steps': 4, 'mask': True}"
+  },
+  {
+   "name": "Perf: правка при маске быстрее 600 мс (время worker'а)",
+   "ok": true,
+   "detail": "worker 229 мс, всего 276 мс"
+  },
+  {
+   "name": "Perf: свёрнутая гистограмма не блокирует главный поток",
+   "ok": true,
+   "detail": "longtasks=[]"
+  },
+  {
+   "name": "Large: 4000×3000 открывается и даёт превью",
+   "ok": true,
+   "detail": "{'ms': 1207, 'source': [4000, 3000], 'preview': [1600, 1200], 'heap': 198725575}"
+  },
+  {
+   "name": "Large: открытие и первое превью быстрее 8 с",
+   "ok": true,
+   "detail": "1207 мс"
+  },
+  {
+   "name": "Large: пик JS-heap ниже 800 МБ",
+   "ok": true,
+   "detail": "190 МБ"
+  },
+  {
+   "name": "Large: полный рендер 12 Мп завершается",
+   "ok": true,
+   "detail": "{'ms': 1903, 'size': [4000, 3000]}"
+  },
+  {
+   "name": "Memory: переключение изображений не растит heap",
+   "ok": true,
+   "detail": "рост -50 МБ"
+  },
+  {
+   "name": "Memory: Blob URL освобождаются после экспорта",
+   "ok": true,
+   "detail": "{'created': 1, 'revoked': 0}"
+  },
+  {
+   "name": "Worker: без worker.js приложение считает в JS-фолбэке",
+   "ok": true,
+   "detail": "3 шага · 0 мс · JS fallback | 1200 × 800 | 57% | Живой | 0 мс | JS fallback | локально"
+  },
+  {
+   "name": "Worker: очистка проекта гасит воркер и холст",
+   "ok": true,
+   "detail": "None"
+  }
+ ],
+ "viewports": {
+  "1920x1080": {
+   "vw": 1920,
+   "vh": 1080,
+   "scrollWidth": 1920,
+   "scrollHeight": 1080,
+   "canvas": {
+    "x": 396,
+    "y": 157,
+    "w": 1168,
+    "h": 779,
+    "right": 1564,
+    "bottom": 936,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 372,
+    "y": 92,
+    "w": 1216,
+    "h": 960,
+    "right": 1588,
+    "bottom": 1052,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "none",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 1052,
+    "w": 1920,
+    "h": 28,
+    "right": 1920,
+    "bottom": 1080,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 68,
+    "y": 52,
+    "w": 304,
+    "h": 1000,
+    "right": 372,
+    "bottom": 1052,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 1698,
+    "y": 10,
+    "w": 73,
+    "h": 32,
+    "right": 1771,
+    "bottom": 42,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 936,
+   "canvasTop": 157
+  },
+  "1600x900": {
+   "vw": 1600,
+   "vh": 900,
+   "scrollWidth": 1600,
+   "scrollHeight": 900,
+   "canvas": {
+    "x": 396,
+    "y": 174,
+    "w": 848,
+    "h": 565,
+    "right": 1244,
+    "bottom": 739,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 372,
+    "y": 92,
+    "w": 896,
+    "h": 780,
+    "right": 1268,
+    "bottom": 872,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "none",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 872,
+    "w": 1600,
+    "h": 28,
+    "right": 1600,
+    "bottom": 900,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 68,
+    "y": 52,
+    "w": 304,
+    "h": 820,
+    "right": 372,
+    "bottom": 872,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 1378,
+    "y": 10,
+    "w": 73,
+    "h": 32,
+    "right": 1451,
+    "bottom": 42,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 739,
+   "canvasTop": 174
+  },
+  "1366x768": {
+   "vw": 1366,
+   "vh": 768,
+   "scrollWidth": 1366,
+   "scrollHeight": 768,
+   "canvas": {
+    "x": 396,
+    "y": 186,
+    "w": 614,
+    "h": 409,
+    "right": 1010,
+    "bottom": 595,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 372,
+    "y": 92,
+    "w": 662,
+    "h": 648,
+    "right": 1034,
+    "bottom": 740,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "none",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 740,
+    "w": 1366,
+    "h": 28,
+    "right": 1366,
+    "bottom": 768,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 68,
+    "y": 52,
+    "w": 304,
+    "h": 688,
+    "right": 372,
+    "bottom": 740,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 1144,
+    "y": 10,
+    "w": 73,
+    "h": 32,
+    "right": 1217,
+    "bottom": 42,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 595,
+   "canvasTop": 186
+  },
+  "1024x768": {
+   "vw": 1024,
+   "vh": 768,
+   "scrollWidth": 1024,
+   "scrollHeight": 768,
+   "canvas": {
+    "x": 92,
+    "y": 184,
+    "w": 620,
+    "h": 413,
+    "right": 712,
+    "bottom": 597,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 68,
+    "y": 92,
+    "w": 668,
+    "h": 648,
+    "right": 736,
+    "bottom": 740,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "none",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 740,
+    "w": 1024,
+    "h": 28,
+    "right": 1024,
+    "bottom": 768,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "none",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "right": 0,
+    "bottom": 0,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 802,
+    "y": 10,
+    "w": 73,
+    "h": 32,
+    "right": 875,
+    "bottom": 42,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 597,
+   "canvasTop": 184
+  },
+  "768x1024": {
+   "vw": 768,
+   "vh": 1024,
+   "scrollWidth": 768,
+   "scrollHeight": 1024,
+   "canvas": {
+    "x": 12,
+    "y": 249,
+    "w": 744,
+    "h": 496,
+    "right": 756,
+    "bottom": 745,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 0,
+    "y": 109,
+    "w": 768,
+    "h": 831,
+    "right": 768,
+    "bottom": 940,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58,
+    "right": 768,
+    "bottom": 1024,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 940,
+    "w": 768,
+    "h": 26,
+    "right": 768,
+    "bottom": 966,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480,
+    "right": 768,
+    "bottom": 1544,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480,
+    "right": 768,
+    "bottom": 1544,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 705,
+    "y": 11,
+    "w": 57,
+    "h": 34,
+    "right": 762,
+    "bottom": 45,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 745,
+   "canvasTop": 249
+  },
+  "430x932": {
+   "vw": 430,
+   "vh": 932,
+   "scrollWidth": 430,
+   "scrollHeight": 932,
+   "canvas": {
+    "x": 12,
+    "y": 320,
+    "w": 406,
+    "h": 271,
+    "right": 418,
+    "bottom": 591,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 0,
+    "y": 118,
+    "w": 430,
+    "h": 730,
+    "right": 430,
+    "bottom": 848,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58,
+    "right": 430,
+    "bottom": 932,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 848,
+    "w": 430,
+    "h": 26,
+    "right": 430,
+    "bottom": 874,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480,
+    "right": 430,
+    "bottom": 1452,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480,
+    "right": 430,
+    "bottom": 1452,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 367,
+    "y": 15,
+    "w": 57,
+    "h": 34,
+    "right": 424,
+    "bottom": 49,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 591,
+   "canvasTop": 320
+  },
+  "390x844": {
+   "vw": 390,
+   "vh": 844,
+   "scrollWidth": 390,
+   "scrollHeight": 844,
+   "canvas": {
+    "x": 12,
+    "y": 289,
+    "w": 366,
+    "h": 244,
+    "right": 378,
+    "bottom": 533,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 0,
+    "y": 118,
+    "w": 390,
+    "h": 642,
+    "right": 390,
+    "bottom": 760,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58,
+    "right": 390,
+    "bottom": 844,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 760,
+    "w": 390,
+    "h": 26,
+    "right": 390,
+    "bottom": 786,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464,
+    "right": 390,
+    "bottom": 1348,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464,
+    "right": 390,
+    "bottom": 1348,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 327,
+    "y": 15,
+    "w": 57,
+    "h": 34,
+    "right": 384,
+    "bottom": 49,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 533,
+   "canvasTop": 289
+  },
+  "375x812": {
+   "vw": 375,
+   "vh": 812,
+   "scrollWidth": 375,
+   "scrollHeight": 812,
+   "canvas": {
+    "x": 12,
+    "y": 278,
+    "w": 351,
+    "h": 234,
+    "right": 363,
+    "bottom": 512,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "canvasShell": {
+    "x": 0,
+    "y": 118,
+    "w": 375,
+    "h": 610,
+    "right": 375,
+    "bottom": 728,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "tabbar": {
+    "x": 0,
+    "y": 754,
+    "w": 375,
+    "h": 58,
+    "right": 375,
+    "bottom": 812,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "statusbar": {
+    "x": 0,
+    "y": 728,
+    "w": 375,
+    "h": 26,
+    "right": 375,
+    "bottom": 754,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "inspector": {
+    "x": 0,
+    "y": 852,
+    "w": 375,
+    "h": 447,
+    "right": 375,
+    "bottom": 1299,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "sidebar": {
+    "x": 0,
+    "y": 852,
+    "w": 375,
+    "h": 447,
+    "right": 375,
+    "bottom": 1299,
+    "display": "block",
+    "visibility": "visible"
+   },
+   "exportBtn": {
+    "x": 312,
+    "y": 15,
+    "w": 57,
+    "h": 34,
+    "right": 369,
+    "bottom": 49,
+    "display": "flex",
+    "visibility": "visible"
+   },
+   "overflow": 0,
+   "clipped": 0,
+   "smallTargets": 0,
+   "canvasVisible": 1,
+   "smallTargetList": [],
+   "sheetTop": null,
+   "canvasBottom": 512,
+   "canvasTop": 278
+  }
+ }
+}

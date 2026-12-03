@@ -171,6 +171,39 @@ check('результат детерминирован', () => {
   assert.deepEqual(Array.from(first.plates[0].data), Array.from(second.plates[0].data));
 });
 
+check('TAC: максимум и среднее по всем формам', () => {
+  const gray = S.separate(solid([128, 128, 128]), 'cmyk');
+  const grayTac = S.tac(gray);
+  assert.ok(grayTac.maxPercent > 45 && grayTac.maxPercent < 55, `серый 50 %: ${grayTac.maxPercent}`);
+  const blue = S.separate(solid([0, 0, 255]), 'cmyk');
+  const blueTac = S.tac(blue);
+  assert.ok(blueTac.maxPercent > 195 && blueTac.maxPercent < 205, `синий: ${blueTac.maxPercent}`);
+  assert.equal(Math.round(grayTac.maxPercent), Math.round(grayTac.averagePercent));
+});
+
+check('UCR/GCR/без чёрной выбираются через публичный API', () => {
+  const image = solid([40, 90, 160]);
+  const ucr = S.separate(image, 'cmyk', { black: 'ucr' });
+  const gcr = S.separate(image, 'cmyk', { black: 'gcr' });
+  const none = S.separate(image, 'cmyk', { black: 'none' });
+  assert.equal(ucr.black, 'ucr');
+  assert.equal(gcr.black, 'gcr');
+  assert.equal(none.black, 'none');
+  const ucrK = ucr.plates[3].data[0];
+  const gcrK = gcr.plates[3].data[0];
+  assert.ok(gcrK > 0 && gcrK < ucrK, `GCR должен давать меньше чёрной: ${gcrK} < ${ucrK}`);
+  assert.equal(none.plates[3].data[0], 0);
+});
+
+check('отчёт печати: DPI, физический размер и TAC', () => {
+  const plates = S.separate(solid([0, 0, 0], 255), 'cmyk');
+  const text = S.reportText(plates, { name: 'card.png', dpi: 300 });
+  assert.match(text, /физический размер при 300 DPI/);
+  assert.match(text, /TAC max: /);
+  assert.match(text, /TAC средний: /);
+  assert.match(text, /чёрная: ucr/);
+});
+
 if (failures) {
   console.error(`separations tests: ${failures} failure(s)`);
   process.exit(1);

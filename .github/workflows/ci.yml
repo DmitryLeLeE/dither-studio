@@ -108,6 +108,9 @@ jobs:
           tests/web/histogram.test.cjs
           tests/web/preset-gallery.test.cjs
           tests/web/masklib.test.cjs
+          tests/web/presets-model.test.cjs
+          tests/web/export-plan.test.cjs
+          tests/web/batch-model.test.cjs
 
   browser:
     name: Browser smoke (Chromium)
@@ -148,6 +151,12 @@ jobs:
 
       - name: Run phase 3 editing checks
         run: python tools/web_phase3_check.py
+
+      - name: Run phase 4 advanced tools checks (presets, projects, batch, palettes, export, print, SVG)
+        run: python tools/web_phase4_check.py
+
+      - name: Run phase 5 responsiveness, performance, worker, memory and a11y checks
+        run: python tools/web_phase5_check.py
 
       - name: Run SVG visual check (region is pixel-exact)
         run: |

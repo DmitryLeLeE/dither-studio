@@ -437,6 +437,27 @@
     return number;
   }
 
+  /* Настройки холста — необязательное расширение манифеста. Desktop-сборка
+   * незнакомый блок игнорирует, поэтому старые проекты и обратная
+   * совместимость не страдают. */
+  var WORKSPACE_MATS = ['checker', 'gray', 'light', 'dark', 'pink'];
+
+  function normalizeWorkspace(value) {
+    var source = value && typeof value === 'object' ? value : {};
+    return {
+      mat: WORKSPACE_MATS.indexOf(source.mat) >= 0 ? source.mat : null
+    };
+  }
+
+  function readProjectName(value) {
+    return typeof value === 'string' && value.trim() ? value.replace(/\s+/g, ' ').trim().slice(0, 120) : null;
+  }
+
+  function readDpi(value) {
+    var number = Number(value);
+    return Number.isFinite(number) && number >= 1 && number <= 2400 ? Math.round(number) : null;
+  }
+
   /* ------------------------------------------------------------------ sha-256 */
 
   async function sha256Hex(bytes) {
@@ -475,6 +496,9 @@
     var appName = typeof opts.appName === 'string' && opts.appName ? opts.appName : DEFAULT_APP_NAME;
     var appVersion = typeof opts.appVersion === 'string' && opts.appVersion
       ? opts.appVersion : DEFAULT_APP_VERSION;
+    var workspace = normalizeWorkspace(opts.workspace);
+    var projectName = readProjectName(opts.name);
+    var dpi = readDpi(opts.dpi);
 
     var sourceBytes = toBytes(opts.sourceBytes);
     if (sourceBytes && sourceBytes.length > MAX_SOURCE_BYTES) {
@@ -498,9 +522,11 @@
       format: FORMAT,
       version: VERSION,
       created: created,
+      name: projectName,
       image_path: imagePath,
       preview_max: previewMax,
       notes: notes,
+      workspace: workspace,
       pipeline: pipeline,
       tint: tint,
       global_mask: globalMask,
@@ -511,7 +537,8 @@
         name: sourceName,
         original_path: imagePath,
         bytes: size,
-        sha256: sha256
+        sha256: sha256,
+        dpi: dpi
       },
       thumbnail: thumbnail ? 'previews/thumbnail.png' : null,
       app: { name: appName, version: appVersion }
@@ -523,6 +550,7 @@
       name: sourceName,
       bytes: size,
       sha256: sha256,
+      dpi: dpi,
       saved: created
     };
 
@@ -609,22 +637,49 @@
 
     var sourceEntry = typeof source.entry === 'string' && source.entry ? source.entry : null;
     var sourceBytes = null;
+    // Повреждённое изображение не должно закрывать доступ к pipeline: проект
+    // без картинки открывается, а причина попадает в отчёт.
+    var sourceError = null;
     if (sourceEntry) {
       if (!safeMember(sourceEntry)) {
-        throw projectError('Недопустимый путь к изображению в проекте');
+        sourceError = 'недопустимый путь к изображению: ' + sourceEntry;
+      } else if (!zip.has(sourceEntry)) {
+        sourceError = 'в архиве нет записи изображения ' + sourceEntry;
+      } else {
+        var sourceInfo = zip.info(sourceEntry);
+        if (sourceInfo && sourceInfo.size > MAX_SOURCE_BYTES) {
+          sourceError = 'встроенное изображение больше предела';
+        } else {
+          try {
+            sourceBytes = await zip.get(sourceEntry);
+            if (!sourceBytes || sourceBytes.length > MAX_SOURCE_BYTES) {
+              sourceError = 'встроенное изображение больше предела';
+              sourceBytes = null;
+            } else if (!sourceBytes.length) {
+              sourceBytes = null;
+            }
+          } catch (error) {
+            sourceBytes = null;
+            sourceError = error.message;
+          }
+          // Манифест хранит SHA-256 изображения: несовпадение — это порча,
+          // даже если ZIP-запись формально читается.
+          if (sourceBytes) {
+            var expectedHash = typeof source.sha256 === 'string' ? source.sha256.toLowerCase() : '';
+            if (/^[0-9a-f]{64}$/.test(expectedHash)) {
+              try {
+                var actualHash = await sha256Hex(sourceBytes);
+                if (actualHash !== expectedHash) {
+                  sourceBytes = null;
+                  sourceError = 'контрольная сумма изображения не совпадает с манифестом';
+                }
+              } catch (hashError) {
+                /* без crypto.subtle проверку пропускаем, файл читается как есть */
+              }
+            }
+          }
+        }
       }
-      if (!zip.has(sourceEntry)) {
-        throw projectError('В проекте нет встроенного изображения: ' + sourceEntry);
-      }
-      var sourceInfo = zip.info(sourceEntry);
-      if (sourceInfo && sourceInfo.size > MAX_SOURCE_BYTES) {
-        throw projectError('Встроенное изображение слишком большое');
-      }
-      sourceBytes = await zip.get(sourceEntry);
-      if (!sourceBytes || sourceBytes.length > MAX_SOURCE_BYTES) {
-        throw projectError('Встроенное изображение слишком большое');
-      }
-      if (!sourceBytes.length) sourceBytes = null;
     }
 
     var thumbnailPng = null;
@@ -632,7 +687,11 @@
     if (typeof thumbnail === 'string' && thumbnail && safeMember(thumbnail) && zip.has(thumbnail)) {
       var thumbnailInfo = zip.info(thumbnail);
       if (!thumbnailInfo || thumbnailInfo.size <= MAX_THUMBNAIL_BYTES) {
-        thumbnailPng = await zip.get(thumbnail);
+        try {
+          thumbnailPng = await zip.get(thumbnail);
+        } catch (error) {
+          thumbnailPng = null;
+        }
       }
     }
 
@@ -662,11 +721,15 @@
       skipped: pipelineResult.skipped,
       pipelineFormatVersion: pipelineResult.formatVersion,
       formatVersion: version,
+      name: readProjectName(manifest.name),
+      workspace: normalizeWorkspace(manifest.workspace),
+      sourceDpi: readDpi(source.dpi) || readDpi(metadata && metadata.dpi),
       tint: normalizeTint(manifest.tint),
       globalMask: normalizeGlobalMask(manifest.global_mask),
       masks: normalizeMasks(manifest.masks),
       maskBindings: normalizeMaskBindings(manifest.mask_bindings),
       sourceBytes: sourceBytes,
+      sourceError: sourceError,
       sourceName: sourceName,
       thumbnailPng: thumbnailPng,
       created: readCreated(manifest),
@@ -701,6 +764,9 @@
         skipped: pipelineResult.skipped,
         pipelineFormatVersion: pipelineResult.formatVersion,
         formatVersion: version,
+        name: readProjectName(data.name),
+        workspace: normalizeWorkspace(data.workspace),
+        sourceDpi: readDpi(data.source && data.source.dpi),
         tint: normalizeTint(data.tint),
         globalMask: normalizeGlobalMask(data.global_mask),
         masks: normalizeMasks(data.masks),
@@ -727,6 +793,9 @@
         skipped: legacyResult.skipped,
         pipelineFormatVersion: legacyResult.formatVersion,
         formatVersion: 1,
+        name: readProjectName(data.name),
+        workspace: normalizeWorkspace(data.workspace),
+        sourceDpi: readDpi(data.dpi),
         tint: normalizeTint(data.tint),
         globalMask: normalizeGlobalMask(data.global_mask || data.globalMask),
         masks: normalizeMasks(data.masks),

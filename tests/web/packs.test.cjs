@@ -133,6 +133,33 @@ check('длинные имена обрезаются, пробелы норма
   assert.equal(label.includes('  '), false);
 });
 
+check('импорт с проверкой эффектов отбрасывает неизвестные шаги', () => {
+  const text = JSON.stringify({
+    format: P.PACK_FORMAT,
+    version: 1,
+    presets: {
+      known: { label: 'Known', raw: [{ effect: 'dither.ordered', params: {} }] },
+      alien: { label: 'Alien', raw: [{ effect: 'no.such.effect', params: {} }] }
+    }
+  });
+  const parsed = P.parsePack(text, { effects: ['dither.ordered'] });
+  assert.deepEqual(Object.keys(parsed.presets), ['known']);
+  assert.equal(parsed.skipped, 1);
+  assert.throws(() => P.parsePack('x'.repeat(2 * 1024 * 1024 + 1)), /слишком большой/);
+});
+
+check('категория пресета переживает пак и слияние', () => {
+  const text = JSON.stringify({
+    format: P.PACK_FORMAT,
+    version: 1,
+    presets: { one: { label: 'One', category: 'Печать', raw: [{ effect: 'dither.ordered', params: {} }] } }
+  });
+  const parsed = P.parsePack(text);
+  assert.equal(parsed.presets.one.category, 'Печать');
+  const merged = P.mergePacks({}, parsed.presets);
+  assert.equal(merged.presets.one.category, 'Печать');
+});
+
 if (failures) {
   console.error(`packs tests: ${failures} failure(s)`);
   process.exit(1);

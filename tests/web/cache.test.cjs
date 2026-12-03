@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /*
  * Кэш префиксов pipeline: сколько шагов можно не пересчитывать.
@@ -149,7 +149,55 @@ check('очистка обнуляет кэш и статистику', () => {
   runWithCache(cache, 'src', [step('a')]);
   cache.clear();
   const after = JSON.parse(JSON.stringify(cache.stats()));
-  assert.deepEqual(after, { size: 0, hits: 0, misses: 0, stored: 0, skipped: 0, limit: 4 });
+  assert.deepEqual(after, {
+    size: 0, hits: 0, misses: 0, stored: 0, skipped: 0, evicted: 0,
+    limit: 4, limitPixels: C.DEFAULT_MAX_TOTAL_PIXELS, bytes: 0
+  });
+});
+
+check('ключ префикса различает глобальные маски', () => {
+  const steps = [step('a')];
+  const none = C.prefixKeys('src', steps, { scale: 1, globalMask: null });
+  const first = C.prefixKeys('src', steps, { scale: 1, globalMask: { shape: 'rect', x: 0, y: 0, w: 1, h: 1 } });
+  const second = C.prefixKeys('src', steps, { scale: 1, globalMask: { shape: 'rect', x: 0, y: 0, w: 0.5, h: 1 } });
+  assert.notDeepEqual(first, none);
+  assert.notDeepEqual(first, second, 'разные маски не должны делить кэш');
+  const reordered = C.prefixKeys('src', steps, { scale: 1, globalMask: { h: 1, w: 1, y: 0, x: 0, shape: 'rect' } });
+  assert.deepEqual(first, reordered, 'порядок ключей маски не важен');
+});
+
+check('вытеснение идёт по последнему обращению (LRU), а не по вставке', () => {
+  const cache = C.createPipelineCache({ entries: 2, maxTotalPixels: 1000 });
+  const [a] = C.prefixKeys('src', [step('a')]);
+  const [b] = C.prefixKeys('src', [step('b')]);
+  const [c] = C.prefixKeys('src', [step('c')]);
+  assert.equal(cache.store([a], 0, frame()), true);
+  assert.equal(cache.store([b], 0, frame()), true);
+  cache.plan([a]);
+  cache.store([c], 0, frame());
+  assert.equal(cache.plan([a]).cached, true, 'A использован только что — должен остаться');
+  assert.equal(cache.plan([b]).cached, false, 'B вытеснен');
+});
+
+check('суммарный бюджет кадров ограничивает кэш', () => {
+  const cache = C.createPipelineCache({ entries: 10, maxTotalPixels: 128 });
+  const keys = (name) => C.prefixKeys('src', [step(name)]);
+  assert.equal(cache.store(keys('a'), 0, frame(8, 8)), true);
+  assert.equal(cache.store(keys('b'), 0, frame(8, 8)), true);
+  assert.equal(cache.store(keys('c'), 0, frame(8, 8)), true);
+  const stats = cache.stats();
+  assert.equal(stats.size, 2);
+  assert.ok(stats.bytes <= 128 * 4, `bytes=${stats.bytes}`);
+  assert.equal(stats.evicted, 1);
+});
+
+check('повторная запись того же ключа не удваивает бюджет', () => {
+  const cache = C.createPipelineCache({ entries: 4, maxTotalPixels: 64 });
+  const keys = C.prefixKeys('src', [step('a')]);
+  assert.equal(cache.store(keys, 0, frame(8, 8)), true);
+  assert.equal(cache.store(keys, 0, frame(8, 8)), true);
+  assert.equal(cache.stats().bytes, 256);
+  assert.equal(cache.stats().size, 1);
 });
 
 if (failures) {
@@ -163,5 +211,7 @@ console.log('cache tests: PASS');
   const base = { effect: 'dither.ordered', params: { matrix: 8, strength: 1 }, opacity: 1, blend: 'normal' };
   const first = C.stepSignature(base);
   const renamed = C.stepSignature(Object.assign({}, base, { label: 'Мой слой' }));
-  check('label не участвует в подписи кэша', first === renamed);
+  check('label не участвует в подписи кэша', () => assert.equal(first, renamed));
 }
+
+

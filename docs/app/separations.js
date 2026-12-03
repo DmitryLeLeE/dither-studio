@@ -109,21 +109,54 @@
     });
   }
 
+  /* Суммарное покрытие краски (TAC) по всем формам: типографии нужен не
+   * только средний процент, но и максимум в самой тёмной точке. */
+  function tac(platesT) {
+    const first = platesT.plates[0];
+    const pixels = first ? first.width * first.height : 0;
+    if (!pixels) return { maxPercent: 0, averagePercent: 0 };
+    let max = 0;
+    let sum = 0;
+    for (let pixel = 0; pixel < pixels; pixel += 1) {
+      const index = pixel * 4;
+      let total = 0;
+      for (let plateIndex = 0; plateIndex < platesT.plates.length; plateIndex += 1) {
+        total += platesT.plates[plateIndex].data[index];
+      }
+      if (total > max) max = total;
+      sum += total;
+    }
+    return {
+      maxPercent: (max / 255) * 100,
+      averagePercent: (sum / pixels / 255) * 100
+    };
+  }
+
   function reportText(platesT, options) {
     const opts = options || {};
     const rows = coverage(platesT).map((item) => (
       `${item.name}: ${(item.coverage * 100).toFixed(2)} %`
     ));
+    const width = platesT.plates[0].width;
+    const height = platesT.plates[0].height;
+    const dpi = Number(opts.dpi) || 0;
+    const physical = dpi > 0
+      ? `физический размер при ${dpi} DPI: ${(width / dpi * 25.4).toFixed(1)}×${(height / dpi * 25.4).toFixed(1)} мм`
+      : 'DPI не задан';
+    const totals = tac(platesT);
     return [
       'Dither Studio — разделение каналов',
       `файл: ${opts.name || 'image'}`,
       `режим: ${platesT.mode.toUpperCase()}${platesT.mode === 'cmyk' ? ` (чёрная: ${platesT.black})` : ''}`,
-      `размер: ${platesT.plates[0].width}×${platesT.plates[0].height}`,
+      `размер: ${width}×${height}`,
+      physical,
       'краска в среднем (255 = 100 %):',
       ...rows,
+      `TAC max: ${totals.maxPercent.toFixed(1)} %${totals.maxPercent > 300 ? ' — выше нормы 300 %, уменьшите краску' : ' (норма ≤ 300 %)'}`,
+      `TAC средний: ${totals.averagePercent.toFixed(1)} %`,
       'профиль не применялся: это разделение по UCR, не цветопроба'
     ].join('\n') + '\n';
   }
 
-  root.DSA_SEPARATIONS = { MODES, separate, separateCmyk, separateRgb, coverage, reportText };
+  root.DSA_SEPARATIONS = { MODES, separate, separateCmyk, separateRgb, coverage, tac, reportText };
 })(typeof self !== 'undefined' ? self : this);

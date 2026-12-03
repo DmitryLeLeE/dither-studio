@@ -63,7 +63,9 @@
     return seen;
   }
 
-  /* Фильтр по категории и подстроке имени (без учёта регистра). */
+  /* Фильтр по категории и подстроке имени (без учёта регистра). Понимает и
+   * канон `raw`, и старые записи со `steps`: список не должен падать из-за
+   * формата одной записи. */
   function filterPresets(presets, options) {
     const opts = options || {};
     const query = String(opts.query || '').toLowerCase().trim();
@@ -71,12 +73,18 @@
     return Object.entries(presets || {})
       .filter(([, preset]) => {
         if (!preset) return false;
+        const hasRaw = Array.isArray(preset.raw) && preset.raw.length;
+        const hasSteps = Array.isArray(preset.steps) && preset.steps.length;
+        if (!hasRaw && !hasSteps) return false;
         if (category && preset.category !== category) return false;
         if (query && !String(preset.label || '').toLowerCase().includes(query)) return false;
         return true;
       })
       .slice(0, MAX_TILES)
-      .map(([key, preset]) => ({ key, label: preset.label, category: preset.category || '', steps: preset.steps.length }));
+      .map(([key, preset]) => {
+        const count = Array.isArray(preset.raw) ? preset.raw.length : preset.steps.length;
+        return { key, label: preset.label, category: preset.category || '', steps: count };
+      });
   }
 
   root.DSA_GALLERY = {

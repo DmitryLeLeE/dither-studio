@@ -645,3 +645,57 @@ test('phase 3: step label survives save/load and stays out of desktop keys', () 
   const long = plain(P.pipelineToObject([{ effect: 'retro.vhs', params: {}, label: 'x'.repeat(90) }]));
   assert.equal(long.steps[0].label.length, 60);
 });
+
+test('phase 4: project name, canvas settings and source DPI survive roundtrip', async () => {
+  const built = await P.build({
+    pipeline: [{ effect: 'color.grayscale', params: {} }],
+    sourceBytes: randomBytes(200),
+    sourceName: 'scan.png',
+    name: '  Мой   проект  ',
+    workspace: { mat: 'dark' },
+    dpi: 300
+  });
+  const parsed = await P.parse(built.bytes);
+  assert.equal(parsed.name, 'Мой проект');
+  assert.deepEqual(plain(parsed.workspace), { mat: 'dark' });
+  assert.equal(parsed.sourceDpi, 300);
+  assert.equal(built.manifest.name, 'Мой проект');
+  assert.equal(built.metadata.dpi, 300);
+});
+
+test('phase 4: unknown canvas mat falls back to null, not a broken value', async () => {
+  const built = await P.build({
+    pipeline: [{ effect: 'color.grayscale', params: {} }],
+    sourceBytes: randomBytes(50),
+    workspace: { mat: 'neon' }
+  });
+  const parsed = await P.parse(built.bytes);
+  assert.deepEqual(plain(parsed.workspace), { mat: null });
+});
+
+test('phase 4: damaged embedded image keeps the pipeline and reports sourceError', async () => {
+  const built = await P.build({
+    pipeline: [
+      { effect: 'color.grayscale', params: {} },
+      { effect: 'color.tone', params: { contrast: 0.2 } }
+    ],
+    sourceBytes: randomBytes(300),
+    sourceName: 'photo.png',
+    name: 'Повреждённый'
+  });
+  const archive = await Z.read(built.bytes);
+  const entries = [];
+  for (const name of archive.names) {
+    if (name.startsWith('source/')) {
+      entries.push({ name, data: new Uint8Array([1, 2, 3]), compress: false });
+    } else {
+      entries.push({ name, data: await archive.get(name), compress: false });
+    }
+  }
+  const damaged = await Z.write(entries);
+  const parsed = await P.parse(damaged);
+  assert.equal(parsed.sourceBytes, null);
+  assert.ok(parsed.sourceError, 'sourceError is reported');
+  assert.equal(parsed.steps.length, 2);
+  assert.equal(parsed.name, 'Повреждённый');
+});

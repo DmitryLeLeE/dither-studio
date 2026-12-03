@@ -10,6 +10,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const $$ = (selector, root) => Array.from((root || document).querySelectorAll(selector));
 
   const MAX_PREVIEW = 1600;
+  // Пока пользователь двигает ползунок и предыдущий кадр ещё считается, новый
+  // запрос идёт по уменьшенному превью: 900 px по длинной стороне дают кадр в
+  // ~3 раза быстрее. После паузы автоматически считается полноразмерное превью.
+  const MAX_PREVIEW_FAST = 900;
+  const PREVIEW_QUALITY_DELAY = 260;
   const MAX_SOURCE_PIXELS = 50_000_000;
   const MAX_FULL_PIXELS = 24_000_000;
   // Старое имя оставлено для совместимости с сохранёнными настройками.
@@ -197,6 +202,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     savedAt: 0,
     preview: null,
     previewScale: 1,
+    previewFast: null,
+    previewFastScale: 1,
+    previewIsFast: false,
+    // До какого момента правки считаются «живым» перетаскиванием. Только в это
+    // окно разрешено временное превью 900 px: программные рендеры (открытие
+    // примера, применение пресета) всегда идут в полном размере.
+    interactiveUntil: 0,
     originalCanvas: null,
     result: null,
     pipeline: [],
@@ -258,6 +270,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     panelHidden: false,
     inspectorHidden: false,
     presetCategory: 'all',
+    presetFavoritesOnly: false,
     gallerySignature: '',
     galleryPending: null
   };
@@ -375,6 +388,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   /* -------------------------------------------------------------- сообщения */
   function announce(message, error, action) {
     const toast = $('#toast');
+    // Ошибки озвучиваем сразу (assertive), обычные подсказки — вежливо.
+    toast.setAttribute('role', error ? 'alert' : 'status');
+    toast.setAttribute('aria-live', error ? 'assertive' : 'polite');
     toast.textContent = T(message);
     toast.classList.toggle('error', Boolean(error));
     toast.classList.toggle('has-action', Boolean(action));
@@ -422,9 +438,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const progress = $('#progress');
     if (value && total) {
       progress.hidden = false;
-      $('#progressBar').style.width = `${Math.round((done / Math.max(1, total)) * 100)}%`;
+      const percent = Math.round((done / Math.max(1, total)) * 100);
+      $('#progressBar').style.width = `${percent}%`;
+      progress.setAttribute('aria-valuenow', String(percent));
+      progress.setAttribute('aria-valuetext', `${percent}%`);
     } else if (!value) {
       progress.hidden = true;
+      progress.setAttribute('aria-valuenow', '0');
+      progress.setAttribute('aria-valuetext', '0%');
       $('#progressBar').style.width = '0%';
     }
     $('#statusDot').classList.toggle('busy', Boolean(value));
@@ -476,7 +497,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (dirtyDot) {
       const unsaved = hasImage && state.touchedAt > (state.savedAt || 0) && state.touchedAt > 0;
       dirtyDot.hidden = !unsaved;
-      dirtyDot.title = unsaved ? 'Несохранённые изменения' : '';
+      dirtyDot.title = unsaved ? T('Несохранённые изменения') : '';
+      dirtyDot.setAttribute('aria-label', unsaved ? T('Несохранённые изменения') : '');
     }
     const step = currentStep();
     const maskBadge = $('#maskBadge');
@@ -543,11 +565,24 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
-  function setTint(patch) {
+  function setTint(patch, options) {
     state.tint = DS_TINT.normalize(Object.assign({}, state.tint, patch));
     persistTint();
     syncTintUi();
-    if (state.sourceCanvas) scheduleRender('commit');
+    if (state.sourceCanvas) {
+      if (!options || options.history !== false) pushHistory();
+      scheduleRender('commit');
+    }
+  }
+
+  function hasUnsavedChanges() {
+    return Boolean(state.sourceCanvas && state.touchedAt > (state.savedAt || 0));
+  }
+
+  function confirmDiscard(actionLabel) {
+    if (!hasUnsavedChanges()) return true;
+    const text = `Есть несохранённые изменения. ${actionLabel || 'Продолжить и потерять их?'}`;
+    return typeof window.confirm === 'function' ? window.confirm(T(text)) : true;
   }
 
   /* ------------------------------------------------------------------- темы */
@@ -666,8 +701,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const styles = getComputedStyle(stage);
     const padX = parseFloat(styles.paddingLeft) + parseFloat(styles.paddingRight);
     const padY = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
-    const availWidth = Math.max(48, stage.clientWidth - padX);
-    const availHeight = Math.max(48, stage.clientHeight - padY);
+    // Свободное место считаем по окну прокрутки, а не по .canvas-stage: у
+    // последнего высота равна содержимому плюс padding, поэтому при открытом
+    // нижнем листе (padding-bottom = высота листа) масштаб не уменьшался и
+    // холст уезжал под панель.
+    const viewport = $('#canvasScroll') || stage;
+    const availWidth = Math.max(48, viewport.clientWidth - padX);
+    const availHeight = Math.max(48, viewport.clientHeight - padY);
     const fitScale = Math.min(availWidth / result.width, availHeight / result.height, 1);
     const scale = state.zoom == null ? Math.max(fitScale, MIN_ZOOM) : state.zoom;
     state.effectiveScale = scale;
@@ -763,9 +803,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const SIDE_MAX = 460;
   const SIDE_DEFAULT = 300;
 
+  function syncSplitterValue(id, value, min, max) {
+    const node = $('#' + id);
+    if (!node) return;
+    node.setAttribute('aria-valuenow', String(value));
+    node.setAttribute('aria-valuemin', String(min));
+    node.setAttribute('aria-valuemax', String(max));
+    node.setAttribute('aria-valuetext', `${value} px`);
+  }
+
   function setSideWidth(width, persist) {
     const value = Math.round(clamp(width, SIDE_MIN, SIDE_MAX));
     document.documentElement.style.setProperty('--side-w', `${value}px`);
+    syncSplitterValue('sideSplitter', value, SIDE_MIN, SIDE_MAX);
     if (persist) {
       try { window.localStorage.setItem(SIDE_KEY, String(value)); } catch (error) { /* приватный режим */ }
     }
@@ -781,6 +831,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     } catch (error) { /* приватный режим */ }
     if (!handle) return;
     let dragging = false;
+    syncSplitterValue('sideSplitter',
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--side-w')) || SIDE_DEFAULT,
+      SIDE_MIN, SIDE_MAX);
     const railWidth = () => (rail ? rail.getBoundingClientRect().width : 52);
     const move = (event) => {
       if (!dragging) return;
@@ -837,6 +890,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function setInspWidth(width, persist) {
     const value = Math.round(clamp(width, INSP_MIN, INSP_MAX));
     document.documentElement.style.setProperty('--insp-w', `${value}px`);
+    syncSplitterValue('inspSplitter', value, INSP_MIN, INSP_MAX);
     if (persist) {
       try { window.localStorage.setItem(INSP_KEY, String(value)); } catch (error) { /* приватный режим */ }
     }
@@ -851,6 +905,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     } catch (error) { /* приватный режим */ }
     if (!handle) return;
     let dragging = false;
+    syncSplitterValue('inspSplitter',
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp-w')) || INSP_DEFAULT,
+      INSP_MIN, INSP_MAX);
     const move = (event) => {
       if (!dragging) return;
       setInspWidth(window.innerWidth - event.clientX, false);
@@ -1028,13 +1085,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const wide = window.innerWidth >= 1024;
     const sidebar = $('#sidebar');
     const slot = $('#sidebarSlot');
+    const shell = $('#shell');
     const body = $('#moreBody');
     if (!sidebar) return;
     sidebar.hidden = false;
     if (wide) {
       if (body && sidebar.parentElement !== body) body.appendChild(sidebar);
-    } else if (slot && sidebar.parentElement !== slot) {
-      slot.appendChild(sidebar);
+    } else if (slot && sidebar.parentElement === slot) {
+      // #sidebarSlot — пустой маркер порядка в разметке, и он hidden. Держать
+      // в нём нижний лист «Проект» нельзя: на телефоне панель открывалась
+      // (data-open="1"), но оставалась нулевого размера и недоступной.
+      slot.parentNode.insertBefore(sidebar, slot.nextSibling);
+    } else if (!slot && shell && sidebar.parentElement !== shell) {
+      shell.appendChild(sidebar);
     }
   }
 
@@ -1058,6 +1121,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const search = $('#searchInput');
     if (search) search.value = '';
     state.presetQuery = '';
+    state.presetCategory = 'all';
+    state.presetFavoritesOnly = false;
     renderLibrary('');
     renderPresetGallery();
   }
@@ -1109,7 +1174,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   /* ------------------------------------------------------------ гистограмма */
   /* Гистограмма считается по превью результата: она нужна как индикатор тонов,
-   * а не как точное измерение полного кадра. */
+   * а не как точное измерение полного кадра. Пересчёт — не чаще 150 мс и только
+   * когда панель развёрнута. */
+  const HIST_MIN_INTERVAL = 150;
+  let histTimer = null;
+  let histLastAt = 0;
+  let histLastImage = null;
+  let histLastSource = null;
+
   function histogramImage() {
     if (!window.DSA_HIST) return null;
     if (state.histSource === 'original') {
@@ -1141,12 +1213,28 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const panel = $('#histPanel');
     const canvas = $('#histCanvas');
     if (!panel || !canvas || !window.DSA_HIST) return;
+    // Свёрнутая панель не видна: считать гистограмму на каждый кадр незачем
+    // (на превью 1600 px это ~40 мс главного потока).
+    if (panel.getAttribute('data-collapsed') === '1') return;
     const image = histogramImage();
     if (!image) {
       panel.hidden = true;
       return;
     }
     panel.hidden = false;
+    if (image === histLastImage && state.histSource === histLastSource) return;
+    // Во время перетаскивания ползунка кадры идут чаще, чем нужна гистограмма.
+    const now = performance.now();
+    const wait = HIST_MIN_INTERVAL - (now - histLastAt);
+    if (wait > 0) {
+      if (!histTimer) {
+        histTimer = setTimeout(() => {
+          histTimer = null;
+          updateHistogram();
+        }, wait);
+      }
+      return;
+    }
     let histogram;
     try {
       histogram = window.DSA_HIST.compute(image);
@@ -1154,6 +1242,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       panel.hidden = true;
       return;
     }
+    histLastImage = image;
+    histLastSource = state.histSource;
+    histLastAt = performance.now();
     const context = canvas.getContext('2d');
     const width = canvas.width;
     const height = canvas.height;
@@ -1224,6 +1315,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (collapsed) {
           panel.removeAttribute('data-collapsed');
           collapseButton.setAttribute('aria-expanded', 'true');
+          // Пока панель была свёрнута, кадры не считались: догоняем при раскрытии.
+          histLastImage = null;
+          updateHistogram();
         } else {
           panel.setAttribute('data-collapsed', '1');
           collapseButton.setAttribute('aria-expanded', 'false');
@@ -1357,6 +1451,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!canvas || !canvas.width || !canvas.height) return;
     const opts = options || {};
     resetLibraryPreviewSource();
+    // Смена изображения отменяет всё, что считается в фоне, иначе старый кадр
+    // доедет до нового холста, а воркеры продолжат держать чужую память.
+    stopWorker();
+    if (state.sourceCanvas && state.sourceCanvas !== canvas) {
+      state.sourceCanvas.width = 0;
+      state.sourceCanvas.height = 0;
+    }
+    if (state.originalCanvas) {
+      state.originalCanvas.width = 0;
+      state.originalCanvas.height = 0;
+      state.originalCanvas = null;
+    }
     state.sourceCanvas = canvas;
     state.sourceName = name || 'image';
     state.sourceWidth = canvas.width;
@@ -1384,6 +1490,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     previewContext.drawImage(canvas, 0, 0, pw, ph);
     state.preview = previewContext.getImageData(0, 0, pw, ph);
     state.previewScale = canvas.width / pw;
+    // Уменьшенная копия для быстрых кадров во время перетаскивания.
+    const fastFactor = Math.min(1, MAX_PREVIEW_FAST / Math.max(canvas.width, canvas.height));
+    const fw = Math.max(1, Math.round(canvas.width * fastFactor));
+    const fh = Math.max(1, Math.round(canvas.height * fastFactor));
+    const fastCanvas = document.createElement('canvas');
+    fastCanvas.width = fw;
+    fastCanvas.height = fh;
+    const fastContext = fastCanvas.getContext('2d', { willReadFrequently: true });
+    fastContext.imageSmoothingEnabled = true;
+    fastContext.drawImage(canvas, 0, 0, fw, fh);
+    state.previewFast = fastContext.getImageData(0, 0, fw, fh);
+    state.previewFastScale = canvas.width / fw;
+    state.previewIsFast = false;
     state.originalCanvas = document.createElement('canvas');
     state.originalCanvas.width = pw;
     state.originalCanvas.height = ph;
@@ -1480,6 +1599,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       announce('Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP.', true);
       return;
     }
+    if (!confirmDiscard('Открыть другое изображение? Несохранённые правки будут потеряны.')) return;
     setStatus('Чтение файла…');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -1541,6 +1661,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const renderWorkers = new Set();
 
   function stopWorker() {
+    if (previewTimer) {
+      clearTimeout(previewTimer);
+      previewTimer = null;
+    }
+    if (previewQualityTimer) {
+      clearTimeout(previewQualityTimer);
+      previewQualityTimer = null;
+    }
+    previewInFlight = null;
+    previewPending = null;
+    appliedPreviewGeneration = state.generation;
     if (state.worker) {
       state.worker.terminate();
       state.worker = null;
@@ -1563,10 +1694,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
   }
 
-  function renderImageInWorker(imageData, steps, scale) {
+  function renderImageInWorker(imageData, steps, scale, options) {
     // Полные рендеры (1:1, экспорт, пачка) идут в отдельных воркерах. Держим их
     // в наборе, чтобы stopRenderWorkers() прерывал тяжёлый кадр при смене
     // изображения и закрытии вкладки, а таймаут не оставлял экспорт в вечном busy.
+    const opts = options || {};
+    // Свежий ImageData после getImageData можно передать в worker без копии:
+    // на 50 Мп это экономит 200 МБ. Копия остаётся, когда вызывающий код
+    // собирается использовать те же пиксели после рендера (пачка, фолбэк).
+    const canTransfer = Boolean(opts.transferSource) && imageData.data
+      && imageData.data.byteOffset === 0
+      && imageData.data.byteLength === imageData.data.buffer.byteLength;
     return new Promise((resolve, reject) => {
       let worker;
       try {
@@ -1621,16 +1759,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         settle(() => reject(new Error(`Web Worker недоступен${detail}`)));
       };
       try {
-        const copy = new Uint8ClampedArray(imageData.data);
+        const copy = canTransfer ? null : new Uint8ClampedArray(imageData.data);
+        const buffer = canTransfer ? imageData.data.buffer : copy.buffer;
         worker.postMessage({
           type: 'render', id,
           width: imageData.width,
           height: imageData.height,
-          buffer: copy.buffer,
+          buffer,
           steps,
           globalMask: serializeGlobalMask(),
-          scale
-        }, [copy.buffer]);
+          scale,
+          sourceSignature: opts.sourceSignature || ''
+        }, [buffer]);
       } catch (error) {
         settle(() => reject(error));
       }
@@ -1638,11 +1778,41 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* --------------------------------------------------------------- превью */
+  /* Очередь превью: в полёте не больше одного кадра, ожидает только последнее
+   * состояние. Так при быстрых правках worker считает 1–2 кадра вместо N, а
+   * устаревшие задания отбрасываются до отправки. */
+  let previewInFlight = null;
+  let previewPending = null;
+  let previewTimer = null;
+  // Поколение кадра, который уже нарисован. Поздний ответ воркера на более
+  // старый запрос не должен перерисовывать более новый кадр (например,
+  // оригинал, показанный сразу после очистки pipeline).
+  let appliedPreviewGeneration = 0;
+  let previewQualityTimer = null;
+  const PREVIEW_TIMEOUT = 45000;
+
   function scheduleRender(kind) {
     if (!state.sourceCanvas) return;
     clearTimeout(state.debounce);
+    if (kind === 'input' || kind === 'auto') {
+      state.interactiveUntil = performance.now() + 450;
+    }
     if (state.mode === 'live') {
-      state.debounce = setTimeout(renderNow, MODE_DELAY);
+      // Троттлинг с ведущим вызовом: первый сдвиг ползунка показывает кадр
+      // сразу, следующие — не чаще MODE_DELAY. Раньше был debounce, и во время
+      // непрерывного перетаскивания не выполнялось ни одного рендера.
+      const now = performance.now();
+      const since = now - (state.lastPreviewAt || 0);
+      if (since >= MODE_DELAY) {
+        state.lastPreviewAt = now;
+        renderNow();
+        return;
+      }
+      state.debounce = setTimeout(() => {
+        state.debounce = null;
+        state.lastPreviewAt = performance.now();
+        if (state.sourceCanvas) renderNow();
+      }, Math.max(16, MODE_DELAY - since));
       return;
     }
     if (kind === 'commit') {
@@ -1665,6 +1835,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (generation !== state.generation) return;
     try {
       const result = renderDirect(state.preview, serializePipeline(), state.previewScale);
+      appliedPreviewGeneration = generation;
+      state.previewIsFast = false;
       state.result = applyTintTo(result);
       draw();
       setBusy(false);
@@ -1701,23 +1873,48 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function handlePreviewMessage(event) {
     const message = event.data || {};
-    if (message.id !== state.workerGeneration) return;
     if (message.type === 'progress') {
-      setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
+      if (message.id === state.generation) {
+        setBusy(true, `Рендер… ${message.done}/${message.total}`, message.done, message.total);
+      }
+      return;
+    }
+    if (message.type === 'dropped') {
+      finishPreview(message.id);
+      drainPreview();
       return;
     }
     if (message.type === 'cache') {
       state.cacheStats = message;
       return;
     }
+    const current = message.id === state.generation;
     if (message.type === 'error') {
-      state.lastWorkerError = message.message || 'worker error';
-      stopWorker();
-      fallbackPreview(message.id);
+      finishPreview(message.id);
+      if (current) {
+        state.lastWorkerError = message.message || 'worker error';
+        stopWorker();
+        fallbackPreview(message.id);
+        return;
+      }
+      drainPreview();
       return;
     }
     if (message.type !== 'result') return;
+    finishPreview(message.id);
+    const wasFast = Boolean(message.fast);
+    state.previewIsFast = wasFast;
+    if (message.id < appliedPreviewGeneration) {
+      // Кадр старше уже нарисованного: выбрасываем, но очередь двигаем.
+      drainPreview();
+      return;
+    }
+    // Кадры приходят в порядке возрастания поколений (в полёте один запрос),
+    // поэтому устаревший кадр можно показать: он ближе к текущему состоянию,
+    // чем предыдущий на холсте, и даёт живую обратную связь во время
+    // перетаскивания. Финал всё равно будет за последним запросом.
     const total = Number(message.total) || state.workerSteps || 0;
+    appliedPreviewGeneration = message.id;
     state.result = applyTintTo({
       width: message.width,
       height: message.height,
@@ -1725,19 +1922,101 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       elapsed: message.elapsed
     });
     draw();
-    setBusy(false);
     setSpeed(message.elapsed);
     state.cacheStats = message.cache || null;
     // Счётчик завершённых рендеров: по нему проверки и UI понимают, что кадр новый.
     state.renderStamp = (state.renderStamp || 0) + 1;
     const skipped = Number(message.skipped) || 0;
     const saved = skipped > 0 ? ` · кэш: ${skipped} из ${total} шагов` : '';
-    setStatus(`${stepsLabel(total)} · ${Math.round(message.elapsed)} мс · Web Worker${saved}`);
-    setEngine('Web Worker');
+    if (current) {
+      setStatus(`${stepsLabel(total)} · ${Math.round(message.elapsed)} мс · Web Worker${saved}`);
+      setEngine('Web Worker');
+    } else {
+      setStatus(`Превью · обновление… ${stepsLabel(total)}`);
+    }
+    if (!current) {
+      drainPreview();
+      return;
+    }
+    if (previewPending) {
+      drainPreview();
+    } else {
+      setBusy(false);
+      if (wasFast) scheduleQualityPreview();
+    }
   }
 
-  function renderPreviewNow() {
+  function finishPreview(id) {
+    if (previewInFlight === id) previewInFlight = null;
+    if (previewTimer) {
+      clearTimeout(previewTimer);
+      previewTimer = null;
+    }
+  }
+
+  function drainPreview() {
+    if (previewInFlight != null || !previewPending) return;
+    const next = previewPending;
+    previewPending = null;
+    postPreview(next);
+  }
+
+  function postPreview(request) {
+    const worker = ensurePreviewWorker();
+    if (!worker) {
+      fallbackPreview(request.id);
+      return;
+    }
+    previewInFlight = request.id;
+    state.workerSteps = request.steps.length;
+    // Пока предыдущий кадр считается, новый идёт по уменьшенному превью:
+    // после паузы автоматически вернётся полноразмерное качество.
+    const source = request.fast && state.previewFast ? state.previewFast : state.preview;
+    const scale = request.fast && state.previewFast ? state.previewFastScale : state.previewScale;
+    const copy = new Uint8ClampedArray(source.data);
+    try {
+      worker.postMessage({
+        type: 'render',
+        id: request.id,
+        width: source.width,
+        height: source.height,
+        buffer: copy.buffer,
+        steps: request.steps,
+        globalMask: serializeGlobalMask(),
+        scale,
+        fast: Boolean(request.fast && state.previewFast),
+        sourceSignature: `src${state.sourceSeq || 0}:${state.preview.width}x${state.preview.height}`
+      }, [copy.buffer]);
+    } catch (error) {
+      finishPreview(request.id);
+      previewPending = null;
+      stopWorker();
+      fallbackPreview(request.id);
+      return;
+    }
+    if (previewTimer) clearTimeout(previewTimer);
+    const id = request.id;
+    previewTimer = setTimeout(() => {
+      previewTimer = null;
+      if (previewInFlight !== id) return;
+      previewInFlight = null;
+      previewPending = null;
+      stopWorker();
+      if (id === state.generation) {
+        setBusy(false);
+        setStatus('Рендер превью остановлен: 45 с без ответа.');
+        announce('Превью не посчиталось за 45 с — рендер остановлен. Попробуйте уменьшить изображение.', true);
+      }
+    }, PREVIEW_TIMEOUT);
+  }
+
+  function renderPreviewNow(options) {
     if (!state.sourceCanvas || !state.preview) return;
+    if (previewQualityTimer) {
+      clearTimeout(previewQualityTimer);
+      previewQualityTimer = null;
+    }
+    const quality = Boolean(options && options.quality);
     const generation = ++state.generation;
     // Поколение фиксируем сразу: иначе поздний ответ воркера на предыдущий
     // рендер проходит проверку в handlePreviewMessage и перерисовывает холст
@@ -1746,6 +2025,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.workerSteps = 0;
     const steps = serializePipeline();
     if (steps.length === 0) {
+      previewPending = null;
+      state.previewIsFast = false;
+      appliedPreviewGeneration = generation;
       state.result = applyTintTo({
         width: state.preview.width,
         height: state.preview.height,
@@ -1760,31 +2042,30 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     setBusy(true, 'Рендер…');
     setStatus(`Превью · ${stepsLabel(steps.length)}…`);
-    const worker = ensurePreviewWorker();
-    if (!worker) {
-      fallbackPreview(generation);
+    if (previewInFlight != null) {
+      // Кадр уже считается: запоминаем только последнее состояние. Оно уйдёт
+      // в worker сразу после ответа, устаревшие промежуточные — никогда.
+      // Пока идёт живое перетаскивание, считаем по уменьшенному превью —
+      // иначе финальный кадр ждал бы ещё один полный проход конвейера.
+      previewPending = { id: generation, steps, fast: Boolean(state.previewFast && !quality && performance.now() < state.interactiveUntil) };
       return;
     }
-    state.workerSteps = steps.length;
-    const copy = new Uint8ClampedArray(state.preview.data);
-    try {
-      worker.postMessage({
-        type: 'render',
-        id: generation,
-        width: state.preview.width,
-        height: state.preview.height,
-        buffer: copy.buffer,
-        steps,
-        globalMask: serializeGlobalMask(),
-        scale: state.previewScale,
-        sourceSignature: `src${state.sourceSeq || 0}:${state.preview.width}x${state.preview.height}`
-      }, [copy.buffer]);
-    } catch (error) {
-      stopWorker();
-      fallbackPreview(generation);
-    }
+    postPreview({
+      id: generation,
+      steps,
+      fast: Boolean(state.previewFast && !quality && performance.now() < state.interactiveUntil)
+    });
   }
 
+  function scheduleQualityPreview() {
+    if (previewQualityTimer) clearTimeout(previewQualityTimer);
+    previewQualityTimer = setTimeout(() => {
+      previewQualityTimer = null;
+      if (!state.sourceCanvas || state.mode === 'full') return;
+      if (previewInFlight != null || previewPending) return;
+      renderPreviewNow({ quality: true });
+    }, PREVIEW_QUALITY_DELAY);
+  }
   function renderFullNow() {
     if (!state.sourceCanvas) return;
     const steps = serializePipeline();
@@ -1814,7 +2095,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     setBusy(true, 'Полный рендер…', 0, steps.length);
     setStatus(`Полный рендер 1:1 · ${stepsLabel(steps.length)}…`);
-    renderImageInWorker(sourceData, steps, 1)
+    renderImageInWorker(sourceData, steps, 1, {
+      transferSource: true,
+      sourceSignature: `src${state.sourceSeq || 0}:${sourceData.width}x${sourceData.height}`
+    })
       .then((result) => {
         if (generation !== state.generation) return;
         state.result = applyTintTo(result);
@@ -1828,7 +2112,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       .catch(() => {
         if (generation !== state.generation) return;
         try {
-          const result = renderDirect(sourceData, steps, 1);
+          // Буфер уже передан в worker: полный кадр для фолбэка читаем заново.
+          const fresh = sourceContext.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
+          const result = renderDirect(fresh, steps, 1);
           state.result = applyTintTo(result);
           state.zoom = 1;
           draw();
@@ -1867,6 +2153,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   /* --------------------------------------------------------------- экспорт */
   async function renderFullResult() {
     if (!state.sourceCanvas) throw new Error('Нет изображения');
+    // Поколение превью здесь не годится: оно меняется от каждого превью-рендера.
+    // Отменяем экспорт только при смене самого изображения (sourceSeq).
+    const sourceSeq = state.sourceSeq;
     const context = state.sourceCanvas.getContext('2d', { willReadFrequently: true });
     const sourceData = context.getImageData(0, 0, state.sourceWidth, state.sourceHeight);
     const steps = serializePipeline();
@@ -1879,10 +2168,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       });
     }
     try {
-      const result = await renderImageInWorker(sourceData, steps, 1);
+      const result = await renderImageInWorker(sourceData, steps, 1, {
+        transferSource: true,
+        sourceSignature: `src${sourceSeq}:${sourceData.width}x${sourceData.height}`
+      });
+      // Пока шёл полный рендер, изображение могли заменить: чужой кадр не
+      // должен уйти в экспорт под новым именем.
+      if (sourceSeq !== state.sourceSeq) {
+        throw new Error(T('Экспорт отменён: изображение сменилось'));
+      }
       return applyTintTo(result);
     } catch (error) {
-      return applyTintTo(renderDirect(sourceData, steps, 1));
+      if (sourceSeq !== state.sourceSeq) throw error;
+      const fresh = state.sourceCanvas
+        ? state.sourceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, state.sourceWidth, state.sourceHeight)
+        : sourceData;
+      return applyTintTo(renderDirect(fresh, steps, 1));
     }
   }
 
@@ -1957,9 +2258,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       finish({ width: sourceData.width, height: sourceData.height, data: sourceData.data, elapsed: 0 });
       return;
     }
-    renderImageInWorker(sourceData, steps, 1).then(finish).catch((error) => {
+    renderImageInWorker(sourceData, steps, 1, {transferSource: true}).then(finish).catch((error) => {
       try {
-        finish(renderDirect(sourceData, steps, 1));
+        // Буфер передан в worker и отсоединён: для фолбэка берём пиксели заново.
+        const fresh = state.sourceCanvas
+          ? state.sourceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, state.sourceWidth, state.sourceHeight)
+          : sourceData;
+        finish(renderDirect(fresh, steps, 1));
       } catch (fallbackError) {
         fail(fallbackError || error);
       }
@@ -1974,6 +2279,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       pipeline: serializePipeline(),
       selectedIndex: index,
       masks: serializeMasks(),
+      tint: DS_TINT.normalize(state.tint),
       // Активная маска — состояние интерфейса, но отмена её создания обязана
       // вернуть и точку правки: иначе остаётся «мёртвый» активный id.
       activeMaskId: state.activeMaskId == null ? null : state.activeMaskId,
@@ -2018,6 +2324,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.activeMaskId = snapshot.activeMaskId == null ? null : snapshot.activeMaskId;
     if (lib && !lib.findMask(state.masks, state.activeMaskId)) state.activeMaskId = null;
     state.maskEditMode = snapshot.maskEditMode || 'select';
+    if (snapshot.tint) {
+      state.tint = DS_TINT.normalize(snapshot.tint);
+      persistTint();
+      syncTintUi();
+    }
     if (snapshot.global) {
       state.global.enabled = Boolean(snapshot.global.enabled);
       state.global.mask = snapshot.global.mask ? Object.assign({}, snapshot.global.mask) : null;
@@ -2058,8 +2369,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function saveUserPalettes(list) {
     userPalettes = Array.isArray(list) ? list : [];
     const store = window.DSSTORE;
-    if (store && store.writeJson) store.writeJson('palettes.custom', userPalettes);
-    return userPalettes;
+    if (!store || !store.writeJson) return false;
+    try {
+      return store.writeJson('palettes.custom', userPalettes) !== false;
+    } catch (error) {
+      return false;
+    }
   }
 
   function previewSourceImage() {
@@ -2544,7 +2859,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return null;
     const entry = lib.findMask(state.masks, maskId == null ? state.activeMaskId : maskId);
     if (!entry) return null;
-    const name = String(nextName != null ? nextName : (window.prompt('Название маски', entry.name) ?? '')).trim();
+    const name = String(nextName != null ? nextName : (window.prompt(T('Название маски'), entry.name) ?? '')).trim();
     if (!name || name === entry.name) return entry;
     entry.name = name;
     pushHistory();
@@ -3316,103 +3631,218 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!silent) announce('Pipeline очищен');
   }
 
-  function loadCustomPresets() {
+  /* ---------------------------------------------------------------- пресеты */
+  /* Единый источник: встроенные PRESETS + свои записи из localStorage. Оба
+   * набора приводятся к канону `raw` моделью presets-model.js, поэтому список,
+   * галерея, паки и сохранение Pipeline говорят на одном языке. */
+  const presetModel = () => window.DSA_PRESETS_MODEL;
+
+  function readPresetStore() {
     const store = window.DSSTORE;
     const saved = store && store.readJson ? store.readJson('presets.custom', {}) : {};
     return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
   }
 
-  function saveCustomPresets(map) {
+  function loadCustomPresets() {
+    const model = presetModel();
+    if (!model) return {};
+    return model.normalizeMap(readPresetStore(), { custom: true }).presets;
+  }
+
+  function persistCustomPresets(map) {
     const store = window.DSSTORE;
-    if (store && store.writeJson) store.writeJson('presets.custom', map || {});
+    if (!store || !store.writeJson) return false;
+    try {
+      return store.writeJson('presets.custom', map) !== false;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /* Однократная миграция старых записей: без неё запись только с `steps`
+   * ломала отрисовку, а запись только с `raw` теряла подпись в списке. */
+  function migrateCustomPresets() {
+    const model = presetModel();
+    if (!model) return {};
+    const result = model.normalizeMap(readPresetStore(), { custom: true });
+    if (result.migrated.length || result.dropped.length) persistCustomPresets(result.presets);
+    return result.presets;
+  }
+
+  function customPresetId(key) {
+    return String(key == null ? '' : key).replace(/^custom:/, '');
+  }
+
+  function getCustomPresets() {
+    return loadCustomPresets();
+  }
+
+  function saveCustomPresetsMap(map) {
+    return persistCustomPresets(map || {});
+  }
+
+  function addCustomPreset(entry) {
+    const model = presetModel();
+    if (!model) throw new Error('модуль пресетов не загружен');
+    const stored = model.toStored(entry);
+    if (!stored) throw new Error('В пресете нет ни одного шага');
+    const map = loadCustomPresets();
+    const id = model.makeId(stored.label);
+    map[id] = stored;
+    if (!persistCustomPresets(map)) throw new Error('Хранилище недоступно: пресет не сохранился');
+    refreshPresetsUi();
+    return id;
+  }
+
+  function updateCustomPreset(id, patch) {
+    const model = presetModel();
+    const map = loadCustomPresets();
+    const current = map[id];
+    if (!model || !current) return false;
+    const next = model.toStored(Object.assign({}, current, patch));
+    if (!next) return false;
+    map[id] = next;
+    if (!persistCustomPresets(map)) return false;
+    refreshPresetsUi();
+    return true;
+  }
+
+  function removeCustomPreset(id) {
+    const map = loadCustomPresets();
+    if (!map[id]) return false;
+    const label = map[id].label;
+    delete map[id];
+    if (!persistCustomPresets(map)) return false;
+    const favorites = loadPresetFavorites();
+    favorites.delete('custom:' + id);
+    storeFavorites(favorites);
+    refreshPresetsUi();
+    return label;
+  }
+
+  function refreshPresetsUi() {
+    renderPresets();
+    if (state.libraryMode === 'presets') {
+      state.gallerySignature = '';
+      renderPresetGallery();
+    }
   }
 
   function loadPresetFavorites() {
     const store = window.DSSTORE;
     const saved = store && store.readJson ? store.readJson('favorites.presets', []) : [];
-    return new Set(Array.isArray(saved) ? saved : []);
+    const custom = loadCustomPresets();
+    const favorites = new Set();
+    (Array.isArray(saved) ? saved : []).forEach((key) => {
+      const raw = String(key || '');
+      if (PRESETS[raw]) {
+        favorites.add(raw);
+        return;
+      }
+      const id = customPresetId(raw);
+      if (custom[id]) favorites.add('custom:' + id);
+    });
+    return favorites;
+  }
+
+  function storeFavorites(favorites) {
+    const store = window.DSSTORE;
+    if (store && store.writeJson) store.writeJson('favorites.presets', Array.from(favorites));
   }
 
   function togglePresetFavorite(key) {
-    const favs = loadPresetFavorites();
-    if (favs.has(key)) favs.delete(key);
-    else favs.add(key);
-    const store = window.DSSTORE;
-    if (store && store.writeJson) store.writeJson('favorites.presets', Array.from(favs));
-    renderPresets();
-    if (state.page === 'presets') renderPresetGallery();
+    const favorites = loadPresetFavorites();
+    if (favorites.has(key)) favorites.delete(key);
+    else favorites.add(key);
+    storeFavorites(favorites);
+    refreshPresetsUi();
   }
 
   function allPresets() {
-    return Object.assign({}, loadCustomPresets(), PRESETS);
+    const model = presetModel();
+    const merged = {};
+    if (!model) return merged;
+    Object.entries(PRESETS).forEach(([key, preset]) => {
+      const normalized = model.normalizePreset(preset, { custom: false });
+      if (normalized) {
+        normalized.custom = false;
+        merged[key] = normalized;
+      }
+    });
+    Object.entries(loadCustomPresets()).forEach(([id, preset]) => {
+      merged['custom:' + id] = preset;
+    });
+    return merged;
   }
 
-  function saveCurrentAsPreset() {
+  function saveCurrentAsPreset(name, category) {
     if (!state.pipeline.length) {
       announce('Сначала добавьте хотя бы один эффект в Pipeline', true);
-      return;
+      return false;
     }
-    const name = String(window.prompt('Название пресета', 'Мой пресет') ?? '').trim();
-    if (!name) return;
-    const custom = loadCustomPresets();
-    const key = 'user.' + Date.now();
-    custom[key] = {
-      label: name,
-      category: 'Мои пресеты',
-      custom: true,
-      steps: state.pipeline.map((step) => [step.effect, Object.assign({}, step.params)])
-    };
-    saveCustomPresets(custom);
-    renderPresets();
-    if (state.page === 'presets') renderPresetGallery();
-    announce(`Пресет сохранён: «${name}»`);
+    if (name == null && window.DSPRO && window.DSPRO.openPresetDialog) {
+      window.DSPRO.openPresetDialog();
+      return false;
+    }
+    const label = String(name == null ? window.prompt(T('Название пресета'), T('Мой пресет')) : name || '').trim();
+    if (!label) return false;
+    try {
+      addCustomPreset({
+        label,
+        category: category || 'Мои пресеты',
+        raw: serializePipeline(),
+        global_mask: serializeGlobalMask()
+      });
+      announce(`Пресет сохранён: «${label}»`);
+      return true;
+    } catch (error) {
+      announce(`Не удалось сохранить пресет: ${error.message}`, true);
+      return false;
+    }
   }
 
   function renameCustomPreset(key) {
-    const custom = loadCustomPresets();
-    if (!custom[key]) return;
-    const name = String(window.prompt('Новое название пресета', custom[key].label) ?? '').trim();
-    if (!name) return;
-    custom[key].label = name;
-    saveCustomPresets(custom);
-    renderPresets();
-    if (state.page === 'presets') renderPresetGallery();
-    announce(`Пресет переименован: «${name}»`);
+    const id = customPresetId(key);
+    const current = loadCustomPresets()[id];
+    if (!current) return;
+    const name = String(window.prompt(T('Новое название пресета'), current.label) ?? '').trim();
+    if (!name || name === current.label) return;
+    if (updateCustomPreset(id, { label: name })) announce(`Пресет переименован: «${name}»`);
+    else announce('Не удалось переименовать пресет: хранилище недоступно', true);
   }
 
   function deleteCustomPreset(key) {
-    const custom = loadCustomPresets();
-    if (!custom[key]) return;
-    const name = custom[key].label;
-    delete custom[key];
-    saveCustomPresets(custom);
-    renderPresets();
-    if (state.page === 'presets') renderPresetGallery();
-    announce(`Пресет удалён: «${name}»`);
+    const id = customPresetId(key);
+    const current = loadCustomPresets()[id];
+    if (!current) return;
+    if (typeof window.confirm === 'function' && !window.confirm(T(`Удалить пресет «${current.label}»?`))) return;
+    const label = removeCustomPreset(id);
+    if (label) announce(`Пресет удалён: «${label}»`);
+    else announce('Не удалось удалить пресет: хранилище недоступно', true);
   }
 
   function applyPreset(key, silent) {
     const preset = allPresets()[key];
     if (!preset) return;
-    if (Array.isArray(preset.raw) && preset.raw.length) {
-      state.pipeline = preset.raw.map((entry) => {
-        const created = makeStep(entry.effect, Object.assign({}, entry.params));
-        created.enabled = entry.enabled !== false;
-        created.opacity = entry.opacity == null ? 1 : entry.opacity;
-        created.blend = entry.blend || 'normal';
-        created.mask = entry.mask ? Object.assign({}, entry.mask) : null;
-        return created;
-      });
-    } else {
-      state.pipeline = preset.steps.map(([effect, params]) => makeStep(effect, params));
-    }
+    const lib = maskLib();
+    state.pipeline = preset.raw.map((entry) => {
+      const created = makeStep(entry.effect, Object.assign({}, entry.params));
+      created.enabled = entry.enabled !== false;
+      created.opacity = entry.opacity == null ? 1 : entry.opacity;
+      created.blend = entry.blend || 'normal';
+      created.mask = entry.mask
+        ? (lib ? lib.geometryOf(entry.mask) : Object.assign({}, entry.mask))
+        : null;
+      created.maskId = entry.maskId == null ? null : entry.maskId;
+      return created;
+    });
     state.selected = state.pipeline.length ? state.pipeline[0].uid : null;
-    if (preset.globalMask !== undefined) {
-      const global = preset.globalMask;
-      state.global.enabled = Boolean(global && global.enabled);
-      state.global.mask = global ? Object.assign({}, global) : null;
-      if (state.global.mask) delete state.global.mask.enabled;
-    }
+    // Пресет задаёт и маску холста: иначе после встроенного пресета оставалась
+    // маска предыдущего пользовательского.
+    const global = preset.global_mask || null;
+    state.global.enabled = Boolean(global && global.enabled !== false);
+    state.global.mask = global ? Object.assign({}, global) : null;
+    if (state.global.mask) delete state.global.mask.enabled;
     pushHistory();
     refreshAfterPipeline();
     if (!silent) {
@@ -3421,53 +3851,43 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
-  /* ---------------------------------------------------------------- пресеты */
   function presetSignature(preset) {
-    if (Array.isArray(preset.raw)) {
-      return JSON.stringify(preset.raw.map((step) => [
-        step.effect,
-        A.normalizeParams(step.effect, step.params),
-        step.enabled !== false,
-        step.opacity == null ? 1 : step.opacity,
-        step.blend || 'normal',
-        step.mask || null
-      ]));
-    }
-    return JSON.stringify(preset.steps.map(([effect, params]) => [effect, A.normalizeParams(effect, params), true, 1, 'normal', null]));
+    const model = presetModel();
+    if (model) return model.signature(preset, (effect, params) => A.normalizeParams(effect, params));
+    return JSON.stringify(preset.raw || preset.steps || []);
   }
 
   function pipelineSignature() {
-    return JSON.stringify(state.pipeline.map((step) => [
-      step.effect,
-      A.normalizeParams(step.effect, step.params),
-      step.enabled !== false,
-      step.opacity == null ? 1 : step.opacity,
-      step.blend || 'normal',
-      step.mask || null
-    ]));
+    // normalizePreset() отбрасывает запись без label, поэтому подпись pipeline
+    // строится с техническим именем: иначе она всегда пустая и активный
+    // пресет не находится ни в списке, ни в галерее.
+    return presetSignature({ label: 'pipeline', raw: serializePipeline() });
   }
 
   function activePresetKey() {
     const signature = pipelineSignature();
     if (!state.pipeline.length) return null;
-    return Object.keys(PRESETS).find((key) => presetSignature(PRESETS[key]) === signature) || null;
+    return Object.keys(allPresets()).find((key) => presetSignature(allPresets()[key]) === signature) || null;
   }
 
   function presetColors(preset) {
-    const steps = preset.steps.map(([effect, params]) => ({
-      effect,
-      params: A.normalizeParams(effect, params)
-    }));
+    const model = presetModel();
+    const normalized = model ? model.normalizePreset(preset, { custom: true }) : null;
+    if (!normalized) return ['#888888'];
+    const steps = normalized.raw
+      .filter((entry) => A.effects[entry.effect])
+      .map((entry) => ({ effect: entry.effect, params: A.normalizeParams(entry.effect, entry.params) }));
+    if (!steps.length) return ['#888888'];
     const paletteStep = steps.find((entry) => entry.params.palette && A.palettes[entry.params.palette]);
     if (paletteStep) return A.palettes[paletteStep.params.palette].slice(0, 6);
-    const colorStep = steps.find((entry) => A.effects[entry.effect].params.some((param) => param.type === 'color'));
+    const colorStep = steps.find((entry) => (A.effects[entry.effect].params || []).some((param) => param.type === 'color'));
     if (colorStep) {
       const colors = A.effects[colorStep.effect].params
         .filter((param) => param.type === 'color')
         .map((param) => colorStep.params[param.key]);
       if (colors.length) return colors.slice(0, 6);
     }
-    return [categoryColor(A.effects[preset.steps[0][0]].category)];
+    return [categoryColor(A.effects[steps[0].effect].category)];
   }
 
   /* ------------------------------------------------------- галерея пресетов */
@@ -3489,17 +3909,45 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function gallerySteps(preset) {
-    if (Array.isArray(preset.raw) && preset.raw.length) {
-      return preset.raw.filter((entry) => entry.enabled !== false).map((entry) => ({
-        effect: entry.effect,
-        params: Object.assign({}, entry.params),
-        enabled: true,
-        opacity: entry.opacity == null ? 1 : entry.opacity,
-        blend: entry.blend || 'normal',
-        mask: entry.mask || null
-      }));
-    }
-    return preset.steps.map(([effect, params]) => ({ effect, params: Object.assign({}, params), enabled: true }));
+    const model = presetModel();
+    const normalized = model ? model.normalizePreset(preset, { custom: true }) : null;
+    if (!normalized) return [];
+    return normalized.raw.filter((entry) => entry.enabled !== false).map((entry) => ({
+      effect: entry.effect,
+      params: Object.assign({}, entry.params),
+      enabled: true,
+      opacity: entry.opacity,
+      blend: entry.blend,
+      mask: entry.mask
+    }));
+  }
+
+  function renderPresetCategories(host, presets, favorites) {
+    if (!host) return;
+    const model = presetModel();
+    const categories = model ? model.categories(presets) : [];
+    host.innerHTML =
+      '<button type="button" class="chip" data-category="all" aria-pressed="true">Все</button>' +
+      '<button type="button" class="chip" data-favorites="1" aria-pressed="false">★ Избранное</button>' +
+      categories.map((name) => `<button type="button" class="chip" data-category="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`).join('');
+    if (host.dataset.wired) return;
+    host.dataset.wired = '1';
+    host.addEventListener('click', (event) => {
+      const favoritesChip = event.target.closest('[data-favorites]');
+      if (favoritesChip) {
+        state.presetFavoritesOnly = !state.presetFavoritesOnly;
+        state.presetCategory = 'all';
+        state.gallerySignature = '';
+        renderPresetGallery();
+        return;
+      }
+      const button = event.target.closest('[data-category]');
+      if (!button) return;
+      state.presetCategory = button.dataset.category;
+      state.presetFavoritesOnly = false;
+      state.gallerySignature = '';
+      renderPresetGallery();
+    });
   }
 
   function renderPresetGallery() {
@@ -3508,28 +3956,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const categoriesHost = $('#presetCategories');
     const source = gallerySource();
     const combined = allPresets();
-    const items = window.DSA_GALLERY.filterPresets(combined, {
-      query: state.presetQuery || '',
-      category: state.presetCategory || 'all'
-    });
-
-    // Категории строятся один раз на набор пресетов.
-    if (categoriesHost && !categoriesHost.dataset.wired) {
-      categoriesHost.dataset.wired = '1';
-      const categories = window.DSA_GALLERY.categories(combined);
-      categoriesHost.innerHTML =
-        '<button type="button" class="chip" data-category="all" aria-pressed="true">Все</button>' +
-        categories.map((name) => `<button type="button" class="chip" data-category="${escapeHtml(name)}" aria-pressed="false">${escapeHtml(name)}</button>`).join('');
-      categoriesHost.addEventListener('click', (event) => {
-        const button = event.target.closest('[data-category]');
-        if (!button) return;
-        state.presetCategory = button.dataset.category;
-        categoriesHost.querySelectorAll('[data-category]').forEach((chip) => {
-          chip.setAttribute('aria-pressed', String(chip.dataset.category === state.presetCategory));
-        });
-        state.gallerySignature = '';
-        renderPresetGallery();
+    const favorites = loadPresetFavorites();
+    const items = presetModel()
+      ? presetModel().filterPresets(combined, {
+        query: state.presetQuery || '',
+        category: state.presetCategory || 'all',
+        favorites,
+        favoritesOnly: Boolean(state.presetFavoritesOnly)
+      })
+      : [];
+    renderPresetCategories(categoriesHost, combined, favorites);
+    if (categoriesHost) {
+      categoriesHost.querySelectorAll('[data-category]').forEach((chip) => {
+        chip.setAttribute('aria-pressed', String(chip.dataset.category === (state.presetCategory || 'all')));
       });
+      const favChip = categoriesHost.querySelector('[data-favorites]');
+      if (favChip) favChip.setAttribute('aria-pressed', String(Boolean(state.presetFavoritesOnly)));
     }
 
     grid.innerHTML = '';
@@ -3551,40 +3993,40 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       // который применяет пресет с переходом на «Параметры» — из галереи это лишнее.
       button.dataset.galleryPreset = item.key;
       button.setAttribute('aria-pressed', String(item.key === active));
-      button.title = `${item.label} — ${item.steps} шаг(ов)`;
+      button.title = `${item.label} — ${item.steps} шаг(ов)${item.favorite ? ' · избранный' : ''}`;
       const canvas = document.createElement('canvas');
       canvas.width = source.width;
       canvas.height = source.height;
       const name = document.createElement('span');
       name.className = 'preset-tile-name';
-      name.textContent = item.label;
+      name.textContent = (item.favorite ? '★ ' : '') + item.label;
       const meta = document.createElement('span');
       meta.className = 'preset-tile-meta';
-      meta.textContent = `${item.category} · ${item.steps} шаг(ов)`;
+      meta.textContent = `${item.category || 'Без категории'} · ${item.steps} шаг(ов)`;
       button.append(canvas, name, meta);
       button.addEventListener('click', () => {
         // Из галереи не уходим на «Параметры»: хочется сравнивать пресеты подряд.
         applyPreset(item.key, true);
-        announce(`Пресет: ${(combined[item.key] || PRESETS[item.key]).label}`);
+        announce(`Пресет: ${(combined[item.key] || {}).label || item.label}`);
         renderPresetGallery();
       });
       grid.appendChild(button);
       return { button, canvas, key: item.key };
     });
 
-    // Порциями по 3 плитки за кадр: 32 пресета на 168×112 считаются быстро,
-    // но и слабый телефон не должен замирать.
-    const signature = `${state.sourceSeq || 0}|${source.width}x${source.height}|${state.presetCategory}|${state.presetQuery}`;
+    // Порциями по 3 плитки за кадр: даже 64 плитки на слабом телефоне не
+    // должны замораживать интерфейс.
+    const signature = `${state.sourceSeq || 0}|${source.width}x${source.height}|${state.presetCategory}|${state.presetFavoritesOnly ? 'fav' : ''}|${state.presetQuery}`;
     let index = 0;
     const step = () => {
       if (state.gallerySignature !== signature) return;
       const until = Math.min(index + 3, tiles.length);
       for (; index < until; index += 1) {
         const tile = tiles[index];
-        const preset = PRESETS[tile.key];
+        const preset = combined[tile.key];
         let result = null;
         try {
-          result = A.applyPipeline(source, gallerySteps(preset), { scale: 1 });
+          result = preset ? A.applyPipeline(source, gallerySteps(preset), { scale: 1 }) : null;
         } catch (error) {
           result = null;
         }
@@ -3620,99 +4062,99 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const search = $('#searchInput');
     if (search) {
       search.placeholder = next === 'presets'
-        ? 'Поиск пресета по имени'
+        ? 'Поиск пресета по имени, категории и эффекту'
         : 'Поиск по имени, описанию и категории';
+      if (next === 'presets') search.value = state.presetQuery || '';
+      else search.value = state.libraryQuery || '';
     }
     const counter = $('#effectCount');
-    if (counter) counter.textContent = String(next === 'presets' ? Object.keys(PRESETS).length : A.effectIds.length);
+    if (counter) counter.textContent = String(next === 'presets' ? Object.keys(allPresets()).length : A.effectIds.length);
     if (next === 'presets') renderPresetGallery();
   }
 
   function renderPresets() {
     const active = activePresetKey();
     const combined = allPresets();
-    const favs = loadPresetFavorites();
-    ['#presetList', '#presetListSide'].forEach((selector) => {
-      const host = $(selector);
-      if (!host) return;
-      const compact = host.classList.contains('compact');
-      host.innerHTML = '';
+    const favorites = loadPresetFavorites();
+    const model = presetModel();
+    const host = $('#presetListSide');
+    if (!host) return;
+    host.hidden = false;
+    host.innerHTML = '';
 
-      const saveBtn = document.createElement('button');
-      saveBtn.type = 'button';
-      saveBtn.className = 'btn tiny accent';
-      saveBtn.style.marginBottom = '8px';
-      saveBtn.style.width = '100%';
-      saveBtn.textContent = '+ Сохранить текущий Pipeline как пресет';
-      saveBtn.addEventListener('click', saveCurrentAsPreset);
-      host.appendChild(saveBtn);
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn tiny accent';
+    saveBtn.style.marginBottom = '8px';
+    saveBtn.style.width = '100%';
+    saveBtn.textContent = '+ Сохранить текущий Pipeline как пресет';
+    saveBtn.addEventListener('click', () => saveCurrentAsPreset());
+    host.appendChild(saveBtn);
 
-      const query = String(state.presetQuery || '').toLowerCase().trim();
-      const entries = Object.entries(combined).sort(([ka, a], [kb, b]) => {
-        const fa = favs.has(ka) ? 1 : 0;
-        const fb = favs.has(kb) ? 1 : 0;
-        if (fa !== fb) return fb - fa;
-        return (b.custom ? 1 : 0) - (a.custom ? 1 : 0);
+    const entries = model
+      ? model.filterPresets(combined, { query: state.presetQuery || '', favorites }).sort((a, b) => {
+        if (a.favorite !== b.favorite) return a.favorite ? -1 : 1;
+        if (a.custom !== b.custom) return a.custom ? -1 : 1;
+        return 0;
+      })
+      : [];
+
+    entries.forEach((entry) => {
+      const key = entry.key;
+      const preset = combined[key];
+      const wrap = document.createElement('div');
+      wrap.className = 'preset-item';
+      wrap.style.display = 'flex';
+      wrap.style.alignItems = 'center';
+      wrap.style.gap = '4px';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'preset';
+      button.style.flex = '1';
+      button.dataset.preset = key;
+      button.setAttribute('aria-pressed', String(key === active));
+      const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${color}"></i>`).join('');
+      button.innerHTML = `
+        <span class="preset-text">
+          <span class="preset-name">${escapeHtml(preset.label)}</span>
+          <span class="preset-steps">${escapeHtml(preset.category || 'Без категории')} · ${stepsLabel(entry.steps)}</span>
+        </span>
+        <span class="swatches">${colors}</span>`;
+
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'btn tiny ghost';
+      star.title = entry.favorite ? 'Убрать из избранного' : 'В избранное';
+      star.textContent = entry.favorite ? '★' : '☆';
+      star.addEventListener('click', (event) => {
+        event.stopPropagation();
+        togglePresetFavorite(key);
       });
-      entries.forEach(([key, preset]) => {
-        if (query && !String(preset.label).toLowerCase().includes(query)) return;
-        const wrap = document.createElement('div');
-        wrap.className = 'preset-item';
-        wrap.style.display = 'flex';
-        wrap.style.alignItems = 'center';
-        wrap.style.gap = '4px';
 
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'preset';
-        button.style.flex = '1';
-        button.dataset.preset = key;
-        button.setAttribute('aria-pressed', String(key === active));
-        const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${color}"></i>`).join('');
-        const steps = preset.steps.length;
-        button.innerHTML = `
-          <span class="preset-text">
-            <span class="preset-name">${escapeHtml(preset.label)}</span>
-            ${compact ? '' : `<span class="preset-steps">${stepsLabel(steps)}</span>`}
-          </span>
-          <span class="swatches">${colors}</span>`;
-
-        const star = document.createElement('button');
-        star.type = 'button';
-        star.className = 'btn tiny ghost';
-        star.title = favs.has(key) ? 'Убрать из избранного' : 'В избранное';
-        star.textContent = favs.has(key) ? '★' : '☆';
-        star.addEventListener('click', (e) => {
-          e.stopPropagation();
-          togglePresetFavorite(key);
+      wrap.append(button, star);
+      if (preset.custom) {
+        const ren = document.createElement('button');
+        ren.type = 'button';
+        ren.className = 'btn tiny ghost';
+        ren.title = 'Переименовать пресет';
+        ren.textContent = '✎';
+        ren.addEventListener('click', (event) => {
+          event.stopPropagation();
+          renameCustomPreset(key);
         });
-
-        wrap.append(button, star);
-        if (preset.custom) {
-          const ren = document.createElement('button');
-          ren.type = 'button';
-          ren.className = 'btn tiny ghost';
-          ren.title = 'Переименовать пресет';
-          ren.textContent = '✎';
-          ren.addEventListener('click', (e) => {
-            e.stopPropagation();
-            renameCustomPreset(key);
-          });
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'btn tiny ghost';
-          del.title = 'Удалить пресет';
-          del.textContent = '✕';
-          del.addEventListener('click', (e) => {
-            e.stopPropagation();
-            deleteCustomPreset(key);
-          });
-          wrap.append(ren, del);
-        }
-        host.appendChild(wrap);
-      });
-      const counter = $('#presetCount');
-      if (counter) counter.textContent = String(Object.keys(combined).length);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn tiny ghost';
+        del.title = 'Удалить пресет';
+        del.textContent = '✕';
+        del.addEventListener('click', (event) => {
+          event.stopPropagation();
+          deleteCustomPreset(key);
+        });
+        wrap.append(ren, del);
+      }
+      host.appendChild(wrap);
     });
   }
 
@@ -3720,6 +4162,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const active = activePresetKey();
     $$('[data-preset]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.preset === active));
+    });
+    // Плитки галереи рисуются один раз на сигнатуру источника/фильтра и не
+    // перерисовываются после применения пресета. Активную плитку отмечаем
+    // отдельно — иначе aria-pressed остаётся false у применённого пресета.
+    $$('[data-gallery-preset]').forEach((tile) => {
+      tile.setAttribute('aria-pressed', String(tile.dataset.galleryPreset === active));
     });
   }
 
@@ -3802,6 +4250,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const file = input.files && input.files[0];
       input.value = '';
       if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        announce('Файл палитры больше 2 МБ — выберите список цветов, а не целое изображение.', true);
+        return;
+      }
       file.text().then((text) => {
         if (!paletteImportTarget) return;
         try {
@@ -3932,17 +4384,23 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       };
       const paintStrip = (key) => {
         strip.innerHTML = '';
-        const source = key === 'custom' ? customColors() : (A.palettes[key] || []);
-        source.slice(0, 12).forEach((color) => {
+        const matched = DSA_PALETTES ? DSA_PALETTES.matchPalette(userPalettes, customColors()) : null;
+        const source = key === 'user' && matched
+          ? matched.colors
+          : key === 'custom' ? customColors() : (A.palettes[key] || []);
+        source.slice(0, 16).forEach((color) => {
           const chip = document.createElement('i');
           chip.style.background = color;
+          chip.title = color;
+          chip.setAttribute('aria-label', color);
           strip.appendChild(chip);
         });
+        if (source.length > 16) strip.title = `ещё ${source.length - 16}`;
       };
       const select = document.createElement('select');
       select.className = 'pselect';
       select.setAttribute('aria-label', param.label);
-      A.paletteOptions.forEach(([optionValue, optionLabel]) => {
+      (param.options && param.options.length ? param.options : A.paletteOptions).forEach(([optionValue, optionLabel]) => {
         const option = document.createElement('option');
         option.value = optionValue;
         option.textContent = optionLabel;
@@ -3985,6 +4443,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           }
         }
         step.params[param.key] = chosen;
+        // Встроенная палитра не должна оставлять за собой чужой custom_palette:
+        // иначе «В список» и «GPL ↓» сохранят старые цвета.
+        if (chosen !== 'custom') delete step.params.custom_palette;
         name.textContent = paletteLabel(chosen);
         paintStrip(chosen);
         onParamInput();
@@ -3993,10 +4454,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const tools = document.createElement('div');
       tools.className = 'paltools';
       const applyPalette = (colors, label) => {
-        const list = DSA_PALETTES.unique(colors).slice(0, 32);
+        const all = DSA_PALETTES.unique(colors);
+        const list = all.slice(0, DSA_PALETTES.MAX_COLORS);
         if (!list.length) {
           announce('Палитра пустая — нечего применить.', true);
           return;
+        }
+        if (list.length < all.length) {
+          announce(`Взяты первые ${list.length} из ${all.length} цветов: предел палитры ${DSA_PALETTES.MAX_COLORS}.`, true);
         }
         const textParam = (A.effects[step.effect] || { params: [] }).params.find((p) => p.key === 'custom_palette');
         if (!textParam) {
@@ -4026,7 +4491,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             return;
           }
           try {
-            const colors = DSA_PALETTES.extractPalette(source, 8);
+            const colorsParam = (A.effects[step.effect] || { params: [] }).params.find((p) => p.key === 'colors');
+            const wanted = clamp(Number(step.params.colors) || (colorsParam ? colorsParam.default : 8) || 8, 2, 64);
+            const colors = DSA_PALETTES.extractPalette(source, wanted);
             applyPalette(colors, 'Палитра из изображения');
           } catch (error) {
             announce(`Не удалось извлечь палитру: ${error.message}`, true);
@@ -4043,26 +4510,73 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           const input = $('#paletteFileInput');
           if (input) input.click();
         });
+        const selectedColors = () => {
+          const selected = String(step.params[param.key]);
+          if (selected === 'custom') return customColors();
+          if (selected === 'adaptive') {
+            try {
+              return DSA_PALETTES.extractPalette(
+                state.result || state.sourceCanvas,
+                clamp(Number(step.params.colors) || 16, 2, 64)
+              );
+            } catch (error) {
+              return [];
+            }
+          }
+          return (A.palettes[selected] || []).slice();
+        };
+        const selectedLabel = () => {
+          if (matchedPalette) return matchedPalette.name;
+          const selected = String(step.params[param.key]);
+          return A.paletteLabels[selected]
+            || (selected === 'adaptive' ? 'Адаптивная' : selected === 'custom' ? 'Своя палитра' : 'Палитра');
+        };
         const save = document.createElement('button');
         save.type = 'button';
         save.className = 'paltool';
         save.textContent = 'В список';
-        save.title = 'Сохранить текущую свою палитру под именем';
+        save.title = 'Сохранить текущие цвета отдельной палитрой с именем';
         save.addEventListener('click', () => {
-          const colors = customColors();
+          const colors = selectedColors();
           if (!colors.length) {
             announce('Сначала возьмите палитру из изображения или из файла.', true);
             return;
           }
           const suggested = matchedPalette ? matchedPalette.name : 'Моя палитра';
-          const answer = window.prompt('Название палитры', suggested);
+          const answer = window.prompt(T('Название палитры'), suggested);
           if (answer === null) return;
           try {
-            saveUserPalettes(DSA_PALETTES.upsertPalette(userPalettes, answer, colors));
+            const saved = saveUserPalettes(DSA_PALETTES.upsertPalette(userPalettes, answer, colors));
+            if (!saved) {
+              announce('Палитра не сохранилась: хранилище недоступно или переполнено.', true);
+              return;
+            }
             announce(`Палитра сохранена: ${DSA_PALETTES.cleanName(answer)}`);
             renderParams();
           } catch (error) {
             announce(`Не удалось сохранить палитру: ${error.message}`, true);
+          }
+        });
+        const rename = document.createElement('button');
+        rename.type = 'button';
+        rename.className = 'paltool';
+        rename.textContent = 'Имя…';
+        rename.title = 'Переименовать свою палитру';
+        rename.disabled = !matchedPalette;
+        rename.addEventListener('click', () => {
+          if (!matchedPalette) return;
+          const answer = window.prompt(T('Новое название палитры'), matchedPalette.name);
+          if (answer === null) return;
+          try {
+            const next = DSA_PALETTES.renamePalette(userPalettes, matchedPalette.id, answer);
+            if (!saveUserPalettes(next)) {
+              announce('Не удалось переименовать: хранилище недоступно.', true);
+              return;
+            }
+            announce(`Палитра переименована: ${DSA_PALETTES.cleanName(answer)}`);
+            renderParams();
+          } catch (error) {
+            announce(error.message, true);
           }
         });
         const exportGpl = document.createElement('button');
@@ -4071,13 +4585,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         exportGpl.textContent = 'GPL ↓';
         exportGpl.title = 'Сохранить текущую палитру в файл .gpl';
         exportGpl.addEventListener('click', () => {
-          const colors = customColors().length ? customColors() : (A.palettes[step.params[param.key]] || []);
+          const colors = selectedColors();
           if (!colors.length) {
             announce('Нет палитры для экспорта.', true);
             return;
           }
           try {
-            const name = matchedPalette ? matchedPalette.name : (A.paletteLabels[step.params[param.key]] || 'Палитра');
+            const name = selectedLabel();
             const text = DSA_PALETTES.toGpl(name, colors);
             const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
@@ -4101,7 +4615,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         remove.hidden = !matchedPalette;
         remove.addEventListener('click', () => {
           if (!matchedPalette) return;
-          saveUserPalettes(DSA_PALETTES.removePalette(userPalettes, matchedPalette.id));
+          if (typeof window.confirm === 'function' && !window.confirm(T(`Удалить палитру «${matchedPalette.name}»?`))) return;
+          if (!saveUserPalettes(DSA_PALETTES.removePalette(userPalettes, matchedPalette.id))) {
+            announce('Не удалось удалить палитру: хранилище недоступно.', true);
+            return;
+          }
           announce(`Палитра удалена: ${matchedPalette.name}`);
           renderParams();
         });
@@ -4171,7 +4689,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
             announce(`Палитра обновлена (${nextColors.length} цв.)`);
           });
         });
-        tools.append(extract, harmony, studio, load, save, exportGpl, remove);
+        tools.append(extract, harmony, studio, load, save, rename, exportGpl, remove);
       }
       row.append(strip, select);
       if (tools.childElementCount) row.appendChild(tools);
@@ -4215,7 +4733,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const box = document.createElement('span');
     box.className = 'pval';
     const sync = () => {
-      box.textContent = formatNumber(step.params[param.key], stepSize);
+      const shown = formatNumber(step.params[param.key], stepSize);
+      box.textContent = shown;
+      // Скринридер должен слышать то же значение, что видно на экране.
+      input.setAttribute('aria-valuetext', param.unit ? `${shown} ${param.unit}` : shown);
       setRangeFill(input);
     };
     sync();
@@ -4535,6 +5056,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#searchInput').addEventListener('input', (event) => {
       renderLibrary(event.target.value);
       if (state.libraryMode === 'presets') {
+        state.presetQuery = event.target.value;
         state.gallerySignature = '';
         renderPresetGallery();
       }
@@ -4544,6 +5066,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         event.target.value = '';
         renderLibrary('');
         if (state.libraryMode === 'presets') {
+          state.presetQuery = '';
           state.gallerySignature = '';
           renderPresetGallery();
         }
@@ -4948,6 +5471,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       observer.observe(shellNode);
     }
     window.addEventListener('beforeunload', stopWorker);
+    window.addEventListener('beforeunload', (event) => {
+      if (!hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
     setEngine(window.Worker ? 'Web Worker' : 'JS fallback');
   }
 
@@ -4957,6 +5485,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     stopWorker();
     state.generation += 1;
     state.workerGeneration = -1;
+    if (blinkTimer) {
+      window.clearInterval(blinkTimer);
+      blinkTimer = null;
+    }
     state.sourceCanvas = null;
     state.sourceBytes = null;
     state.sourceName = '';
@@ -5064,6 +5596,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     refreshAfterPipeline,
     renderLibrary,
     renderPresets,
+    renderPresetGallery,
+    setLibraryMode,
+    refreshPresetsUi,
+    allPresets,
+    activePresetKey,
+    loadCustomPresets,
+    getCustomPresets,
+    saveCustomPresetsMap,
+    migrateCustomPresets,
+    addCustomPreset,
+    updateCustomPreset,
+    removeCustomPreset,
+    loadPresetFavorites,
+    togglePresetFavorite,
+    saveCurrentAsPreset,
     renderParams,
     setPage,
     draw,
@@ -5082,6 +5629,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     updateModeUi,
     setTint,
     syncTintUi,
+    hasUnsavedChanges,
+    confirmDiscard,
+    applyCanvasMat,
+    readCanvasMat,
     setRangeFill,
     renderFullResult,
     renderImageInWorker,
@@ -5174,6 +5725,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.addEventListener('click', () => setLibraryMode(button.dataset.mode));
     });
     renderLibrary('');
+    migrateCustomPresets();
     renderPresets();
     renderThemes();
     bind();
@@ -5183,8 +5735,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     openSample();
     updateModeUi();
     pushHistory();
+    // Демо-кадр — пример, а не несохранённый проект: иначе браузер сразу
+    // просит подтверждение при закрытии вкладки.
+    state.savedAt = state.touchedAt;
     if (window.DSPRO && window.DSPRO.init) window.DSPRO.init();
   }
 
   boot();
 })();
+
+

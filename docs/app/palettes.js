@@ -184,14 +184,19 @@
   }
 
   function describe(colors) {
-    return `${colors.length} ${colors.length === 1 ? 'цвет' : 'цветов'}`;
+    const count = (colors || []).length;
+    const last = count % 10;
+    const pair = count % 100;
+    const word = last === 1 && pair !== 11 ? 'цвет'
+      : (last >= 2 && last <= 4 && (pair < 12 || pair > 14) ? 'цвета' : 'цветов');
+    return `${count} ${word}`;
   }
 
   /* Текст .gpl: его же читает parseGpl — формат замкнут на себя. */
   function toGpl(name, colors) {
     const list = unique(colors || []);
     if (!list.length) throw PaletteError('Пустая палитра: нечего сохранять');
-    const title = String(name || 'Dither Studio').replace(/[\r\n]+/g, ' ').slice(0, 60);
+    const title = String(name || 'Dither Studio').replace(/[\r\n]+/g, ' ').slice(0, PALETTE_NAME_LIMIT);
     const rows = list.map((color) => {
       const value = color.replace('#', '');
       const rgb = [0, 2, 4].map((index) => parseInt(value.slice(index, index + 2), 16));
@@ -211,7 +216,7 @@
 
   function makePaletteId(seed) {
     const base = String(seed || 'paleta').toLowerCase().replace(/[^a-zа-я0-9]+/gi, '-').replace(/^-+|-+$/g, '');
-    return `${base || 'paleta'}-${Date.now().toString(36)}`;
+    return `${base || 'paleta'}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   }
 
   /* Добавляет палитру или заменяет одноимённую (имя — ключ для человека). */
@@ -236,6 +241,18 @@
     return (list || []).find((item) => item.id === id) || null;
   }
 
+  /* Переименование без создания дубликата: имя остаётся ключом для человека,
+   * поэтому занятое имя отклоняется с понятной ошибкой. */
+  function renamePalette(list, id, name) {
+    const target = findPalette(list, id);
+    if (!target) return (list || []).slice();
+    const next = cleanName(name);
+    if ((list || []).some((item) => item.id !== id && item.name.toLowerCase() === next.toLowerCase())) {
+      throw PaletteError('Палитра с таким именем уже есть');
+    }
+    return (list || []).map((item) => (item.id === id ? Object.assign({}, item, { name: next }) : item));
+  }
+
   /* Ищет свою палитру, совпадающую с текущим набором цветов (для подсветки). */
   function matchPalette(list, colors) {
     const target = unique(colors || []).join(',');
@@ -249,6 +266,7 @@
     makePaletteId,
     upsertPalette,
     removePalette,
+    renamePalette,
     findPalette,
     matchPalette,
     MAX_COLORS,

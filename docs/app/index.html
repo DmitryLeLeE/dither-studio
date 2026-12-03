@@ -120,7 +120,7 @@
           </div>
           <div class="hist-panel" id="histPanel" hidden>
             <div class="hist-head">
-              <button class="hist-collapse" id="histCollapseBtn" type="button" aria-expanded="true" title="Свернуть или развернуть гистограмму">
+              <button class="hist-collapse" id="histCollapseBtn" type="button" aria-expanded="true" aria-label="Гистограмма: свернуть или развернуть" title="Свернуть или развернуть гистограмму">
                 <span class="hist-chev" aria-hidden="true">▾</span>
                 <span class="hist-title">Гистограмма</span>
               </button>
@@ -130,7 +130,7 @@
               </div>
             </div>
             <div class="hist-body" id="histBody">
-              <canvas id="histCanvas" width="256" height="64" aria-label="Гистограмма яркости и каналов"></canvas>
+              <canvas id="histCanvas" width="256" height="64" role="img" aria-label="Гистограмма яркости и каналов"></canvas>
               <div class="hist-stats" id="histStats"></div>
             </div>
           </div>
@@ -143,9 +143,9 @@
             <span class="page-meta" id="effectCount">35</span>
           </div>
           <div class="page-body">
-            <div class="seg" id="libraryMode" role="tablist" aria-label="Что показывать">
-              <button class="seg-btn" type="button" data-mode="effects" role="tab" aria-pressed="true">Эффекты</button>
-              <button class="seg-btn" type="button" data-mode="presets" role="tab" aria-pressed="false">Пресеты на кадре</button>
+            <div class="seg" id="libraryMode" role="group" aria-label="Что показывать">
+              <button class="seg-btn" type="button" data-mode="effects" aria-pressed="true">Эффекты</button>
+              <button class="seg-btn" type="button" data-mode="presets" aria-pressed="false">Пресеты на кадре</button>
             </div>
             <input class="search" id="searchInput" type="search" placeholder="Поиск по имени, описанию и категории" aria-label="Поиск эффекта">
             <div class="filters" id="libraryFilters" role="group" aria-label="Фильтр библиотеки">
@@ -386,7 +386,7 @@
           <button class="link-btn" id="packImportBtn" type="button" title="Загрузить пак пресетов">Пак ↑</button>
         </div>
         <input class="search compact" id="presetSearch" type="search" placeholder="Поиск пресета" aria-label="Поиск пресета">
-        <div class="preset-list compact" id="presetListSide" hidden></div>
+        <div class="preset-list compact" id="presetListSide"></div>
         <button class="btn wide ghost" id="openGalleryBtn" type="button">Все пресеты на кадре</button>
       </div>
 
@@ -424,8 +424,8 @@
 
   <footer class="statusbar">
     <span class="status-dot" id="statusDot" aria-hidden="true"></span>
-    <span class="status-text" id="statusText">Загрузите изображение или откройте пример.</span>
-    <span class="progress" id="progress" hidden><i id="progressBar"></i></span>
+    <span class="status-text" id="statusText" role="status" aria-live="polite" aria-atomic="true">Загрузите изображение или откройте пример.</span>
+    <span class="progress" id="progress" role="progressbar" aria-label="Прогресс рендера" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="progressBar"></i></span>
     <span class="status-gap"></span>
     <span class="stat stat-dims" title="Размер изображения"><span id="statDims">—</span></span>
     <span class="stat stat-zoom" title="Масштаб холста"><span id="zoomStatusBar">100%</span></span>
@@ -457,11 +457,11 @@
       <span>Проект</span>
     </button>
   </nav>
-  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+  <div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true" hidden></div>
 
-  <dialog class="app-dialog" id="exportDialog">
+  <dialog class="app-dialog" id="exportDialog" aria-labelledby="exportTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Экспорт</h2>
+      <h2 id="exportTitle">Экспорт</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
@@ -469,6 +469,7 @@
         <button class="chip" type="button" data-export-preset="web">Веб</button>
         <button class="chip" type="button" data-export-preset="social">Соцсети</button>
         <button class="chip" type="button" data-export-preset="print">Печать</button>
+        <button class="chip" type="button" data-export-preset="separations">CMYK-формы</button>
         <button class="chip" type="button" data-export-preset="alpha">PNG с альфой</button>
         <button class="chip" type="button" data-export-preset="vector">SVG</button>
       </div>
@@ -527,7 +528,7 @@
                 <option value="16">16 бит</option>
               </select>
             </label>
-            <label class="field"><span>DPI</span>
+            <label class="field" id="dpiField"><span>DPI</span>
               <input type="number" id="exportDpi" min="1" max="2400" step="1" value="72">
             </label>
           </div>
@@ -539,9 +540,17 @@
               <option value="rgb">RGB — 3 формы</option>
             </select>
           </label>
-          <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски.</p>
+          <label class="field" id="blackField" hidden>
+            <span>Чёрная форма (CMYK)</span>
+            <select id="exportBlack">
+              <option value="ucr">UCR — чёрная по минимуму CMY</option>
+              <option value="gcr">GCR — чёрная 70 %</option>
+              <option value="none">Без чёрной</option>
+            </select>
+          </label>
+          <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски и TAC.</p>
           <div class="dlg-grid checks">
-            <label class="check"><input type="checkbox" id="exportDpiSource"><span class="check-box" aria-hidden="true"></span><span class="check-text">DPI из источника</span></label>
+            <label class="check" id="dpiSourceField"><input type="checkbox" id="exportDpiSource"><span class="check-box" aria-hidden="true"></span><span class="check-text">DPI из источника</span></label>
             <label class="check"><input type="checkbox" id="exportIcc" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Профиль sRGB (ICC)</span></label>
           </div>
           <label class="check"><input type="checkbox" id="exportExif" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">EXIF (ориентация 1)</span></label>
@@ -570,9 +579,11 @@
 
       <dl class="export-meta">
         <div><dt>Результат</dt><dd id="exportInfo">—</dd></div>
+        <div><dt>Печать</dt><dd id="exportPhysical">—</dd></div>
         <div><dt>Оценка размера</dt><dd id="exportEstimate">—</dd></div>
       </dl>
       <p class="dlg-note" id="exportNote">Экспорт всегда пересчитывает изображение в полном разрешении.</p>
+      <p class="dlg-note export-warn" id="exportWarn" hidden></p>
     </div>
     <div class="dialog-foot">
       <button class="btn ghost" type="button" id="exportCancel">Отмена</button>
@@ -580,9 +591,9 @@
     </div>
   </dialog>
 
-  <dialog class="app-dialog" id="projectDialog">
+  <dialog class="app-dialog" id="projectDialog" aria-labelledby="projectTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Проект</h2>
+      <h2 id="projectTitle">Проект</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
@@ -607,9 +618,21 @@
     <div class="dialog-foot"><button class="btn ghost" type="button" id="projectClose">Закрыть</button></div>
   </dialog>
 
-  <dialog class="app-dialog" id="batchDialog">
+  <dialog class="app-dialog" id="projectIssueDialog" aria-labelledby="projectIssueTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Пакетная обработка</h2>
+      <h2 id="projectIssueTitle">Проект</h2>
+      <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
+    </form>
+    <div class="dialog-body">
+      <div id="projectIssueBody"></div>
+      <p class="dlg-note">Исходный файл проекта не изменяется. Если данные восстановлены частично, сохраните проект заново под новым именем.</p>
+    </div>
+    <div class="dialog-foot"><button class="btn accent" type="button" id="projectIssueClose">Понятно</button></div>
+  </dialog>
+
+  <dialog class="app-dialog" id="batchDialog" aria-labelledby="batchTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="batchTitle">Пакетная обработка</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
@@ -622,6 +645,13 @@
         <button class="btn ghost" type="button" id="batchFolderBtn">Выбрать папку</button>
         <input type="file" id="batchFolderInput" accept="image/*,.tif,.tiff,.bmp" webkitdirectory directory multiple hidden>
       </div>
+      <ul class="batch-list" id="batchList" aria-label="Файлы пачки"></ul>
+      <label class="field"><span>Pipeline</span>
+        <select id="batchPipeline">
+          <option value="">Текущий Pipeline</option>
+          <option value="none">Без эффектов</option>
+        </select>
+      </label>
       <div class="dlg-grid">
         <label class="field"><span>Формат</span>
           <select id="batchFormat">
@@ -635,26 +665,43 @@
         <label class="field" id="batchQualityField"><span>Качество <b id="batchQualityValue">92</b></span>
           <input type="range" id="batchQuality" min="30" max="100" value="92">
         </label>
+        <label class="field"><span>DPI</span><input type="number" id="batchDpi" min="1" max="2400" step="1" value="72"></label>
+        <label class="field"><span>Имя файлов</span><input type="text" id="batchPrefix" maxlength="40" placeholder="как в исходнике"></label>
+      </div>
+      <div class="dlg-grid">
+        <label class="field"><span>Прозрачность</span>
+          <select id="batchAlpha">
+            <option value="keep">Сохранять альфу</option>
+            <option value="background">Фон</option>
+          </select>
+        </label>
+        <label class="field"><span>Цвет фона</span><input type="color" id="batchBackground" value="#ffffff"></label>
       </div>
       <label class="check"><input type="checkbox" id="batchCsv" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">CSV-отчёт в архиве</span></label>
-      <p class="dialog-meta">Применяется текущий pipeline и тон. Результаты скачиваются одним ZIP.</p>
+      <p class="dialog-meta">Применяется выбранный Pipeline и тон. Результаты скачиваются одним ZIP в папку <code>results/</code>; один сбойный файл не останавливает остальные.</p>
       <div class="progress-line"><span id="batchProgressText">Готов к запуску</span><span class="progress" id="batchProgress" hidden><i id="batchBar"></i></span></div>
       <div class="batch-results" id="batchResults"></div>
     </div>
     <div class="dialog-foot">
+      <button class="btn ghost" type="button" id="batchRetry" hidden>Повторить ошибки</button>
       <button class="btn ghost" type="button" id="batchClose">Закрыть</button>
       <button class="btn accent" type="button" id="batchStart">Обработать</button>
     </div>
   </dialog>
 
-  <dialog class="app-dialog" id="presetDialog">
+  <dialog class="app-dialog" id="presetDialog" aria-labelledby="presetTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Сохранить пресет</h2>
+      <h2 id="presetTitle">Сохранить пресет</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
       <label class="field"><span>Название</span><input type="text" id="presetName" maxlength="60" placeholder="Мой пресет"></label>
-      <p class="dialog-meta">Пресет сохраняется в браузере и появляется в списке пресетов.</p>
+      <label class="field"><span>Категория</span>
+        <select id="presetCategory">
+          <option value="Мои пресеты">Мои пресеты</option>
+        </select>
+      </label>
+      <p class="dialog-meta">Сохраняются все шаги Pipeline: эффекты, параметры, непрозрачность, смешивание, маски и маска холста. Пресет остаётся в браузере и попадает в пак.</p>
     </div>
     <div class="dialog-foot">
       <button class="btn ghost" type="button" id="presetCancel">Отмена</button>
@@ -662,9 +709,9 @@
     </div>
   </dialog>
 
-  <dialog class="app-dialog" id="recoveryDialog">
+  <dialog class="app-dialog" id="recoveryDialog" aria-labelledby="recoveryTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Восстановить проект?</h2>
+      <h2 id="recoveryTitle">Восстановить проект?</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
@@ -753,6 +800,9 @@
   <script src="masklib.js"></script>
   <script src="preset-gallery.js"></script>
   <script src="packs.js"></script>
+  <script src="presets-model.js"></script>
+  <script src="export-plan.js"></script>
+  <script src="batch-model.js"></script>
   <script src="project-repair.js"></script>
   <script src="separations.js"></script>
   <script src="pdf.js"></script>
@@ -761,7 +811,7 @@
   <script src="zip.js"></script>
   <script src="project.js"></script>
   <script src="storage.js"></script>
-  <input type="file" id="paletteFileInput" accept=".gpl,.txt,text/plain" hidden>
+  <input type="file" id="paletteFileInput" accept=".gpl,.txt,.hex,.csv,text/plain" hidden>
   <input type="file" id="packFileInput" accept=".json,application/json" hidden>
   <script src="app.js"></script>
   <script src="pro.js"></script>

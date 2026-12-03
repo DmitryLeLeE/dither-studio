@@ -59,6 +59,36 @@ def drag(page, box, points) -> None:
     page.mouse.up()
 
 
+def wait_idle(page, timeout: int = 20000) -> None:
+    """Ждём завершения очереди рендера, а не фиксированные миллисекунды.
+
+    С фазы 5 превью идёт через очередь (один кадр в полёте), поэтому после
+    перетаскивания маски кадр может прийти позже прежних 700–800 мс. Ждём,
+    пока очередь опустеет И кадр не менялся 500 мс: иначе можно поймать
+    промежуточный быстрый кадр между двумя запросами.
+    """
+    page.wait_for_function(
+        """async () => {
+            const app = window.DSAPP;
+            let last = app.state.renderStamp;
+            let stable = performance.now();
+            const started = performance.now();
+            while (performance.now() - started < 20000) {
+                await new Promise((resolve) => setTimeout(resolve, 50));
+                if (document.body.classList.contains('is-busy') || app.state.renderStamp !== last) {
+                    last = app.state.renderStamp;
+                    stable = performance.now();
+                } else if (performance.now() - stable > 500) {
+                    return true;
+                }
+            }
+            return false;
+        }""",
+        timeout=timeout,
+    )
+    page.wait_for_timeout(100)
+
+
 def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) -> None:
     mobile = width <= 900
     page = browser.new_page(viewport={"width": width, "height": height}, device_scale_factor=1)
@@ -105,7 +135,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     box = page.locator("#overlay").bounding_box()
     assert box, f"{tag}: оверлей не активен после «Выделить область»"
     drag(page, box, [(0.2, 0.25), (0.5, 0.5), (0.8, 0.75)])
-    page.wait_for_timeout(800)
+    wait_idle(page)
     assert page.evaluate("() => Boolean(window.DSAPP.state.global.mask)"), f"{tag}: маска не создана"
     assert page.eval_on_selector("#globalMaskPanel .switch input", "el => el.checked"), \
         f"{tag}: переключатель маски не включён"
@@ -144,7 +174,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
     box = page.locator("#overlay").bounding_box()
     assert box, f"{tag}: оверлей не активен после «Обвести»"
     drag(page, box, [(0.3, 0.3), (0.7, 0.3), (0.72, 0.68), (0.35, 0.7)])
-    page.wait_for_timeout(700)
+    wait_idle(page)
     lasso = page.evaluate(
         "() => { const m = window.DSAPP.state.global.mask; "
         "return m && { shape: m.shape, points: m.points ? m.points.length : 0 }; }"

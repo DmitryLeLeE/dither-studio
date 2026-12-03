@@ -221,6 +221,29 @@ check('повторный ремонт идемпотентен', () => {
   assert.deepEqual(Array.from(twice.fixes), []);
 });
 
+check('маски, привязки, имя, подпись шага и настройки холста переживают починку', () => {
+  const project = {
+    format: 'broken-format',
+    version: 'x',
+    name: 'Мой проект',
+    workspace: { mat: 'dark' },
+    masks: [{ id: 1, name: 'Маска', shape: 'rect', x: 0, y: 0, w: 1, h: 1 }],
+    mask_bindings: [{ step: 0, maskId: 1 }],
+    pipeline: {
+      format: 'dither-studio-pipeline',
+      version: 2,
+      steps: [{ effect: 'dither.ordered', params: { matrix: 4 }, label: '  Скан  ', mask: { shape: 'ellipse', x: 0.1, y: 0.1, w: 0.5, h: 0.5 } }]
+    }
+  };
+  const fixed = R.repair(JSON.stringify(project), options);
+  assert.equal(fixed.project.pipeline.steps[0].label, 'Скан');
+  assert.equal(fixed.project.masks.length, 1);
+  assert.equal(fixed.project.mask_bindings.length, 1);
+  assert.equal(fixed.project.name, 'Мой проект');
+  assert.deepEqual(JSON.parse(JSON.stringify(fixed.project.workspace)), { mat: 'dark' });
+  assert.equal(fixed.project.pipeline.steps[0].mask.shape, 'ellipse');
+});
+
 if (failures) {
   console.error(`project-repair tests: ${failures} failure(s)`);
   process.exit(1);

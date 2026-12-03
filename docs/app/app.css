@@ -1444,6 +1444,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 24px;
   border: 0;
   padding: 2px 4px;
   margin-left: -4px;
@@ -1617,7 +1618,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .recent-list { display: flex; flex-direction: column; gap: 4px; }
 .recent-item {
   display: grid;
-  grid-template-columns: 34px minmax(0, 1fr) 26px;
+  grid-template-columns: minmax(0, 1fr) 26px;
   align-items: center;
   gap: 7px;
   padding: 4px;
@@ -1625,8 +1626,22 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   border-radius: 5px;
   background: transparent;
   text-align: left;
+}
+.recent-open {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
+.recent-text { display: grid; min-width: 0; gap: 2px; }
 .recent-item:hover { border-color: var(--line); background: var(--surface_2); }
 .recent-thumb {
   width: 34px;
@@ -1843,7 +1858,9 @@ export-meta, .export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 
     bottom: var(--tabbar-h);
     z-index: 46;
     display: block;
-    max-height: min(70dvh, 620px);
+    /* Высота листа оставляет над собой полосу холста: на 390×844 лист был
+     * 70dvh и закрывал кадр целиком. */
+    max-height: min(55dvh, 480px);
     height: auto;
     margin: 0;
     padding: 0;
@@ -1858,6 +1875,13 @@ export-meta, .export-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 
     padding-bottom: env(safe-area-inset-bottom);
   }
   .inspector[data-open="1"], .sidebar[data-open="1"] { transform: translateY(0); }
+
+  /* Пока лист открыт, холст ужимается в свободную полосу над ним, а не
+   * остаётся под панелью. Высоту листа сообщает pro.js (--sheet-open-h). */
+  body.sheet-open .canvas-stage {
+    padding-bottom: calc(var(--sheet-open-h, 300px) + 16px);
+  }
+  body.sheet-open .canvas-toolbar { display: none; }
   .sheet-handle {
     display: grid;
     place-items: center;

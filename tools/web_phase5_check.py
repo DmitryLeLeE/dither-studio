@@ -93,6 +93,19 @@ MEASURE = r"""
     if (r.right > vw + 2 || r.left < -2) {
       const scroller = el.closest('#canvasScroll');
       if (scroller) continue;
+      // Элемент, вылезший за край внутри обрезающего контейнера, который сам
+      // помещается в экран, не создаёт ни прокрутки страницы, ни видимого
+      // переполнения. Иначе проверка ловит разницу шрифтовых метрик между
+      // Windows и Linux (например, лишние 2 px у строки состояния).
+      let clippedByAncestor = false;
+      for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+        const outer = getComputedStyle(node);
+        if (outer.overflowX === 'hidden' || outer.overflowX === 'clip') {
+          const box = node.getBoundingClientRect();
+          if (box.left >= -2 && box.right <= vw + 2) { clippedByAncestor = true; break; }
+        }
+      }
+      if (clippedByAncestor) continue;
       out.overflow += 1;
     }
   }

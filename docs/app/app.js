@@ -2167,6 +2167,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         elapsed: 0
       });
     }
+    // Воркер полного рендера сообщает прогресс через setBusy(true). Экспорт и
+    // пачка держат свой busy и снимают его сами, а прямой вызов из API (1:1,
+    // тесты, консоль) оставлял бы интерфейс «занятым» навсегда — кнопка
+    // «Экспорт» оставалась disabled. Запоминаем состояние на входе и
+    // восстанавливаем, если занятость поставил именно этот рендер.
+    const wasBusy = state.busy;
     try {
       const result = await renderImageInWorker(sourceData, steps, 1, {
         transferSource: true,
@@ -2184,6 +2190,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         ? state.sourceCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, state.sourceWidth, state.sourceHeight)
         : sourceData;
       return applyTintTo(renderDirect(fresh, steps, 1));
+    } finally {
+      if (!wasBusy && state.busy) setBusy(false);
     }
   }
 

@@ -937,6 +937,13 @@ def main() -> int:
                 check("производительность: полный рендер 900×600 быстрее 15 с",
                       0 < perf["full"] < 15000 and perf["fullSize"] == [900, 600],
                       f"{perf['full']} мс, {perf['fullSize']}")
+                unblocked = perf_page.evaluate(
+                    """() => ({busy: window.DSAPP.state.busy, exporting: window.DSAPP.state.exporting,
+                               disabled: document.getElementById('exportBtn').disabled})"""
+                )
+                check("полный рендер не оставляет интерфейс занятым",
+                      not unblocked["busy"] and not unblocked["exporting"] and not unblocked["disabled"],
+                      json.dumps(unblocked, ensure_ascii=False))
                 print(f"     метрики: {json.dumps(metrics, ensure_ascii=False)}")
 
                 # ============================================ 20. Визуальные состояния

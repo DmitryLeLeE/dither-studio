@@ -1,5 +1,12 @@
 # Handoff — состояние проекта на 29.11.2026
 
+**03.12.2026: релиз 2.0.0 опубликован.** Тег `v2.0.0`, заметки —
+`release/RELEASE_NOTES_2.0.0.md` и `docs/RELEASES/2.0.0.md`. Версия проекта
+поднята в `ditherstudio/version.py`, `pyproject.toml`, `CHANGELOG.md`,
+`docs/app/pro.js` (`VERSION`) и в JSON-LD сайта. Веб-версия объявлена готовой;
+настольная сборка и установщик остаются 1.1.0 и в этом релизе не пересобирались
+(`python tools\check_version.py` — OK, все три источника совпадают).
+
 **03.12.2026: WEB PHASE 6 опубликована.** Коммиты: `3c11530` (приёмка,
 визуальные правки, документация), `c8342ab` (находки CI на Linux), `642f767`
 (стабильный замер производительности). CI `47120171227` на `642f767` — success
@@ -114,9 +121,9 @@ Dither Boy (рельс страниц, аккордеон параметров, 
 - GitHub: <https://github.com/DmitryLeLeE/dither-studio>
 - Pages: <https://dmitrylelee.github.io/dither-studio/>
 - Web app: <https://dmitrylelee.github.io/dither-studio/app/>
-- Release 1.1.0: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
-- Рабочее дерево: **есть незакоммиченные изменения веб-паритета** (29.11,
-  вечер); последний коммит и тег `v1.1.0` — в `main`.
+- Release 2.0.0 (веб-версия): <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v2.0.0>
+- Release 1.1.0 (настольная сборка): <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
+- Рабочее дерево: чисто; релиз 2.0.0 закоммичен и помечен тегом в `main`.
 - Виртуальное окружение: `.venv` (Python 3.11.9, NumPy 2.4.6, Numba 0.68.1,
   PySide6 6.12.0, Pillow 13.0.0, pytest 9.2.0, psutil 7.2.2).
 - Системный Python не изменялся.

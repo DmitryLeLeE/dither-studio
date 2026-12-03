@@ -1,4 +1,4 @@
-# PROJECT STATUS — Dither Studio 1.1.0
+# PROJECT STATUS — Dither Studio 2.0.0
 
 Обновлено: 03.12.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
@@ -8,7 +8,7 @@
 
 | Показатель | Значение |
 |---|---|
-| Версия | **1.1.0** — релиз [v1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) |
+| Версия | **2.0.0** — релиз [v2.0.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v2.0.0); веб-версия объявлена готовой, настольная сборка — 1.1.0 |
 | Эффектов | 32 (desktop), **35 (web)** |
 | Встроенных палитр | 13 + адаптивная + своя (обе версии) |
 | Встроенных пресетов | 20 (desktop), **32 (web)** |

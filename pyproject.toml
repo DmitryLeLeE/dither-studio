@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ditherstudio"
-version = "1.1.0"
+version = "2.0.0"
 description = "Dither Studio — professional dithering, halftone, retro graphics and glitch art for Windows"
 readme = "README.md"
 requires-python = ">=3.11"

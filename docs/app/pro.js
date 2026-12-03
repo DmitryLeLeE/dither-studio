@@ -16,7 +16,7 @@
   const ZIP = window.DSZIP;
   const PROJECT = window.DSPROJECT;
   const TINT = window.DS_TINT;
-  const VERSION = '1.1.0';
+  const VERSION = '2.0.0';
   const AUTOSAVE_MS = 30000;
   const MAX_BATCH = 200;
 

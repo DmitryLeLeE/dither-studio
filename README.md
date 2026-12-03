@@ -89,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```powershell
 .\.venv\Scripts\python.exe -m ditherstudio effects
 .\.venv\Scripts\python.exe -m ditherstudio render -i photo.jpg -o out.png --preset gameboy_camera
-.\.venv\Scripts\python.exe -m ditherstudio batch -i C:\Photos -o C:\Photos_out --preset newsprint --recursive
+.\.venv\Scripts\python.exe -m ditherstudio batch -i C:\Photos -o C:\Out --preset newsprint
 .\.venv\Scripts\python.exe -m ditherstudio svg -i photo.jpg -o art.svg --method pixel
 ```
 

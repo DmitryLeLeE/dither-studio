@@ -1,10 +1,10 @@
 # Dither Studio — маркетинговый пакет запуска
 
-Полный комплект материалов для публичного запуска: страница, видео, GIF, тексты, пресс-кит и
-система обратной связи. Всё, что можно было сделать в этой среде, сделано файлами; ничего не
-публиковалось, не коммитилось и не пушилось.
+Комплект материалов для публичного запуска: страница, видео, GIF, тексты, пресс-кит и
+система обратной связи. Статус каждого материала — в [`STATUS.md`](STATUS.md); там же
+разделены «создан», «проверен», «в Git» и «опубликован».
 
-Дата сборки: **03.12.2026** · Версия репозитория: HEAD `d6b82d0` · Продукт: **Web 2.0.0**,
+Дата сборки: **03.12.2026** · Версия репозитория: HEAD `89dbde6` · Продукт: **Web 2.0.0**,
 **Windows 1.1.0**.
 
 ## 0. Опубликовано (03.12.2026)
@@ -13,9 +13,9 @@
 |---|---|---|
 | Страница EN | https://dmitrylelee.github.io/dither-studio/launch/ | живая, 200 OK |
 | Страница RU | https://dmitrylelee.github.io/dither-studio/launch/ru/ | живая, 200 OK |
-| Коммиты | `6c7b796` (пакет), `d6b82d0` (починка кодировки) в `main` | запушены, Pages задеплоен |
-| Описание репозитория | About + homepage → `/launch/` | применено |
-| Топики | 20 шт. (dithering … browser-app) | применено |
+| Коммиты | `6c7b796` (пакет), `d6b82d0` (починка кодировки), `af13630` (публикация и первый отзыв), `89dbde6` (чистка скриптов) в `main` | запушены, Pages задеплоен |
+| Описание репозитория | About: описание веб- и Windows-сборок, homepage → `/launch/` | применено |
+| Топики | 20 шт. (dithering … webworker) | применено |
 | Discussions | включены, анонс в категории Announcements: [discussions/2](https://github.com/DmitryLeLeE/dither-studio/discussions/2) | опубликован |
 | Формы обратной связи | https://github.com/DmitryLeLeE/dither-studio/issues/new/choose | 4 формы + 3 ссылки-контакта видны |
 | Метки | `needs-triage`, `feedback`, `ux`, `web`, `windows`, `priority-p0…p3` | созданы |
@@ -42,15 +42,15 @@
 | GIF: 4 анимации + кадры | READY | `gifs/` |
 | Реальные скриншоты интерфейса (EN/RU) | READY | `assets/ui/` |
 | Артефакты: до/после, 10 эффектов, 6 пресетов | READY | `assets/pairs/`, `assets/showcase/`, `assets/presets/` |
-| Тексты Reddit (3 поста + запасные заголовки + ответы) | READY, 1 пост NEEDS REVIEW | [`social/reddit.md`](social/reddit.md) |
+| Тексты Reddit (3 поста + запасные заголовки + ответы) | READY (формулировка лицензии выправлена) | [`social/reddit.md`](social/reddit.md) |
 | X, Instagram, TikTok, YouTube, LinkedIn | READY | `social/*.md` |
 | Анонс для GitHub Discussions + предложение README | READY (README не тронут) | [`social/github.md`](social/github.md) |
 | Пресс-кит (знак, скриншоты, описания, превью) | READY | [`press-kit/README.md`](press-kit/README.md) |
 | Шаблоны Issue для обратной связи | READY (нужно включить в GitHub) | `.github/ISSUE_TEMPLATE/` |
-| Трекер обратной связи | READY (пустой, без выдумок) | [`FEEDBACK_TRACKER.md`](FEEDBACK_TRACKER.md) |
+| Трекер обратной связи | READY (одно реальное обращение, без выдумок) | [`FEEDBACK_TRACKER.md`](FEEDBACK_TRACKER.md) |
 | SEO: sitemap, robots, OG/Twitter, JSON-LD | READY | `docs/sitemap.xml`, `docs/robots.txt`, `docs/launch/` |
 | Отчёт QA | READY | [`qa/QA_REPORT.md`](qa/QA_REPORT.md), `qa/ASSETS.json` |
-| Манифест файлов с sha256 | READY | [`qa/ASSETS.json`](qa/ASSETS.json) |
+| Манифест файлов с sha256 | READY (пересобран после правок) | [`qa/ASSETS.json`](qa/ASSETS.json) |
 
 ## 2. Что изменено в существующем проекте
 
@@ -82,6 +82,10 @@ python marketing\launch\website\build_site.py        # docs/launch/ (EN + RU) и
 python marketing\launch\tools\build_manifest.py      # qa/ASSETS.json
 ```
 
+Последняя строка — не сборка, а проверка: `python marketing\launch\tools\check_marketing.py`
+сверяет кодировку, ссылки, обязательные файлы, манифест, формулировки о печати и локализацию
+русской страницы; код возврата 0 — замечаний нет.
+
 Требуется: Python 3.11 (Pillow, numpy), ffmpeg в PATH, Playwright + Chromium.
 Локальный сервер поднимают сами скрипты (`tools/serve_web.py`), интернет не нужен —
 исходные фото и знак уже лежат в репозитории.
@@ -109,12 +113,13 @@ Discussions с анонсом, метки, формы обратной связ�
 2. **Social preview репозитория.** GitHub не даёт API для загрузки картинки: Settings → General →
    Social preview → загрузить `press-kit/social-preview/github-1280x640.png`.
 3. **README hero-блок** (`social/github.md` §2) — предложение; README.md намеренно не правился.
-4. **Reddit r/graphic_design.** Пост требует подтверждения формулировки «бесплатно для личного
-   использования»; остальные два поста готовы к публикации.
+4. **Reddit r/graphic_design.** Формулировка зафиксирована: «free for personal use under the
+   project's proprietary licence». Все три поста готовы; правила сабреддита всё равно
+   перечитать перед публикацией.
 5. **Локализация интерфейса.** В EN-версии приложения остаются русские строки в маске и части
    подсказок (`Режим маски`, `Выход из режима маски`, «N шага(ов)» в галерее пресетов). Это
    фактическое состояние продукта; на скриншотах оно видно. Правка i18n — отдельная задача вне
-   маркетингового пакета.
+   маркетингового пакета. Страница продукта при этом локализована полностью (EN и RU).
 6. **Версия.** Тэга `v2.0.1` и релиза с таким номером не существует; везде указана 2.0.0.
 
 ## 6. Ограничения среды
@@ -130,6 +135,8 @@ Discussions с анонсом, метки, формы обратной связ�
 ```
 marketing/launch/
   README.md               этот файл
+  STATUS.md               единая таблица: создан / проверен / в Git / опубликован / утверждён
+  FINAL_AUDIT_BASELINE.md снимок состояния до финальной чистки (git, GitHub, живые URL)
   PRODUCT_BRIEF.md        проверенные факты (единственный источник чисел)
   BRAND_GUIDE.md          палитра, типографика, логотип, правила изображений
   FEEDBACK_TRACKER.md     как собирать и разбирать обратную связь
@@ -141,7 +148,8 @@ marketing/launch/
   press-kit/              знак, скриншоты, social preview, README с описаниями
   social/                 Reddit, X, Instagram, TikTok, YouTube, LinkedIn, GitHub, CTA
   website/build_site.py   генератор страницы docs/launch/ (EN + RU)
-  tools/                  весь конвейер: рендер, GIF, видео, обложки, проверки
+  tools/                  весь конвейер: рендер, GIF, видео, обложки, проверки;
+                          check_marketing.py — финальная проверка пакета одной командой
   qa/                     отчёты проверок и манифест с sha256
   .gitignore              исключает .cache/ (532 МБ промежуточных файлов)
 ```

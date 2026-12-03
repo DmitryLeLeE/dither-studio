@@ -14,7 +14,10 @@ from PIL import Image
 
 LAUNCH = Path(__file__).resolve().parents[1]
 OUT = LAUNCH / "qa" / "ASSETS.json"
-SKIP_DIRS = {".cache", "qa"}
+SKIP_DIRS = {".cache", "qa", "__pycache__", ".tmp"}
+# these two regenerate or verify the manifest itself: listing them would make the
+# manifest change every time they are edited
+SKIP_FILES = {"tools/build_manifest.py", "tools/check_marketing.py"}
 MEDIA_EXT = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".mp4"}
 
 
@@ -50,7 +53,9 @@ def main() -> int:
         if not path.is_file():
             continue
         relative = path.relative_to(LAUNCH).parts
-        if relative[0] in SKIP_DIRS:
+        if relative[0] in SKIP_DIRS or any(part in SKIP_DIRS for part in relative[:-1]):
+            continue
+        if path.relative_to(LAUNCH).as_posix() in SKIP_FILES:
             continue
         files.append(describe(path))
     data = {"root": "marketing/launch", "files": files,

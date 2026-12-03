@@ -11,7 +11,7 @@
 | 2. Собрать ролики | `tools/build_video.py` | `video/dither-studio-demo-9x16.mp4`, `video/dither-studio-demo-15s.mp4` |
 | 3. Субтитры | `tools/build_subs.py` | `video/subtitles.srt`, `subtitles.ru.srt`, `subtitles-15s*.srt` |
 | 4. Обложка, превью, локапы | `tools/build_covers.py` | `video/cover-9x16.png`, `press-kit/social-preview/*`, `press-kit/logos/*` |
-| 5. Проверка | `tools/qa_media.py` (см. `qa/`) | отчёт по кодеку, кадрам, звуку |
+| 5. Проверка | `qa_media.py` из навыка `project-release-kit` (`~/.dsh/skills/project-release-kit/scripts/qa_media.py`) | отчёт по кодеку, кадрам, звуку |
 
 Полная пересборка:
 
@@ -24,7 +24,7 @@ python marketing\launch\tools\build_covers.py
 ```
 
 Зависимости: Python 3.11, Pillow, numpy, ffmpeg в PATH, Playwright + Chromium.
-Локальный сервер поднимается самим скриптом (`tools/serve_web.py`), интернет не нужен.
+Локальный сервер поднимается самим скриптом (`tools\serve_web.py` в корне репозитория), интернет не нужен.
 
 ## Запись живого взаимодействия
 

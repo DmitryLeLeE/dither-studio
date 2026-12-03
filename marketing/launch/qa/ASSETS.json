@@ -335,9 +335,9 @@
    "kind": "image"
   },
   {
-   "path": "assets/ui/desktop-app.webp",
-   "bytes": 92718,
-   "sha256": "eb11cea3d399ad4f0857ae3634a200fc58b8f3f72f51cef256d44232846255e0",
+   "path": "assets/ui/windows-app.webp",
+   "bytes": 194438,
+   "sha256": "cd6a3ac74961e2392f9e9653d826e423ba30a6eb976c29fbb78c418c022c00d5",
    "width": 1500,
    "height": 940,
    "kind": "image"
@@ -349,8 +349,13 @@
   },
   {
    "path": "FEEDBACK_TRACKER.md",
-   "bytes": 14470,
-   "sha256": "e6561e03840d0a9b7d8da2750370d5f9f4c6e3974ed2fdb471449b5af94ab53b"
+   "bytes": 17463,
+   "sha256": "512efb5dd87f4695a47a13e44183b03dd7a7e048be7ffa1c84223595ab2ae888"
+  },
+  {
+   "path": "FINAL_AUDIT_BASELINE.md",
+   "bytes": 7193,
+   "sha256": "a15431a14aaf213f9f826d62c483f198cd825e51be13dd4ca5ba9414885f8065"
   },
   {
    "path": "gifs/classic-dithering.gif",
@@ -459,8 +464,8 @@
   },
   {
    "path": "press-kit/README.md",
-   "bytes": 7616,
-   "sha256": "a65aa6dbd0b63346a4333d1b2de783bfd0295ffa8ea77b57319b52f98a570d04"
+   "bytes": 7784,
+   "sha256": "a2dcc321ca18ff66f96acbd5e6e5e2ec07cbe524abdf487d23ee07ceb133d44c"
   },
   {
    "path": "press-kit/screenshots/art-amber-terminal.png",
@@ -568,8 +573,8 @@
   },
   {
    "path": "press-kit/screenshots/windows-app.webp",
-   "bytes": 92718,
-   "sha256": "eb11cea3d399ad4f0857ae3634a200fc58b8f3f72f51cef256d44232846255e0",
+   "bytes": 194438,
+   "sha256": "cd6a3ac74961e2392f9e9653d826e423ba30a6eb976c29fbb78c418c022c00d5",
    "width": 1500,
    "height": 940,
    "kind": "image"
@@ -605,53 +610,53 @@
   },
   {
    "path": "README.md",
-   "bytes": 10359,
-   "sha256": "8054c2989d3bb10acbc3df4b73dbada3c600470496e8ee6d9c45b9c6d0f1a003"
+   "bytes": 13856,
+   "sha256": "f1a870013ab9a26560e4d82c616b77aa483c41eccada322439efd139472ccfb1"
   },
   {
    "path": "social/feedback-cta.md",
-   "bytes": 16996,
-   "sha256": "bd14896f38321a551b29afb79e41b27b491d93afadd9e2f6dc19dbbb7166afdf"
+   "bytes": 11553,
+   "sha256": "6b6b9e76b9a7c3c1c4d165dd4b930f823d19c1e3632df6299a7f8f6c7ce76bff"
   },
   {
    "path": "social/github.md",
-   "bytes": 16863,
-   "sha256": "0cea64fb676f8197fd5c805f5af4593cc7cb13345de6745a4471c925dabbcc8c"
+   "bytes": 13086,
+   "sha256": "c803692eefc93f774cf44ee373e85291d2ae416f3a6e7ab82e56f1efc590e4f0"
   },
   {
    "path": "social/instagram.md",
-   "bytes": 5356,
-   "sha256": "3d04cd8ae474d4c44681de13917a4f75de111065a321ad035ea35285fd1cc16d"
+   "bytes": 4144,
+   "sha256": "b653873d21dbf13e190ebee419fbd4cabb87928ce8d0feb1e5404ee5bd044f43"
   },
   {
    "path": "social/linkedin.md",
-   "bytes": 8232,
-   "sha256": "e91ab9f8ee7206e3095cbe40ad0af82f4d91149626e79055e8d8867c01f13e26"
+   "bytes": 5745,
+   "sha256": "70a6b5e842781cdf750b32cd42b3e92b0b74b1ecd1bc23b6fc46bdfc41fb7e09"
   },
   {
    "path": "social/README.md",
-   "bytes": 7159,
-   "sha256": "db0a33f704847a5b31df8929dcb5d6e9e728781c285c2c0dd5da118ca90fe37a"
+   "bytes": 6673,
+   "sha256": "00f354d75f41783d463898a73fcc64d60fe7084384e185d74f187ebb6dbd7640"
   },
   {
    "path": "social/reddit.md",
-   "bytes": 24608,
-   "sha256": "8707eda43f6824a896b9689ca0215fc99902dc6d90ab501504f1e088b0cf7476"
+   "bytes": 23540,
+   "sha256": "8adcdd7f55e053b12b4ed74514e71f215af5292207ae0984541b48aaf9d638dd"
   },
   {
    "path": "social/tiktok.md",
-   "bytes": 4078,
-   "sha256": "81f7412e408683fc30b6efd1b910e175a55d9e84e5670ad668b32217dd880223"
+   "bytes": 3325,
+   "sha256": "08de435cb55a4778745361053b42085509c0fa634afd62f71a443aea8db1d7dc"
   },
   {
    "path": "social/x.md",
-   "bytes": 10303,
-   "sha256": "d1a76cc5b41c4449cfd28d09b185878d4e247da52d8f15e796504d2f40e71fa2"
+   "bytes": 7143,
+   "sha256": "3e2a8e3eecbae1879db6d92cf0725cf1ba02fa6c58390718fb6e2ba351f405f5"
   },
   {
    "path": "social/youtube.md",
-   "bytes": 7489,
-   "sha256": "6aa9922346102e13387738e15e3ece18e76bdf23c00098086167603fb2729385"
+   "bytes": 5793,
+   "sha256": "38c3d711f3b5e35376d4bdbf897ed60135f6e397c24ec6ca9fa38b0f329cc288"
   },
   {
    "path": "source-photos/facade-cc0.jpg",
@@ -678,19 +683,14 @@
    "kind": "image"
   },
   {
-   "path": "tools/__pycache__/build_assets.cpython-311.pyc",
-   "bytes": 13387,
-   "sha256": "e93e3ab37aabf4815392f17cb6d645cc57281599734c6e07508da1ef723267f7"
-  },
-  {
-   "path": "tools/__pycache__/ds_driver.cpython-311.pyc",
-   "bytes": 18274,
-   "sha256": "ce6c407e653c778d6ce5301b377a13c62b0f3c87a63ecca018873fa033c49c60"
+   "path": "STATUS.md",
+   "bytes": 7327,
+   "sha256": "345166c007038b96b585118da5bdd2cbf33053a2f2f6a8b45983b2bea4401338"
   },
   {
    "path": "tools/build_assets.py",
-   "bytes": 9097,
-   "sha256": "d5666b5421715a0c93a5ef1b9dad49b8a903b2ffc7932ea7e074df3992eb925c"
+   "bytes": 9087,
+   "sha256": "acb571f274a7b658419c3c99baa3902b0f028049bdbf94600e6db70117e74d86"
   },
   {
    "path": "tools/build_covers.py",
@@ -708,14 +708,9 @@
    "sha256": "e7e3b6505a2256ff9d49a31b22529249c87d642ce2a8467e3b600edbf551a337"
   },
   {
-   "path": "tools/build_manifest.py",
-   "bytes": 2199,
-   "sha256": "c92b4e31f04e3fc09690c7a1a32e796754d412c8362f343e93052d16c666ac2d"
-  },
-  {
    "path": "tools/build_presskit.py",
-   "bytes": 2547,
-   "sha256": "4b69cdc754cd477b3764ece1b31adedb5be1bcf9bfd7df79cb6e8fcfd2d8abb5"
+   "bytes": 2623,
+   "sha256": "7048cbdb13f03909f76adcb26ab14646d1b871ea2b77587e3ae653ed1b15b4b6"
   },
   {
    "path": "tools/build_subs.py",
@@ -724,8 +719,8 @@
   },
   {
    "path": "tools/build_ui.py",
-   "bytes": 9817,
-   "sha256": "27a3f520a3fe943cd06a53283b6fa1c798fb576534a2b42392c3452fffaa51ae"
+   "bytes": 10164,
+   "sha256": "1a0e3308f20cd52f2b01ceb1a53fa3598db51249be20d185110ad698beea7e99"
   },
   {
    "path": "tools/build_video.py",
@@ -744,8 +739,8 @@
   },
   {
    "path": "tools/ds_driver.py",
-   "bytes": 10422,
-   "sha256": "cff9a84650e078123466c8046e0fbce044ea9acfdd58e5113c79c717a18a8c4b"
+   "bytes": 10412,
+   "sha256": "3e619f20e89b50f10ca24beaa9afcb6590b47e67f9d7094b65e0a956030fcf5d"
   },
   {
    "path": "tools/explore.py",
@@ -758,9 +753,19 @@
    "sha256": "d41e1a9930a22c698b57d33f19a2b347a787e76438521a64297b77aa39ae04f4"
   },
   {
+   "path": "tools/gh_publish.py",
+   "bytes": 4722,
+   "sha256": "7e54ee1e5e6c8bd062fc674a677cf2e249825f260101d8ca1de43138acb9eb21"
+  },
+  {
    "path": "tools/probe_ds.py",
    "bytes": 4985,
    "sha256": "fe457cb988dc6a063a7e1f0f6e9c836379bfbaaaea8dcd28d3489f478c6d555c"
+  },
+  {
+   "path": "tools/repair_social_encoding.py",
+   "bytes": 5124,
+   "sha256": "021b605b1e66bd9463880ff45f5d4ee7de93120abb817f84766f0d2830678ce9"
   },
   {
    "path": "tools/review_gifs.py",
@@ -779,8 +784,8 @@
   },
   {
    "path": "tools/review_video.py",
-   "bytes": 2243,
-   "sha256": "92f133002ff0be0e4b76ffe3f7fc377631ffd3e9b25cf31ac97dbfb364e208e1"
+   "bytes": 2232,
+   "sha256": "62cb7f763e7f524838fc42434abb2d4fc6bfc865981cc36a94818c4b07603acf"
   },
   {
    "path": "video/cover-9x16.png",
@@ -804,8 +809,8 @@
   },
   {
    "path": "video/script.md",
-   "bytes": 5087,
-   "sha256": "932c8cf6dd771a0314b4b8450de8eb8ffe21d5f109e50ac440686c6fdb525359"
+   "bytes": 5272,
+   "sha256": "41a9bd66f35d720176da5b3c6d9cc59cde30cab5d200af955f4e660358a3877b"
   },
   {
    "path": "video/storyboard-frames/01-hook.png",
@@ -898,10 +903,10 @@
   },
   {
    "path": "website/build_site.py",
-   "bytes": 63111,
-   "sha256": "e208f603fc1bc41a6b79600b88fd0630ddc97086fc8201cf453f7b50309ae2bd"
+   "bytes": 69094,
+   "sha256": "d07026c478213037e1fd486b01173753087852125488cc75ad622f367c77e792"
   }
  ],
- "total_bytes": 47437075,
- "count": 129
+ "total_bytes": 47624157,
+ "count": 130
 }

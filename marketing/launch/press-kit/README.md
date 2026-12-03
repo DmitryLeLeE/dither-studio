@@ -5,15 +5,13 @@
 
 ## Короткое описание (до 160 символов)
 
-**EN (154):**
-> Dither Studio — turn photos into pixel art, halftone and glitch art in the browser. 35 effects,
-> masks, layers, batch export. Free web app, Windows build.
+**EN (157):**
+> Dither Studio — photos into pixel art, halftone and glitch art in the browser. 35 effects, masks, layers, batch export. Free for personal use; Windows build.
 
-**RU (152):**
-> Dither Studio — фото в пиксель-арт, растры и глитч прямо в браузере. 35 эффектов, маски, слои,
-> пакетный экспорт. Бесплатная веб-версия и сборка для Windows.
+**RU (160):**
+> Dither Studio — фото в пиксель-арт, растры и глитч в браузере. 35 эффектов, маски, слои и экспорт. Бесплатно для личного использования, есть сборка для Windows.
 
-## Полное описание (EN, 158 слов)
+## Полное описание (EN, 156 слов)
 
 > Dither Studio is a studio for dithering, halftones, retro screens and glitch, shipped in two
 > independent builds: a web app that runs in the browser and a native Windows application.
@@ -32,7 +30,7 @@
 
 ## Полное описание (RU, 152 слова)
 
-> Dither Studio — студия дизеринга, растров, retro-экранов и глитча в двух независимых сборках:
+> Dither Studio — студия дизеринга, растров, ретро-экранов и глитча в двух независимых сборках:
 > веб-приложении для браузера и нативном приложении для Windows.
 >
 > В веб-версии (2.0.0) 35 эффектов в семи категориях: девять ядер диффузии ошибки, упорядоченный
@@ -76,7 +74,7 @@ screenshots/
   web-compare.webp         сравнение «до/после»
   web-export.webp          диалог экспорта
   web-mobile.webp          мобильная раскладка 390×844
-  windows-app.webp         окно Windows-сборки 1.1.0
+  windows-app.webp         окно Windows-сборки 1.1.0 (PySide6, реальный скриншот)
   art-*.png                артефакты: фото до и после обработки (PNG, полный размер)
 social-preview/
   github-1280x640.png      social preview репозитория

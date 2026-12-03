@@ -25,7 +25,7 @@ SHOTS = [
     ("app-compare-en.webp", "web-compare.webp", "Web app: before/after and difference mode"),
     ("app-export-en.webp", "web-export.webp", "Web app: export dialog with format matrix"),
     ("app-mobile-en.webp", "web-mobile.webp", "Web app: mobile layout 390x844"),
-    ("desktop-app.webp", "windows-app.webp", "Windows build 1.1.0 (real screenshot)"),
+    ("windows-app.webp", "windows-app.webp", "Windows build 1.1.0 (real PySide6 screenshot)"),
 ]
 
 ART = [

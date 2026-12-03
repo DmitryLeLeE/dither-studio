@@ -76,7 +76,7 @@ IMAGE_PLAN = [
     ("assets/ui/app-compare-ru.webp", "ui-compare-ru.webp", 1600),
     ("assets/ui/app-export-ru.webp", "ui-export-ru.webp", 1600),
     ("assets/ui/app-mobile-ru.webp", "ui-mobile-ru.webp", 780),
-    ("assets/ui/desktop-app.webp", "ui-desktop.webp", 1600),
+    ("assets/ui/windows-app.webp", "ui-desktop.webp", 1600),
 ]
 
 LOGO_SVG = (
@@ -115,7 +115,7 @@ CONTENT = {
         "other_label": "RU",
         "title": "Dither Studio — turn photos into pixel art, halftone and glitch art",
         "description": (
-            "Free dithering studio in your browser: 35 effects, 32 presets, masks, layers, "
+            "Dithering studio in your browser: 35 effects, 32 presets, masks, layers, "
             "batch processing and PNG/TIFF/SVG/PDF export. Windows build available."
         ),
         "nav": [
@@ -127,11 +127,24 @@ CONTENT = {
         ],
         "nav_cta": "Open web app",
         "kicker": "DITHER STUDIO · WEB 2.0.0 · WINDOWS 1.1.0",
+        "skip": "Skip to content",
+        "kickers": {
+            "ba": "Before / after",
+            "fx": "Effects",
+            "wf": "Workflow",
+            "feat": "Features",
+            "ver": "Web and Windows",
+            "priv": "Privacy",
+            "pres": "Presets",
+            "fb": "Feedback",
+            "faq": "FAQ",
+        },
+        "ba_labels": ("Before", "After"),
         "h1": ["Turn photos into", "pixel art."],
         "lead": (
             "Dither Studio is a browser studio for dithering, halftones, retro screens and "
-            "glitch. Load a photo, stack effects, paint masks, export print-ready files — "
-            "everything is computed on your machine."
+            "glitch. Load a photo, stack effects, paint masks, export files for print and "
+            "digital work — everything is computed on your machine."
         ),
         "hero_cta": ("Open the web app", "Download for Windows"),
         "hero_note": "No sign-up. No upload. Works in a modern browser.",
@@ -266,9 +279,9 @@ CONTENT = {
         "faq_title": "Questions people actually ask",
         "faq": [
             ("Is Dither Studio free?",
-             "The web app is free to use for your own images and projects. The source code is "
-             "public but the licence is proprietary: you may read, study and build it for "
-             "personal evaluation, but not redistribute it or sell it."),
+             "The web app is free for personal use under the project’s proprietary licence: you "
+             "may use it for your own images and projects, read and study the source and build "
+             "it for personal evaluation, but not redistribute it or sell it."),
             ("Does it work in a browser?",
              "Yes. The web build runs in current Chrome, Edge, Firefox and Safari on desktop "
              "and mobile; it needs a browser with Web Workers and canvas 2D."),
@@ -319,11 +332,11 @@ CONTENT = {
         "other_label": "EN",
         "title": "Dither Studio — фото в пиксель-арт, растры и глитч",
         "description": (
-            "Бесплатная студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, "
-            "пакетная обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows."
+            "Студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, пакетная "
+            "обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows."
         ),
         "nav": [
-            ("#before-after", "До / после"),
+            ("#before-after", "До и после"),
             ("#effects", "Эффекты"),
             ("#workflow", "Как работает"),
             ("#versions", "Веб и Windows"),
@@ -331,11 +344,24 @@ CONTENT = {
         ],
         "nav_cta": "Открыть веб-версию",
         "kicker": "DITHER STUDIO · ВЕБ 2.0.0 · WINDOWS 1.1.0",
+        "skip": "Перейти к содержимому",
+        "kickers": {
+            "ba": "До и после",
+            "fx": "Эффекты",
+            "wf": "Рабочий процесс",
+            "feat": "Возможности",
+            "ver": "Веб и Windows",
+            "priv": "Приватность",
+            "pres": "Пресеты",
+            "fb": "Обратная связь",
+            "faq": "Вопросы",
+        },
+        "ba_labels": ("До", "После"),
         "h1": ["Превратите фото", "в пиксель-арт."],
         "lead": (
-            "Dither Studio — студия дизеринга, растров, retro-экранов и глитча в браузере. "
+            "Dither Studio — студия дизеринга, растров, ретро-экранов и глитча в браузере. "
             "Загрузите фотографию, соберите конвейер эффектов, ограничьте их маской, выгрузите "
-            "файл для печати. Всё считается на вашем компьютере."
+            "файл для печати или цифровой работы. Всё считается на вашем компьютере."
         ),
         "hero_cta": ("Открыть веб-версию", "Скачать для Windows"),
         "hero_note": "Без регистрации. Без загрузки на сервер. Работает в современном браузере.",
@@ -347,7 +373,7 @@ CONTENT = {
             "вывело приложение, а не Photoshop."
         ),
         "ba_items": [
-            ("portrait", "1-Bit Ink", "Диффузия ошибки Atkison, 1-битная палитра", "pair-portrait"),
+            ("portrait", "1-Bit Ink", "Диффузия ошибки Atkinson, 1-битная палитра", "pair-portrait"),
             ("facade", "Amber Terminal", "Дуотон, упорядоченный дизеринг, скан-линии", "pair-facade"),
             ("nebula", "Neon Noir", "Палитра с розовой осью", "pair-nebula"),
         ],
@@ -386,7 +412,7 @@ CONTENT = {
             ("Выбор эффекта", "Поиск по библиотеке и живое превью прямо на вашем кадре."),
             ("Настройка параметров", "Ползунки, редактируемые поля, сброс на группу."),
             ("Маска", "Прямоугольник, эллипс или лассо; мягкий край и инверсия."),
-            ("Слои", "Непрозрачность, шесть режимов смешивания, маска шага, undo до 80 шагов."),
+            ("Слои", "Непрозрачность, шесть режимов смешивания, маска шага, отмена действий до 80 шагов."),
             ("Пресет", "32 встроенных, свои пресеты и паки в JSON."),
             ("Сравнение и экспорт", "Ползунок «до/после», режим разницы, затем PNG/TIFF/SVG/PDF."),
         ],
@@ -465,9 +491,9 @@ CONTENT = {
         "faq_title": "Вопросы, которые задают чаще всего",
         "faq": [
             ("Dither Studio бесплатна?",
-             "Веб-версией можно пользоваться бесплатно для своих изображений и проектов. Исходный "
-             "код открыт для чтения, но лицензия проприетарная: читать, изучать и собирать для "
-             "личной оценки можно, распространять и продавать — нет."),
+             "Веб-версия бесплатна для личного использования по проприетарной лицензии проекта: "
+             "можно работать со своими изображениями и проектами, читать и изучать исходники, "
+             "собирать для личной оценки. Распространять и продавать приложение нельзя."),
             ("Работает ли в браузере?",
              "Да. Веб-сборка работает в актуальных Chrome, Edge, Firefox и Safari на компьютере и "
              "телефоне; нужен браузер с Web Workers и canvas 2D."),
@@ -512,6 +538,52 @@ CONTENT = {
     },
 }
 
+# Alt texts and schema strings that must follow the page language.
+ALT = {
+    "en": {
+        "before": "{label}: original photo",
+        "after": "{label}: rendered in Dither Studio",
+        "fx": "{title}: real render in Dither Studio",
+        "preset": "Preset {name}",
+        "compare": "{label} — before and after",
+        "slider": "{label}: drag to compare before and after",
+        "examples": "Examples",
+        "sections": "Sections",
+        "links": "Links",
+        "final_art": "Neon Noir preset rendered in Dither Studio",
+        "schema_page": "Dither Studio — launch page",
+        "schema_features_web": '["35 effects", "32 presets", "Masks", "Layers and blend modes", "Batch processing", "PNG/TIFF/SVG/PDF export"]',
+        "schema_features_win": '["32 effects", "20 presets", "Offline processing", "EXIF metadata", "SVG export"]',
+        "schema_web": ("Browser studio for dithering, halftone, retro and glitch effects "
+                       "with 35 effects, 32 presets, masks, layers and batch export."),
+        "schema_win": ("Native Windows build of Dither Studio with 32 effects and 20 presets, "
+                       "EXIF-aware export and offline processing."),
+    },
+    "ru": {
+        "before": "{label}: исходное фото",
+        "after": "{label}: результат в Dither Studio",
+        "fx": "{title}: реальный рендер в Dither Studio",
+        "preset": "Пресет {name}",
+        "compare": "{label} — до и после",
+        "slider": "{label}: тяните, чтобы сравнить до и после",
+        "examples": "Примеры",
+        "sections": "Разделы",
+        "links": "Ссылки",
+        "final_art": "Пресет Neon Noir, рендер в Dither Studio",
+        "schema_page": "Dither Studio — страница запуска",
+        "schema_features_web": '["35 эффектов", "32 пресета", "Маски", "Слои и режимы смешивания", "Пакетная обработка", "Экспорт PNG/TIFF/SVG/PDF"]',
+        "schema_features_win": '["32 эффекта", "20 пресетов", "Офлайн-обработка", "Метаданные EXIF", "Экспорт SVG"]',
+        "schema_web": ("Студия дизеринга, растра, ретро и глитча в браузере: 35 эффектов, "
+                       "32 пресета, маски, слои и пакетный экспорт."),
+        "schema_win": ("Нативная сборка Dither Studio для Windows: 32 эффекта, 20 пресетов, "
+                       "экспорт с EXIF и офлайн-обработка."),
+    },
+}
+
+
+def alt_text(c: dict, key: str, **kwargs) -> str:
+    return ALT[c["lang"]][key].format(**kwargs)
+
 
 def img_tag(name: str, sizes: dict[str, tuple[int, int]], alt: str, css: str = "",
             eager: bool = False) -> str:
@@ -532,7 +604,7 @@ def nav_html(c: dict, prefix: str, lang_path: str) -> str:
     <a class="brand" href="{prefix}" aria-label="Dither Studio">
       {LOGO_SVG}<span class="brand-name">Dither<br>Studio</span>
     </a>
-    <nav class="nav" aria-label="Sections">{links}</nav>
+    <nav class="nav" aria-label="{escape(alt_text(c, 'sections'))}">{links}</nav>
     <div class="topbar-actions">
       <a class="lang" href="{other_lang}" hreflang="{c["other"]}" lang="{c["other"]}">{c["other_label"]}</a>
       <a class="btn btn-accent btn-sm" href="{APP_URL}">{escape(c["nav_cta"])}</a>
@@ -548,21 +620,22 @@ def before_after(c: dict, sizes: dict) -> str:
         f'{escape(label)}</button>'
         for index, (name, label, _note, _prefix) in enumerate(c["ba_items"])
     )
+    label_before, label_after = c["ba_labels"]
     panes = ""
     for index, (name, label, note, prefix) in enumerate(c["ba_items"]):
-        before = img_tag(f"{prefix}-before.webp", sizes, f"{label}: original photo")
-        after = img_tag(f"{prefix}-after.webp", sizes, f"{label}: rendered in Dither Studio")
+        before = img_tag(f"{prefix}-before.webp", sizes, alt_text(c, "before", label=label))
+        after = img_tag(f"{prefix}-after.webp", sizes, alt_text(c, "after", label=label))
         panes += f"""
       <div class="ba-pane{" is-active" if index == 0 else ""}" data-pane="{name}" role="group"
-           aria-label="{escape(label)} — before and after">
+           aria-label="{escape(alt_text(c, 'compare', label=label))}">
         <div class="ba-frame" data-slider tabindex="0" role="slider"
              aria-valuemin="0" aria-valuemax="100" aria-valuenow="52"
-             aria-label="{escape(label)}: drag to compare before and after">
+             aria-label="{escape(alt_text(c, 'slider', label=label))}">
           <div class="ba-before">{before}</div>
           <div class="ba-after">{after}</div>
           <div class="ba-handle" data-handle aria-hidden="true"><span></span></div>
-          <span class="ba-label ba-label-before">Before</span>
-          <span class="ba-label ba-label-after">After</span>
+          <span class="ba-label ba-label-before">{escape(label_before)}</span>
+          <span class="ba-label ba-label-after">{escape(label_after)}</span>
         </div>
         <p class="ba-caption"><b>{escape(label)}</b><span>{escape(note)}</span></p>
       </div>"""
@@ -570,11 +643,11 @@ def before_after(c: dict, sizes: dict) -> str:
   <section class="section section-alt" id="before-after">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">01 · Before / after</p>
+        <p class="kicker">01 · {escape(c["kickers"]["ba"])}</p>
         <h2>{escape(c["ba_title"])}</h2>
         <p class="lead">{escape(c["ba_lead"])}</p>
       </div>
-      <div class="ba-tabs" role="tablist" aria-label="Examples">{tabs}</div>
+      <div class="ba-tabs" role="tablist" aria-label="{escape(alt_text(c, 'examples'))}">{tabs}</div>
       <div class="ba-stage">{panes}</div>
       <p class="hint">{escape(c["ba_hint"])}</p>
     </div>
@@ -587,7 +660,7 @@ def effects_section(c: dict, sizes: dict) -> str:
     for name, title, category, note in c["fx_items"]:
         cards += f"""
       <article class="fx-card">
-        <div class="fx-media">{img_tag(name + ".webp", sizes, f"{title}: real render in Dither Studio")}</div>
+        <div class="fx-media">{img_tag(name + ".webp", sizes, alt_text(c, "fx", title=title))}</div>
         <div class="fx-body">
           <span class="tag">{escape(category)}</span>
           <h3>{escape(title)}</h3>
@@ -598,7 +671,7 @@ def effects_section(c: dict, sizes: dict) -> str:
   <section class="section" id="effects">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">02 · Effects</p>
+        <p class="kicker">02 · {escape(c["kickers"]["fx"])}</p>
         <h2>{escape(c["fx_title"])}</h2>
         <p class="lead">{escape(c["fx_lead"])}</p>
       </div>
@@ -625,7 +698,7 @@ def workflow_section(c: dict, sizes: dict) -> str:
   <section class="section section-alt" id="workflow">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">03 · Workflow</p>
+        <p class="kicker">03 · {escape(c["kickers"]["wf"])}</p>
         <h2>{escape(c["wf_title"])}</h2>
         <p class="lead">{escape(c["wf_lead"])}</p>
       </div>
@@ -646,7 +719,7 @@ def features_section(c: dict) -> str:
   <section class="section" id="features">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">04 · Features</p>
+        <p class="kicker">04 · {escape(c["kickers"]["feat"])}</p>
         <h2>{escape(c["feat_title"])}</h2>
         <p class="lead">{escape(c["feat_lead"])}</p>
       </div>
@@ -677,7 +750,7 @@ def versions_section(c: dict, sizes: dict) -> str:
   <section class="section section-alt" id="versions">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">05 · Web and Windows</p>
+        <p class="kicker">05 · {escape(c["kickers"]["ver"])}</p>
         <h2>{escape(c["versions_title"])}</h2>
         <p class="lead">{escape(c["versions_lead"])}</p>
       </div>
@@ -697,7 +770,7 @@ def privacy_section(c: dict) -> str:
   <section class="section" id="privacy">
     <div class="wrap privacy">
       <div>
-        <p class="kicker">06 · Privacy</p>
+        <p class="kicker">06 · {escape(c["kickers"]["priv"])}</p>
         <h2>{escape(c["privacy_title"])}</h2>
         <p class="lead">{escape(c["privacy_body"])}</p>
       </div>
@@ -712,14 +785,14 @@ def presets_section(c: dict, sizes: dict) -> str:
     files = ["preset-onebit.webp", "preset-newsprint.webp", "preset-amber.webp",
              "preset-riso.webp", "preset-blueprint.webp", "preset-neon.webp"]
     cells = "".join(
-        f'<figure>{img_tag(file, sizes, f"Preset {name}")}<figcaption>{escape(name)}</figcaption></figure>'
+        f'<figure>{img_tag(file, sizes, alt_text(c, "preset", name=name))}<figcaption>{escape(name)}</figcaption></figure>'
         for name, file in zip(names, files)
     )
     return f"""
   <section class="section" id="presets">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">07 · Presets</p>
+        <p class="kicker">07 · {escape(c["kickers"]["pres"])}</p>
         <h2>{escape(c["presets_title"])}</h2>
       </div>
       <div class="preset-row">{cells}</div>
@@ -733,7 +806,7 @@ def feedback_section(c: dict) -> str:
   <section class="section section-rose" id="feedback">
     <div class="wrap feedback">
       <div>
-        <p class="kicker kicker-dark">08 · Feedback</p>
+        <p class="kicker kicker-dark">08 · {escape(c["kickers"]["fb"])}</p>
         <h2>{escape(c["feedback_title"])}</h2>
         <p class="lead lead-dark">{escape(c["feedback_body"])}</p>
       </div>
@@ -752,7 +825,7 @@ def faq_section(c: dict) -> str:
   <section class="section" id="faq">
     <div class="wrap wrap-narrow">
       <div class="section-head">
-        <p class="kicker">09 · FAQ</p>
+        <p class="kicker">09 · {escape(c["kickers"]["faq"])}</p>
         <h2>{escape(c["faq_title"])}</h2>
       </div>
       <div class="faq">{items}</div>
@@ -765,7 +838,7 @@ def final_cta(c: dict, sizes: dict) -> str:
     return f"""
   <section class="section final" id="start">
     <div class="wrap final-inner">
-      {img_tag("final-art.webp", sizes, "Neon Noir preset rendered in Dither Studio", css="final-art")}
+      {img_tag("final-art.webp", sizes, alt_text(c, "final_art"), css="final-art")}
       <div class="final-copy">
         <h2>{escape(c["cta_title"])}</h2>
         <p class="lead">{escape(c["cta_lead"])}</p>
@@ -786,7 +859,7 @@ def footer(c: dict) -> str:
   <footer class="footer">
     <div class="wrap footer-inner">
       <span>© 2026 Dmitry Papilin · Dither Studio</span>
-      <nav aria-label="Links">{links}</nav>
+      <nav aria-label="{escape(alt_text(c, 'links'))}">{links}</nav>
       <span>{escape(c["footer_note"])}</span>
     </div>
   </footer>
@@ -804,8 +877,8 @@ SCHEMA_JS = """
       "operatingSystem": "Any (web browser)",
       "softwareVersion": "2.0.0",
       "url": "%(app)s",
-      "description": "Browser studio for dithering, halftone, retro and glitch effects with 35 effects, 32 presets, masks, layers and batch export.",
-      "featureList": ["35 effects", "32 presets", "Masks", "Layers and blend modes", "Batch processing", "PNG/TIFF/SVG/PDF export"],
+      "description": "%(web_desc)s",
+      "featureList": %(web_features)s,
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "license": "%(repo)s/blob/main/LICENSE.txt",
       "isAccessibleForFree": true,
@@ -819,15 +892,15 @@ SCHEMA_JS = """
       "softwareVersion": "1.1.0",
       "url": "%(win)s",
       "downloadUrl": "%(zip)s",
-      "description": "Native Windows build of Dither Studio with 32 effects and 20 presets, EXIF-aware export and offline processing.",
-      "featureList": ["32 effects", "20 presets", "Offline processing", "EXIF metadata", "SVG export"],
+      "description": "%(win_desc)s",
+      "featureList": %(win_features)s,
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "license": "%(repo)s/blob/main/LICENSE.txt",
       "isAccessibleForFree": true
     },
     {
       "@type": "WebPage",
-      "name": "Dither Studio — launch page",
+      "name": "%(page_name)s",
       "url": "%(canonical)s",
       "inLanguage": "%(lang)s",
       "about": {"@type": "SoftwareApplication", "name": "Dither Studio"}
@@ -835,7 +908,9 @@ SCHEMA_JS = """
   ]
 }
 """ % {"app": APP_URL, "repo": REPO, "win": RELEASES + "/tag/v1.1.0", "zip": WIN_ZIP,
-       "canonical": "%(canonical)s", "lang": "%(lang)s"}
+       "canonical": "%(canonical)s", "lang": "%(lang)s", "web_desc": "%(web_desc)s",
+       "win_desc": "%(win_desc)s", "page_name": "%(page_name)s",
+       "web_features": "%(web_features)s", "win_features": "%(win_features)s"}
 
 
 def page(c: dict, sizes: dict) -> str:
@@ -843,7 +918,12 @@ def page(c: dict, sizes: dict) -> str:
     canonical = f"{SITE}/launch/" if lang == "en" else f"{SITE}/launch/ru/"
     og_image = f"{SITE}/launch/img/og.png"
     nav = nav_html(c, "", c["dir"])
-    schema = SCHEMA_JS.replace("%(canonical)s", canonical).replace("%(lang)s", lang)
+    schema = (SCHEMA_JS.replace("%(canonical)s", canonical).replace("%(lang)s", lang)
+              .replace("%(web_desc)s", alt_text(c, "schema_web"))
+              .replace("%(win_desc)s", alt_text(c, "schema_win"))
+              .replace("%(page_name)s", alt_text(c, "schema_page"))
+              .replace("%(web_features)s", alt_text(c, "schema_features_web"))
+              .replace("%(win_features)s", alt_text(c, "schema_features_win")))
     hero_art = img_tag("hero-art.webp", sizes, c["hero_caption"], css="hero-art", eager=True)
     badges = "".join(f"<li>{escape(badge)}</li>" for badge in c["hero_badges"])
 
@@ -879,14 +959,14 @@ def page(c: dict, sizes: dict) -> str:
 <script type="application/ld+json">{schema}</script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{escape(c["skip"])}</a>
 {nav}
 <main id="main">
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker">{escape(c["kicker"])}</p>
-        <h1>{escape(c["h1"][0])}<br><span class="accent">{escape(c["h1"][1])}</span></h1>
+        <h1>{escape(c["h1"][0])} <br><span class="accent">{escape(c["h1"][1])}</span></h1>
         <p class="lead">{escape(c["lead"])}</p>
         <div class="cta-row">
           <a class="btn btn-accent" href="{APP_URL}">{escape(c["hero_cta"][0])}</a>
@@ -938,10 +1018,14 @@ img{max-width:100%;height:auto;display:block}
 a{color:var(--rose-bright);text-decoration:none}
 a:hover{text-decoration:underline}
 h1,h2,h3{line-height:1.12;margin:0 0 .5em;letter-spacing:-.02em}
-h1{font-size:clamp(2.4rem,5.6vw,4.2rem);font-weight:800}
+h1{font-size:clamp(2.4rem,5.6vw,4.2rem);font-weight:800;text-wrap:balance}
+/* Cyrillic is wider: keep the Russian headline on two lines instead of three */
+html[lang="ru"] .hero h1{font-size:clamp(2.1rem,4.9vw,3.7rem)}
 h2{font-size:clamp(1.8rem,3.4vw,2.9rem);font-weight:800}
 h3{font-size:1.12rem;font-weight:700;margin-bottom:.35em}
 p{margin:0 0 1em}
+.section{scroll-margin-top:84px}
+#main{scroll-margin-top:0}
 .wrap{width:min(100% - 40px,var(--wrap));margin-inline:auto}
 .wrap-narrow{width:min(100% - 40px,860px)}
 .skip{position:absolute;left:-9999px;min-height:44px;display:inline-flex;align-items:center}
@@ -980,7 +1064,7 @@ p{margin:0 0 1em}
 .hero{padding:clamp(36px,6vw,80px) 0 clamp(28px,4vw,56px)}
 .hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
 .kicker{font-family:var(--mono);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;
-  color:var(--rose-bright);margin:0 0 14px}
+  color:var(--rose-bright);margin:0 0 14px;word-break:keep-all;overflow-wrap:normal}
 .kicker-dark{color:#7A1F41}
 .accent{color:var(--rose-bright)}
 .lead{font-size:clamp(1.02rem,1.4vw,1.18rem);color:#E4CBD5;max-width:60ch}
@@ -1111,8 +1195,8 @@ p{margin:0 0 1em}
 .footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:13.5px;color:var(--muted)}
 .footer-inner{display:flex;gap:14px 18px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .footer nav{display:flex;flex-wrap:wrap;gap:4px 16px}
-.footer a{display:inline-flex;align-items:center;min-height:44px}
-.note a{display:inline-flex;align-items:center;min-height:32px}
+.footer a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+.note a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
 
 @media (max-width:1000px){
   .hero-grid,.wf,.privacy,.ver-grid,.final-inner{grid-template-columns:1fr}

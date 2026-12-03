@@ -2,7 +2,7 @@
 
 - Файлов: 69
 - ffprobe: есть; ffmpeg: есть
-- Итог: **WARN** (PASS=359, WARN=28, FAIL=0)
+- Итог: **WARN** (PASS=359, WARN=26, FAIL=0)
 
 ## cover-9x16.png (image) — PASS
 
@@ -31,7 +31,6 @@
 | PASS | blackdetect | чёрных вставок от 0.25 с нет |
 | WARN | freezedetect | статика ≥2 с: 0.00 с |
 | PASS | громкость | средняя -21.4 dB, пик -9.7 dB |
-| PASS | кадры | 2 шт. в marketing\launch\qa\media-frames |
 
 ## dither-studio-demo-9x16.mp4 (video) — WARN
 
@@ -50,7 +49,6 @@
 | PASS | blackdetect | чёрных вставок от 0.25 с нет |
 | WARN | freezedetect | статика ≥2 с: 2.03 с, 3.00 с, 2.13 с, 3.47 с, 0.00 с |
 | PASS | громкость | средняя -20.3 dB, пик -9.7 dB |
-| PASS | кадры | 2 шт. в marketing\launch\qa\media-frames |
 
 ## 01-hook.png (image) — WARN
 
@@ -160,7 +158,7 @@
 | PASS | строки | не больше 2 строк в реплике |
 | PASS | длина строки | ≤ 42 символов |
 
-## subtitles.ru.srt (subtitles) — WARN
+## subtitles.ru.srt (subtitles) — PASS
 
 | Статус | Проверка | Деталь |
 |---|---|---|
@@ -168,9 +166,9 @@
 | PASS | субтитры | 8 реплик |
 | PASS | монотонность | реплики идут по времени без наложений |
 | PASS | строки | не больше 2 строк в реплике |
-| WARN | длина строки | > 42 символов: реплика 2: 48 символов; реплика 3: 45 символов; реплика 7: 43 символов |
+| PASS | длина строки | ≤ 42 символов |
 
-## subtitles.srt (subtitles) — WARN
+## subtitles.srt (subtitles) — PASS
 
 | Статус | Проверка | Деталь |
 |---|---|---|
@@ -178,7 +176,7 @@
 | PASS | субтитры | 8 реплик |
 | PASS | монотонность | реплики идут по времени без наложений |
 | PASS | строки | не больше 2 строк в реплике |
-| WARN | длина строки | > 42 символов: реплика 2: 47 символов; реплика 3: 50 символов |
+| PASS | длина строки | ≤ 42 символов |
 
 ## classic-dithering.gif (image) — WARN
 
@@ -684,7 +682,7 @@
 | PASS | габариты | 1600x1000 = 1.60 Мпикс |
 | PASS | яркость | min=0.0 mean=168.0 max=255.0 (разброс 255.0) |
 
-## desktop-app.webp (image) — PASS
+## windows-app.webp (image) — PASS
 
 | Статус | Проверка | Деталь |
 |---|---|---|
@@ -692,7 +690,7 @@
 | PASS | verify() | структура файла целая |
 | PASS | load() | 1500x940, RGB, WEBP |
 | PASS | габариты | 1500x940 = 1.41 Мпикс |
-| PASS | яркость | min=0.0 mean=174.6 max=255.0 (разброс 255.0) |
+| PASS | яркость | min=0.0 mean=195.8 max=255.0 (разброс 255.0) |
 
 ## avatar-dark-1024.png (image) — PASS
 

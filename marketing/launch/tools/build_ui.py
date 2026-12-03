@@ -222,11 +222,12 @@ def main() -> int:
         all_shots += shots
         all_failures += failures
 
-    desktop_src = ROOT / "docs" / "screenshot-en-pink.png"
+    # real PySide6 window of the Windows build 1.1.0; the web app has its own shots above
+    desktop_src = ROOT / "docs" / "screenshots" / "after-desktop-mask.png"
     if desktop_src.exists():
-        out = to_webp(desktop_src, UI / "desktop-app.webp", quality=85)
-        print(f"desktop-app: {out.stat().st_size // 1024} KB")
-        all_shots.append("desktop-app")
+        out = to_webp(desktop_src, UI / "windows-app.webp", quality=85)
+        print(f"windows-app: {out.stat().st_size // 1024} KB")
+        all_shots.append("windows-app")
 
     print("shots:", ", ".join(all_shots))
     if all_failures:

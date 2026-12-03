@@ -267,8 +267,9 @@
     const meta = [];
     if (plan.icc) meta.push('ICC sRGB');
     if (plan.exif) meta.push('EXIF');
-    meta.push(`${plan.dpi} DPI`);
-    return `${caps.label}: альфа сохраняется; ${meta.join(', ')}; ${physical}.`;
+    // DPI уже есть в physical («… мм · 72 DPI»): второй раз он создавал шум.
+    const metaText = meta.length ? `${meta.join(', ')}; ` : '';
+    return `${caps.label}: альфа сохраняется; ${metaText}${physical}.`;
   }
 
   function fileBaseSize(plan) {

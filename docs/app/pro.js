@@ -3366,7 +3366,7 @@
     const label = $('#batchCount');
     if (!label) return;
     if (!batchFiles.length) {
-      label.textContent = 'или перетащите изображения сюда';
+      label.textContent = T('или выберите файлы и папку');
       return;
     }
     const total = batchFiles.reduce((sum, file) => sum + (Number(file.size) || 0), 0);

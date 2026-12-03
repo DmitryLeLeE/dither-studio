@@ -784,7 +784,8 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .preset-name { font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preset-steps { color: var(--faint); font: 10px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .swatches { display: flex; gap: 2px; flex: 0 0 auto; }
-.swatches i { width: 4px; height: 12px; border-radius: 1px; background: var(--sw, var(--line)); }
+/* 4 px на цвет читались как чёрточка, а не как палитра: 7 px видно. */
+.swatches i { width: 7px; height: 12px; border-radius: 1px; background: var(--sw, var(--line)); }
 .preset-list.compact .preset { min-height: 40px; }
 
 /* -------------------------------------------------------------------- темы */
@@ -860,6 +861,9 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .mask-session-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stage-gap { flex: 1 1 auto; }
 .mask-select {
+  /* Селект не сжимается ниже подписи: иначе «Маски» превращается в «Масш…». */
+  flex: 0 0 auto;
+  min-width: 88px;
   max-width: 220px;
   height: 26px;
   padding: 0 6px;
@@ -1130,7 +1134,18 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   letter-spacing: 0;
 }
 .sb-note { margin: 0; color: var(--faint); font-size: 11.5px; line-height: 1.45; }
-.sb-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Заголовок блока с действиями: при нехватке ширины действия переносятся на
+   вторую строку, а не обрезаются («Пак ↓» превращался в «Пак д»). */
+.sb-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 8px;
+  row-gap: 2px;
+}
+.sb-title-row .sb-title { flex: 1 1 auto; }
+.sb-title-row .link-btn { flex: 0 0 auto; }
 .tint-row { display: flex; align-items: center; gap: 10px; }
 .tint-row input[type="color"] {
   width: 40px;
@@ -2063,7 +2078,9 @@ body.focus-mode .stage { grid-area: stage; }
      доступной, а подсказку можно снять касанием. */
   .toast {
     top: auto;
-    bottom: calc(var(--tabbar-h, 58px) + 14px + env(safe-area-inset-bottom, 0px));
+    /* Выше плавающей панели масштаба (40 px) и строки состояния (26 px):
+       иначе тост перекрывает проценты масштаба и текст статуса. */
+    bottom: calc(var(--tabbar-h, 58px) + 78px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 24px);
   }
 }

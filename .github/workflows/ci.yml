@@ -115,7 +115,7 @@ jobs:
   browser:
     name: Browser smoke (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - name: Check out
         uses: actions/checkout@v4
@@ -157,6 +157,10 @@ jobs:
 
       - name: Run phase 5 responsiveness, performance, worker, memory and a11y checks
         run: python tools/web_phase5_check.py
+
+      # Живой деплой проверяется отдельно после публикации: в CI он ещё старый.
+      - name: Run phase 6 acceptance checks (full user journey)
+        run: python tools/web_phase6_check.py --skip-live
 
       - name: Run SVG visual check (region is pixel-exact)
         run: |

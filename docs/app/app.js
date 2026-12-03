@@ -5541,6 +5541,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     refreshAfterPipeline();
     updateActions();
     updateStatusDims();
+    // Строка состояния не должна помнить шаги прошлого проекта: после очистки
+    // там оставалось «3 шага · 139 мс · Web Worker» при пустом Pipeline.
+    setStatus('Загрузите изображение или откройте пример.');
+    setSpeed(null);
+    setEngine('—');
     document.body.classList.add('no-image');
   }
 

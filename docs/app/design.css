@@ -1074,7 +1074,12 @@ body.no-image .stage-top select { pointer-events: none; }
   .statusbar .stat:not(.stat-zoom) { display: none; }
   .statusbar .stat-zoom { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .statusbar .stat + .stat { padding-left: var(--ds-3); border-left: 0; }
-  .toast { top: auto; bottom: 72px; width: min(92vw, 460px); }
+  .toast { top: auto; bottom: calc(var(--tabbar-h, 58px) + 78px); width: min(92vw, 460px); }
+  /* Открытый лист занимает нижнюю половину экрана: тост поднимается над ним,
+     иначе перекрывает ползунки и кнопки панели. */
+  body.sheet-open .toast {
+    bottom: calc(var(--sheet-open-h, 300px) + var(--tabbar-h, 58px) + 8px);
+  }
 
   .tabbar {
     background: rgba(255, 255, 255, .96);

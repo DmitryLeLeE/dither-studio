@@ -185,7 +185,10 @@ check('заметка описывает формат и физический р
   assert.match(P.note(P.resolve(settings({ format: 'pdf' }))), /PDF: одна страница .*мм.*не PDF\/X/);
   assert.match(P.note(P.resolve(settings({ format: 'svg' }))), /SVG: вектор/);
   assert.match(P.note(P.resolve(settings({ format: 'png', channels: 'cmyk', black: 'gcr' }))), /4 серых PNG \(CMYK, чёрная: GCR 70 %\)/);
-  assert.match(P.note(P.resolve(settings({ format: 'tiff', depth: 8 }))), /TIFF: альфа сохраняется; ICC sRGB, 300 DPI/);
+  assert.match(P.note(P.resolve(settings({ format: 'tiff', depth: 8 }))), /TIFF: альфа сохраняется; ICC sRGB; .*мм · 300 DPI/);
+  // DPI не дублируется: раньше он стоял и в метаданных, и в физическом размере.
+  const tiffNote = P.note(P.resolve(settings({ format: 'tiff', depth: 8 })));
+  assert.equal(tiffNote.match(/300 DPI/g).length, 1, tiffNote);
   assert.match(P.note(P.resolve(settings({ format: 'tiff', depth: 16, alpha: 'background' }))), /фон #ffffff подмешан/);
 });
 

@@ -1,0 +1,424 @@
+{
+  "passed": 82,
+  "failed": 0,
+  "skipped": 0,
+  "metrics": {
+    "cold": 273,
+    "warm": 21,
+    "edit": 143,
+    "full": 301,
+    "heap": 20
+  },
+  "results": [
+    {
+      "name": "первый запуск: демо-кадр с тремя шагами вместо пустого экрана",
+      "ok": true,
+      "detail": "{\"empty\": false, \"pipeline\": [\"retro.vhs\", \"retro.chromatic\", \"retro.scanlines\"], \"name\": \"demo · test card\", \"size\": [1200, 800], \"sample\": false, \"open\": true, \"title\": \"Dither Studio Web — дизеринг, печать и глитч в браузере\", \"ready\": \"complete\"}"
+    },
+    {
+      "name": "первый запуск: заголовок и документ готовы",
+      "ok": true,
+      "detail": "Dither Studio Web — дизеринг, печать и глитч в браузере"
+    },
+    {
+      "name": "первый запуск: библиотека эффектов доступна",
+      "ok": true,
+      "detail": "35"
+    },
+    {
+      "name": "первый запуск: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "пустое состояние: видно после очистки и предлагает открыть файл",
+      "ok": true,
+      "detail": "{\"visible\": true, \"pipeline\": 0, \"canvas\": [0, 0], \"open\": true, \"sample\": true, \"recent\": true}"
+    },
+    {
+      "name": "пустое состояние: строка состояния не помнит прошлый pipeline",
+      "ok": true,
+      "detail": "{\"status\": \"Загрузите изображение или откройте пример.\", \"dims\": \"—\", \"speed\": \"— мс\"}"
+    },
+    {
+      "name": "образец: кадр загружен и pipeline собран",
+      "ok": true,
+      "detail": "{\"w\": 1200, \"h\": 800, \"name\": \"demo · test card\", \"engine\": \"Web Worker\", \"worker\": true, \"steps\": 3}"
+    },
+    {
+      "name": "образец: холст отрендерен",
+      "ok": true,
+      "detail": "{'hash': 3836674315, 'sum': 7188826, 'colors': 64, 'w': 1200, 'h': 800}"
+    },
+    {
+      "name": "образец: рендер идёт в Web Worker",
+      "ok": true,
+      "detail": "Web Worker"
+    },
+    {
+      "name": "загрузка: свой файл 900×600 принят",
+      "ok": true,
+      "detail": "{\"w\": 900, \"h\": 600, \"name\": \"photo-900x600.png\", \"dims\": \"900 × 600\", \"doc\": \"900×600 px · 540 Кп\"}"
+    },
+    {
+      "name": "загрузка: размер показан в строке состояния",
+      "ok": true,
+      "detail": "900 × 600 · 900×600 px · 540 Кп"
+    },
+    {
+      "name": "библиотека: поиск «vhs» фильтрует карточки",
+      "ok": true,
+      "detail": "{\"count\": 1, \"ids\": [\"retro.vhs\"]}"
+    },
+    {
+      "name": "библиотека: сброс поиска возвращает все эффекты",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "эффект добавлен и открылись параметры",
+      "ok": true,
+      "detail": "{\"steps\": 1, \"selected\": 7, \"page\": \"library\"}"
+    },
+    {
+      "name": "библиотека: карточка эффекта кликабельна и в избранном не сломала список",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "параметры: ползунок меняет кадр",
+      "ok": true,
+      "detail": "{\"slider\": {\"param\": \"strength\", \"before\": \"1\", \"min\": \"0\", \"max\": 1, \"value\": \"0\"}, \"before\": {\"hash\": 3247911914, \"sum\": 6695535, \"colors\": 2, \"w\": 900, \"h\": 600}, \"after\": {\"hash\": 4250937731, \"sum\": 7074720, \"colors\": 2, \"w\": 900, \"h\": 600}}"
+    },
+    {
+      "name": "параметры: сброс возвращает исходный кадр",
+      "ok": true,
+      "detail": "до=3247911914 после=3247911914"
+    },
+    {
+      "name": "слои: у шага есть непрозрачность и шесть режимов",
+      "ok": true,
+      "detail": "{\"opacity\": true, \"blend\": true, \"modes\": [\"normal\", \"multiply\", \"screen\", \"overlay\", \"soft_light\", \"difference\"]}"
+    },
+    {
+      "name": "слои: непрозрачность 45 % меняет кадр",
+      "ok": true,
+      "detail": "0.45"
+    },
+    {
+      "name": "слои: смена режима смешивания меняет кадр",
+      "ok": true,
+      "detail": "multiply"
+    },
+    {
+      "name": "pipeline: список показывает два шага",
+      "ok": true,
+      "detail": "{\"items\": 2, \"count\": \"2 шага · применяются сверху вниз\", \"uids\": [\"7\", \"8\"]}"
+    },
+    {
+      "name": "pipeline: выключение шага меняет кадр",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pipeline: шаг поднимается кнопкой «Выше»",
+      "ok": true,
+      "detail": "{\"before\": [\"dither.error_diffusion\", \"retro.scanlines\"], \"after\": [\"retro.scanlines\", \"dither.error_diffusion\"]}"
+    },
+    {
+      "name": "pipeline: дублирование шага",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pipeline: удаление шага",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "pipeline: кнопка «Отменить» возвращает удалённый шаг",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "pipeline: подпись «Маски» в строке холста не обрезана",
+      "ok": true,
+      "detail": "{\"w\": 88, \"sw\": 86, \"cw\": 86, \"text\": \"Маски\", \"stageRight\": 1108}"
+    },
+    {
+      "name": "маска: создаётся и привязывается к шагу",
+      "ok": true,
+      "detail": "{\"count\": 1, \"bound\": true, \"page\": \"mask\"}"
+    },
+    {
+      "name": "маска: кадр меняется только внутри области",
+      "ok": true,
+      "detail": "{\"unmasked\": {\"hash\": 3429159112, \"sum\": 5276839, \"colors\": 64, \"w\": 900, \"h\": 600}, \"masked\": {\"hash\": 449805195, \"sum\": 6350034, \"colors\": 64, \"w\": 900, \"h\": 600}}"
+    },
+    {
+      "name": "сравнение: граница и подписи включаются",
+      "ok": true,
+      "detail": "{\"on\": true, \"labels\": true, \"range\": true}"
+    },
+    {
+      "name": "сравнение: режим «Разница» даёт статистику",
+      "ok": true,
+      "detail": "{\"on\": true, \"text\": \"средняя 11.7 · макс 126 · изменено 12.5%\"}"
+    },
+    {
+      "name": "пресет: применяется и отмечается активным",
+      "ok": true,
+      "detail": "{\"steps\": 3, \"active\": \"newsprint\", \"builtin\": 32}"
+    },
+    {
+      "name": "пресет: галерея на кадре содержит все встроенные",
+      "ok": true,
+      "detail": "{\"builtin\": 32, \"tiles\": 32}"
+    },
+    {
+      "name": "проект: .dstudio скачан и содержит исходник",
+      "ok": true,
+      "detail": "[\"manifest.json\", \"source/photo-900x600.png\", \"previews/thumbnail.png\", \"metadata/source.json\"]"
+    },
+    {
+      "name": "проект: в манифесте шаги и имя",
+      "ok": true,
+      "detail": "{\"steps\": 3, \"name\": \"QA приёмка\"}"
+    },
+    {
+      "name": "проект: очистка сбрасывает pipeline",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "проект: открытие восстанавливает шаги и имя",
+      "ok": true,
+      "detail": "{\"steps\": 3, \"name\": \"QA приёмка\"}"
+    },
+    {
+      "name": "палитры: в списке есть adaptive и custom, встроенные на месте",
+      "ok": true,
+      "detail": "{\"found\": true, \"options\": 15, \"extras\": 2, \"studio\": false}"
+    },
+    {
+      "name": "SVG: файл — валидный документ с контурами",
+      "ok": true,
+      "detail": "ed43179f-3173-4a6d-bc0c-85ea484a2e15"
+    },
+    {
+      "name": "SVG: без вложенного растра",
+      "ok": true,
+      "detail": "306962 байт"
+    },
+    {
+      "name": "PDF: заголовок и одна страница",
+      "ok": true,
+      "detail": "5765fb73-d66f-4117-87f7-16f405d57d23"
+    },
+    {
+      "name": "растр PNG: размер и 8 бит",
+      "ok": true,
+      "detail": "{\"width\": 900, \"height\": 600, \"depth\": 8, \"color\": 2}"
+    },
+    {
+      "name": "печать: четыре формы CMYK в ZIP",
+      "ok": true,
+      "detail": "['QA-C.png', 'QA-M.png', 'QA-Y.png', 'QA-K.png', 'QA-report.txt']"
+    },
+    {
+      "name": "печать: отчёт называет TAC и физический размер",
+      "ok": true,
+      "detail": "Dither Studio — разделение каналов файл: QA.png режим: CMYK (чёрная: ucr) размер: 900×600 физический размер при 300 DPI:"
+    },
+    {
+      "name": "пачка: очередь приняла три файла",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "пачка: ZIP содержит три результата и отчёт",
+      "ok": true,
+      "detail": "['results/small-400x300.png', 'results/middle-640x480.png', 'results/photo-900x600.png', 'report.csv', 'report.txt']"
+    },
+    {
+      "name": "десктоп: консоль без ошибок и отказов промисов",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "десктоп: нет неудачных запросов",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "мобильный: таббар и нет горизонтального вылета",
+      "ok": true,
+      "detail": "{\"overflow\": 0, \"tabbar\": true, \"tabs\": 5}"
+    },
+    {
+      "name": "мобильный: эффект добавляется касанием",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "мобильный: экспорт открывается и вписан в экран",
+      "ok": true,
+      "detail": "{\"open\": true, \"fits\": true, \"confirm\": true}"
+    },
+    {
+      "name": "мобильный: PNG экспортируется",
+      "ok": true,
+      "detail": "{\"width\": 400, \"height\": 300, \"depth\": 8, \"color\": 6}"
+    },
+    {
+      "name": "мобильный: тост не перекрывает масштаб, статус и таббар",
+      "ok": true,
+      "detail": "{\"text\": \"Экспорт: 400×300, 351 КБ\", \"toast\": {\"top\": 669, \"bottom\": 708}, \"zoom\": {\"top\": 711, \"bottom\": 751}, \"status\": {\"top\": 760, \"bottom\": 786}, \"onZoom\": false, \"onStatus\": false, \"onTabbar\": false}"
+    },
+    {
+      "name": "мобильный: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "EN: интерфейс без русского текста",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "EN: пустое состояние и строка состояния переведены",
+      "ok": true,
+      "detail": "{\"status\": \"Open an image or load the sample.\", \"doc\": \"open a file or load the sample\", \"empty\": true}"
+    },
+    {
+      "name": "EN: в открытых диалогах и панелях нет русского",
+      "ok": true,
+      "detail": "{\"экспорт\": [], \"проект\": [], \"пачка\": [], \"справка\": [], \"ещё\": []}"
+    },
+    {
+      "name": "RU: переключение языка возвращает русские подписи",
+      "ok": true,
+      "detail": "['Нет изображения', 'загрузите файл или откройте пример', 'Открыть']"
+    },
+    {
+      "name": "производительность: первое превью 900×600 быстрее 5 с",
+      "ok": true,
+      "detail": "273 мс"
+    },
+    {
+      "name": "производительность: повтор берёт кэш и быстрее 2 с",
+      "ok": true,
+      "detail": "21 мс"
+    },
+    {
+      "name": "производительность: правка параметра быстрее 1500 мс",
+      "ok": true,
+      "detail": "143 мс"
+    },
+    {
+      "name": "производительность: полный рендер 900×600 быстрее 15 с",
+      "ok": true,
+      "detail": "301 мс, [900, 600]"
+    },
+    {
+      "name": "диалог экспорта: вписан в экран и прокручивается",
+      "ok": true,
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 693, \"fits\": true, \"scrolls\": false}"
+    },
+    {
+      "name": "диалог проекта: вписан в экран",
+      "ok": true,
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 336, \"fits\": true, \"scrolls\": false}"
+    },
+    {
+      "name": "справка: открывается и вписана в экран",
+      "ok": true,
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 780, \"fits\": true, \"scrolls\": false}"
+    },
+    {
+      "name": "меню «Ещё»: открывается и вписано в экран",
+      "ok": true,
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 780, \"fits\": true, \"scrolls\": false}"
+    },
+    {
+      "name": "меню «Ещё»: действия «Сохранить / Пак ↓ / Пак ↑» не обрезаны",
+      "ok": true,
+      "detail": "{\"clipped\": [], \"swatch\": 7}"
+    },
+    {
+      "name": "меню «Ещё»: палитра пресета читается, а не точек-чёрточек",
+      "ok": true,
+      "detail": "7"
+    },
+    {
+      "name": "диалоги: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "мобильные листы: параметры, библиотека и pipeline встают над холстом",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "мобильные листы: тост не перекрывает открытый лист",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "мобильный лист «Проект» виден и экспорт доступен",
+      "ok": true,
+      "detail": "{\"w\": 390, \"h\": 464, \"open\": true, \"export\": true}"
+    },
+    {
+      "name": "мобильные листы: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "1024×768: без вылета, холст и инспектор на месте",
+      "ok": true,
+      "detail": "{\"overflow\": 0, \"inspector\": true, \"canvas\": 620}"
+    },
+    {
+      "name": "1024×768: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Pages: приложение загрузилось с базовым адресом репозитория",
+      "ok": true,
+      "detail": "[\"https://dmitrylelee.github.io/dither-studio/i18n.js\", \"https://dmitrylelee.github.io/dither-studio/app/i18n-app.js\", \"https://dmitrylelee.github.io/dither-studio/app/algorithms.js\"]"
+    },
+    {
+      "name": "Pages: нет ссылок на localhost или файловую систему",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Pages: изображение обрабатывается без локального сервера",
+      "ok": true,
+      "detail": "{\"before\": {\"hash\": 472345776, \"sum\": 3815205, \"colors\": 64, \"w\": 640, \"h\": 480}, \"after\": {\"hash\": 3069499897, \"sum\": 3803580, \"colors\": 2, \"w\": 640, \"h\": 480}, \"effect\": {\"steps\": 1, \"effect\": \"dither.error_diffusion\"}}"
+    },
+    {
+      "name": "Pages: Worker запускается на деплое",
+      "ok": true,
+      "detail": "{\"worker\": true, \"engine\": \"Web Worker\"}"
+    },
+    {
+      "name": "Pages: экспорт PNG работает на деплое",
+      "ok": true,
+      "detail": "{\"width\": 640, \"height\": 480, \"depth\": 8, \"color\": 6}"
+    },
+    {
+      "name": "Pages: нет 404 и отказов сети",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "Pages: консоль без ошибок",
+      "ok": true,
+      "detail": "[]"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # PROJECT STATUS — Dither Studio 1.1.0
 
-Обновлено: 02.12.2026. Это честный срез: **Implemented** подтверждён тестом или
+Обновлено: 03.12.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
 **Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой.
 
@@ -14,7 +14,7 @@
 | Встроенных пресетов | 20 (desktop), **32 (web)** |
 | Автотестов Python | **640 passed** в CI 1.1 (Windows, Python 3.11); локально после wave/mask — **235 точечных** |
 | Время полного pytest | 117,96 с — CI 1.1, Windows, Python 3.11 |
-| Node-тесты веб-версии | algorithms 21, layers 26, codec 20, project 11, parity 9, tint 6 |
+| Node-тесты веб-версии | 25 наборов / 64 теста, 0 fail (`node --test tests/web/*.cjs`) |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -24,6 +24,8 @@
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
 | Веб-версия | 35 эффектов, 32 пресета, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
+| Приёмка веб-версии | `tools/web_phase6_check.py` — **82/82**, включая реальный деплой GitHub Pages |
+| Скорость веб-версии | 900×600, 3 шага: превью 272 мс, повтор из кэша 20 мс, правка 144 мс, полный рендер 284 мс |
 | GPU | не требуется и не используется |
 
 ## Ключевые функции
@@ -82,6 +84,11 @@
 | Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.1.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
 | Веб-версия | Implemented | `docs/app/*` | Node-тесты, browser smoke, `visual_check` 390/1440, Pillow | Движок 8-битный; 16-bit PNG/TIFF — контейнер; импорт TIFF/BMP/16-bit теряет глубину; полный рендер до 24 Мп |
+| Приёмка веб-версии (фаза 6) | Implemented (web) | `tools/web_phase6_check.py`, `docs/WEB_PHASE_6_REPORT.md` | 82 проверки в Chromium: весь пользовательский путь, диалоги, мобильные листы, RU/EN, производительность и живые GitHub Pages | Эталонных скриншотов в CI нет; дикторы вручную не прогонялись |
+| Пресеты: единая модель, категории, избранное, паки (web) | Implemented (web) | `docs/app/presets-model.js`, `docs/app/packs.js`, `docs/app/app.js` | `tests/web/presets-model.test.cjs` (12), `packs.test.cjs` (11), `tools/web_phase4_check.py` | Только в браузере: localStorage и `.json`-паки, синхронизации между машинами нет |
+| Экспорт: матрица «формат × параметр», оценка, физический размер (web) | Implemented (web) | `docs/app/export-plan.js`, `docs/app/pro.js` | `tests/web/export-plan.test.cjs` (11), `tools/web_phase4_check.py` | Без PDF/X и профилей печати; оценка размера приблизительная |
+| Пачка: очередь, отчёт, повтор ошибок, отмена (web) | Implemented (web) | `docs/app/batch-model.js`, `docs/app/pro.js` | `tests/web/batch-model.test.cjs` (11), `tools/web_phase4_check.py` | Последовательно, 8 бит, один формат на пачку, до 200 файлов |
+| Адаптивность, производительность, доступность (фаза 5) | Implemented (web) | `docs/app/app.css`, `docs/app/design.css`, `docs/app/app.js`, `docs/app/pro.js`, `docs/app/cache.js`, `docs/app/worker.js` | `tools/web_phase5_check.py` (123/123), 8 разрешений 375–1920 px | Отмена рендера только до старта шага; свайп шторок не сделан |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/i18n.js`, `docs/gallery/` | `visual_check` PASS 390/1440; Playwright EN-аудит | 12 карточек, исходник синтетический |
 | Английская локализация | Implemented | `gui/i18n.py`, `docs/i18n.js`, `docs/landing-i18n.js` | `test_i18n.py`, Playwright EN | web/лендинг: переключатель EN/RU; desktop требует перезапуска |
 | CI | Implemented | `.github/workflows/ci.yml`, `release.yml` | прогон `46250004882` — success | Pages задеплоен, Release собран вручную |
@@ -89,6 +96,26 @@
 
 ## Что проверено в этот раз
 
+### Веб-версия, фазы 4–6 (03.12.2026)
+
+1. `tools/web_phase6_check.py` → **82 ok, 0 FAIL, 0 skip**: 19 сценариев задания
+   одним путём (первый запуск, загрузка, библиотека, эффекты, параметры,
+   Pipeline, слои, маски, сравнение, пресеты, проекты, пачка, палитры, SVG, PDF,
+   растр, печатные формы, мобильный, RU/EN), диалоги экспорта/проекта/справки/
+   «Ещё», мобильные листы, 1024×768 и реальный деплой GitHub Pages.
+   Скриншоты — `docs/qa/phase6/`, отчёт — `docs/WEB_PHASE_6_REPORT.md`.
+2. Регрессия: smoke PASS, phase1 9/9, phase2 20/20, phase3 21/21,
+   phase4 71/71, phase5 123/123, mask/mask_edit/ui PASS, cache PASS,
+   `node --test tests/web/*.cjs` — 64 pass, `docs_facts --check` и
+   `check_doc_counts.py` — без расхождений.
+3. Производительность (900×600, 3 шага): превью 272 мс, повтор из кэша 20 мс,
+   правка параметра 144 мс, полный рендер 284 мс, heap 46 МБ.
+4. Визуальный QA: 22 скриншота; исправлены тост на телефоне (перекрывал масштаб,
+   статус и открытый лист), след прошлого pipeline в строке состояния,
+   сжатый селект «Маски», перенос действий в заголовках блоков, читаемая палитра
+   пресета в «Ещё», дубль DPI в заметке экспорта и двойное «или» в пачке.
+
+### Desktop 1.1.0 (до 03.12.2026)
 1. CI 1.1 (`46262058565`, коммит `de8d26c`) → **640 passed** за 117,96 с;
    локальный полный прогон после wave/mask не запускался по просьбе.
 2. `pytest tests/test_export.py -q` → 10 passed; 16-bit PNG/TIFF разобраны по
@@ -139,6 +166,13 @@
    перезапуска, web переключается на лету.
 9. **CI 46262058565** для коммита `de8d26c` — success: desktop 640 passed,
    Node 19, Chromium smoke, version consistency.
+10. **Веб-версия: числа печатаются с точкой** (`317.5×211.7 мм`), а не с
+    запятой; локализация чисел не сделана. Единицы измерения переводятся.
+11. **Живое превью в библиотеке — по наведению**: на тач-устройствах его нет,
+    карточку нужно нажать, чтобы добавить шаг.
+12. **Визуальная проверка без эталонов**: сценарии в Chromium плюс просмотр
+    скриншотов `docs/qa/phase6/`; пиксельного сравнения с базой в CI нет.
+    Экранные дикторы вручную (NVDA/VoiceOver) в этой сессии не прогонялись.
 
 ## Что не делалось и почему
 

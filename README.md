@@ -2,16 +2,22 @@
 
 [![CI](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml)
 
-**Dither Studio** — студия дизеринга, растров, retro-графики и глитча в двух версиях:
-**веб-приложение 2.0.0** (открывается в браузере, ничего не устанавливает) и
-**Windows-приложение 1.1.0** (ядро Python/NumPy с JIT-ускорением Numba, интерфейс
-PySide6, GPU не требуется). Версии нумеруются независимо: 2.0.0 — веб-релиз,
-настольная сборка остаётся 1.1.0.
+**Фото — в пиксель-арт, газетный оттиск и глитч.** Студия дизеринга в двух независимых сборках:
+**веб-приложение 2.0.0** открывается в браузере и ничего не устанавливает, **Windows 1.1.0** —
+нативное приложение на Python/NumPy с JIT-ускорением Numba и интерфейсом PySide6, GPU не нужен.
+Версии нумеруются независимо: 2.0.0 — веб-релиз, настольная сборка остаётся 1.1.0.
 
-- Репозиторий: <https://github.com/DmitryLeLeE/dither-studio>
-- Страница проекта: <https://dmitrylelee.github.io/dither-studio/>
-- **Веб-версия 2.0.0:** <https://dmitrylelee.github.io/dither-studio/app/>
-- **Windows 1.1.0:** <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
+- **Веб 2.0.0** — 35 эффектов, 32 пресета, маски и слои, `.dstudio`-проекты, пакетная обработка,
+  экспорт PNG/TIFF/SVG/PDF; картинка не покидает браузер.
+- **Windows 1.1.0** — 32 эффекта, 20 пресетов, офлайн, EXIF с нормализацией ориентации, CLI
+  и пакетный режим; ZIP и установщик без Python.
+
+**Открыть:** [веб-версия](https://dmitrylelee.github.io/dither-studio/app/) ·
+[страница продукта](https://dmitrylelee.github.io/dither-studio/launch/) ·
+[Windows 1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) ·
+[обратная связь](https://github.com/DmitryLeLeE/dither-studio/issues/new/choose)
+
+![Dither Studio: студия дизеринга для браузера и Windows — 35 эффектов, 32 пресета](marketing/launch/press-kit/social-preview/card-1200x630.png)
 
 ## Скачать
 
@@ -302,6 +308,8 @@ docs/                   скриншоты, дизайн-спека, аудит,
 - [ROADMAP.md](docs/project/ROADMAP.md) — что сделано и что дальше.
 - [DECISIONS.md](docs/project/DECISIONS.md) — архитектурные решения.
 - [CHANGELOG.md](CHANGELOG.md) — история изменений.
+- [marketing/launch/](marketing/launch/) — пакет запуска: страница продукта, пресс-кит, видео, тексты
+  для площадок; состояние каждого материала — [STATUS.md](marketing/launch/STATUS.md).
 
 ## Ограничения текущей версии
 
@@ -359,4 +367,13 @@ docs/                   скриншоты, дизайн-спека, аудит,
 
 ## Лицензия
 
-Проприетарный проект Дмитрия Папилина. Все права защищены.
+Проприетарный проект Дмитрия Папилина, все права защищены. Исходный код открыт: его можно читать,
+изучать и собирать для личной оценки, а приложение — использовать для своих изображений и проектов.
+Распространение, продажа, включение в коммерческий продукт и форк под тем же именем требуют
+письменного разрешения. Проект **не** является open source; полный текст — [LICENSE.txt](LICENSE.txt).
+
+## Обратная связь
+
+- Ошибка, идея или замечание по интерфейсу — [форма обратной связи](https://github.com/DmitryLeLeE/dither-studio/issues/new/choose).
+- Свободные вопросы и показ работ — [Discussions](https://github.com/DmitryLeLeE/dither-studio/discussions).
+- Как устроен сбор и разбор обратной связи — [FEEDBACK_TRACKER.md](marketing/launch/FEEDBACK_TRACKER.md).

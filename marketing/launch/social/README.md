@@ -23,7 +23,7 @@ folder and counted below; read it on its own terms.
 | `tiktok.md` | Short caption, 4-beat on-screen script, pinned comment | EN + RU | Ready, video not cut |
 | `youtube.md` | Short title, description, 26 tags, RU version, long-form skeleton | EN + RU | Ready, video not cut |
 | `linkedin.md` | Engineering-angle post (181 words), first comment | EN + RU | Ready |
-| `github.md` | Discussions announcement (published as discussions/2), README hero proposal (not applied), About + 20 topics (applied) | EN + RU | Announcement live; README proposal still a proposal |
+| `github.md` | Discussions announcement (published as discussions/2), README hero block (applied 03.12.2026), About + 20 topics (applied) | EN + RU | Announcement live; README updated |
 
 ## Posting order (one platform per day, not all at once)
 

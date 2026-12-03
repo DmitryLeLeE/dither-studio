@@ -62,7 +62,7 @@ do not paste the announcement into the README.
 > Two things I would like argued about in the comments: whether the mask library should live in the step or
 > beside it in the manifest, and whether the 8-bit engine is the right trade-off for the browser build at all.
 
-## 2. README hero block — proposal only (README.md is not to be edited)
+## 2. README hero block — APPLIED (README.md updated 03.12.2026)
 
 Current opening, for reference (`README.md` lines 1–14, unchanged, abridged where marked):
 
@@ -78,8 +78,8 @@ Current opening, for reference (`README.md` lines 1–14, unchanged, abridged wh
 - **Windows 1.1.0:** <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>
 ```
 
-Proposed insertion — a hero image and a fact line immediately after the CI badge, before the prose paragraph.
-Nothing in the existing text is deleted; this only adds what a first-time visitor needs in the first screen.
+Applied as written below (the final wording in README.md also links the product page and the feedback form).
+Nothing in the existing text was deleted; the block only adds what a first-time visitor needs.
 
 ```markdown
 # Dither Studio

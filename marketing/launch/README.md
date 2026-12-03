@@ -112,7 +112,8 @@ Discussions с анонсом, метки, формы обратной связ�
    медиа. Тексты готовы в `social/`, к каждому посту указан файл-вложение.
 2. **Social preview репозитория.** GitHub не даёт API для загрузки картинки: Settings → General →
    Social preview → загрузить `press-kit/social-preview/github-1280x640.png`.
-3. **README hero-блок** (`social/github.md` §2) — предложение; README.md намеренно не правился.
+3. **README hero-блок** — применён 03.12.2026: шапка, ссылки на страницу продукта и обратную связь,
+   блок «Лицензия и обратная связь».
 4. **Reddit r/graphic_design.** Формулировка зафиксирована: «free for personal use under the
    project's proprietary licence». Все три поста готовы; правила сабреддита всё равно
    перечитать перед публикацией.

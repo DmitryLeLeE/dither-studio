@@ -2141,6 +2141,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (message.type === 'dropped') {
       finishPreview(message.id);
       drainPreview();
+      settlePreviewBusy();
       return;
     }
     if (message.type === 'cache') {
@@ -2195,10 +2196,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     if (!current) {
       drainPreview();
+      settlePreviewBusy();
       return;
     }
     if (previewPending) {
       drainPreview();
+      settlePreviewBusy();
     } else {
       setBusy(false);
       if (wasFast) scheduleQualityPreview();
@@ -2218,6 +2221,18 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const next = previewPending;
     previewPending = null;
     postPreview(next);
+  }
+
+  /* Кадр могли выбросить (worker сам отбрасывает устаревшие, воркер прерван,
+   * ответ пришёл на прошлое поколение). Раньше в этих ветках флаг «занято»
+   * оставался включённым навсегда: кнопка «Экспорт» больше не включалась
+   * (на раннере CI это ловилось как busy=True при готовом кадре в статусе).
+   * Снимаем флаг, только если очередь действительно пуста и им не владеет
+   * полный рендер, экспорт или пачка. */
+  function settlePreviewBusy() {
+    if (previewInFlight != null || previewPending) return;
+    if (renderWorkers.size || state.exporting) return;
+    if (state.busy) setBusy(false);
   }
 
   function postPreview(request) {

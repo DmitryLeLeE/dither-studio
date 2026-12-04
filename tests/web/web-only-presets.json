@@ -1,16 +1,37 @@
 {
  "presets": [
   "ascii_terminal",
+  "curves_contrast",
   "cyanotype",
+  "displace_smear",
+  "engraving_banknote",
+  "engraving_classic",
   "fax_dither",
   "gameboy_pocket",
+  "gradient_duotone",
+  "gradient_magma",
+  "ink_bleed_press",
   "laser_print",
+  "moire_chroma",
+  "moire_silk",
   "newsprint_fine",
+  "paper_zine",
   "pen_hatch",
+  "radial_print",
+  "radial_rays",
+  "riso_four",
+  "riso_teal",
   "scope_film",
+  "selective_teal",
+  "selective_warm",
   "sepia_print",
   "stencil",
+  "stipple_news",
+  "stipple_portrait",
+  "swirl_grain",
   "thermal_fax",
-  "vhs_tracking"
+  "vhs_tracking",
+  "woodcut_ink",
+  "woodcut_red"
  ]
 }

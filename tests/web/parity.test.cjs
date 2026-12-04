@@ -138,8 +138,8 @@ check('число эффектов = desktop + объявленные веб-э�
   // Считаем из фикстур: добавили эффект в реестр и в allowlist — тест не правим.
   const expected = Object.keys(desktopEffects).length + webOnlyEffects.length;
   assert.equal(A.effectIds.length, expected, `ждём ${expected}, получили ${A.effectIds.length}`);
-  assert.equal(A.effectIds.length, 35);
-  assert.equal(same(Array.from(A.categories), ['Дизеринг', 'Растр', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']), true);
+  assert.equal(A.effectIds.length, 49);
+  assert.equal(same(Array.from(A.categories), ['Дизеринг', 'Растр', 'Печать', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']), true);
 });
 
 if (failures) {

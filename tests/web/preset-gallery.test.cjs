@@ -70,9 +70,9 @@ check('пресеты в реестре все с категорией', () => {
   }
 });
 
-check('пресетов 32 и все имеют шаги', () => {
+check('пресетов 53 и все имеют шаги', () => {
   const keys = Object.keys(PRESETS);
-  assert.equal(keys.length, 32, `пресетов ${keys.length}`);
+  assert.equal(keys.length, 53, `пресетов ${keys.length}`);
   for (const key of keys) {
     assert.ok(Array.isArray(PRESETS[key].steps) && PRESETS[key].steps.length > 0, `${key}: нет шагов`);
   }
@@ -117,8 +117,9 @@ check('фильтр по категории', () => {
 });
 
 check('«все» возвращает весь набор', () => {
-  assert.equal(G.filterPresets(PRESETS, { category: 'all' }).length, 32);
-  assert.equal(G.filterPresets(PRESETS, {}).length, 32);
+  // 53 = 32 пресета до 2.5.0 + 21 новый; число фиксируем, чтобы пропажа набора была видна.
+  assert.equal(G.filterPresets(PRESETS, { category: 'all' }).length, 53);
+  assert.equal(G.filterPresets(PRESETS, {}).length, 53);
 });
 
 check('поиск по имени без учёта регистра', () => {

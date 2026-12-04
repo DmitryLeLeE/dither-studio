@@ -32,11 +32,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const CAT_COLORS = {
     'Дизеринг': '#8A5A2E',
     'Растр': '#3F6E6B',
+    'Печать': '#8A3A2E',
     'Узор': '#4F6B8A',
     'Retro': '#6B5477',
     'Glitch': '#8A3F4E',
-    'Цвет': '#8FD16A',
-    'Distort': '#B06A38'
+    'Цвет': '#6E8A3F',
+    'Distort': '#B06A38',
+    // Категория пресетов, которой нет среди категорий эффектов.
+    'Эксперимент': '#5A4B8A'
   };
   const ICON_PATHS = {
     up: '<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
@@ -177,6 +180,96 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     c64: {
       label: "Commodore 64", category: "Retro",
       steps: [["color.palette",{"palette":"c64"}],["dither.ordered",{"matrix":8,"palette":"c64","strength":0.8,"pixel":1}]]
+    },
+
+    /* --- Печать 2.5: стипплинг, гравюра, ризо, фактура -------------------- */
+    stipple_portrait: {
+      label: "Стипплинг-портрет", category: "Печать",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.18}],["print.stipple",{"dot_size":2.4,"density":0.62,"spacing":3.4,"contrast":0.22,"distribution":"poisson","randomness":0.4,"dot_shape":"round","seed":7}]]
+    },
+    stipple_news: {
+      label: "Газетный стипплинг", category: "Печать",
+      steps: [["color.tone",{"contrast":0.16,"saturation":0.35}],["print.stipple",{"dot_size":1.8,"density":0.72,"spacing":2.6,"distribution":"grid","dot_shape":"square","seed":12}],["print.paper",{"fiber_scale":3,"grain":0.4,"stains":0.2,"strength":0.5,"seed":5}]]
+    },
+    woodcut_ink: {
+      label: "Ксилография", category: "Печать",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.06,"white":0.85}],["color.tone",{"exposure":0.3,"gamma":1.3}],["print.woodcut",{"threshold":0.5,"contrast":0.45,"ink_density":0.85,"line_angle":38,"line_spacing":14,"edge_strength":0.8,"texture":0.2,"seed":3}]]
+    },
+    woodcut_red: {
+      label: "Красная ксилография", category: "Печать",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.05,"white":0.86}],["color.tone",{"exposure":0.28,"gamma":1.28}],["print.woodcut",{"threshold":0.52,"contrast":0.42,"ink_density":0.82,"line_angle":70,"line_spacing":12,"edge_strength":0.7,"texture":0.22,"ink":"#B22A21","paper":"#F4E8D6","seed":9}]]
+    },
+    engraving_classic: {
+      label: "Классическая гравюра", category: "Печать",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.08,"white":0.8}],["color.tone",{"exposure":0.3,"gamma":1.25}],["print.engraving",{"line_density":14,"angle_primary":45,"angle_secondary":135,"crosshatch":0.35,"stroke_width":1.2,"contrast":0.15}]]
+    },
+    engraving_banknote: {
+      label: "Банкнота", category: "Печать",
+      steps: [["color.grayscale",{}],["color.levels",{"black":0.04,"white":0.8}],["color.tone",{"exposure":0.3,"gamma":1.25}],["print.engraving",{"line_density":20,"angle_primary":60,"angle_secondary":150,"crosshatch":0.5,"stroke_width":0.9,"texture":0.35}],["print.paper",{"color":"#EFE8D2","stains":0.2,"strength":0.3,"seed":4}]]
+    },
+    radial_print: {
+      label: "Радиальный растр", category: "Печать",
+      steps: [["color.grayscale",{}],["color.tone",{"exposure":0.25,"gamma":1.25}],["halftone.radial",{"center_x":0.5,"center_y":0.42,"frequency":14,"dot_size":0.45,"radial_strength":1,"contrast":0.1}]]
+    },
+    radial_rays: {
+      label: "Радиальные лучи", category: "Печать",
+      steps: [["color.grayscale",{}],["color.tone",{"exposure":0.25,"gamma":1.25}],["halftone.radial",{"center_x":0.55,"center_y":0.34,"frequency":6,"dot_size":0.6,"rotation":20,"radial_strength":0.3,"dot_shape":"line","contrast":0.1}]]
+    },
+    riso_four: {
+      label: "Ризо, четыре краски", category: "Печать",
+      steps: [["color.tone",{"contrast":0.06,"saturation":0.4,"exposure":0.12,"gamma":1.1}],["print.riso_multi",{"channels":4,"frequency":10,"ink_density":0.5,"registration_x":1.6,"registration_y":1,"grain":0.14,"ink1":"#FF6FB5","ink2":"#3D8BD6","ink3":"#F2E36B","ink4":"#8A8A8A","seed":6}]]
+    },
+    riso_teal: {
+      label: "Ризо, бирюза и коралл", category: "Печать",
+      steps: [["print.riso_multi",{"channels":2,"frequency":6,"ink1":"#0F6E6E","ink2":"#F2A0A0","registration_x":-1.6,"registration_y":0.8,"grain":0.3,"ink_density":0.8,"seed":14}]]
+    },
+    paper_zine: {
+      label: "Зин на бумаге", category: "Печать",
+      steps: [["color.tone",{"exposure":0.1,"contrast":0.12}],["print.paper",{"fiber_scale":2.6,"grain":0.5,"roughness":0.5,"stains":0.3,"strength":0.55,"color":"#FBF3E4","seed":8}]]
+    },
+    ink_bleed_press: {
+      label: "Высокая печать, растекание", category: "Печать",
+      steps: [["color.grayscale",{}],["color.tone",{"exposure":0.6,"gamma":1.5,"contrast":0.1}],["print.ink_bleed",{"spread":2.2,"amount":0.5,"absorption":0.4,"texture":0.4,"blur":1.5,"seed":9}],["print.paper",{"fiber_scale":3,"grain":0.35,"stains":0.2,"strength":0.45,"seed":2}]]
+    },
+
+    /* --- Эксперимент 2.5: муар и смещение -------------------------------- */
+    moire_silk: {
+      label: "Муар на шёлке", category: "Эксперимент",
+      steps: [["color.grayscale",{}],["color.tone",{"exposure":0.15,"contrast":0.1}],["pattern.moire",{"angle_a":28,"angle_b":31,"frequency_a":12,"frequency_b":13,"contrast":0.4,"amplitude":0.5,"blend":"overlay"}]]
+    },
+    moire_chroma: {
+      label: "Цветной муар", category: "Эксперимент",
+      steps: [["color.tone",{"saturation":1.25,"exposure":0.1}],["pattern.moire",{"angle_a":45,"angle_b":48,"frequency_a":30,"frequency_b":31.5,"contrast":0.3,"amplitude":0.45,"blend":"overlay"}]]
+    },
+    displace_smear: {
+      label: "Смещение по карте", category: "Эксперимент",
+      steps: [["distort.displacement",{"source":"image","horizontal_scale":60,"vertical_scale":18,"blur":3,"strength":1.1,"edge":"mirror"}]]
+    },
+    swirl_grain: {
+      label: "Закручивание и зерно", category: "Эксперимент",
+      steps: [["distort.swirl",{"center_x":0.48,"center_y":0.46,"radius":0.72,"angle":140,"falloff":0.65}],["glitch.noise",{"amount":0.02,"monochrome":true,"seed":4}]]
+    },
+
+    /* --- Цвет 2.5: карта градиента, кривые, выборочный цвет -------------- */
+    gradient_duotone: {
+      label: "Карта градиента, дуотон", category: "Цвет",
+      steps: [["color.grayscale",{}],["color.gradient_map",{"gradient":[{"pos":0,"color":"#0B0F1A"},{"pos":0.55,"color":"#3E6E8E"},{"pos":1,"color":"#F3E2C0"}],"interpolation":"smooth"}]]
+    },
+    gradient_magma: {
+      label: "Карта градиента, магма", category: "Цвет",
+      steps: [["color.grayscale",{}],["color.tone",{"contrast":0.22}],["color.gradient_map",{"gradient":[{"pos":0,"color":"#05030B"},{"pos":0.35,"color":"#6A1B6D"},{"pos":0.7,"color":"#E85D3D"},{"pos":1,"color":"#FDF6D8"}],"interpolation":"smooth"}]]
+    },
+    curves_contrast: {
+      label: "Кривые: контраст и цвет", category: "Цвет",
+      steps: [["color.curves",{"curve":{"rgb":[[0,0],[0.24,0.14],[0.76,0.86],[1,1]],"r":[[0,0],[0.5,0.52],[1,1]],"g":[[0,0],[0.5,0.5],[1,1]],"b":[[0,0],[0.5,0.44],[1,1]]},"interpolation":"monotone"}],["color.tone",{"saturation":0.95}]]
+    },
+    selective_teal: {
+      label: "Выборочный цвет: бирюза", category: "Цвет",
+      steps: [["color.hsl",{"target":"blue","hue":26,"saturation":0.35,"lightness":0.04,"range_width":0.45,"feathering":0.35}],["color.tone",{"contrast":0.08}]]
+    },
+    selective_warm: {
+      label: "Выборочный цвет: тёплые", category: "Цвет",
+      steps: [["color.hsl",{"target":"orange","hue":-18,"saturation":0.28,"lightness":0.06,"range_width":0.5,"feathering":0.4}],["color.tone",{"contrast":0.05,"saturation":1.05}]]
     }
   };
 
@@ -553,6 +646,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const button = $(selector);
       if (button) button.disabled = !enabled;
     });
+    const transformButton = $('#transformBtn');
+    if (transformButton) transformButton.disabled = !enabled;
   }
 
   /* ------------------------------------------------------------------- тон */
@@ -1185,6 +1280,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (typeof helpDialog.showModal === 'function') helpDialog.showModal();
         else helpDialog.setAttribute('open', '');
       });
+      // Кадр доступен и с телефона: кнопка в верхней панели на узком экране
+      // скрыта, и без этой строки инструменты трансформации были недостижимы.
+      const frame = document.createElement('button');
+      frame.type = 'button';
+      frame.className = 'btn wide ghost';
+      frame.id = 'moreTransformBtn';
+      frame.textContent = 'Кадр: обрезка, поворот, размер';
+      frame.addEventListener('click', () => {
+        closeMore();
+        openTransform();
+      });
       const timeline = document.createElement('button');
       timeline.type = 'button';
       timeline.className = 'btn wide ghost';
@@ -1193,7 +1299,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         closeMore();
         if (window.DSA_TIMELINE) window.DSA_TIMELINE.open();
       });
-      host.append(help, timeline);
+      host.append(frame, help, timeline);
       body.appendChild(host);
     }
     host.hidden = false;
@@ -1596,6 +1702,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       state.historyIndex = -1;
     }
     resetLibraryPreviewSource();
+    // Новый источник (файл или проект) всегда приходит без кадра: настройки
+    // трансформации прошлого документа к нему не относятся.
+    if (!opts.fromTransform) resetTransformState();
     // Смена изображения отменяет всё, что считается в фоне, иначе старый кадр
     // доедет до нового холста, а воркеры продолжат держать чужую память.
     stopWorker();
@@ -2429,6 +2538,649 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
   }
 
+  /* --------------------------------------------------------- трансформация */
+  /* Кадр (обрезка, поворот, отражение, размер, перспектива) применяется к
+   * источнику документа: state.sourceCanvas пересобирается из неизменённого
+   * исходника (transformBase), поэтому повторные трансформации не накапливают
+   * потери, а стек эффектов продолжает работать поверх нового кадра. Настройки
+   * входят в снимок истории — Ctrl+Z возвращает прежний кадр. */
+  let transformState = null;
+  let transformBase = null;
+  let transformDraft = null;
+  let transformPreviewSource = null;
+  let transformTab = 'crop';
+
+  function transformModule() {
+    return window.DSTRANSFORM || null;
+  }
+
+  function emptyTransform() {
+    return {
+      crop: { x: 0, y: 0, w: 1, h: 1 },
+      rotate: { angle: 0, fill: '#ffffff', fillAlpha: 255, expand: true },
+      flip: { horizontal: false, vertical: false },
+      resize: { width: 0, height: 0, method: 'bilinear', active: false },
+      perspective: {
+        corners: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }]
+      }
+    };
+  }
+
+  function cloneTransform(value) {
+    const base = emptyTransform();
+    const source = value || {};
+    const crop = source.crop || {};
+    const rotate = source.rotate || {};
+    const flip = source.flip || {};
+    const resize = source.resize || {};
+    const corners = (source.perspective && Array.isArray(source.perspective.corners))
+      ? source.perspective.corners
+      : base.perspective.corners;
+    return {
+      crop: {
+        x: clamp(Number(crop.x) || 0, 0, 0.99),
+        y: clamp(Number(crop.y) || 0, 0, 0.99),
+        w: clamp(Number(crop.w) || 1, 0.01, 1),
+        h: clamp(Number(crop.h) || 1, 0.01, 1)
+      },
+      rotate: {
+        angle: clamp(Number(rotate.angle) || 0, -180, 180),
+        fill: isHexColor(rotate.fill) ? String(rotate.fill).toLowerCase() : '#ffffff',
+        fillAlpha: clamp(Number(rotate.fillAlpha == null ? 255 : rotate.fillAlpha), 0, 255),
+        expand: rotate.expand !== false
+      },
+      flip: { horizontal: Boolean(flip.horizontal), vertical: Boolean(flip.vertical) },
+      resize: {
+        width: Math.max(0, Math.round(Number(resize.width) || 0)),
+        height: Math.max(0, Math.round(Number(resize.height) || 0)),
+        method: ['nearest', 'bilinear', 'bicubic', 'lanczos3'].includes(resize.method) ? resize.method : 'bilinear',
+        active: Boolean(resize.active)
+      },
+      perspective: {
+        corners: [0, 1, 2, 3].map((index) => {
+          const point = corners[index] || base.perspective.corners[index];
+          return {
+            x: clamp(Number(point.x) || 0, -0.5, 1.5),
+            y: clamp(Number(point.y) || 0, -0.5, 1.5)
+          };
+        })
+      }
+    };
+  }
+
+  /* Обрезка считается активной только если она реально что-то отрезает:
+   * прямоугольник «весь кадр» — это отсутствие операции. */
+  function cropIsIdentity(crop) {
+    return crop.x <= 0.0005 && crop.y <= 0.0005 && crop.w >= 0.9995 && crop.h >= 0.9995;
+  }
+
+  function cornersAreIdentity(corners) {
+    const reference = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
+    return corners.every((point, index) => (
+      Math.abs(point.x - reference[index].x) < 0.0005 && Math.abs(point.y - reference[index].y) < 0.0005
+    ));
+  }
+
+  /* Только реальные операции: apply() модуля игнорирует отсутствующие ключи,
+   * поэтому «пустой» кадр не тратит ни память, ни время. */
+  function transformSpec(draft) {
+    const value = cloneTransform(draft);
+    const spec = {};
+    if (!cropIsIdentity(value.crop)) spec.crop = value.crop;
+    if (Math.abs(value.rotate.angle) > 0.0001) spec.rotate = value.rotate;
+    if (value.flip.horizontal || value.flip.vertical) spec.flip = value.flip;
+    if (!cornersAreIdentity(value.perspective.corners)) spec.perspective = value.perspective;
+    if (value.resize.active && value.resize.width > 0 && value.resize.height > 0) spec.resize = value.resize;
+    return spec;
+  }
+
+  function transformIsIdentity(draft) {
+    return Object.keys(transformSpec(draft)).length === 0;
+  }
+
+  function transformBaseImage(size) {
+    if (!transformBase) return null;
+    const limit = size || 360;
+    const factor = Math.min(1, limit / Math.max(transformBase.width, transformBase.height));
+    const width = Math.max(1, Math.round(transformBase.width * factor));
+    const height = Math.max(1, Math.round(transformBase.height * factor));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingEnabled = true;
+    context.drawImage(transformBase, 0, 0, width, height);
+    const data = context.getImageData(0, 0, width, height);
+    return { width: data.width, height: data.height, data: data.data };
+  }
+
+  /* Пиксели кадра пересобраны, а state.sourceBytes всё ещё содержит исходный
+   * файл. Проект (.dstudio) встраивает именно sourceBytes, поэтому перед
+   * сохранением bytes перекодируются из текущего холста. Флаг снимается после
+   * успешного кодирования — повторные сохранения не тратят время. */
+  let transformSourcePending = false;
+
+  function resetTransformState() {
+    transformState = null;
+    transformDraft = null;
+    transformPreviewSource = null;
+    transformSourcePending = false;
+    if (transformBase) {
+      transformBase.width = 0;
+      transformBase.height = 0;
+    }
+    transformBase = null;
+  }
+
+  /* Единственная точка, откуда проект берёт картинку. Возвращает актуальные
+   * байты: после трансформации кадра это PNG текущего холста (без потерь),
+   * иначе — исходный файл как есть. */
+  async function sourceBytesForSave() {
+    if (!transformSourcePending || !state.sourceCanvas) return state.sourceBytes;
+    const canvas = state.sourceCanvas;
+    const blob = await new Promise((resolve) => {
+      if (typeof canvas.toBlob !== 'function') {
+        resolve(null);
+        return;
+      }
+      canvas.toBlob(resolve, 'image/png');
+    });
+    if (!blob) return state.sourceBytes;
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    state.sourceBytes = bytes;
+    state.sourceMime = 'image/png';
+    state.sourceType = 'image';
+    transformSourcePending = false;
+    return bytes;
+  }
+
+  function ensureTransformBase() {
+    if (transformBase) return transformBase;
+    if (!state.sourceCanvas) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = state.sourceWidth;
+    canvas.height = state.sourceHeight;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(state.sourceCanvas, 0, 0);
+    transformBase = canvas;
+    return transformBase;
+  }
+
+  /* Пересобрать источник по настройкам кадра. silent — вызов из истории:
+   * снимок уже сделан, повторно его писать не нужно. */
+  function applyTransform(draft, options) {
+    const opts = options || {};
+    const module = transformModule();
+    if (!module || !state.sourceCanvas) return false;
+    const next = cloneTransform(draft);
+    const spec = transformSpec(next);
+    if (!Object.keys(spec).length) {
+      // «Пустой» кадр: возвращаем исходные пиксели и забываем базу.
+      if (transformBase) {
+        const canvas = document.createElement('canvas');
+        canvas.width = transformBase.width;
+        canvas.height = transformBase.height;
+        canvas.getContext('2d', { willReadFrequently: true }).drawImage(transformBase, 0, 0);
+        const name = state.sourceName;
+        const bytes = state.sourceBytes;
+        resetTransformState();
+        setSource(canvas, name, bytes, { keepProject: true, fromTransform: true });
+        // Пиксели вернулись к исходнику, но sourceBytes мог быть уже
+        // перекодирован предыдущей трансформацией — помечаем, что нужно
+        // пересобрать bytes из восстановленного холста.
+        transformSourcePending = true;
+      }
+      if (!opts.silent) announce('Кадр возвращён к исходному');
+      return true;
+    }
+    const base = ensureTransformBase();
+    if (!base) return false;
+    if (base.width * base.height > MAX_FULL_PIXELS) {
+      announce('Трансформация ограничена 24 Мп: уменьшите изображение и повторите.', true);
+      return false;
+    }
+    setBusy(true, 'Трансформация…');
+    try {
+      const context = base.getContext('2d', { willReadFrequently: true });
+      const image = context.getImageData(0, 0, base.width, base.height);
+      const result = module.apply({ width: image.width, height: image.height, data: image.data }, spec);
+      const canvas = document.createElement('canvas');
+      canvas.width = result.width;
+      canvas.height = result.height;
+      canvas.getContext('2d', { willReadFrequently: true })
+        .putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+      transformState = next;
+      transformPreviewSource = null;
+      const name = state.sourceName;
+      const bytes = state.sourceBytes;
+      setSource(canvas, name, bytes, { keepProject: true, fromTransform: true });
+      // Проект обязан хранить этот кадр, а не исходный файл.
+      transformSourcePending = true;
+      if (!opts.silent) {
+        pushHistory();
+        announce(`Кадр: ${result.width}×${result.height}`);
+      }
+      return true;
+    } catch (error) {
+      announce(`Трансформация не удалась: ${error.message}`, true);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Сброс кадра к исходнику: возвращает пиксели, а не только настройки. */
+  function resetTransform() {
+    if (transformBase) {
+      applyTransform(emptyTransform(), { silent: true });
+    } else {
+      resetTransformState();
+    }
+    if (window.DSPRO && window.DSPRO.sourceChanged) window.DSPRO.sourceChanged();
+    return true;
+  }
+
+  function drawTransformPreview(draft) {
+    const canvas = $('#transformPreview');
+    const module = transformModule();
+    const label = $('#transformDims');
+    if (!canvas) return;
+    if (!module || !state.sourceCanvas) {
+      canvas.width = 320;
+      canvas.height = 200;
+      if (label) label.textContent = 'Нет изображения';
+      return;
+    }
+    if (!transformPreviewSource) {
+      ensureTransformBase();
+      transformPreviewSource = transformBaseImage(360);
+    }
+    const source = transformPreviewSource;
+    if (!source) return;
+    let result = source;
+    const spec = transformSpec(draft);
+    try {
+      if (Object.keys(spec).length) result = module.apply(source, spec);
+    } catch (error) {
+      result = source;
+    }
+    canvas.width = result.width;
+    canvas.height = result.height;
+    canvas.getContext('2d').putImageData(
+      new ImageData(new Uint8ClampedArray(result.data), result.width, result.height),
+      0, 0
+    );
+    if (label) {
+      const full = transformFullSize(spec);
+      label.textContent = `${full.width}×${full.height} px · предпросмотр ${result.width}×${result.height}`;
+    }
+  }
+
+  /* Итоговый размер кадра для подписи: масштаб операций считаем от исходника,
+   * а не от уменьшенного предпросмотра. */
+  function transformFullSize(spec) {
+    const base = transformBase || state.sourceCanvas;
+    let width = base ? base.width : 0;
+    let height = base ? base.height : 0;
+    if (!width || !height) return { width: 0, height: 0 };
+    if (spec.rotate) {
+      if (spec.rotate.expand) {
+        const radians = (Math.abs(spec.rotate.angle) * Math.PI) / 180;
+        const cos = Math.abs(Math.cos(radians));
+        const sin = Math.abs(Math.sin(radians));
+        const nextWidth = Math.ceil(width * cos + height * sin);
+        const nextHeight = Math.ceil(width * sin + height * cos);
+        width = nextWidth;
+        height = nextHeight;
+      }
+    }
+    if (spec.resize) {
+      width = spec.resize.width;
+      height = spec.resize.height;
+    }
+    if (spec.crop) {
+      width = Math.max(1, Math.round(width * spec.crop.w));
+      height = Math.max(1, Math.round(height * spec.crop.h));
+    }
+    return { width, height };
+  }
+
+  function syncTransformPanes() {
+    $$('.tf-tab').forEach((tab) => {
+      const on = tab.dataset.tfTab === transformTab;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', String(on));
+    });
+    $$('.tf-pane').forEach((pane) => {
+      pane.hidden = pane.dataset.tfPane !== transformTab;
+    });
+  }
+
+  function readTransformForm() {
+    const draft = cloneTransform(transformDraft);
+    const num = (selector, fallback) => {
+      const input = $(selector);
+      const value = input ? Number(input.value) : NaN;
+      return Number.isFinite(value) ? value : fallback;
+    };
+    draft.crop = {
+      x: clamp(num('#tfCropX', 0) / 100, 0, 0.99),
+      y: clamp(num('#tfCropY', 0) / 100, 0, 0.99),
+      w: clamp(num('#tfCropW', 100) / 100, 0.01, 1),
+      h: clamp(num('#tfCropH', 100) / 100, 0.01, 1)
+    };
+    if (draft.crop.x + draft.crop.w > 1) draft.crop.w = 1 - draft.crop.x;
+    if (draft.crop.y + draft.crop.h > 1) draft.crop.h = 1 - draft.crop.y;
+    draft.rotate.angle = clamp(num('#tfRotateAngle', 0), -180, 180);
+    const fill = $('#tfRotateFill');
+    if (fill && isHexColor(fill.value)) draft.rotate.fill = fill.value.toLowerCase();
+    const expand = $('#tfRotateExpand');
+    if (expand) draft.rotate.expand = expand.checked;
+    if (draft.resize.active) {
+      draft.resize.width = Math.max(1, Math.round(num('#tfResizeW', state.sourceWidth)));
+      draft.resize.height = Math.max(1, Math.round(num('#tfResizeH', state.sourceHeight)));
+      const method = $('#tfResizeMethod');
+      if (method) draft.resize.method = method.value;
+    }
+    draft.perspective.corners = [0, 1, 2, 3].map((index) => ({
+      x: clamp(num(`#tfPx${index}`, [0, 100, 100, 0][index]) / 100, -0.5, 1.5),
+      y: clamp(num(`#tfPy${index}`, [0, 0, 100, 100][index]) / 100, -0.5, 1.5)
+    }));
+    return draft;
+  }
+
+  function writeTransformForm(draft) {
+    const value = cloneTransform(draft);
+    const set = (selector, next) => {
+      const input = $(selector);
+      if (input) input.value = String(next);
+    };
+    set('#tfCropX', (value.crop.x * 100).toFixed(1));
+    set('#tfCropY', (value.crop.y * 100).toFixed(1));
+    set('#tfCropW', (value.crop.w * 100).toFixed(1));
+    set('#tfCropH', (value.crop.h * 100).toFixed(1));
+    set('#tfRotateAngle', value.rotate.angle.toFixed(1));
+    const range = $('#tfRotateRange');
+    if (range) range.value = String(value.rotate.angle);
+    const fill = $('#tfRotateFill');
+    if (fill) fill.value = value.rotate.fill;
+    const expand = $('#tfRotateExpand');
+    if (expand) expand.checked = value.rotate.expand;
+    const base = transformBase || state.sourceCanvas;
+    set('#tfResizeW', value.resize.width || (base ? base.width : 0));
+    set('#tfResizeH', value.resize.height || (base ? base.height : 0));
+    const method = $('#tfResizeMethod');
+    if (method) method.value = value.resize.method;
+    value.perspective.corners.forEach((point, index) => {
+      set(`#tfPx${index}`, (point.x * 100).toFixed(1));
+      set(`#tfPy${index}`, (point.y * 100).toFixed(1));
+    });
+    syncTransformPanes();
+  }
+
+  function openTransform() {
+    const dialog = $('#transformDialog');
+    const module = transformModule();
+    if (!dialog || !state.sourceCanvas) return;
+    if (!module) {
+      announce('Модуль трансформации не загрузился', true);
+      return;
+    }
+    transformDraft = cloneTransform(transformState || emptyTransform());
+    ensureTransformBase();
+    transformPreviewSource = transformBaseImage(360);
+    writeTransformForm(transformDraft);
+    transformTab = 'crop';
+    syncTransformPanes();
+    drawTransformPreview(transformDraft);
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+  }
+
+  function closeTransform() {
+    const dialog = $('#transformDialog');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+    else dialog.removeAttribute('open');
+  }
+
+  function wireTransform() {
+    const dialog = $('#transformDialog');
+    const button = $('#transformBtn');
+    if (button && !button.dataset.wired) {
+      button.dataset.wired = '1';
+      button.addEventListener('click', openTransform);
+    }
+    if (!dialog || dialog.dataset.wired) return;
+    dialog.dataset.wired = '1';
+
+    const refresh = () => {
+      transformDraft = readTransformForm();
+      drawTransformPreview(transformDraft);
+    };
+
+    dialog.addEventListener('input', (event) => {
+      if (event.target.closest('.tf-pane')) refresh();
+    });
+    dialog.addEventListener('change', (event) => {
+      if (event.target.closest('.tf-pane')) refresh();
+    });
+
+    $$('.tf-tab', dialog).forEach((tab) => {
+      tab.addEventListener('click', () => {
+        transformTab = tab.dataset.tfTab;
+        syncTransformPanes();
+      });
+    });
+
+    const mirror = () => {
+      const range = $('#tfRotateRange');
+      const number = $('#tfRotateAngle');
+      if (!range || !number) return;
+      range.addEventListener('input', () => {
+        number.value = range.value;
+        refresh();
+      });
+      number.addEventListener('input', () => {
+        range.value = number.value;
+      });
+    };
+    mirror();
+
+    $$('[data-tf-angle]', dialog).forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const angle = Number(chip.dataset.tfAngle) || 0;
+        writeTransformForm(Object.assign(readTransformForm(), {
+          rotate: Object.assign(readTransformForm().rotate, { angle })
+        }));
+        refresh();
+      });
+    });
+
+    const aspect = $('#tfCropAspect');
+    if (aspect) {
+      aspect.addEventListener('change', () => {
+        const [wRatio, hRatio] = aspect.value === 'free'
+          ? [0, 0]
+          : aspect.value.split(':').map((part) => Number(part) || 1);
+        if (!wRatio || !hRatio) return;
+        const base = transformBase || state.sourceCanvas;
+        if (!base) return;
+        // Доля кадра, при которой ширина/высота области дают нужное
+        // соотношение: (w * W) / (h * H) = target, то есть w/h = target / image.
+        const target = wRatio / hRatio;
+        const image = base.width / base.height;
+        const ratio = target / image;
+        let w = 1;
+        let h = 1;
+        if (ratio < 1) w = ratio;
+        else if (ratio > 1) h = 1 / ratio;
+        const draft = readTransformForm();
+        draft.crop = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const center = $('#tfCropCenter');
+    if (center) {
+      center.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.crop.x = (1 - draft.crop.w) / 2;
+        draft.crop.y = (1 - draft.crop.h) / 2;
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const maxCrop = $('#tfCropMax');
+    if (maxCrop) {
+      maxCrop.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.crop = { x: 0, y: 0, w: 1, h: 1 };
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const cropReset = $('#tfCropReset');
+    if (cropReset) {
+      cropReset.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.crop = { x: 0, y: 0, w: 1, h: 1 };
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const rotateReset = $('#tfRotateReset');
+    if (rotateReset) {
+      rotateReset.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.rotate.angle = 0;
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    $$('[data-tf-scale]', dialog).forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const base = transformBase || state.sourceCanvas;
+        if (!base) return;
+        const factor = Number(chip.dataset.tfScale) / 100;
+        const draft = readTransformForm();
+        draft.resize = {
+          width: Math.max(1, Math.round(base.width * factor)),
+          height: Math.max(1, Math.round(base.height * factor)),
+          method: draft.resize.method,
+          active: true
+        };
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    });
+
+    const lock = $('#tfResizeLock');
+    const widthInput = $('#tfResizeW');
+    const heightInput = $('#tfResizeH');
+    if (widthInput && heightInput) {
+      widthInput.addEventListener('input', () => {
+        const draft = readTransformForm();
+        if (lock && lock.checked && state.sourceWidth) {
+          const ratio = state.sourceHeight / state.sourceWidth;
+          heightInput.value = String(Math.max(1, Math.round(Number(widthInput.value) * ratio)));
+        }
+        draft.resize.active = true;
+        transformDraft = readTransformForm();
+        drawTransformPreview(transformDraft);
+      });
+      heightInput.addEventListener('input', () => {
+        const draft = readTransformForm();
+        if (lock && lock.checked && state.sourceHeight) {
+          const ratio = state.sourceWidth / state.sourceHeight;
+          widthInput.value = String(Math.max(1, Math.round(Number(heightInput.value) * ratio)));
+        }
+        draft.resize.active = true;
+        transformDraft = readTransformForm();
+        drawTransformPreview(transformDraft);
+      });
+    }
+
+    const resizeReset = $('#tfResizeReset');
+    if (resizeReset) {
+      resizeReset.addEventListener('click', () => {
+        const base = transformBase || state.sourceCanvas;
+        const draft = readTransformForm();
+        draft.resize = {
+          width: base ? base.width : 0,
+          height: base ? base.height : 0,
+          method: draft.resize.method,
+          active: false
+        };
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const flipH = $('#tfFlipH');
+    if (flipH) {
+      flipH.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.flip.horizontal = !draft.flip.horizontal;
+        transformDraft = draft;
+        drawTransformPreview(draft);
+      });
+    }
+    const flipV = $('#tfFlipV');
+    if (flipV) {
+      flipV.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.flip.vertical = !draft.flip.vertical;
+        transformDraft = draft;
+        drawTransformPreview(draft);
+      });
+    }
+
+    const perspectiveReset = $('#tfPerspectiveReset');
+    if (perspectiveReset) {
+      perspectiveReset.addEventListener('click', () => {
+        const draft = readTransformForm();
+        draft.perspective = emptyTransform().perspective;
+        transformDraft = draft;
+        writeTransformForm(draft);
+        drawTransformPreview(draft);
+      });
+    }
+
+    const resetAll = $('#transformResetAll');
+    if (resetAll) {
+      resetAll.addEventListener('click', () => {
+        transformDraft = emptyTransform();
+        writeTransformForm(transformDraft);
+        drawTransformPreview(transformDraft);
+      });
+    }
+
+    const cancel = $('#transformCancel');
+    if (cancel) cancel.addEventListener('click', closeTransform);
+
+    const apply = $('#transformApply');
+    if (apply) {
+      apply.addEventListener('click', () => {
+        const draft = readTransformForm();
+        closeTransform();
+        applyTransform(draft);
+      });
+    }
+  }
+
   /* -------------------------------------------------------------- история */
   function historySnapshot() {
     const index = state.pipeline.findIndex((step) => step.uid === state.selected);
@@ -2442,7 +3194,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       // вернуть и точку правки: иначе остаётся «мёртвый» активный id.
       activeMaskId: state.activeMaskId == null ? null : state.activeMaskId,
       maskEditMode: state.maskEditMode || 'select',
-      global: { enabled: Boolean(global.enabled), mask: global.mask ? Object.assign({}, global.mask) : null }
+      global: { enabled: Boolean(global.enabled), mask: global.mask ? Object.assign({}, global.mask) : null },
+      // Кадр (обрезка/поворот/…) — часть документа: отмена обязана вернуть его.
+      transform: transformState ? cloneTransform(transformState) : null
     };
   }
 
@@ -2490,6 +3244,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (snapshot.global) {
       state.global.enabled = Boolean(snapshot.global.enabled);
       state.global.mask = snapshot.global.mask ? Object.assign({}, snapshot.global.mask) : null;
+    }
+    // Кадр восстанавливаем до отрисовки: пиксели источника могли быть другими.
+    const wanted = snapshot.transform ? cloneTransform(snapshot.transform) : null;
+    const current = transformState ? cloneTransform(transformState) : null;
+    if (JSON.stringify(wanted) !== JSON.stringify(current)) {
+      // После отмены до исходного кадра база обнуляется, и повтору не из чего
+      // собирать результат. Если текущий кадр тождествен исходнику, базу можно
+      // заново снять с холста — двойной трансформации тут не будет.
+      if (!transformBase && (!current || transformIsIdentity(current))) ensureTransformBase();
+      // Без базы восстановить кадр нечем: снимок относится к проекту, который
+      // уже перезагружен, и «дотрансформировать» текущие пиксели было бы
+      // двойной трансформацией. Молча оставляем как есть.
+      if (transformBase) {
+        if (wanted && !transformIsIdentity(wanted)) applyTransform(wanted, { silent: true });
+        else if (!wanted || transformIsIdentity(wanted)) applyTransform(emptyTransform(), { silent: true });
+      }
     }
     refreshAfterPipeline();
   }
@@ -4560,8 +5330,626 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
   }
 
+  /* ------------------------------------------------------- редакторы цвета 2.5
+   * Два параметра не помещаются в ползунок: карта градиента (список точек со
+   * своими цветами) и кривые (мастер-канал RGB плюс три канала). Здесь только
+   * интерфейс: значения лежат в step.params, а математика — в algorithms.js.
+   * Правила простые: любое действие сначала меняет значение, затем рисует
+   * предпросмотр (scheduleRender('auto')), а фиксируется в истории на
+   * pointerup/change — иначе перетаскивание забивает Undo. */
+
+  const GRADIENT_FALLBACK = [
+    { pos: 0, color: '#0b0b12' },
+    { pos: 0.5, color: '#b03a5b' },
+    { pos: 1, color: '#f6e7c1' }
+  ];
+
+  const isHexColor = (value) => /^#[0-9a-f]{6}$/i.test(String(value || ''));
+
+  function parseJsonish(value) {
+    if (typeof value !== 'string') return value;
+    try {
+      return JSON.parse(value);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /* Счётчик в редакторах 2.5: в английском интерфейсе русские формы числа
+   * («3 точки») читались бы как обрывок фразы. */
+  function countLabel(count, forms, english) {
+    const lang = i18n() && i18n().language;
+    if (lang === 'en') return `${count} ${count === 1 ? english[0] : english[1]}`;
+    return `${count} ${plural(count, forms)}`;
+  }
+
+  function normalizeGradientStops(value) {
+    const parsed = parseJsonish(value);
+    const list = Array.isArray(parsed) ? parsed : [];
+    const clean = list
+      .map((stop) => {
+        const pos = Number(stop && stop.pos);
+        const color = String((stop && stop.color) || '');
+        if (!Number.isFinite(pos)) return null;
+        return {
+          pos: clamp(pos, 0, 1),
+          color: isHexColor(color) ? color.toLowerCase() : '#000000'
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.pos - b.pos);
+    if (clean.length < 2) return GRADIENT_FALLBACK.map((stop) => ({ ...stop }));
+    if (clean[0].pos > 0) clean.unshift({ pos: 0, color: clean[0].color });
+    if (clean[clean.length - 1].pos < 1) {
+      clean.push({ pos: 1, color: clean[clean.length - 1].color });
+    }
+    return clean;
+  }
+
+  function gradientCss(stops) {
+    return `linear-gradient(90deg, ${stops
+      .map((stop) => `${stop.color} ${(stop.pos * 100).toFixed(2)}%`)
+      .join(', ')})`;
+  }
+
+  function hexToTriplet(hex) {
+    const value = String(hex || '#000000').replace('#', '');
+    return [
+      parseInt(value.slice(0, 2), 16) || 0,
+      parseInt(value.slice(2, 4), 16) || 0,
+      parseInt(value.slice(4, 6), 16) || 0
+    ];
+  }
+
+  function tripletToHex(triplet) {
+    return `#${triplet
+      .map((channel) => clamp(Math.round(channel), 0, 255).toString(16).padStart(2, '0'))
+      .join('')}`;
+  }
+
+  /* Цвет в точке между двумя соседними остановками — чтобы новая точка не
+   * появлялась чёрной дырой посреди градиента. */
+  function gradientColorAt(stops, pos) {
+    const sorted = stops.slice().sort((a, b) => a.pos - b.pos);
+    for (let i = 0; i < sorted.length - 1; i += 1) {
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      if (pos >= a.pos && pos <= b.pos) {
+        const span = b.pos - a.pos;
+        const t = span <= 0 ? 0 : (pos - a.pos) / span;
+        const ca = hexToTriplet(a.color);
+        const cb = hexToTriplet(b.color);
+        return tripletToHex(ca.map((channel, index) => channel + (cb[index] - channel) * t));
+      }
+    }
+    return sorted[sorted.length - 1].color;
+  }
+
+  function renderGradientRow(step, param) {
+    const { row, head } = rowShell(param.label, param.key);
+    let stops = normalizeGradientStops(step.params[param.key]);
+    step.params[param.key] = stops.map((stop) => ({ ...stop }));
+    let active = 0;
+    let dragIndex = -1;
+
+    const counter = document.createElement('span');
+    counter.className = 'pval';
+    head.appendChild(counter);
+
+    const bar = document.createElement('div');
+    bar.className = 'grad-bar';
+    bar.tabIndex = 0;
+    bar.setAttribute('role', 'group');
+    bar.setAttribute('aria-label', `${param.label}: точки градиента. Стрелки двигают выбранную точку.`);
+    row.appendChild(bar);
+
+    const tools = document.createElement('div');
+    tools.className = 'grad-tools';
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.className = 'grad-color';
+    picker.setAttribute('aria-label', `Цвет выбранной точки (${param.label})`);
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'btn tiny ghost';
+    addBtn.textContent = '+ Точка';
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn tiny ghost';
+    removeBtn.textContent = '− Точка';
+    const reverseBtn = document.createElement('button');
+    reverseBtn.type = 'button';
+    reverseBtn.className = 'btn tiny ghost';
+    reverseBtn.textContent = 'Реверс';
+    tools.append(picker, addBtn, removeBtn, reverseBtn);
+    row.appendChild(tools);
+
+    const hint = document.createElement('p');
+    hint.className = 'prow-hint';
+    hint.textContent = 'Тяните точку по полосе, клик по полосе добавляет точку, цвет меняется пикером.';
+    row.appendChild(hint);
+
+    const store = () => {
+      step.params[param.key] = stops.map((stop) => ({ ...stop }));
+    };
+
+    function paint() {
+      bar.style.backgroundImage = gradientCss(stops);
+      bar.innerHTML = '';
+      stops.forEach((stop, index) => {
+        const handle = document.createElement('button');
+        handle.type = 'button';
+        handle.className = `grad-stop${index === active ? ' is-active' : ''}`;
+        handle.style.left = `${stop.pos * 100}%`;
+        handle.style.background = stop.color;
+        handle.dataset.index = String(index);
+        handle.title = `${Math.round(stop.pos * 100)}% · ${stop.color}`;
+        handle.setAttribute('aria-label', `Точка ${index + 1}: ${Math.round(stop.pos * 100)} процентов, ${stop.color}`);
+        bar.appendChild(handle);
+      });
+      counter.textContent = countLabel(stops.length, ['точка', 'точки', 'точек'], ['stop', 'stops']);
+      picker.value = stops[clamp(active, 0, stops.length - 1)].color;
+      removeBtn.disabled = stops.length <= 2;
+      addBtn.disabled = stops.length >= 12;
+    }
+
+    function select(index) {
+      active = clamp(index, 0, stops.length - 1);
+      paint();
+    }
+
+    function commit() {
+      store();
+      onParamInput();
+      commitParam();
+      renderParams();
+    }
+
+    bar.addEventListener('pointerdown', (event) => {
+      const handle = event.target.closest('.grad-stop');
+      const bounds = bar.getBoundingClientRect();
+      if (!bounds.width) return;
+      const pos = clamp((event.clientX - bounds.left) / bounds.width, 0, 1);
+      if (handle) {
+        dragIndex = Number(handle.dataset.index);
+        active = dragIndex;
+      } else {
+        // клик по полосе: новая точка того же цвета, что в этом месте
+        const color = gradientColorAt(stops, pos);
+        stops.push({ pos, color });
+        stops.sort((a, b) => a.pos - b.pos);
+        active = stops.findIndex((stop) => stop.pos === pos && stop.color === color);
+        dragIndex = active;
+      }
+      bar.setPointerCapture(event.pointerId);
+      paint();
+      store();
+      onParamInput();
+    });
+
+    bar.addEventListener('pointermove', (event) => {
+      if (dragIndex < 0) return;
+      const bounds = bar.getBoundingClientRect();
+      if (!bounds.width) return;
+      const pos = clamp((event.clientX - bounds.left) / bounds.width, 0, 1);
+      const stop = stops[dragIndex];
+      if (!stop) return;
+      stop.pos = pos;
+      // Порядок точек не меняем на ходу: иначе выбранная точка «убегает»
+      // из-под курсора при пересечении соседней.
+      const handle = bar.querySelector(`.grad-stop[data-index="${dragIndex}"]`);
+      if (handle) {
+        handle.style.left = `${pos * 100}%`;
+        handle.title = `${Math.round(pos * 100)}% · ${stop.color}`;
+      }
+      bar.style.backgroundImage = gradientCss(stops.slice().sort((a, b) => a.pos - b.pos));
+      store();
+      onParamInput();
+    });
+
+    const release = (event) => {
+      if (dragIndex < 0) return;
+      dragIndex = -1;
+      if (bar.hasPointerCapture && bar.hasPointerCapture(event.pointerId)) {
+        bar.releasePointerCapture(event.pointerId);
+      }
+      stops.sort((a, b) => a.pos - b.pos);
+      active = clamp(active, 0, stops.length - 1);
+      commit();
+    };
+    bar.addEventListener('pointerup', release);
+    bar.addEventListener('pointercancel', release);
+
+    bar.addEventListener('keydown', (event) => {
+      const step5 = event.shiftKey ? 0.1 : 0.02;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const stop = stops[active];
+        if (!stop) return;
+        stop.pos = clamp(stop.pos + (event.key === 'ArrowRight' ? step5 : -step5), 0, 1);
+        stops.sort((a, b) => a.pos - b.pos);
+        active = stops.indexOf(stop);
+        commit();
+      } else if (event.key === 'Delete' || event.key === 'Backspace') {
+        if (stops.length <= 2) return;
+        event.preventDefault();
+        stops.splice(active, 1);
+        active = clamp(active - 1, 0, stops.length - 1);
+        commit();
+      }
+    });
+
+    picker.addEventListener('input', () => {
+      const stop = stops[active];
+      if (!stop) return;
+      stop.color = picker.value.toLowerCase();
+      paint();
+      store();
+      onParamInput();
+    });
+    picker.addEventListener('change', () => {
+      commit();
+    });
+
+    addBtn.addEventListener('click', () => {
+      if (stops.length >= 12) return;
+      const sorted = stops.slice().sort((a, b) => a.pos - b.pos);
+      let pos = 0.5;
+      for (let i = 0; i < sorted.length - 1; i += 1) {
+        const gap = sorted[i + 1].pos - sorted[i].pos;
+        if (gap > 0.02) {
+          pos = sorted[i].pos + gap / 2;
+          break;
+        }
+      }
+      stops.push({ pos, color: gradientColorAt(stops, pos) });
+      stops.sort((a, b) => a.pos - b.pos);
+      active = stops.findIndex((stop) => stop.pos === pos);
+      commit();
+    });
+
+    removeBtn.addEventListener('click', () => {
+      if (stops.length <= 2) return;
+      stops.splice(active, 1);
+      active = clamp(active - 1, 0, stops.length - 1);
+      commit();
+    });
+
+    reverseBtn.addEventListener('click', () => {
+      stops = stops.map((stop) => ({ pos: 1 - stop.pos, color: stop.color }))
+        .sort((a, b) => a.pos - b.pos);
+      commit();
+    });
+
+    paint();
+    return row;
+  }
+
+  const CURVE_CHANNELS = [['rgb', 'RGB'], ['r', 'R'], ['g', 'G'], ['b', 'B']];
+  const CURVE_COLORS = { rgb: '#1F1519', r: '#A62B3E', g: '#2F7358', b: '#2C5A8A' };
+  // Какой канал открыт в редакторе: состояние интерфейса, а не параметра,
+  // поэтому живёт в модуле и не попадает в проект.
+  let curveChannel = 'rgb';
+
+  function identityCurve() {
+    return [[0, 0], [1, 1]];
+  }
+
+  function normalizeCurveValue(value) {
+    const parsed = parseJsonish(value);
+    const source = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    const result = {};
+    ['rgb', 'r', 'g', 'b'].forEach((channel) => {
+      const points = Array.isArray(source[channel]) ? source[channel] : identityCurve();
+      const clean = points
+        .map((point) => {
+          if (!Array.isArray(point) || point.length < 2) return null;
+          const x = Number(point[0]);
+          const y = Number(point[1]);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+          return [clamp(x, 0, 1), clamp(y, 0, 1)];
+        })
+        .filter(Boolean)
+        .sort((a, b) => a[0] - b[0]);
+      if (clean.length < 2) {
+        result[channel] = identityCurve();
+        return;
+      }
+      if (clean[0][0] > 0) clean.unshift([0, clean[0][1]]);
+      if (clean[clean.length - 1][0] < 1) clean.push([1, clean[clean.length - 1][1]]);
+      // Дубли по X ломают монотонную интерполяцию — оставляем последний.
+      const unique = [];
+      clean.forEach((point) => {
+        if (unique.length && Math.abs(unique[unique.length - 1][0] - point[0]) < 1e-6) {
+          unique[unique.length - 1] = point;
+        } else {
+          unique.push(point);
+        }
+      });
+      result[channel] = unique.length >= 2 ? unique : identityCurve();
+    });
+    return result;
+  }
+
+  /* Монотонная интерполяция Fritsch–Carlson — та же, что в algorithms.js:
+   * редактор рисует именно ту кривую, которая применяется к изображению. */
+  function curveSamples(points, count) {
+    const pts = points.slice().sort((a, b) => a[0] - b[0]);
+    const n = pts.length;
+    const slopes = new Array(n - 1);
+    for (let i = 0; i < n - 1; i += 1) {
+      const dx = pts[i + 1][0] - pts[i][0];
+      slopes[i] = dx <= 0 ? 0 : (pts[i + 1][1] - pts[i][1]) / dx;
+    }
+    const tangents = new Array(n).fill(0);
+    tangents[0] = slopes[0];
+    tangents[n - 1] = slopes[n - 2];
+    for (let i = 1; i < n - 1; i += 1) {
+      if (slopes[i - 1] * slopes[i] <= 0) tangents[i] = 0;
+      else tangents[i] = (slopes[i - 1] + slopes[i]) / 2;
+    }
+    for (let i = 0; i < n - 1; i += 1) {
+      if (slopes[i] === 0) {
+        tangents[i] = 0;
+        tangents[i + 1] = 0;
+        continue;
+      }
+      const a = tangents[i] / slopes[i];
+      const b = tangents[i + 1] / slopes[i];
+      const h = a * a + b * b;
+      if (h > 9) {
+        const t = 3 / Math.sqrt(h);
+        tangents[i] = t * a * slopes[i];
+        tangents[i + 1] = t * b * slopes[i];
+      }
+    }
+    const out = new Array(count);
+    for (let s = 0; s < count; s += 1) {
+      const x = s / (count - 1);
+      let index = 0;
+      while (index < n - 2 && x > pts[index + 1][0]) index += 1;
+      const x0 = pts[index][0];
+      const x1 = pts[index + 1][0];
+      const h = x1 - x0;
+      if (h <= 0) {
+        out[s] = clamp(pts[index][1], 0, 1);
+        continue;
+      }
+      const t = clamp((x - x0) / h, 0, 1);
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const h00 = 2 * t3 - 3 * t2 + 1;
+      const h10 = t3 - 2 * t2 + t;
+      const h01 = -2 * t3 + 3 * t2;
+      const h11 = t3 - t2;
+      out[s] = clamp(
+        h00 * pts[index][1] + h10 * h * tangents[index] + h01 * pts[index + 1][1] + h11 * h * tangents[index + 1],
+        0,
+        1
+      );
+    }
+    return out;
+  }
+
+  function renderCurveRow(step, param) {
+    const { row, head } = rowShell(param.label, param.key);
+    const curves = normalizeCurveValue(step.params[param.key]);
+    step.params[param.key] = normalizeCurveValue(curves);
+    let dragIndex = -1;
+    let activePoint = -1;
+
+    const badge = document.createElement('span');
+    badge.className = 'pval';
+    head.appendChild(badge);
+
+    const tabs = document.createElement('div');
+    tabs.className = 'curve-tabs';
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', 'Канал кривых');
+    CURVE_CHANNELS.forEach(([key, label]) => {
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'curve-tab';
+      tab.textContent = label;
+      tab.dataset.channel = key;
+      tab.setAttribute('role', 'tab');
+      tab.style.setProperty('--curve-color', CURVE_COLORS[key]);
+      tab.addEventListener('click', () => {
+        curveChannel = key;
+        paint();
+      });
+      tabs.appendChild(tab);
+    });
+    row.appendChild(tabs);
+
+    const graph = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    graph.setAttribute('class', 'curve-graph');
+    graph.setAttribute('viewBox', '0 0 100 100');
+    graph.setAttribute('preserveAspectRatio', 'none');
+    graph.setAttribute('role', 'application');
+    graph.setAttribute('aria-label', `${param.label}: график канала ${curveChannel.toUpperCase()}. Клик добавляет точку, стрелки двигают выбранную.`);
+    row.appendChild(graph);
+
+    const tools = document.createElement('div');
+    tools.className = 'curve-tools';
+    const linearBtn = document.createElement('button');
+    linearBtn.type = 'button';
+    linearBtn.className = 'btn tiny ghost';
+    linearBtn.textContent = 'Прямая';
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn tiny ghost';
+    resetBtn.textContent = 'Сброс канала';
+    tools.append(linearBtn, resetBtn);
+    row.appendChild(tools);
+
+    const hint = document.createElement('p');
+    hint.className = 'prow-hint';
+    hint.textContent = 'Клик по полю добавляет точку, Alt+клик по точке удаляет её.';
+    row.appendChild(hint);
+
+    const points = () => curves[curveChannel];
+
+    function store() {
+      step.params[param.key] = { rgb: curves.rgb, r: curves.r, g: curves.g, b: curves.b };
+    }
+
+    function paint() {
+      tabs.querySelectorAll('.curve-tab').forEach((tab) => {
+        const on = tab.dataset.channel === curveChannel;
+        tab.classList.toggle('is-active', on);
+        tab.setAttribute('aria-selected', String(on));
+      });
+      const channel = curveChannel;
+      const samples = curveSamples(points(), 64);
+      const path = samples
+        .map((value, index) => `${index === 0 ? 'M' : 'L'}${(index / 63) * 100} ${100 - value * 100}`)
+        .join(' ');
+      const ghosts = ['rgb', 'r', 'g', 'b']
+        .filter((key) => key !== channel && !isIdentity(curves[key]))
+        .map((key) => {
+          const ghost = curveSamples(curves[key], 32)
+            .map((value, index) => `${index === 0 ? 'M' : 'L'}${(index / 31) * 100} ${100 - value * 100}`)
+            .join(' ');
+          return `<path d="${ghost}" class="curve-ghost" stroke="${CURVE_COLORS[key]}"/>`;
+        })
+        .join('');
+      const handles = points()
+        .map((point, index) => {
+          const x = point[0] * 100;
+          const y = 100 - point[1] * 100;
+          const cls = index === activePoint ? 'curve-point is-active' : 'curve-point';
+          return `<circle class="${cls}" data-index="${index}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="4" stroke="${CURVE_COLORS[channel]}"/>`;
+        })
+        .join('');
+      graph.innerHTML = `
+        <rect class="curve-field" x="0" y="0" width="100" height="100"/>
+        <line class="curve-grid" x1="0" y1="50" x2="100" y2="50"/>
+        <line class="curve-grid" x1="50" y1="0" x2="50" y2="100"/>
+        <line class="curve-diag" x1="0" y1="100" x2="100" y2="0"/>
+        ${ghosts}
+        <path class="curve-line" d="${path}" stroke="${CURVE_COLORS[channel]}"/>
+        ${handles}`;
+      badge.textContent = countLabel(points().length, ['точка', 'точки', 'точек'], ['point', 'points']);
+      linearBtn.disabled = isIdentity(points());
+      resetBtn.disabled = isIdentity(points());
+    }
+
+    function isIdentity(list) {
+      return list.length === 2 && Math.abs(list[0][1]) < 1e-6 && Math.abs(list[1][1] - 1) < 1e-6;
+    }
+
+    function commit() {
+      store();
+      onParamInput();
+      commitParam();
+      renderParams();
+    }
+
+    function positionOf(event) {
+      const bounds = graph.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return null;
+      return {
+        x: clamp((event.clientX - bounds.left) / bounds.width, 0, 1),
+        y: clamp(1 - (event.clientY - bounds.top) / bounds.height, 0, 1)
+      };
+    }
+
+    graph.addEventListener('pointerdown', (event) => {
+      const position = positionOf(event);
+      if (!position) return;
+      const handle = event.target.closest('.curve-point');
+      const list = points();
+      if (handle) {
+        const index = Number(handle.dataset.index);
+        if (event.altKey) {
+          if (index > 0 && index < list.length - 1) {
+            list.splice(index, 1);
+            activePoint = -1;
+            commit();
+          }
+          return;
+        }
+        dragIndex = index;
+        activePoint = index;
+        graph.setPointerCapture(event.pointerId);
+        paint();
+        return;
+      }
+      // новая точка на кривой
+      const next = list.concat([[position.x, position.y]]).sort((a, b) => a[0] - b[0]);
+      curves[curveChannel] = next;
+      activePoint = next.findIndex((point) => point[0] === position.x);
+      dragIndex = activePoint;
+      graph.setPointerCapture(event.pointerId);
+      store();
+      paint();
+      onParamInput();
+    });
+
+    graph.addEventListener('pointermove', (event) => {
+      if (dragIndex < 0) return;
+      const position = positionOf(event);
+      if (!position) return;
+      const list = points();
+      const point = list[dragIndex];
+      if (!point) return;
+      const isEdge = dragIndex === 0 || dragIndex === list.length - 1;
+      // Крайние точки держим по краям по X: кривая обязана покрывать весь
+      // диапазон 0…1, иначе LUT пришлось бы экстраполировать.
+      point[1] = position.y;
+      if (!isEdge) {
+        const low = list[dragIndex - 1][0] + 0.005;
+        const high = list[dragIndex + 1][0] - 0.005;
+        point[0] = clamp(position.x, low, high);
+      }
+      store();
+      paint();
+      onParamInput();
+    });
+
+    const release = (event) => {
+      if (dragIndex < 0) return;
+      dragIndex = -1;
+      if (graph.hasPointerCapture && graph.hasPointerCapture(event.pointerId)) {
+        graph.releasePointerCapture(event.pointerId);
+      }
+      commit();
+    };
+    graph.addEventListener('pointerup', release);
+    graph.addEventListener('pointercancel', release);
+
+    graph.addEventListener('keydown', (event) => {
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        const list = points();
+        if (activePoint <= 0 || activePoint >= list.length - 1) return;
+        event.preventDefault();
+        list.splice(activePoint, 1);
+        activePoint = -1;
+        commit();
+      }
+    });
+
+    linearBtn.addEventListener('click', () => {
+      curves[curveChannel] = identityCurve();
+      activePoint = -1;
+      commit();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      curves[curveChannel] = identityCurve();
+      activePoint = -1;
+      commit();
+    });
+
+    paint();
+    return row;
+  }
+
   function renderParamRow(step, param) {
     const value = step.params[param.key];
+    if (param.type === 'gradient') return renderGradientRow(step, param);
+    if (param.type === 'curve') return renderCurveRow(step, param);
     if (param.type === 'bool') {
       const { row, head } = rowShell(param.label, param.key);
       const wrap = document.createElement('label');
@@ -5728,7 +7116,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
      * клика по ним раньше молча умирали — так терялся Ctrl+Z. */
     const TEXT_INPUT_TYPES = ['text', 'search', 'number', 'color', 'password', 'email', 'url', 'tel'];
     /* Приложение-уровневые сочетания: их не блокирует даже поле ввода. */
-    const APP_META_KEYS = ['s', 'e', 'o', 'b'];
+    const APP_META_KEYS = ['s', 'e', 'o', 'b', 't'];
 
     document.addEventListener('keydown', (event) => {
       const target = event.target;
@@ -5766,6 +7154,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       } else if (meta && key === 'b') {
         event.preventDefault();
         if (pro.openBatch) pro.openBatch();
+      } else if (meta && key === 't') {
+        event.preventDefault();
+        if (state.sourceCanvas) openTransform();
       } else if (meta && key === 'z') {
         event.preventDefault();
         if (event.shiftKey) redo();
@@ -5877,6 +7268,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       event.preventDefault();
       event.returnValue = '';
     });
+    wireTransform();
     setEngine(window.Worker ? 'Web Worker' : 'JS fallback');
   }
 
@@ -5903,6 +7295,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.originalCanvas = null;
     state.result = null;
     resetLibraryPreviewSource();
+    resetTransformState();
     state.pipeline = [];
     state.selected = null;
     state.expandedStep = null;
@@ -5954,6 +7347,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   window.DSAPP = {
     clearWorkspace,
     openMore,
+    openTransform,
+    applyTransform,
+    resetTransform,
+    sourceBytesForSave,
+    transformSpecOf: () => (transformState ? cloneTransform(transformState) : null),
     state,
     A,
     loadUserPalettes,

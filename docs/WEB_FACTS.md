@@ -9,29 +9,30 @@
 
 | Показатель | Значение | Источник |
 |---|---:|---|
-| Эффекты (web) | 35 | `docs/app/algorithms.js` |
-| Категории эффектов | 7 | `docs/app/algorithms.js` |
-| Эффекты только в вебе | 3 | пометка `webOnly` в реестре |
-| Пресеты (web) | 32 | `docs/app/app.js` (`const PRESETS`) |
-| Пресеты только в вебе | 12 | `tests/web/web-only-presets.json` |
-| Палитры | 13 | `A.palettes` в `docs/app/algorithms.js` |
+| Эффекты (web) | 49 | `docs/app/algorithms.js` |
+| Категории эффектов | 8 | `docs/app/algorithms.js` |
+| Эффекты только в вебе | 17 | пометка `webOnly` в реестре |
+| Пресеты (web) | 53 | `docs/app/app.js` (`const PRESETS`) |
+| Пресеты только в вебе | 33 | `tests/web/web-only-presets.json` |
+| Палитры | 28 | `A.palettes` в `docs/app/algorithms.js` |
 | Темы оформления | 1 | `docs/app/app.js` (`const THEMES`) |
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
-| Модулей в `docs/app/index.html` | 27 | теги `<script src>` |
-| Файлов веб-тестов | 26 | `tests/web/*.test.cjs` |
+| Модулей в `docs/app/index.html` | 28 | теги `<script src>` |
+| Файлов веб-тестов | 28 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
 | Категория | Эффектов | Из них только в вебе |
 |---|---:|---:|
 | Дизеринг | 5 | 0 |
-| Растр | 5 | 0 |
-| Узор | 2 | 2 |
+| Растр | 6 | 1 |
+| Печать | 6 | 6 |
+| Узор | 3 | 3 |
 | Retro | 11 | 0 |
 | Glitch | 7 | 0 |
-| Цвет | 4 | 1 |
-| Distort | 1 | 0 |
+| Цвет | 7 | 4 |
+| Distort | 4 | 3 |
 
 ## Пресеты
 
@@ -45,32 +46,53 @@
 | `cga_title` | CGA Title Screen | Retro | 2 | — |
 | `cmyk_press` | CMYK Press | Печать | 2 | — |
 | `crt_arcade` | CRT Arcade | Retro | 4 | — |
+| `curves_contrast` | Кривые: контраст и цвет | Цвет | 2 | да |
 | `cyanotype` | Цианотипия | Цвет | 3 | да |
 | `datamosh` | Datamosh | Глитч | 3 | — |
+| `displace_smear` | Смещение по карте | Эксперимент | 1 | да |
+| `engraving_banknote` | Банкнота | Печать | 5 | да |
+| `engraving_classic` | Классическая гравюра | Печать | 4 | да |
 | `fax_dither` | Факс, диффузия 1 бит | Печать | 3 | да |
 | `gameboy_camera` | Game Boy Camera | Retro | 1 | — |
 | `gameboy_pocket` | Game Boy Pocket | Retro | 2 | да |
+| `gradient_duotone` | Карта градиента, дуотон | Цвет | 2 | да |
+| `gradient_magma` | Карта градиента, магма | Цвет | 3 | да |
+| `ink_bleed_press` | Высокая печать, растекание | Печать | 4 | да |
 | `jpeg_damage` | JPEG Damage | Глитч | 2 | — |
 | `laser_print` | Лазерный принтер | Печать | 2 | да |
+| `moire_chroma` | Цветной муар | Эксперимент | 2 | да |
+| `moire_silk` | Муар на шёлке | Эксперимент | 3 | да |
 | `neon_noir` | Neon Noir | Цвет | 3 | — |
 | `newsprint` | Newsprint 45° | Печать | 3 | — |
 | `newsprint_fine` | Газета, мелкий растр | Печать | 4 | да |
 | `onebit_ink` | 1-Bit Ink | Дизеринг | 3 | — |
+| `paper_zine` | Зин на бумаге | Печать | 2 | да |
 | `pen_hatch` | Перо и штриховка | Узор | 3 | да |
 | `photocopy` | Photocopy | Печать | 4 | — |
 | `portra_film` | Portra 400 | Retro | 3 | — |
+| `radial_print` | Радиальный растр | Печать | 3 | да |
+| `radial_rays` | Радиальные лучи | Печать | 3 | да |
+| `riso_four` | Ризо, четыре краски | Печать | 2 | да |
 | `riso_pink` | Riso Pink | Печать | 2 | — |
+| `riso_teal` | Ризо, бирюза и коралл | Печать | 1 | да |
 | `riso_two_ink` | Riso Two Ink | Печать | 2 | — |
 | `scope_film` | Кино, широкий кадр | Retro | 2 | да |
+| `selective_teal` | Выборочный цвет: бирюза | Цвет | 2 | да |
+| `selective_warm` | Выборочный цвет: тёплые | Цвет | 2 | да |
 | `sepia_print` | Сепия, старая книга | Цвет | 3 | да |
 | `stencil` | Трафарет | Дизеринг | 3 | да |
+| `stipple_news` | Газетный стипплинг | Печать | 3 | да |
+| `stipple_portrait` | Стипплинг-портрет | Печать | 3 | да |
 | `super8` | Super 8 | Retro | 3 | — |
+| `swirl_grain` | Закручивание и зерно | Эксперимент | 2 | да |
 | `thermal_cam` | Thermal Camera | Цвет | 4 | — |
 | `thermal_fax` | Термобумага, факс | Печать | 3 | да |
 | `vhs_1987` | VHS 1987 | Retro | 3 | — |
 | `vhs_tracking` | VHS, сбой трекинга | Retro | 2 | да |
+| `woodcut_ink` | Ксилография | Печать | 4 | да |
+| `woodcut_red` | Красная ксилография | Печать | 4 | да |
 
-Всего пресетов: **32**, из них только в вебе: **12**. Пресетов по категориям: Retro (11), Глитч (2), Дизеринг (2), Печать (10), Узор (3), Цвет (4).
+Всего пресетов: **53**, из них только в вебе: **33**. Пресетов по категориям: Retro (11), Глитч (2), Дизеринг (2), Печать (22), Узор (3), Цвет (9), Эксперимент (4).
 
 ## Форматы экспорта
 
@@ -99,6 +121,7 @@
 | `docs/app/timeline.js` | Timeline Editor, Keyframe Animation & Local Video Processing. |
 | `docs/app/compare.js` | сравнение «до/после» для холста. |
 | `docs/app/histogram.js` | гистограмма и статистика изображения. |
+| `docs/app/transform.js` | геометрия кадра: обрезка, поворот, отражение, масштабирование и перспектива. |
 | `docs/app/masklib.js` | библиотека масок. |
 | `docs/app/preset-gallery.js` | геометрия и выборка для галереи пресетов. |
 | `docs/app/packs.js` | паки пресетов: экспорт и импорт списком. |
@@ -127,6 +150,7 @@
 | `codec.test.cjs` | 20 | 144 | Node tests for the browser image codec in docs/app/codec.js. |
 | `compare.test.cjs` | 8 | 31 | Сравнение «до/после»: разница по каналам и статистика. |
 | `docs-facts.test.cjs` | 14 | 31 | Факты о веб-версии не должны расходиться с кодом и документацией. |
+| `effects-2_5.test.cjs` | 36 | 165 | Dither Studio Web 2.5 — эффекты «Печать», палитры, gradient/brush-маски. |
 | `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |
 | `export-plan.test.cjs` | 10 | 60 | План экспорта: матрица «формат × параметр», оценка размера, физический размер, предупреждения и SVG-пределы. |
 | `histogram.test.cjs` | 17 | 47 | Гистограмма, автоуровни и эффект «Уровни». |
@@ -145,10 +169,11 @@
 | `separations.test.cjs` | 16 | 59 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
 | `thumbs.test.cjs` | 9 | 25 | Миниатюры эффектов в веб-версии: демо-картинка, рендер, отсутствие пустых миниатюр у всех эффектов, различимость и детерминизм. |
 | `tint.test.cjs` | 6 | 14 | Global tint math in the browser build (docs/app/tint.js). |
+| `transform.test.cjs` | 39 | 101 | Геометрия кадра (docs/app/transform.js): обрезка, масштаб, отражение, поворот, перспектива. Проверяем числа, а не отсутствие исключений: границы пикселей, точны… |
 | `vector.test.cjs` | 11 | 30 | Векторный экспорт SVG в веб-версии: геометрия, дыры, структура, лимиты. |
 
 ## Сверка с desktop-манифестами
 
 Расхождений нет: реестры веба и desktop-манифесты согласованы.
 
-- Только в вебе: 3 эффект(ов) — color.levels, pattern.chars, pattern.crosshatch; 12 пресет(ов) — ascii_terminal, cyanotype, fax_dither, gameboy_pocket, laser_print, newsprint_fine, pen_hatch, scope_film, sepia_print, stencil, thermal_fax, vhs_tracking.
+- Только в вебе: 17 эффект(ов) — color.curves, color.gradient_map, color.hsl, color.levels, distort.displacement, distort.lens, distort.swirl, halftone.radial, pattern.chars, pattern.crosshatch, pattern.moire, print.engraving, print.ink_bleed, print.paper, print.riso_multi, print.stipple, print.woodcut; 33 пресет(ов) — ascii_terminal, curves_contrast, cyanotype, displace_smear, engraving_banknote, engraving_classic, fax_dither, gameboy_pocket, gradient_duotone, gradient_magma, ink_bleed_press, laser_print, moire_chroma, moire_silk, newsprint_fine, paper_zine, pen_hatch, radial_print, radial_rays, riso_four, riso_teal, scope_film, selective_teal, selective_warm, sepia_print, stencil, stipple_news, stipple_portrait, swirl_grain, thermal_fax, vhs_tracking, woodcut_ink, woodcut_red.

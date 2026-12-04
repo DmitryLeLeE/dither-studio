@@ -37,7 +37,9 @@ function describeParam(param) {
     bool: 'переключатель',
     palette: 'палитра',
     color: 'цвет',
-    text: 'текст'
+    text: 'текст',
+    gradient: 'градиент',
+    curve: 'кривые'
   };
   parts.push(names[type] || type);
   if (type === 'range' || type === 'int') {
@@ -49,15 +51,39 @@ function describeParam(param) {
   if (type === 'choice' && Array.isArray(param.options)) {
     parts.push(`${param.options.length} вариантов`);
   }
-  if (type === 'palette') parts.push('13 встроенных + своя');
+  if (type === 'palette') parts.push(`${paletteCount()} встроенных + своя`);
   if (type === 'text') parts.push('строка');
+  if (type === 'gradient') parts.push('2…12 точек, редактор на полосе');
+  if (type === 'curve') parts.push('4 канала, монотонная интерполяция');
   return parts.join(', ');
+}
+
+/* Число встроенных палитр берём из реестра, а не из константы: иначе после
+ * расширения каталога справочник врал бы «13 встроенных». */
+function paletteCount() {
+  const A = loadAlgorithms();
+  return Object.keys(A.palettes || {}).length;
 }
 
 function defaultValue(param) {
   const value = param.default;
   if (value === undefined || value === null) return '—';
   if (typeof value === 'boolean') return value ? 'да' : 'нет';
+  if (param.type === 'gradient' && Array.isArray(value)) {
+    const first = value[0] && value[0].color ? value[0].color : '—';
+    const last = value[value.length - 1] && value[value.length - 1].color
+      ? value[value.length - 1].color
+      : '—';
+    return `\`${first} → ${last}\``;
+  }
+  if (param.type === 'curve' && value && typeof value === 'object') {
+    const identity = ['rgb', 'r', 'g', 'b'].every((channel) => {
+      const points = value[channel];
+      if (!Array.isArray(points) || points.length !== 2) return false;
+      return Math.abs(Number(points[0][1])) < 1e-6 && Math.abs(Number(points[1][1]) - 1) < 1e-6;
+    });
+    return identity ? 'тождественная' : 'настроена';
+  }
   if (typeof value === 'string') {
     const match = Array.isArray(param.options)
       ? param.options.find(([option]) => String(option) === String(value))

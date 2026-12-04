@@ -33,7 +33,10 @@ const WINDOWS = {
 
 const WEB = {
   product: 'Web Application',
-  version: '2.0.0',
+  // Версия веб-приложения идёт своим циклом: 2.5.0 — расширение движка 04.12.2026.
+  // releasePage остаётся тегом последнего опубликованного веб-релиза: новый тег
+  // появится только после публикации, а ссылку на несуществующий тег ставить нельзя.
+  version: '2.5.0',
   app: WEB_APP,
   site: WEB_SITE,
   releasePage: REPO_URL + '/releases/tag/v2.0.0'

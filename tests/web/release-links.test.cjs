@@ -42,7 +42,7 @@ const appHtml = read('docs/app/index.html');
 check('реестр ссылок описывает реальные файлы релиза v1.1.0', () => {
   assert.equal(links.WINDOWS.tag, 'v1.1.0');
   assert.equal(links.WINDOWS.version, '1.1.0');
-  assert.equal(links.WEB.version, '2.0.0');
+  assert.equal(links.WEB.version, '2.5.0');
   assert.deepEqual(links.assetNames().sort(), [
     'DitherStudio-1.1.0-setup.exe',
     'DitherStudio-1.1.0-win64.zip',
@@ -93,7 +93,7 @@ check('JSON-LD разделяет Windows-сборку и веб-версию', 
   assert.equal(windows.softwareVersion, '1.1.0');
   assert.equal(windows.operatingSystem, 'Windows 10, Windows 11');
   assert.equal(web.downloadUrl, links.WEB.app);
-  assert.equal(web.softwareVersion, '2.0.0');
+  assert.equal(web.softwareVersion, '2.5.0');
   assert.match(web.operatingSystem, /Browser/);
 });
 
@@ -114,7 +114,7 @@ check('README: таблица загрузок и отдельный тег дл
 });
 
 check('версии в публичных материалах не перепутаны', () => {
-  assert.ok(landing.includes('Веб-версия 2.0.0'), 'лендинг не называет версию веб-приложения');
+  assert.ok(landing.includes('Веб-версия 2.5.0'), 'лендинг не называет версию веб-приложения');
   assert.ok(/Windows[^\n]{0,40}1\.1\.0/.test(landing), 'лендинг не называет версию Windows-сборки');
   assert.ok(appHtml.includes('Dither Studio'), 'страница приложения не собрана');
 });

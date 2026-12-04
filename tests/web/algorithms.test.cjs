@@ -107,8 +107,12 @@ test('pipeline can be disabled, ordered, and does not mutate input', () => {
   assert.ok(result.data.some((value, index) => index % 4 !== 3 && value !== image.data[index]));
 });
 
-test('13 palettes are available and no effect is an alias', () => {
-  assert.equal(Object.keys(A.palettes).length, 13);
+test('28 palettes are available and no effect is an alias', () => {
+  // 13 палитр было до 2.5.0; в 2.5 добавлены 15 тематических наборов
+  // (портативные консоли, аркада и неон, плёнка и ризо, монохром, земля,
+  // экспериментальные). Число берём из реестра, но фиксируем нижнюю границу:
+  // «палитры пропали» — это регрессия, её должен ловить тест.
+  assert.equal(Object.keys(A.palettes).length, 28);
   assert.equal(new Set(A.effectIds).size, A.effectIds.length);
   for (const id of A.effectIds) {
     assert.equal(typeof A.effects[id].apply, 'function', id);

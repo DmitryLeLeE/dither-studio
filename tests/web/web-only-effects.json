@@ -1,7 +1,21 @@
 {
  "effects": [
+  "color.curves",
+  "color.gradient_map",
+  "color.hsl",
   "color.levels",
+  "distort.displacement",
+  "distort.lens",
+  "distort.swirl",
+  "halftone.radial",
   "pattern.chars",
-  "pattern.crosshatch"
+  "pattern.crosshatch",
+  "pattern.moire",
+  "print.engraving",
+  "print.ink_bleed",
+  "print.paper",
+  "print.riso_multi",
+  "print.stipple",
+  "print.woodcut"
  ]
 }

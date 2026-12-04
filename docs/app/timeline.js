@@ -31,6 +31,9 @@
    * tracks создавался внутри open() и все кадры терялись при закрытии диалога
    * (пользователь закрывал окно, чтобы поправить эффект, и трек был пуст). */
   const tracks = {};
+  // Последняя выбранная дорожка: без этого после закрытия диалога список
+  // открывался на первом параметре и выглядел как «ключевые кадры пропали».
+  let lastTrackKey = null;
 
   /* Подписи сглаживания: значения (value) остаются машинными, а в списке
    * ключевых кадров пользователь видит русское слово, а не ease_in_out. */
@@ -189,11 +192,18 @@
           paramSel.appendChild(opt);
         });
       });
+      // Возвращаемся на дорожку, которую пользователь редактировал в прошлый
+      // раз: иначе кадры «теряются» из вида, хотя tracks живут в модуле.
+      if (lastTrackKey) {
+        const options = Array.from(paramSel.options).map((opt) => opt.value);
+        if (options.includes(lastTrackKey)) paramSel.value = lastTrackKey;
+      }
       syncKfInput();
     }
 
     function syncKfInput() {
       const key = paramSel.value;
+      if (key) lastTrackKey = key;
       const list = tracks[key] || [];
       kfList.innerHTML = '';
       if (!list.length) {

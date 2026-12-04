@@ -16,7 +16,9 @@
   const ZIP = window.DSZIP;
   const PROJECT = window.DSPROJECT;
   const TINT = window.DS_TINT;
-  const VERSION = '2.0.0';
+  // Версия веб-приложения. Не путать с версией Windows-сборки и пакета
+// ditherstudio: у веба свой релизный цикл (2.5.0 — расширение движка).
+const VERSION = '2.5.0';
   const AUTOSAVE_MS = 30000;
   const MAX_BATCH = 200;
 
@@ -2818,13 +2820,19 @@
     if (!state.sourceBytes) throw new Error('У проекта нет встроенного изображения');
     const thumbnail = await thumbnailBytes();
     const projectName = nameOverride || state.projectName || null;
+    // После трансформации кадра источник в памяти — это новый кадр, а
+    // state.sourceBytes ещё указывает на исходный файл. Спрашиваем у движка
+    // актуальные байты, иначе проект сохранял бы картинку до обрезки.
+    const sourceBytes = APP.sourceBytesForSave
+      ? await APP.sourceBytesForSave()
+      : state.sourceBytes;
     const built = await PROJECT.build({
       pipeline: APP.serializePipeline(),
       tint: state.tint,
       globalMask: APP.serializeGlobalMask(),
       masks: APP.serializeMasks ? APP.serializeMasks() : [],
       maskBindings: APP.maskBindings ? APP.maskBindings() : [],
-      sourceBytes: state.sourceBytes,
+      sourceBytes,
       sourceName: state.sourceName,
       name: projectName,
       workspace: { mat: state.canvasMat || null },

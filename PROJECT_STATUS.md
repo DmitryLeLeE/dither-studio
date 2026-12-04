@@ -23,7 +23,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 35 эффектов, 32 пресета, слои/маски, `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
+| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
 | Приёмка веб-версии | `tools/web_phase6_check.py` — **83/83**, включая реальный деплой GitHub Pages |
 | Скорость веб-версии | 900×600, 3 шага: превью 272 мс, повтор из кэша 20 мс, правка 144 мс, полный рендер 284 мс |
 | GPU | не требуется и не используется |
@@ -48,7 +48,7 @@
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
 | 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 35 (32 общих, 3 только в вебе), паритет параметров |
-| 13 палитр + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
+| Встроенные палитры + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
 | Effect Explorer: миниатюры 32 эффектов, живое превью | Implemented (desktop) | `core/previews.py`, `gui/thumbs.py`, `gui/library.py` | `test_previews.py` (12), `test_gui.py` | Превью — для одного эффекта с дефолтами; в вебе своя библиотека миниатюр (docs/app/thumbs.js) |
@@ -139,10 +139,10 @@
     `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
-    на 35 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
+    на 49 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
     Полный прогон локально не запускался по просьбе; CI дал 640 passed.
 12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
-    codec 20, project 9, parity pass, tint 6. Browser smoke: 35 эффектов,
+    codec 20, project 9, parity pass, tint 6. Browser smoke: 49 эффектов,
     экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 35
     эффектов рендерятся без ошибок; desktop-проект открывается в web, web-проект
     открывается Python `Project.load`; PNG 16-bit/TIFF/BMP/JPEG/WebP проверены

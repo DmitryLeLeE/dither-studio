@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Dither Studio Web — real image-processing algorithms for the browser.
  * This file has no DOM dependencies: the page reads effect metadata from it,
  * and the Web Worker imports it to render previews and full-resolution files.
@@ -19,7 +19,28 @@
     green: ['#001200', '#004400', '#00A000', '#33FF33'],
     gray4: ['#000000', '#555555', '#AAAAAA', '#FFFFFF'],
     gray8: ['#000000', '#242424', '#494949', '#6D6D6D', '#929292', '#B6B6B6', '#DBDBDB', '#FFFFFF'],
-    gray16: ['#000000', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888', '#999999', '#AAAAAA', '#BBBBBB', '#CCCCCC', '#DDDDDD', '#EEEEEE', '#FFFFFF']
+    gray16: ['#000000', '#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888', '#999999', '#AAAAAA', '#BBBBBB', '#CCCCCC', '#DDDDDD', '#EEEEEE', '#FFFFFF'],
+    // --- 2.5: Retro Consoles -------------------------------------------------
+    dmg_pocket: ['#081820', '#346856', '#88C070', '#E0F8D0'],
+    virtual_boy: ['#000000', '#550000', '#AA0000', '#FF0000'],
+    msx: ['#000000', '#3EB849', '#74D07D', '#5955E0', '#B95E51', '#65DBEF', '#DB6559', '#FFFFFF'],
+    apple2: ['#000000', '#DD22DD', '#22DD22', '#FFFFFF', '#FF8800', '#2288FF'],
+    // --- 2.5: Arcade & Neon ---------------------------------------------------
+    arcade_neon: ['#0B0A1B', '#2B1B49', '#FF2E88', '#00E5FF', '#FFE95C', '#7CFFB2', '#FFFFFF'],
+    synthwave: ['#120B2E', '#2B1055', '#7209B7', '#B5179E', '#F72585', '#4CC9F0', '#FEE440'],
+    // --- 2.5: Film & Riso -----------------------------------------------------
+    vintage_film: ['#1A1410', '#3B2C21', '#6E5540', '#A98B63', '#D8C29A', '#F2E5C9'],
+    riso_fluo: ['#0E0E10', '#FF48B0', '#0078BF', '#FFE800', '#00A95C', '#F6F2E8'],
+    riso_muted: ['#141214', '#3E5089', '#C64A6E', '#E2B24A', '#B8C4B0', '#F4EFE6'],
+    // --- 2.5: Monochrome ------------------------------------------------------
+    mono_warm: ['#120E0A', '#3A2E24', '#6F5C48', '#A89478', '#D6C6A8', '#F7EEDC'],
+    mono_cool: ['#0A0F14', '#22303C', '#445A6E', '#7A94A8', '#B9C9D6', '#F0F5F8'],
+    // --- 2.5: Earth -----------------------------------------------------------
+    earth: ['#2A1E14', '#5A3B26', '#8A6B41', '#B39B6B', '#D9C9A3', '#8FA37A', '#4F6B4A', '#EFE6D2'],
+    // --- 2.5: Experimental ----------------------------------------------------
+    muted_pastel: ['#2B2A2E', '#6B6570', '#A88E8E', '#CBB9A8', '#D9D4C7', '#EDE8DE'],
+    magma: ['#05030B', '#2B0F3A', '#6A1B6D', '#B12A62', '#E85D3D', '#F7C548', '#FDF6D8'],
+    acid: ['#0A0F00', '#1F3B00', '#4E7A00', '#A8D400', '#D9FF00', '#F2FFB0']
   };
 
   const PALETTE_LABELS = {
@@ -35,7 +56,28 @@
     green: 'Green CRT',
     gray4: 'Gray 4',
     gray8: 'Gray 8',
-    gray16: 'Gray 16'
+    gray16: 'Gray 16',
+    // --- 2.5: Retro Consoles -------------------------------------------------
+    dmg_pocket: 'Game Boy Pocket',
+    virtual_boy: 'Virtual Boy',
+    msx: 'MSX',
+    apple2: 'Apple II',
+    // --- 2.5: Arcade & Neon ---------------------------------------------------
+    arcade_neon: 'Arcade Neon',
+    synthwave: 'Synthwave',
+    // --- 2.5: Film & Riso -----------------------------------------------------
+    vintage_film: 'Vintage Film',
+    riso_fluo: 'Riso Fluorescent',
+    riso_muted: 'Riso Muted',
+    // --- 2.5: Monochrome ------------------------------------------------------
+    mono_warm: 'Моно тёплая',
+    mono_cool: 'Моно холодная',
+    // --- 2.5: Earth -----------------------------------------------------------
+    earth: 'Земля и природа',
+    // --- 2.5: Experimental ----------------------------------------------------
+    muted_pastel: 'Приглушённая пастель',
+    magma: 'Магма',
+    acid: 'Кислота'
   };
 
   const PALETTE_OPTIONS = Object.keys(PALETTES).map((key) => [key, PALETTE_LABELS[key]]);
@@ -2052,6 +2094,104 @@
     const ellipse = mask.shape === 'ellipse';
     const poly = mask.shape === 'poly' && Array.isArray(mask.points) && mask.points.length >= 3;
     const fadePx = feather * Math.min(width, height) * 0.5;
+    // --- 2.5: линейная, радиальная и растровая маски ----------------------
+    // Все три отдают такой же Float32Array(width*height) с альфой 0..1, как
+    // rect/ellipse/poly, поэтому пайплайн и маски-слои их не различают.
+    // Геометрия читается с самой маски (как у rect), но принимается и вложенный
+    // объект geometry — на случай импорта из проекта новой версии.
+    const geo = mask.geometry && typeof mask.geometry === 'object' ? mask.geometry : mask;
+    if (mask.shape === 'linear') {
+      // Градиент: t — проекция пикселя на вектор p1→p2 (0..1).
+      const x1 = finiteOr(geo.x1, 0);
+      const y1 = finiteOr(geo.y1, 0);
+      const x2 = finiteOr(geo.x2, 1);
+      const y2 = finiteOr(geo.y2, 0);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lengthSq = dx * dx + dy * dy;
+      const rampWidth = Math.max(clamp(finiteOr(mask.feather, 0), 0, 1), 1e-4);
+      const out = new Float32Array(width * height);
+      for (let py = 0; py < height; py += 1) {
+        const ny = (py + 0.5) / height - y1;
+        for (let px = 0; px < width; px += 1) {
+          const nx = (px + 0.5) / width - x1;
+          const t = lengthSq > 1e-9 ? (nx * dx + ny * dy) / lengthSq : 0;
+          const ramp = smoothstep(clamp((t - 0.5 + rampWidth / 2) / rampWidth, 0, 1));
+          out[py * width + px] = invert ? 1 - ramp : ramp;
+        }
+      }
+      return out;
+    }
+    if (mask.shape === 'radial') {
+      // Эллипс с растушёвкой в долях радиуса: внутри 1, снаружи 0.
+      const cx = finiteOr(geo.x, 0.5);
+      const cy = finiteOr(geo.y, 0.5);
+      const rx = Math.max(1e-4, Math.abs(finiteOr(geo.rx, 0.5)));
+      const ry = Math.max(1e-4, Math.abs(finiteOr(geo.ry, finiteOr(geo.rx, 0.5))));
+      const rampWidth = Math.max(clamp(finiteOr(mask.feather, 0), 0, 1), 1e-4);
+      const out = new Float32Array(width * height);
+      for (let py = 0; py < height; py += 1) {
+        const ny = (py + 0.5) / height;
+        for (let px = 0; px < width; px += 1) {
+          const nx = (px + 0.5) / width;
+          const distance = Math.sqrt(((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2);
+          const value = smoothstep(clamp((1 - distance) / rampWidth, 0, 1));
+          out[py * width + px] = invert ? 1 - value : value;
+        }
+      }
+      return out;
+    }
+    if (mask.shape === 'brush') {
+      // Кистевая маска: штрихи-капсулы. Красим max-ом, стираем умножением на
+      // (1 - coverage); обходим только рамку штриха, поэтому цена линейна по
+      // закрашенной площади, а не по кадру.
+      const out = new Float32Array(width * height);
+      const strokes = Array.isArray(geo.strokes) ? geo.strokes : [];
+      const shortSide = Math.max(1, Math.min(width, height));
+      for (const stroke of strokes) {
+        if (!stroke || typeof stroke !== 'object') continue;
+        const nx0 = finiteOr(stroke.x0, NaN);
+        const ny0 = finiteOr(stroke.y0, NaN);
+        const nx1 = finiteOr(stroke.x1, nx0);
+        const ny1 = finiteOr(stroke.y1, ny0);
+        const radius = Math.abs(finiteOr(stroke.r, 0)) * shortSide;
+        if (!Number.isFinite(nx0) || !Number.isFinite(ny0) || !Number.isFinite(nx1) || !Number.isFinite(ny1)) continue;
+        if (!(radius > 0)) continue;
+        const hardness = clamp(finiteOr(stroke.hardness, 1), 0, 1);
+        const erase = Boolean(stroke.erase);
+        const rampWidth = Math.max(1e-3, 1 - hardness);
+        const px0 = clamp(nx0, 0, 1) * width;
+        const py0 = clamp(ny0, 0, 1) * height;
+        const px1 = clamp(nx1, 0, 1) * width;
+        const py1 = clamp(ny1, 0, 1) * height;
+        const vx = px1 - px0;
+        const vy = py1 - py0;
+        const lengthSq = vx * vx + vy * vy;
+        const x0 = Math.max(0, Math.floor(Math.min(px0, px1) - radius));
+        const x1 = Math.min(width - 1, Math.ceil(Math.max(px0, px1) + radius));
+        const y0 = Math.max(0, Math.floor(Math.min(py0, py1) - radius));
+        const y1 = Math.min(height - 1, Math.ceil(Math.max(py0, py1) + radius));
+        for (let py = y0; py <= y1; py += 1) {
+          const sy = py + 0.5 - py0;
+          for (let px = x0; px <= x1; px += 1) {
+            const sx = px + 0.5 - px0;
+            const t = lengthSq > 1e-9 ? clamp((sx * vx + sy * vy) / lengthSq, 0, 1) : 0;
+            const dx = sx - vx * t;
+            const dy = sy - vy * t;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            if (distance >= radius) continue;
+            const coverage = smoothstep(clamp((1 - distance / radius) / rampWidth, 0, 1));
+            const index = py * width + px;
+            if (erase) out[index] *= 1 - coverage;
+            else if (coverage > out[index]) out[index] = coverage;
+          }
+        }
+      }
+      if (invert) {
+        for (let i = 0; i < out.length; i += 1) out[i] = 1 - out[i];
+      }
+      return out;
+    }
     let alpha;
     if (poly) {
       alpha = polygonAlphaField(mask.points, width, height);
@@ -2160,6 +2300,1308 @@
         out[i + 1] = Math.round(a[1] * (1 - fraction) + b[1] * fraction);
         out[i + 2] = Math.round(a[2] * (1 - fraction) + b[2] * fraction);
         out[i + 3] = Math.round(a[3] * (1 - fraction) + b[3] * fraction);
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ---------------------------------------------------------- ядро 2.5 (Web)
+  // Общие помощники новых эффектов «Печать», цветокоррекции и геометрии.
+  // Всё чистое: никакого кэша и состояния между вызовами, только типизированные
+  // массивы, поэтом preview (ctx.scale < 1) и полный рендер дают один и тот же
+  // рисунок.
+  function finiteOr(value, fallback) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : fallback;
+  }
+
+  function lumaPlane(img) {
+    const plane = new Float32Array(img.width * img.height);
+    for (let p = 0, i = 0; p < plane.length; p += 1, i += 4) {
+      plane[p] = luma(img.data[i], img.data[i + 1], img.data[i + 2]);
+    }
+    return plane;
+  }
+
+  function sobelMagnitude(plane, width, height) {
+    const out = new Float32Array(width * height);
+    for (let y = 0; y < height; y += 1) {
+      const rowUp = clamp(y - 1, 0, height - 1) * width;
+      const row = y * width;
+      const rowDown = clamp(y + 1, 0, height - 1) * width;
+      for (let x = 0; x < width; x += 1) {
+        const left = clamp(x - 1, 0, width - 1);
+        const right = clamp(x + 1, 0, width - 1);
+        const gx = (plane[rowUp + right] + 2 * plane[row + right] + plane[rowDown + right])
+          - (plane[rowUp + left] + 2 * plane[row + left] + plane[rowDown + left]);
+        const gy = (plane[rowDown + left] + 2 * plane[rowDown + x] + plane[rowDown + right])
+          - (plane[rowUp + left] + 2 * plane[rowUp + x] + plane[rowUp + right]);
+        out[row + x] = Math.min(1, Math.sqrt(gx * gx + gy * gy));
+      }
+    }
+    return out;
+  }
+
+  // Многооктавный value-noise на редкой сетке: сетка считается один раз, а в
+  // пиксельном цикле остаётся только билинейная выборка. Детерминирован seed-ом.
+  function noiseField(width, height, seed, cell, octaves) {
+    const layers = [];
+    let amplitude = 1;
+    let total = 0;
+    let size = Math.max(1, cell);
+    const count = Math.max(1, Math.round(octaves) || 1);
+    for (let octave = 0; octave < count; octave += 1) {
+      const gw = Math.max(2, Math.ceil(width / size) + 2);
+      const gh = Math.max(2, Math.ceil(height / size) + 2);
+      const grid = new Float32Array(gw * gh);
+      const layerSeed = (Math.round(seed) + octave * 1013) | 0;
+      for (let j = 0; j < gh; j += 1) {
+        for (let i = 0; i < gw; i += 1) grid[j * gw + i] = hash01(i, j, layerSeed);
+      }
+      layers.push({ gw, gh, grid, size, amplitude });
+      total += amplitude;
+      amplitude *= 0.5;
+      size = Math.max(1, size / 2);
+    }
+    const norm = total > 0 ? 1 / total : 0;
+    return function noiseAt(x, y) {
+      let sum = 0;
+      for (let k = 0; k < layers.length; k += 1) {
+        const layer = layers[k];
+        const fx = clamp(x / layer.size, 0, layer.gw - 1.0001);
+        const fy = clamp(y / layer.size, 0, layer.gh - 1.0001);
+        const ix = Math.floor(fx);
+        const iy = Math.floor(fy);
+        const tx = smoothstep(fx - ix);
+        const ty = smoothstep(fy - iy);
+        const top = mix(layer.grid[iy * layer.gw + ix], layer.grid[iy * layer.gw + ix + 1], tx);
+        const bottom = mix(layer.grid[(iy + 1) * layer.gw + ix], layer.grid[(iy + 1) * layer.gw + ix + 1], tx);
+        sum += mix(top, bottom, ty) * layer.amplitude;
+      }
+      return sum * norm;
+    };
+  }
+
+  const WARP_EDGES = new Set(['clamp', 'transparent', 'black', 'mirror']);
+
+  // Поле шума для варпа: считаем редкую сетку и растягиваем её билинейно.
+  // На 1024×1024 это в разы дешевле выборки шума на каждый пиксель, а картина
+  // смещений остаётся гладкой — шаг редкой сетки привязан к размеру ячейки.
+  function fillNoiseField(target, width, height, seed, cell, octaves) {
+    const step = clamp(Math.floor(Math.max(1, cell) / 6), 1, 4);
+    const lowWidth = Math.max(2, Math.ceil(width / step) + 1);
+    const lowHeight = Math.max(2, Math.ceil(height / step) + 1);
+    const noise = noiseField(lowWidth, lowHeight, seed, Math.max(1, cell / step), octaves);
+    const low = new Float32Array(lowWidth * lowHeight);
+    for (let y = 0; y < lowHeight; y += 1) {
+      for (let x = 0; x < lowWidth; x += 1) low[y * lowWidth + x] = noise(x, y);
+    }
+    const maxX = lowWidth - 1.0001;
+    const maxY = lowHeight - 1.0001;
+    for (let y = 0; y < height; y += 1) {
+      const fy = Math.min(maxY, y / step);
+      const iy = Math.floor(fy);
+      const ty = fy - iy;
+      const row0 = iy * lowWidth;
+      const row1 = row0 + lowWidth;
+      for (let x = 0; x < width; x += 1) {
+        const fx = Math.min(maxX, x / step);
+        const ix = Math.floor(fx);
+        const tx = fx - ix;
+        const top = low[row0 + ix] * (1 - tx) + low[row0 + ix + 1] * tx;
+        const bottom = low[row1 + ix] * (1 - tx) + low[row1 + ix + 1] * tx;
+        target[y * width + x] = top * (1 - ty) + bottom * ty;
+      }
+    }
+    return target;
+  }
+
+  function reflectIndex(index, size) {
+    if (size <= 1) return 0;
+    const period = size * 2;
+    let value = index % period;
+    if (value < 0) value += period;
+    return value < size ? value : period - 1 - value;
+  }
+
+  // Билинейная (или ближайшая) выборка с политикой края. Возвращает замыкание,
+  // чтобы в пиксельном цикле не было ни одной аллокации.
+  function makeSampler(img, edge, bilinear) {
+    const width = img.width;
+    const height = img.height;
+    const data = img.data;
+    const mode = WARP_EDGES.has(edge) ? edge : 'clamp';
+    const tap = [0, 0, 0, 0];
+    function tapAt(ix, iy) {
+      let x = ix;
+      let y = iy;
+      if (x < 0 || x >= width || y < 0 || y >= height) {
+        if (mode === 'clamp') {
+          x = clamp(x, 0, width - 1);
+          y = clamp(y, 0, height - 1);
+        } else if (mode === 'mirror') {
+          x = reflectIndex(x, width);
+          y = reflectIndex(y, height);
+        } else if (mode === 'black') {
+          tap[0] = 0; tap[1] = 0; tap[2] = 0; tap[3] = 255;
+          return;
+        } else {
+          tap[0] = 0; tap[1] = 0; tap[2] = 0; tap[3] = 0;
+          return;
+        }
+      }
+      const i = (y * width + x) * 4;
+      tap[0] = data[i];
+      tap[1] = data[i + 1];
+      tap[2] = data[i + 2];
+      tap[3] = data[i + 3];
+    }
+    return function sample(sx, sy, out) {
+      if (!bilinear) {
+        tapAt(Math.floor(sx), Math.floor(sy));
+        out[0] = tap[0]; out[1] = tap[1]; out[2] = tap[2]; out[3] = tap[3];
+        return;
+      }
+      const px = sx - 0.5;
+      const py = sy - 0.5;
+      const ix = Math.floor(px);
+      const iy = Math.floor(py);
+      const fx = px - ix;
+      const fy = py - iy;
+      // Быстрый путь: все четыре опоры внутри кадра — без вызовов и политики края.
+      if (ix >= 0 && iy >= 0 && ix + 1 < width && iy + 1 < height) {
+        const i00 = (iy * width + ix) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + width * 4;
+        const i11 = i01 + 4;
+        const w00 = (1 - fx) * (1 - fy);
+        const w10 = fx * (1 - fy);
+        const w01 = (1 - fx) * fy;
+        const w11 = fx * fy;
+        out[0] = data[i00] * w00 + data[i10] * w10 + data[i01] * w01 + data[i11] * w11;
+        out[1] = data[i00 + 1] * w00 + data[i10 + 1] * w10 + data[i01 + 1] * w01 + data[i11 + 1] * w11;
+        out[2] = data[i00 + 2] * w00 + data[i10 + 2] * w10 + data[i01 + 2] * w01 + data[i11 + 2] * w11;
+        out[3] = data[i00 + 3] * w00 + data[i10 + 3] * w10 + data[i01 + 3] * w01 + data[i11 + 3] * w11;
+        return;
+      }
+      // Медленный путь: край кадра — здесь работает выбранная политика.
+      const cx = clamp(fx, 0, 1);
+      const cy = clamp(fy, 0, 1);
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      let a = 0;
+      for (let oy = 0; oy < 2; oy += 1) {
+        const wy = oy ? cy : 1 - cy;
+        if (wy <= 0) continue;
+        for (let ox = 0; ox < 2; ox += 1) {
+          const weight = (ox ? cx : 1 - cx) * wy;
+          if (weight <= 0) continue;
+          tapAt(ix + ox, iy + oy);
+          r += tap[0] * weight;
+          g += tap[1] * weight;
+          b += tap[2] * weight;
+          a += tap[3] * weight;
+        }
+      }
+      out[0] = r; out[1] = g; out[2] = b; out[3] = a;
+    };
+  }
+
+  // --- градиентная карта ------------------------------------------------------
+  const DEFAULT_GRADIENT = [
+    { pos: 0, color: '#0B0B12' },
+    { pos: 0.5, color: '#B03A5B' },
+    { pos: 1, color: '#F6E7C1' }
+  ];
+  const gradientFallback = () => DEFAULT_GRADIENT.map((stop) => ({ pos: stop.pos, rgb: hexToRgb(stop.color) }));
+
+  function parseGradientStops(value) {
+    let source = value;
+    if (typeof source === 'string') {
+      try { source = JSON.parse(source); } catch (error) { source = null; }
+    }
+    const stops = [];
+    if (Array.isArray(source)) {
+      for (const item of source) {
+        if (!item || typeof item !== 'object') continue;
+        const raw = Number(item.pos != null ? item.pos : item.position);
+        if (!Number.isFinite(raw)) continue;
+        const colour = typeof item.color === 'string' ? item.color : (typeof item.hex === 'string' ? item.hex : null);
+        if (!colour) continue;
+        stops.push({ pos: clamp(raw, 0, 1), rgb: hexToRgb(colour) });
+      }
+    }
+    if (stops.length < 2) return gradientFallback();
+    stops.sort((a, b) => a.pos - b.pos);
+    const unique = [];
+    for (const stop of stops) {
+      if (unique.length && Math.abs(unique[unique.length - 1].pos - stop.pos) < 1e-6) {
+        unique[unique.length - 1] = stop;
+        continue;
+      }
+      unique.push(stop);
+    }
+    return unique.length >= 2 ? unique : gradientFallback();
+  }
+
+  function buildGradientLut(stops, smooth) {
+    const lut = new Float32Array(256 * 3);
+    let segment = 0;
+    for (let i = 0; i < 256; i += 1) {
+      const t = i / 255;
+      while (segment + 2 < stops.length && t > stops[segment + 1].pos) segment += 1;
+      const a = stops[segment];
+      const b = stops[Math.min(segment + 1, stops.length - 1)];
+      const span = Math.max(1e-6, b.pos - a.pos);
+      let k = clamp((t - a.pos) / span, 0, 1);
+      if (smooth) k = smoothstep(k);
+      lut[i * 3] = mix(a.rgb[0], b.rgb[0], k);
+      lut[i * 3 + 1] = mix(a.rgb[1], b.rgb[1], k);
+      lut[i * 3 + 2] = mix(a.rgb[2], b.rgb[2], k);
+    }
+    return lut;
+  }
+
+  // --- кривые ----------------------------------------------------------------
+  const IDENTITY_CURVE = () => [[0, 0], [1, 1]];
+
+  function parseCurvePoints(value) {
+    let source = value;
+    if (typeof source === 'string') {
+      try { source = JSON.parse(source); } catch (error) { source = null; }
+    }
+    const points = [];
+    if (Array.isArray(source)) {
+      for (const point of source) {
+        let x = NaN;
+        let y = NaN;
+        if (Array.isArray(point) && point.length >= 2) {
+          x = Number(point[0]);
+          y = Number(point[1]);
+        } else if (point && typeof point === 'object') {
+          x = Number(point.x != null ? point.x : point[0]);
+          y = Number(point.y != null ? point.y : point[1]);
+        }
+        if (Number.isFinite(x) && Number.isFinite(y)) points.push([clamp(x, 0, 1), clamp(y, 0, 1)]);
+      }
+    }
+    if (!points.length) return IDENTITY_CURVE();
+    points.sort((a, b) => a[0] - b[0]);
+    const unique = [];
+    for (const point of points) {
+      if (unique.length && Math.abs(unique[unique.length - 1][0] - point[0]) < 1e-6) {
+        unique[unique.length - 1] = point;
+        continue;
+      }
+      unique.push(point);
+    }
+    if (unique.length < 2) {
+      const only = unique[0];
+      unique.length = 0;
+      unique.push([0, only[1]], [1, only[1]]);
+      return unique;
+    }
+    if (unique[0][0] > 1e-6) unique.unshift([0, unique[0][1]]);
+    const last = unique[unique.length - 1];
+    if (last[0] < 1 - 1e-6) unique.push([1, last[1]]);
+    return unique;
+  }
+
+  // Fritsch–Carlson: монотонные наклоны, поэтому кривая не выходит за пределы
+  // соседних опорных точек (никакого звона и перелёта).
+  function buildCurveLut(points, interpolation) {
+    const lut = new Float32Array(256);
+    const n = points.length;
+    if (n < 2) {
+      for (let i = 0; i < 256; i += 1) lut[i] = i / 255;
+      return lut;
+    }
+    if (interpolation === 'linear') {
+      for (let i = 0; i < 256; i += 1) {
+        const x = i / 255;
+        let k = 0;
+        while (k + 2 < n && x > points[k + 1][0]) k += 1;
+        const span = Math.max(1e-9, points[k + 1][0] - points[k][0]);
+        const t = clamp((x - points[k][0]) / span, 0, 1);
+        lut[i] = clamp(mix(points[k][1], points[k + 1][1], t), 0, 1);
+      }
+      return lut;
+    }
+    const delta = new Float32Array(n - 1);
+    const slope = new Float32Array(n);
+    for (let i = 0; i < n - 1; i += 1) {
+      delta[i] = (points[i + 1][1] - points[i][1]) / Math.max(1e-9, points[i + 1][0] - points[i][0]);
+    }
+    slope[0] = delta[0];
+    slope[n - 1] = delta[n - 2];
+    for (let i = 1; i < n - 1; i += 1) slope[i] = (delta[i - 1] + delta[i]) / 2;
+    for (let i = 0; i < n - 1; i += 1) {
+      if (Math.abs(delta[i]) < 1e-9) {
+        slope[i] = 0;
+        slope[i + 1] = 0;
+        continue;
+      }
+      const a = slope[i] / delta[i];
+      const b = slope[i + 1] / delta[i];
+      const magnitude = a * a + b * b;
+      if (magnitude > 9) {
+        const scale = 3 / Math.sqrt(magnitude);
+        slope[i] = scale * a * delta[i];
+        slope[i + 1] = scale * b * delta[i];
+      }
+    }
+    for (let i = 0; i < 256; i += 1) {
+      const x = i / 255;
+      let k = 0;
+      while (k + 2 < n && x > points[k + 1][0]) k += 1;
+      const x0 = points[k][0];
+      const y0 = points[k][1];
+      const x1 = points[k + 1][0];
+      const y1 = points[k + 1][1];
+      const h = Math.max(1e-9, x1 - x0);
+      const t = clamp((x - x0) / h, 0, 1);
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const value = (2 * t3 - 3 * t2 + 1) * y0
+        + (t3 - 2 * t2 + t) * h * slope[k]
+        + (-2 * t3 + 3 * t2) * y1
+        + (t3 - t2) * h * slope[k + 1];
+      lut[i] = clamp(value, 0, 1);
+    }
+    return lut;
+  }
+
+  function curvesLuts(curve, interpolation) {
+    const master = buildCurveLut(parseCurvePoints(curve.rgb), interpolation);
+    const channels = [];
+    for (const key of ['r', 'g', 'b']) {
+      const own = buildCurveLut(parseCurvePoints(curve[key]), interpolation);
+      const combined = new Uint8Array(256);
+      for (let i = 0; i < 256; i += 1) {
+        const afterMaster = clamp(Math.round(clamp(master[i], 0, 1) * 255), 0, 255);
+        combined[i] = clamp(Math.round(clamp(own[afterMaster], 0, 1) * 255), 0, 255);
+      }
+      channels.push(combined);
+    }
+    return channels;
+  }
+
+  // --- HSL ------------------------------------------------------------------
+  function rgbToHsl(r, g, b, out) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    let h = 0;
+    let s = 0;
+    if (max !== min) {
+      const d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === rn) h = ((gn - bn) / d + (gn < bn ? 6 : 0)) / 6;
+      else if (max === gn) h = ((bn - rn) / d + 2) / 6;
+      else h = ((rn - gn) / d + 4) / 6;
+    }
+    out[0] = h * 360;
+    out[1] = clamp(s, 0, 1);
+    out[2] = clamp(l, 0, 1);
+  }
+
+  function hslToRgb(h, s, l, out) {
+    const hue = ((h % 360) + 360) % 360 / 360;
+    const sat = clamp(s, 0, 1);
+    const lig = clamp(l, 0, 1);
+    if (sat <= 0) {
+      const grey = lig * 255;
+      out[0] = grey; out[1] = grey; out[2] = grey;
+      return out;
+    }
+    const q = lig < 0.5 ? lig * (1 + sat) : lig + sat - lig * sat;
+    const p = 2 * lig - q;
+    for (let c = 0; c < 3; c += 1) {
+      let t = hue + (c === 0 ? 1 / 3 : c === 1 ? 0 : -1 / 3);
+      if (t < 0) t += 1;
+      if (t > 1) t -= 1;
+      let value;
+      if (t < 1 / 6) value = p + (q - p) * 6 * t;
+      else if (t < 0.5) value = q;
+      else if (t < 2 / 3) value = p + (q - p) * (2 / 3 - t) * 6;
+      else value = p;
+      out[c] = clamp(value, 0, 1) * 255;
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- Печать: точка
+  // Стипплинг: сетка кандидатов, тон берётся с размытой копии, размер и
+  // вероятность точки растут с темнотой; минимальный шаг задаёт ячейка.
+  function stipple(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#111111');
+    const paper = hexToRgb(params.paper || '#F6F1E6');
+    const invert = Boolean(params.invert);
+    const cell = Math.max(1, finiteOr(params.spacing, 4) * scale);
+    const dotHalf = Math.max(0.3, finiteOr(params.dot_size, 2.2) * scale * 0.5);
+    const density = clamp(finiteOr(params.density, 0.55), 0, 1);
+    const threshold = clamp(finiteOr(params.threshold, 0.5), 0, 1);
+    const contrast = clamp(finiteOr(params.contrast, 0.2), -1, 1);
+    const randomness = clamp(finiteOr(params.randomness, 0.35), 0, 1);
+    const shape = params.dot_shape || 'round';
+    const distribution = params.distribution || 'jitter';
+    const random = makeRng(Math.round(finiteOr(params.seed, 7)));
+    const tonePlane = boxBlurPlane(lumaPlane(img), width, height, Math.max(1, Math.round(cell * 0.75)));
+    const cols = Math.max(1, Math.ceil(width / cell));
+    const rows = Math.max(1, Math.ceil(height / cell));
+    const attempts = distribution === 'poisson' ? 2 : 1;
+    const capacity = cols * rows * attempts;
+    const dotX = new Float32Array(capacity);
+    const dotY = new Float32Array(capacity);
+    const dotR = new Float32Array(capacity);
+    const next = new Int32Array(capacity).fill(-1);
+    const heads = new Int32Array(cols * rows).fill(-1);
+    const minDistance = Math.max(0.8, cell * (1.02 - randomness * 0.45));
+    const jitterRange = distribution === 'grid' ? 0 : cell * randomness * 0.6;
+    let count = 0;
+
+    for (let gy = 0; gy < rows; gy += 1) {
+      for (let gx = 0; gx < cols; gx += 1) {
+        const centreX = clamp(Math.floor((gx + 0.5) * cell), 0, width - 1);
+        const centreY = clamp(Math.floor((gy + 0.5) * cell), 0, height - 1);
+        let tone = 1 - tonePlane[centreY * width + centreX];
+        tone = clamp(tone - (0.5 - threshold), 0, 1);
+        tone = clamp((tone - 0.5) * (1 + contrast * 1.5) + 0.5, 0, 1);
+        if (invert) tone = 1 - tone;
+        const root = Math.sqrt(tone);
+        const radius = Math.min(cell * 0.85, Math.max(cell * 0.46 * root, dotHalf * (0.4 + 0.6 * root)));
+        const accept = clamp((0.1 + 0.9 * tone) * (0.25 + 1.35 * density), 0, 1);
+        for (let attempt = 0; attempt < attempts; attempt += 1) {
+          const roll = random();
+          if (roll > accept || radius <= 0.05) continue;
+          const px = (gx + 0.5) * cell + (random() - 0.5) * jitterRange;
+          const py = (gy + 0.5) * cell + (random() - 0.5) * jitterRange;
+          const bx = clamp(Math.floor(px / cell), 0, cols - 1);
+          const by = clamp(Math.floor(py / cell), 0, rows - 1);
+          let tooClose = false;
+          if (distribution === 'poisson') {
+            for (let oy = -1; oy <= 1 && !tooClose; oy += 1) {
+              for (let ox = -1; ox <= 1 && !tooClose; ox += 1) {
+                const nx = bx + ox;
+                const ny = by + oy;
+                if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+                let index = heads[ny * cols + nx];
+                while (index !== -1) {
+                  const ddx = dotX[index] - px;
+                  const ddy = dotY[index] - py;
+                  if (ddx * ddx + ddy * ddy < minDistance * minDistance) {
+                    tooClose = true;
+                    break;
+                  }
+                  index = next[index];
+                }
+              }
+            }
+          }
+          if (tooClose) continue;
+          dotX[count] = px;
+          dotY[count] = py;
+          dotR[count] = radius;
+          next[count] = heads[by * cols + bx];
+          heads[by * cols + bx] = count;
+          count += 1;
+        }
+      }
+    }
+
+    const coverage = new Float32Array(width * height);
+    for (let d = 0; d < count; d += 1) {
+      const dx0 = dotX[d];
+      const dy0 = dotY[d];
+      const radius = dotR[d];
+      const pad = radius + 1;
+      const x0 = Math.max(0, Math.floor(dx0 - pad));
+      const x1 = Math.min(width - 1, Math.ceil(dx0 + pad));
+      const y0 = Math.max(0, Math.floor(dy0 - pad));
+      const y1 = Math.min(height - 1, Math.ceil(dy0 + pad));
+      for (let y = y0; y <= y1; y += 1) {
+        const py = y + 0.5 - dy0;
+        for (let x = x0; x <= x1; x += 1) {
+          const px = x + 0.5 - dx0;
+          const distance = Math.sqrt(px * px + py * py);
+          let value;
+          if (shape === 'square') value = clamp(radius + 0.5 - Math.max(Math.abs(px), Math.abs(py)), 0, 1);
+          else if (shape === 'diamond') value = clamp(radius + 0.7 - (Math.abs(px) + Math.abs(py)), 0, 1);
+          else if (shape === 'ring') value = clamp(radius + 0.5 - distance, 0, 1) * clamp(distance - radius * 0.55 + 0.5, 0, 1);
+          else value = clamp(radius + 0.5 - distance, 0, 1);
+          const p = y * width + x;
+          if (value > coverage[p]) coverage[p] = value;
+        }
+      }
+    }
+
+    for (let p = 0, i = 0; p < coverage.length; p += 1, i += 4) {
+      const amount = coverage[p];
+      out[i] = paper[0] + (ink[0] - paper[0]) * amount;
+      out[i + 1] = paper[1] + (ink[1] - paper[1]) * amount;
+      out[i + 2] = paper[2] + (ink[2] - paper[2]) * amount;
+      out[i + 3] = img.data[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  // ----------------------------------------------------------- Печать: ксилография
+  // Направленные стамесочные штрихи: пилообразный рельеф вдоль line_angle с
+  // низкочастотным гулянием, кромка рвётся по Sobel, текстура выкрашивает краску.
+  function woodcut(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#1A1614');
+    const paper = hexToRgb(params.paper || '#F3EDE0');
+    const invert = Boolean(params.invert);
+    const threshold = clamp(finiteOr(params.threshold, 0.5), 0, 1);
+    const contrast = clamp(finiteOr(params.contrast, 0.3), -1, 1);
+    const inkDensity = clamp(finiteOr(params.ink_density, 0.7), 0, 1);
+    const angle = finiteOr(params.line_angle, 45) * Math.PI / 180;
+    const spacing = Math.max(1.5, finiteOr(params.line_spacing, 6) * scale);
+    const edgeStrength = clamp(finiteOr(params.edge_strength, 0.5), 0, 1);
+    const texture = clamp(finiteOr(params.texture, 0.35), 0, 1);
+    const seed = Math.round(finiteOr(params.seed, 3));
+    // Гуляние стамески — низкочастотное (одна октава), выкрашивание — пиксельный
+    // хеш: обе выборки дешёвые, поэтому эффект остаётся в бюджете 1024×1024.
+    const wobble = noiseField(width, height, seed, Math.max(2, spacing * 5), 1);
+    const lumaField = lumaPlane(img);
+    const edges = sobelMagnitude(lumaField, width, height);
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const step = 1 / spacing;
+    const toneOffset = (1 - threshold) * 0.6;
+    const span = Math.max(0.18, threshold * 0.9);
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        let tone = clamp(1 - lumaField[p], 0, 1);
+        tone = clamp((tone - 0.5) * (1 + contrast * 2) + 0.5, 0, 1);
+        if (invert) tone = 1 - tone;
+        const tone2 = smoothstep(clamp((tone - toneOffset) / span, 0, 1));
+        const phase = (x * cos + y * sin) * step + (wobble(x, y) - 0.5) * 0.55;
+        const saw = phase - Math.floor(phase);
+        const relief = Math.abs(saw - 0.5) * 2;
+        const width2 = (0.08 + 0.92 * tone2) * (0.6 + 0.4 * inkDensity);
+        let stroke = clamp((width2 - relief) * 3.4, 0, 1);
+        stroke = clamp(stroke - edges[p] * edgeStrength * 0.4, 0, 1);
+        const drop = clamp((hash01(x, y, seed) - 0.35) / 0.65, 0, 1);
+        stroke = clamp(stroke * (1 - texture * 0.5 * (1 - drop)), 0, 1);
+        const i = p * 4;
+        out[i] = paper[0] + (ink[0] - paper[0]) * stroke;
+        out[i + 1] = paper[1] + (ink[1] - paper[1]) * stroke;
+        out[i + 2] = paper[2] + (ink[2] - paper[2]) * stroke;
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------------- Печать: гравировка
+  // Штрих непрерывно толще там, где темнее; второе семейство линий включается
+  // только в тенях; «burin»-шероховатость добавляет шум к расстоянию до линии.
+  function engraving(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#141414');
+    const paper = hexToRgb(params.paper || '#FBF6EC');
+    const density = clamp(finiteOr(params.line_density, 12), 1, 400);
+    const spacing = Math.max(1.5, (120 / density) * scale);
+    const angle1 = finiteOr(params.angle_primary, 45) * Math.PI / 180;
+    const angle2 = finiteOr(params.angle_secondary, 135) * Math.PI / 180;
+    const crosshatch = clamp(finiteOr(params.crosshatch, 0.35), 0, 1);
+    const strokeWidth = clamp(finiteOr(params.stroke_width, 1.2), 0.05, 12);
+    const contrast = clamp(finiteOr(params.contrast, 0.25), -1, 1);
+    const threshold = clamp(finiteOr(params.threshold, 0.55), 0, 1);
+    const texture = clamp(finiteOr(params.texture, 0.2), 0, 1);
+    const direction = params.direction || 'luminance';
+    const lumaField = lumaPlane(img);
+    const cos1 = Math.cos(angle1);
+    const sin1 = Math.sin(angle1);
+    const cos2 = Math.cos(angle2);
+    const sin2 = Math.sin(angle2);
+    const gain = clamp(strokeWidth / 1.2, 0.2, 6);
+    const centreX = width * 0.5;
+    const centreY = height * 0.5;
+    const toneOffset = (1 - threshold) * 0.6;
+    const span = Math.max(0.22, threshold * 0.8);
+    const half = spacing * 0.5;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        let tone = clamp(1 - lumaField[p], 0, 1);
+        tone = clamp((tone - 0.5) * (1 + contrast * 1.8) + 0.5, 0, 1);
+        if (direction === 'reverse') tone = 1 - tone;
+        const tone2 = smoothstep(clamp((tone - toneOffset) / span, 0, 1));
+        const wobble = (hash01(x, y, 17) - 0.5) * texture * 3.2;
+        // 5% волосяная линия остаётся и в самых светлых местах: доска процарапана
+        // по всей площади, поэтому «дыр» без штриха в гравюре не бывает.
+        const halfWidth = half * clamp(0.05 + tone2 * gain, 0, 1.02);
+        let distance1;
+        if (direction === 'radial') {
+          const dx = x + 0.5 - centreX;
+          const dy = y + 0.5 - centreY;
+          const radius = Math.sqrt(dx * dx + dy * dy);
+          const spokes = Math.max(6, (2 * Math.PI * radius) / spacing);
+          const u = (Math.atan2(dy, dx) / (2 * Math.PI)) * spokes;
+          distance1 = Math.abs(u - Math.round(u)) * spacing;
+        } else {
+          const u = (x * cos1 + y * sin1) / spacing;
+          distance1 = Math.abs(u - Math.round(u)) * spacing;
+        }
+        const cover1 = clamp(halfWidth - distance1 + wobble + 0.5, 0, 1);
+        const weight = crosshatch * clamp((tone2 - 0.3) / 0.7, 0, 1);
+        let cover2 = 0;
+        if (weight > 0.01) {
+          const u2 = (x * cos2 + y * sin2) / spacing + 0.37;
+          const distance2 = Math.abs(u2 - Math.round(u2)) * spacing;
+          const half2 = half * clamp(tone2 * gain * weight, 0, 1);
+          cover2 = clamp(half2 - distance2 + wobble + 0.5, 0, 1);
+        }
+        const cover = clamp(1 - (1 - cover1) * (1 - cover2 * 0.9), 0, 1);
+        const i = p * 4;
+        out[i] = paper[0] + (ink[0] - paper[0]) * cover;
+        out[i + 1] = paper[1] + (ink[1] - paper[1]) * cover;
+        out[i + 2] = paper[2] + (ink[2] - paper[2]) * cover;
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------- Растр: радиальный
+  // Полярная решётка: кольца на radius*frequency, точки по кольцу с шагом,
+  // равным радиальному, поэтому точки круглые; radial_strength сводит решётку
+  // к чистым кольцам.
+  function halftoneRadial(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const ink = hexToRgb(params.ink || '#111111');
+    const paper = hexToRgb(params.paper || '#F7F4EC');
+    const invert = Boolean(params.invert);
+    const cx = clamp(finiteOr(params.center_x, 0.5), 0, 1) * width;
+    const cy = clamp(finiteOr(params.center_y, 0.5), 0, 1) * height;
+    const frequency = Math.max(0.5, finiteOr(params.frequency, 16));
+    const rotation = finiteOr(params.rotation, 0) * Math.PI / 180;
+    const radialStrength = clamp(finiteOr(params.radial_strength, 1), 0, 1);
+    const shape = params.dot_shape || 'round';
+    const contrast = clamp(finiteOr(params.contrast, 0), -1, 1);
+    const dotScale = clamp(finiteOr(params.dot_size, 1), 0.05, 6);
+    const ref = Math.max(1, 0.5 * Math.min(width, height));
+    const cellPx = ref / frequency;
+    const angularWeight = 0.45 + 0.55 * (1 - radialStrength);
+    const tonePlane = boxBlurPlane(lumaPlane(img), width, height, Math.max(1, Math.round(cellPx * 0.4)));
+    const twoPi = Math.PI * 2;
+
+    for (let y = 0; y < height; y += 1) {
+      const dy = y + 0.5 - cy;
+      for (let x = 0; x < width; x += 1) {
+        const dx = x + 0.5 - cx;
+        const radius = Math.sqrt(dx * dx + dy * dy) / ref;
+        let angle = Math.atan2(dy, dx) - rotation;
+        if (angle < 0) angle += twoPi;
+        const radialPhase = radius * frequency;
+        const ring = Math.round(radialPhase);
+        const radialFrac = radialPhase - ring;
+        const cells = Math.max(3, Math.round(twoPi * radius * frequency));
+        const stagger = (Math.abs(ring) % 2) ? 0.5 : 0;
+        const angularPhase = (angle / twoPi) * cells + stagger;
+        const angularFrac = angularPhase - Math.round(angularPhase);
+        const angular = angularFrac * angularWeight;
+        const distance = Math.sqrt(radialFrac * radialFrac + angular * angular);
+        const p = y * width + x;
+        let tone = clamp(1 - tonePlane[p], 0, 1);
+        tone = clamp((tone - 0.5) * (1 + contrast * 1.5) + 0.5, 0, 1);
+        if (invert) tone = 1 - tone;
+        const dotRadius = 0.62 * dotScale * Math.sqrt(tone);
+        let cover;
+        if (shape === 'square') {
+          cover = clamp((dotRadius - Math.max(Math.abs(radialFrac), Math.abs(angular))) * cellPx + 0.5, 0, 1);
+        } else if (shape === 'diamond') {
+          cover = clamp((dotRadius - (Math.abs(radialFrac) + Math.abs(angular)) * 0.72) * cellPx + 0.5, 0, 1);
+        } else if (shape === 'line') {
+          cover = clamp((dotRadius - Math.abs(radialFrac)) * cellPx + 0.5, 0, 1);
+        } else {
+          cover = clamp((dotRadius - distance) * cellPx + 0.5, 0, 1);
+        }
+        const i = p * 4;
+        out[i] = paper[0] + (ink[0] - paper[0]) * cover;
+        out[i + 1] = paper[1] + (ink[1] - paper[1]) * cover;
+        out[i + 2] = paper[2] + (ink[2] - paper[2]) * cover;
+        out[i + 3] = img.data[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------- Печать: многокрасочная ризо
+  // Каждая краска — свой растр со своим углом, частотой и сдвигом приводки;
+  // плотность берётся из субтрактивного разделения CMY(+K).
+  function risoMulti(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const channels = Math.round(clamp(finiteOr(params.channels, 3), 2, 4));
+    const cell = Math.max(2, finiteOr(params.frequency, 8) * scale);
+    const density = clamp(finiteOr(params.ink_density, 0.85), 0, 1);
+    const regX = finiteOr(params.registration_x, 1) * scale;
+    const regY = finiteOr(params.registration_y, 0.6) * scale;
+    const paper = hexToRgb(params.paper || '#F7F2E7');
+    const grain = clamp(finiteOr(params.grain, 0.2), 0, 1);
+    const seed = Math.round(finiteOr(params.seed, 11));
+    const inkKeys = ['ink1', 'ink2', 'ink3', 'ink4'];
+    const angleKeys = ['angle1', 'angle2', 'angle3', 'angle4'];
+    const fallbackInks = ['#FF48B0', '#0078BF', '#FFE800', '#1A1A1A'];
+    const cos = new Float32Array(4);
+    const sin = new Float32Array(4);
+    const inkScale = new Float32Array(12);
+    for (let channel = 0; channel < 4; channel += 1) {
+      const angle = finiteOr(params[angleKeys[channel]], 0) * Math.PI / 180;
+      cos[channel] = Math.cos(angle);
+      sin[channel] = Math.sin(angle);
+      const rgb = hexToRgb(params[inkKeys[channel]] || fallbackInks[channel]);
+      inkScale[channel * 3] = 1 - rgb[0] / 255;
+      inkScale[channel * 3 + 1] = 1 - rgb[1] / 255;
+      inkScale[channel * 3 + 2] = 1 - rgb[2] / 255;
+    }
+    const source = img.data;
+    const tone = new Float32Array(4);
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const c = 1 - source[i] / 255;
+        const m = 1 - source[i + 1] / 255;
+        const yellow = 1 - source[i + 2] / 255;
+        const black = Math.min(c, m, yellow);
+        if (channels === 2) {
+          tone[0] = Math.max(c, m, yellow);
+          tone[1] = black;
+        } else if (channels === 3) {
+          tone[0] = c;
+          tone[1] = m;
+          tone[2] = yellow;
+        } else {
+          tone[0] = c;
+          tone[1] = m;
+          tone[2] = yellow;
+          tone[3] = black;
+        }
+        let r = paper[0];
+        let g = paper[1];
+        let b = paper[2];
+        for (let channel = 0; channel < channels; channel += 1) {
+          const amount = tone[channel];
+          if (amount <= 0.002) continue;
+          const ox = regX * channel;
+          const oy = regY * channel;
+          const u = ((x + ox) * cos[channel] + (y + oy) * sin[channel]) / cell;
+          const v = (-(x + ox) * sin[channel] + (y + oy) * cos[channel]) / cell;
+          const du = u - Math.floor(u) - 0.5;
+          const dv = v - Math.floor(v) - 0.5;
+          const distance = Math.sqrt(du * du + dv * dv);
+          const radius = Math.sqrt(clamp(amount * density, 0, 1)) * 0.72;
+          const cover = clamp((radius - distance) * cell + 0.5, 0, 1);
+          if (cover <= 0) continue;
+          r *= 1 - cover * inkScale[channel * 3];
+          g *= 1 - cover * inkScale[channel * 3 + 1];
+          b *= 1 - cover * inkScale[channel * 3 + 2];
+        }
+        const speck = (hash01(x, y, seed) - 0.5) * grain * 26;
+        out[i] = clamp(r + speck, 0, 255);
+        out[i + 1] = clamp(g + speck, 0, 255);
+        out[i + 2] = clamp(b + speck, 0, 255);
+        out[i + 3] = source[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------------------ Узор: мурэ
+  // Две синусоиды по повёрнутым осям, интерференция умножается на яркость.
+  function moire(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    const angleA = finiteOr(params.angle_a, 30) * Math.PI / 180;
+    const angleB = finiteOr(params.angle_b, 34) * Math.PI / 180;
+    const freqA = Math.max(0.5, finiteOr(params.frequency_a, 14));
+    const freqB = Math.max(0.5, finiteOr(params.frequency_b, 15));
+    const zoom = clamp(finiteOr(params.scale, 1), 0.05, 8);
+    const periodA = Math.max(2, (500 / freqA) * scale * zoom);
+    const periodB = Math.max(2, (500 / freqB) * scale * zoom);
+    const phase = (((finiteOr(params.phase, 0) % 360) + 360) % 360) * Math.PI / 180;
+    const contrast = clamp(finiteOr(params.contrast, 0.6), 0, 1);
+    const amplitude = clamp(finiteOr(params.amplitude, 0.7), 0, 1);
+    const mode = params.blend || 'multiply';
+    const cosA = Math.cos(angleA);
+    const sinA = Math.sin(angleA);
+    const cosB = Math.cos(angleB);
+    const sinB = Math.sin(angleB);
+    const kA = (Math.PI * 2) / periodA;
+    const kB = (Math.PI * 2) / periodB;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const a = 0.5 + 0.5 * Math.sin((x * cosA + y * sinA) * kA);
+        const b = 0.5 + 0.5 * Math.sin((x * cosB + y * sinB) * kB + phase);
+        let field = blendValue(a, b, mode);
+        field = clamp((field - 0.5) * (1 + contrast * 1.5) + 0.5, 0, 1);
+        const factor = 1 - amplitude + 2 * amplitude * field;
+        const i = (y * width + x) * 4;
+        out[i] = clamp(source[i] * factor, 0, 255);
+        out[i + 1] = clamp(source[i + 1] * factor, 0, 255);
+        out[i + 2] = clamp(source[i + 2] * factor, 0, 255);
+        out[i + 3] = source[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------------ Печать: фактура
+  // Многооктавные волокна вдоль seeded-направления, мелкое зерно, пятна и
+  // общий тон листа; накладывается умножением, сила ограничивает вклад.
+  function paperTexture(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    const fibreScale = clamp(finiteOr(params.fiber_scale, 2), 0.1, 32);
+    const grain = clamp(finiteOr(params.grain, 0.35), 0, 1);
+    const roughness = clamp(finiteOr(params.roughness, 0.4), 0, 1);
+    const stains = clamp(finiteOr(params.stains, 0.15), 0, 1);
+    const contrast = clamp(finiteOr(params.contrast, 0), -1, 1);
+    const brightness = clamp(finiteOr(params.brightness, 0.04), -0.5, 0.5);
+    const colour = hexToRgb(params.color || '#EFE6D3');
+    const seed = Math.round(finiteOr(params.seed, 5));
+    const strength = clamp(finiteOr(params.strength, 0.6), 0, 1);
+    if (strength <= 0) return clone(img);
+    const direction = makeRng(seed)() * Math.PI;
+    const cos = Math.cos(direction);
+    const sin = Math.sin(direction);
+    const fibreCell = Math.max(1, fibreScale * scale * 2.4);
+    const fibre = noiseField(width, height, seed, fibreCell, 2);
+    // Пятна — низкая частота: считаем редкую сетку и растягиваем билинейно.
+    const blotches = fillNoiseField(
+      new Float32Array(width * height), width, height, seed + 313,
+      Math.max(6, Math.min(width, height) * 0.12), 2
+    );
+    const tintR = colour[0] / 255;
+    const tintG = colour[1] / 255;
+    const tintB = colour[2] / 255;
+
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const fibreValue = fibre(x * cos + y * sin, (-x * sin + y * cos) * 5.5);
+        const blotch = blotches[y * width + x];
+        const speck = hash01(x, y, seed);
+        let shade = 1
+          + (fibreValue - 0.5) * (0.22 + roughness * 0.35)
+          + (blotch - 0.55) * stains * 0.5
+          + (speck - 0.5) * grain * 0.24
+          + brightness;
+        shade = clamp(1 + (shade - 1) * (1 + contrast * 1.5), 0.2, 1.7);
+        out[i] = clamp(source[i] * mix(1, tintR * shade, strength), 0, 255);
+        out[i + 1] = clamp(source[i + 1] * mix(1, tintG * shade, strength), 0, 255);
+        out[i + 2] = clamp(source[i + 2] * mix(1, tintB * shade, strength), 0, 255);
+        out[i + 3] = source[i + 3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // --------------------------------------------------------- Печать: растекание
+  // Граница краски/бумаги по Sobel, наружу — дистанционное затухание (chamfer),
+  // рваный край от волокон бумаги, мягкий размытый слой только у растекания.
+  function inkBleed(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    const spread = Math.max(0.5, clamp(finiteOr(params.spread, 3), 0, 40) * scale);
+    const amount = clamp(finiteOr(params.amount, 0.5), 0, 1);
+    const threshold = clamp(finiteOr(params.threshold, 0.5), 0, 1);
+    const edgeSoftness = clamp(finiteOr(params.edge_softness, 0.5), 0, 1);
+    const absorption = clamp(finiteOr(params.absorption, 0.4), 0, 1);
+    const texture = clamp(finiteOr(params.texture, 0.3), 0, 1);
+    const blur = Math.max(0, finiteOr(params.blur, 1) * scale);
+    const seed = Math.round(finiteOr(params.seed, 9));
+    const total = width * height;
+    const lumaField = lumaPlane(img);
+    const inkPlane = new Float32Array(total);
+    const edgeWidth = Math.max(0.02, 0.5 * (0.15 + edgeSoftness));
+    for (let p = 0; p < total; p += 1) {
+      const dark = 1 - lumaField[p];
+      inkPlane[p] = smoothstep(clamp((dark - (1 - threshold)) / edgeWidth + 0.5, 0, 1));
+    }
+    const inkEdges = sobelMagnitude(inkPlane, width, height);
+    const distance = new Float32Array(total).fill(1e6);
+    // Затравка только по тёмным кромкам: плавный градиент неба тоже даёт
+    // заметную кромку по Собелю, и растекание от неё рисовало поперечную
+    // тёмную полосу через весь кадр.
+    for (let p = 0; p < total; p += 1) {
+      if (inkEdges[p] > 0.12 && inkPlane[p] > 0.55) distance[p] = 0;
+    }
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        let best = distance[p];
+        if (x > 0 && distance[p - 1] + 1 < best) best = distance[p - 1] + 1;
+        if (y > 0 && distance[p - width] + 1 < best) best = distance[p - width] + 1;
+        distance[p] = best;
+      }
+    }
+    for (let y = height - 1; y >= 0; y -= 1) {
+      for (let x = width - 1; x >= 0; x -= 1) {
+        const p = y * width + x;
+        let best = distance[p];
+        if (x + 1 < width && distance[p + 1] + 1 < best) best = distance[p + 1] + 1;
+        if (y + 1 < height && distance[p + width] + 1 < best) best = distance[p + width] + 1;
+        distance[p] = best;
+      }
+    }
+    const bleed = new Float32Array(total);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        const distanceValue = distance[p] >= 1e6
+          ? 1e6
+          : distance[p] + (hash01(x, y, seed) - 0.5) * 2 * (0.5 + texture * 1.8);
+        const reach = smoothstep(clamp(1 - distanceValue / spread, 0, 1));
+        // Краска растекается от краски: в светлых участках без соседней
+        // краски подтёк не появляется.
+        bleed[p] = reach * amount * (0.25 + 0.75 * inkPlane[p]);
+        inkPlane[p] *= 1 - absorption * 0.55;
+      }
+    }
+    const bled = blur > 0.4 ? boxBlurPlane(bleed, width, height, Math.max(1, Math.round(blur))) : bleed;
+    for (let p = 0, i = 0; p < total; p += 1, i += 4) {
+      // Тон источника задаёт плотность краски, но не заливает кадр: без этого
+      // множителя обычная фотография на значениях по умолчанию уходила в
+      // почти чёрное пятно (замер: mean 26 вместо 60, 79 % пикселей темнее 30).
+      const inkStrength = 0.3 + 0.55 * amount;
+      const alpha = clamp(Math.max(inkPlane[p] * inkStrength, bled[p] * 0.9), 0, 1);
+      const keep = 1 - alpha * 0.92;
+      out[i] = source[i] * keep;
+      out[i + 1] = source[i + 1] * keep;
+      out[i + 2] = source[i + 2] * keep;
+      out[i + 3] = source[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  // -------------------------------------------------------- Цвет: карта градиента
+  // Яркость → 256-битная LUT из опорных точек; битый градиент падает на дефолт.
+  function gradientMap(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    const stops = parseGradientStops(params.gradient);
+    const lut = buildGradientLut(stops, (params.interpolation || 'smooth') !== 'linear');
+    const blend = clamp(finiteOr(params.blend, 1), 0, 1);
+    const contrast = clamp(finiteOr(params.contrast, 0), -1, 1);
+    const brightness = clamp(finiteOr(params.brightness, 0), -0.5, 0.5);
+    const reverse = Boolean(params.reverse);
+    for (let p = 0, i = 0; p < width * height; p += 1, i += 4) {
+      let light = luma(source[i], source[i + 1], source[i + 2]);
+      light = clamp((light - 0.5) * (1 + contrast * 1.5) + 0.5 + brightness, 0, 1);
+      if (reverse) light = 1 - light;
+      const index = Math.round(light * 255) * 3;
+      out[i] = mix(source[i], lut[index], blend);
+      out[i + 1] = mix(source[i + 1], lut[index + 1], blend);
+      out[i + 2] = mix(source[i + 2], lut[index + 2], blend);
+      out[i + 3] = source[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  // ---------------------------------------------------------------- Цвет: кривые
+  // Мастер-кривая rgb, затем кривая канала; монотонная интерполяция
+  // Fritsch–Carlson гарантирует отсутствие выбросов.
+  function colorCurves(img, params) {
+    const width = img.width;
+    const height = img.height;
+    let curve = params.curve;
+    if (typeof curve === 'string') {
+      try { curve = JSON.parse(curve); } catch (error) { curve = null; }
+    }
+    if (!curve || typeof curve !== 'object') curve = {};
+    const luts = curvesLuts(curve, params.interpolation === 'linear' ? 'linear' : 'monotone');
+    const strength = clamp(finiteOr(params.strength, 1), 0, 1);
+    if (strength <= 0) return clone(img);
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    for (let p = 0, i = 0; p < width * height; p += 1, i += 4) {
+      const r = source[i];
+      const g = source[i + 1];
+      const b = source[i + 2];
+      out[i] = mix(r, luts[0][r], strength);
+      out[i + 1] = mix(g, luts[1][g], strength);
+      out[i + 2] = mix(b, luts[2][b], strength);
+      out[i + 3] = source[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  // ----------------------------------------------- Цвет: выборочная коррекция HSL
+  // Поворот тона, насыщенность и светлота взвешиваются угловым расстоянием до
+  // целевого диапазона; preserve_luma возвращает исходную яркость.
+  const HSL_TARGETS = {
+    red: 0, orange: 30, yellow: 60, green: 120, cyan: 180, blue: 240, purple: 280, magenta: 320
+  };
+
+  function selectiveHsl(img, params) {
+    const width = img.width;
+    const height = img.height;
+    const hueShift = clamp(finiteOr(params.hue, 0), -180, 180);
+    const saturationShift = clamp(finiteOr(params.saturation, 0), -1, 1);
+    const lightnessShift = clamp(finiteOr(params.lightness, 0), -1, 1);
+    if (hueShift === 0 && saturationShift === 0 && lightnessShift === 0) return clone(img);
+    const target = params.target || 'red';
+    const all = target === 'all';
+    const centre = all ? 0 : (HSL_TARGETS[target] != null ? HSL_TARGETS[target] : 0);
+    const rangeWidth = clamp(finiteOr(params.range_width, 0.5), 0, 1);
+    const feathering = clamp(finiteOr(params.feathering, 0.3), 0, 1);
+    const inner = rangeWidth * 180;
+    const feather = Math.max(feathering * 180, 1e-3);
+    const preserve = params.preserve_luma !== false;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const source = img.data;
+    const hsl = [0, 0, 0];
+    const rgb = [0, 0, 0];
+    for (let p = 0, i = 0; p < width * height; p += 1, i += 4) {
+      const r = source[i];
+      const g = source[i + 1];
+      const b = source[i + 2];
+      rgbToHsl(r, g, b, hsl);
+      let weight = 1;
+      if (!all) {
+        let delta = Math.abs(hsl[0] - centre);
+        if (delta > 180) delta = 360 - delta;
+        weight = 1 - smoothstep(clamp((delta - inner) / feather, 0, 1));
+        if (weight <= 0) {
+          out[i] = r;
+          out[i + 1] = g;
+          out[i + 2] = b;
+          out[i + 3] = source[i + 3];
+          continue;
+        }
+      }
+      const hue = hsl[0] + hueShift * weight;
+      const saturation = clamp(hsl[1] * (1 + saturationShift * weight), 0, 1);
+      const lightness = clamp(hsl[2] + lightnessShift * weight * 0.5, 0, 1);
+      hslToRgb(hue, saturation, lightness, rgb);
+      let nr = rgb[0];
+      let ng = rgb[1];
+      let nb = rgb[2];
+      if (preserve) {
+        // Яркость возвращаем без клиппинга: затемняем пропорционально, а
+        // осветляем подмешиванием белого — обе операции сохраняют luma точно.
+        const before = luma(r, g, b) * 255;
+        const after = luma(nr, ng, nb) * 255;
+        if (after > before + 1e-3) {
+          const gain = before / after;
+          nr *= gain;
+          ng *= gain;
+          nb *= gain;
+        } else if (after < before - 1e-3) {
+          const amount = (before - after) / Math.max(1e-3, 255 - after);
+          nr += (255 - nr) * amount;
+          ng += (255 - ng) * amount;
+          nb += (255 - nb) * amount;
+        }
+      }
+      out[i] = nr;
+      out[i + 1] = ng;
+      out[i + 2] = nb;
+      out[i + 3] = source[i + 3];
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------- Геометрия: объектив
+  // Обратное отображение: k1 = подушка − бочка плюс член «рыбьего глаза»;
+  // билинейная выборка с политикой края, размер кадра не меняется.
+  function lensDistort(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const barrel = clamp(finiteOr(params.barrel, 0.25), 0, 1);
+    const pincushion = clamp(finiteOr(params.pincushion, 0), 0, 1);
+    const fisheye = clamp(finiteOr(params.fisheye, 0), 0, 1);
+    const cx = clamp(finiteOr(params.center_x, 0.5), 0, 1) * width;
+    const cy = clamp(finiteOr(params.center_y, 0.5), 0, 1) * height;
+    const radius = clamp(finiteOr(params.radius, 1), 0.01, 4);
+    const zoom = clamp(finiteOr(params.scale, 1), 0.05, 10);
+    const k1 = pincushion - barrel;
+    if (k1 === 0 && fisheye === 0 && zoom === 1) return clone(img);
+    const ref = Math.max(1, 0.5 * Math.min(width, height) * radius);
+    const sample = makeSampler(img, params.edge || 'clamp', true);
+    const out = new Uint8ClampedArray(width * height * 4);
+    const pixel = [0, 0, 0, 0];
+    const refSq = ref * ref;
+    for (let y = 0; y < height; y += 1) {
+      const dy = y + 0.5 - cy;
+      for (let x = 0; x < width; x += 1) {
+        const dx = x + 0.5 - cx;
+        const r2 = (dx * dx + dy * dy) / refSq;
+        const factor = 1 + k1 * r2 + fisheye * (0.9 * r2 + 0.5 * r2 * r2);
+        sample(cx + (dx * factor) / zoom, cy + (dy * factor) / zoom, pixel);
+        const i = (y * width + x) * 4;
+        out[i] = pixel[0];
+        out[i + 1] = pixel[1];
+        out[i + 2] = pixel[2];
+        out[i + 3] = pixel[3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------------- Геометрия: закрутка
+  // Обратный полярный варп: угол * smooth-затухание по радиусу, билинейная выборка.
+  function swirlDistort(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const angle = clamp(finiteOr(params.angle, 180), -720, 720) * Math.PI / 180;
+    const direction = params.direction === 'ccw' ? -1 : 1;
+    const falloff = clamp(finiteOr(params.falloff, 0.6), 0, 1);
+    const radius = clamp(finiteOr(params.radius, 0.6), 0.001, 10);
+    if (angle === 0) return clone(img);
+    const cx = clamp(finiteOr(params.center_x, 0.5), 0, 1) * width;
+    const cy = clamp(finiteOr(params.center_y, 0.5), 0, 1) * height;
+    const ref = Math.max(1, 0.5 * Math.min(width, height) * radius);
+    const sample = makeSampler(img, params.edge || 'clamp', true);
+    const source = img.data;
+    const out = new Uint8ClampedArray(width * height * 4);
+    const pixel = [0, 0, 0, 0];
+    const exponent = 1 + falloff * 3;
+    for (let y = 0; y < height; y += 1) {
+      const dy = y + 0.5 - cy;
+      for (let x = 0; x < width; x += 1) {
+        const i = (y * width + x) * 4;
+        const dx = x + 0.5 - cx;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const rNorm = distance / ref;
+        if (rNorm >= 1 || distance < 1e-4) {
+          out[i] = source[i];
+          out[i + 1] = source[i + 1];
+          out[i + 2] = source[i + 2];
+          out[i + 3] = source[i + 3];
+          continue;
+        }
+        const weight = Math.pow(1 - rNorm, exponent);
+        const theta = Math.atan2(dy, dx) - direction * angle * weight;
+        sample(cx + distance * Math.cos(theta), cy + distance * Math.sin(theta), pixel);
+        out[i] = pixel[0];
+        out[i + 1] = pixel[1];
+        out[i + 2] = pixel[2];
+        out[i + 3] = pixel[3];
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  // ------------------------------------------------- Геометрия: смещение по карте
+  // Поле смещений из шума/волн/градиента яркости/радиального градиента, затем
+  // варп с выбранной интерполяцией и политикой края. Нулевое поле — тождество.
+  function displacement(img, params, ctx) {
+    const width = img.width;
+    const height = img.height;
+    const scale = ctx && ctx.scale ? ctx.scale : 1;
+    const horizontal = clamp(finiteOr(params.horizontal_scale, 40), -600, 600);
+    const vertical = clamp(finiteOr(params.vertical_scale, 0), -600, 600);
+    const kind = params.source || 'noise';
+    const zoom = clamp(finiteOr(params.scale, 1), 0.05, 8);
+    const blur = Math.max(0, finiteOr(params.blur, 2) * scale);
+    const strength = clamp(finiteOr(params.strength, 1), 0, 2);
+    const seed = Math.round(finiteOr(params.seed, 13));
+    const bilinear = (params.interpolation || 'bilinear') !== 'nearest';
+    if (strength <= 0 || (horizontal === 0 && vertical === 0)) return clone(img);
+    const total = width * height;
+    let fieldX = new Float32Array(total);
+    let fieldY = new Float32Array(total);
+    if (kind === 'waves') {
+      const wavelength = Math.max(2, 40 * zoom * scale);
+      const wave = (Math.PI * 2) / wavelength;
+      for (let y = 0; y < height; y += 1) {
+        for (let x = 0; x < width; x += 1) {
+          const p = y * width + x;
+          fieldX[p] = Math.sin((x * 0.7 + y * 0.3) * wave);
+          fieldY[p] = Math.cos((x * 0.25 - y * 0.8) * wave);
+        }
+      }
+    } else if (kind === 'image') {
+      const light = lumaPlane(img);
+      for (let y = 0; y < height; y += 1) {
+        const upRow = clamp(y - 1, 0, height - 1) * width;
+        const row = y * width;
+        const downRow = clamp(y + 1, 0, height - 1) * width;
+        for (let x = 0; x < width; x += 1) {
+          const left = clamp(x - 1, 0, width - 1);
+          const right = clamp(x + 1, 0, width - 1);
+          fieldX[row + x] = clamp((light[row + right] - light[row + left]) * 3, -1, 1);
+          fieldY[row + x] = clamp((light[downRow + x] - light[upRow + x]) * 3, -1, 1);
+        }
+      }
+    } else if (kind === 'gradient') {
+      for (let y = 0; y < height; y += 1) {
+        const ny = ((y + 0.5) / height - 0.5) * 2;
+        for (let x = 0; x < width; x += 1) {
+          const p = y * width + x;
+          fieldX[p] = ((x + 0.5) / width - 0.5) * 2;
+          fieldY[p] = ny;
+        }
+      }
+    } else {
+      const cell = Math.max(2, 24 * zoom * scale);
+      fillNoiseField(fieldX, width, height, seed, cell, 3);
+      fillNoiseField(fieldY, width, height, seed + 77, cell, 3);
+      for (let p = 0; p < total; p += 1) {
+        fieldX[p] = (fieldX[p] - 0.5) * 2;
+        fieldY[p] = (fieldY[p] - 0.5) * 2;
+      }
+    }
+    if (blur > 0.4) {
+      const radiusPx = Math.max(1, Math.round(blur));
+      fieldX = boxBlurPlane(fieldX, width, height, radiusPx);
+      fieldY = boxBlurPlane(fieldY, width, height, radiusPx);
+    }
+    const sample = makeSampler(img, params.edge || 'clamp', bilinear);
+    const out = new Uint8ClampedArray(width * height * 4);
+    const pixel = [0, 0, 0, 0];
+    const ampX = horizontal * scale * strength;
+    const ampY = vertical * scale * strength;
+    for (let y = 0; y < height; y += 1) {
+      const row = y * width;
+      for (let x = 0; x < width; x += 1) {
+        const p = row + x;
+        sample(x + 0.5 + fieldX[p] * ampX, y + 0.5 + fieldY[p] * ampY, pixel);
+        const i = p * 4;
+        out[i] = pixel[0];
+        out[i + 1] = pixel[1];
+        out[i + 2] = pixel[2];
+        out[i + 3] = pixel[3];
       }
     }
     return { width, height, data: out };
@@ -2585,10 +4027,247 @@
         { key: 'spread', label: 'Затухание', type: 'range', default: 0.45, min: 0, max: 1, step: 0.01 }
       ],
       apply: waveLine
+    },
+    'print.stipple': {
+      name: 'Стипплинг', category: 'Печать', webOnly: true,
+      description: 'Точечный рисунок по яркости: точки крупнее и гуще там, где темнее.',
+      params: [
+        { key: 'dot_size', label: 'Размер точки, px', type: 'range', default: 2.2, min: 1, max: 12, step: 0.5 },
+        { key: 'density', label: 'Плотность', type: 'range', default: 0.55, min: 0, max: 1, step: 0.05 },
+        { key: 'spacing', label: 'Шаг сетки, px', type: 'range', default: 4, min: 1, max: 16, step: 0.5 },
+        { key: 'threshold', label: 'Порог', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0.2, min: -1, max: 1, step: 0.05 },
+        { key: 'distribution', label: 'Распределение', type: 'choice', default: 'jitter', options: [['jitter', 'Разброс'], ['poisson', 'Пуассон'], ['grid', 'Сетка']] },
+        { key: 'randomness', label: 'Случайность', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 7, min: 0, max: 2147483647, step: 1 },
+        { key: 'dot_shape', label: 'Форма точки', type: 'choice', default: 'round', options: [['round', 'Круг'], ['square', 'Квадрат'], ['diamond', 'Ромб'], ['ring', 'Кольцо']] },
+        { key: 'invert', label: 'Инверсия', type: 'bool', default: false },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F6F1E6' }
+      ],
+      apply: stipple
+    },
+    'print.woodcut': {
+      name: 'Ксилография', category: 'Печать', webOnly: true,
+      description: 'Продольная гравюра: стамесочные штрихи с гулянием, скол кромки и выкрашивание краски.',
+      params: [
+        { key: 'threshold', label: 'Порог', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0.3, min: -1, max: 1, step: 0.05 },
+        { key: 'ink_density', label: 'Плотность краски', type: 'range', default: 0.7, min: 0, max: 1, step: 0.05 },
+        { key: 'line_angle', label: 'Угол штриха, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'line_spacing', label: 'Шаг штриха, px', type: 'range', default: 6, min: 2, max: 24, step: 0.5 },
+        { key: 'edge_strength', label: 'Кромка', type: 'range', default: 0.5, min: 0, max: 1, step: 0.05 },
+        { key: 'texture', label: 'Текстура', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 3, min: 0, max: 2147483647, step: 1 },
+        { key: 'invert', label: 'Инверсия', type: 'bool', default: false },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#1A1614' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F3EDE0' }
+      ],
+      apply: woodcut
+    },
+    'print.engraving': {
+      name: 'Гравировка', category: 'Печать', webOnly: true,
+      description: 'Резцовая гравюра: толщина линии непрерывно следует тону, крест — только в тенях.',
+      params: [
+        { key: 'line_density', label: 'Плотность линий', type: 'range', default: 12, min: 2, max: 40, step: 1 },
+        { key: 'angle_primary', label: 'Угол 1, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'angle_secondary', label: 'Угол 2, °', type: 'range', default: 135, min: 0, max: 180, step: 1 },
+        { key: 'crosshatch', label: 'Крест', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
+        { key: 'stroke_width', label: 'Толщина штриха', type: 'range', default: 1.2, min: 0.5, max: 6, step: 0.1 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0.25, min: -1, max: 1, step: 0.05 },
+        { key: 'threshold', label: 'Порог', type: 'range', default: 0.55, min: 0, max: 1, step: 0.01 },
+        { key: 'texture', label: 'Шероховатость', type: 'range', default: 0.2, min: 0, max: 1, step: 0.05 },
+        { key: 'direction', label: 'Направление', type: 'choice', default: 'luminance', options: [['luminance', 'По яркости'], ['reverse', 'Инверсия'], ['radial', 'Радиально']] },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#141414' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#FBF6EC' }
+      ],
+      apply: engraving
+    },
+    'halftone.radial': {
+      name: 'Радиальный растр', category: 'Растр', webOnly: true,
+      description: 'Концентрические кольца точек вокруг подвижного центра, размер точки следует яркости.',
+      params: [
+        { key: 'center_x', label: 'Центр X', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'center_y', label: 'Центр Y', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'frequency', label: 'Частота колец', type: 'range', default: 12, min: 2, max: 80, step: 1 },
+        { key: 'dot_size', label: 'Размер точки', type: 'range', default: 0.5, min: 0.2, max: 3, step: 0.05 },
+        { key: 'rotation', label: 'Поворот, °', type: 'range', default: 0, min: 0, max: 360, step: 1 },
+        { key: 'radial_strength', label: 'Радиальность', type: 'range', default: 1, min: 0, max: 1, step: 0.05 },
+        { key: 'dot_shape', label: 'Форма точки', type: 'choice', default: 'round', options: [['round', 'Круг'], ['square', 'Квадрат'], ['diamond', 'Ромб'], ['line', 'Линия']] },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0, min: -1, max: 1, step: 0.05 },
+        { key: 'invert', label: 'Инверсия', type: 'bool', default: false },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#111111' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EC' }
+      ],
+      apply: halftoneRadial
+    },
+    'print.riso_multi': {
+      name: 'Ризография, много красок', category: 'Печать', webOnly: true,
+      description: 'До четырёх красок: своё разделение, угол растра и сдвиг приводки у каждой.',
+      params: [
+        { key: 'channels', label: 'Красок', type: 'choice', default: 3, options: [[2, '2 краски'], [3, '3 краски'], [4, '4 краски']] },
+        { key: 'ink1', label: 'Краска 1', type: 'color', default: '#FF48B0' },
+        { key: 'ink2', label: 'Краска 2', type: 'color', default: '#0078BF' },
+        { key: 'ink3', label: 'Краска 3', type: 'color', default: '#FFE800' },
+        { key: 'ink4', label: 'Краска 4', type: 'color', default: '#1A1A1A' },
+        { key: 'angle1', label: 'Угол краски 1, °', type: 'range', default: 15, min: 0, max: 180, step: 1 },
+        { key: 'angle2', label: 'Угол краски 2, °', type: 'range', default: 75, min: 0, max: 180, step: 1 },
+        { key: 'angle3', label: 'Угол краски 3, °', type: 'range', default: 45, min: 0, max: 180, step: 1 },
+        { key: 'angle4', label: 'Угол краски 4, °', type: 'range', default: 0, min: 0, max: 180, step: 1 },
+        { key: 'frequency', label: 'Ячейка, px', type: 'range', default: 8, min: 2, max: 48, step: 1 },
+        { key: 'ink_density', label: 'Плотность краски', type: 'range', default: 0.55, min: 0, max: 1, step: 0.05 },
+        { key: 'registration_x', label: 'Приводка X, px', type: 'range', default: 1, min: -8, max: 8, step: 0.2 },
+        { key: 'registration_y', label: 'Приводка Y, px', type: 'range', default: 0.6, min: -8, max: 8, step: 0.2 },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F2E7' },
+        { key: 'grain', label: 'Зерно', type: 'range', default: 0.2, min: 0, max: 1, step: 0.02 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 11, min: 0, max: 2147483647, step: 1 }
+      ],
+      apply: risoMulti
+    },
+    'pattern.moire': {
+      name: 'Мурэ', category: 'Узор', webOnly: true,
+      description: 'Наложение двух близких решёток: интерференция умножается на яркость.',
+      params: [
+        { key: 'angle_a', label: 'Угол A, °', type: 'range', default: 30, min: 0, max: 180, step: 1 },
+        { key: 'angle_b', label: 'Угол B, °', type: 'range', default: 34, min: 0, max: 180, step: 1 },
+        { key: 'frequency_a', label: 'Частота A', type: 'range', default: 14, min: 2, max: 80, step: 1 },
+        { key: 'frequency_b', label: 'Частота B', type: 'range', default: 15, min: 2, max: 80, step: 1 },
+        { key: 'phase', label: 'Фаза B, °', type: 'range', default: 0, min: 0, max: 360, step: 1 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
+        { key: 'amplitude', label: 'Амплитуда', type: 'range', default: 0.7, min: 0, max: 1, step: 0.05 },
+        { key: 'scale', label: 'Масштаб решётки', type: 'range', default: 1, min: 0.2, max: 4, step: 0.01 },
+        { key: 'blend', label: 'Смешивание', type: 'choice', default: 'multiply', options: [['multiply', 'Умножение'], ['overlay', 'Перекрытие'], ['screen', 'Экран']] }
+      ],
+      apply: moire
+    },
+    'print.paper': {
+      name: 'Фактура бумаги', category: 'Печать', webOnly: true,
+      description: 'Волокна, зерно и пятна листа; накладывается умножением на кадр.',
+      params: [
+        { key: 'fiber_scale', label: 'Масштаб волокон', type: 'range', default: 2, min: 0.5, max: 8, step: 0.1 },
+        { key: 'grain', label: 'Зерно', type: 'range', default: 0.35, min: 0, max: 1, step: 0.05 },
+        { key: 'roughness', label: 'Шероховатость', type: 'range', default: 0.4, min: 0, max: 1, step: 0.05 },
+        { key: 'stains', label: 'Пятна', type: 'range', default: 0.15, min: 0, max: 1, step: 0.05 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0, min: -1, max: 1, step: 0.05 },
+        { key: 'brightness', label: 'Яркость', type: 'range', default: 0.04, min: -0.5, max: 0.5, step: 0.01 },
+        { key: 'color', label: 'Цвет бумаги', type: 'color', default: '#EFE6D3' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 5, min: 0, max: 2147483647, step: 1 },
+        { key: 'strength', label: 'Сила', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 }
+      ],
+      apply: paperTexture
+    },
+    'print.ink_bleed': {
+      name: 'Растекание краски', category: 'Печать', webOnly: true,
+      description: 'Краска расползается от границы с бумагой: рваный край и мягкое пятно.',
+      params: [
+        { key: 'spread', label: 'Растекание, px', type: 'range', default: 1.5, min: 0, max: 12, step: 0.5 },
+        { key: 'amount', label: 'Количество', type: 'range', default: 0.4, min: 0, max: 1, step: 0.05 },
+        { key: 'threshold', label: 'Порог краски', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'edge_softness', label: 'Мягкость границы', type: 'range', default: 0.5, min: 0, max: 1, step: 0.05 },
+        { key: 'absorption', label: 'Впитывание', type: 'range', default: 0.4, min: 0, max: 1, step: 0.05 },
+        { key: 'texture', label: 'Текстура', type: 'range', default: 0.3, min: 0, max: 1, step: 0.05 },
+        { key: 'blur', label: 'Размытие края, px', type: 'range', default: 1, min: 0, max: 6, step: 0.5 },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 9, min: 0, max: 2147483647, step: 1 }
+      ],
+      apply: inkBleed
+    },
+    'color.gradient_map': {
+      name: 'Карта градиента', category: 'Цвет', webOnly: true,
+      description: 'Яркость заменяется цветом по опорным точкам градиента.',
+      params: [
+        {
+          key: 'gradient', label: 'Градиент', type: 'gradient',
+          default: [{ pos: 0, color: '#0B0B12' }, { pos: 0.5, color: '#B03A5B' }, { pos: 1, color: '#F6E7C1' }]
+        },
+        { key: 'interpolation', label: 'Интерполяция', type: 'choice', default: 'smooth', options: [['linear', 'Линейная'], ['smooth', 'Сглаженная']] },
+        { key: 'blend', label: 'Смешать с исходным', type: 'range', default: 1, min: 0, max: 1, step: 0.05 },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 0, min: -1, max: 1, step: 0.05 },
+        { key: 'brightness', label: 'Яркость', type: 'range', default: 0, min: -0.5, max: 0.5, step: 0.01 },
+        { key: 'reverse', label: 'Обратить', type: 'bool', default: false }
+      ],
+      apply: gradientMap
+    },
+    'color.curves': {
+      name: 'Кривые', category: 'Цвет', webOnly: true,
+      description: 'Мастер-кривая и кривые R/G/B с монотонной интерполяцией.',
+      params: [
+        {
+          key: 'curve', label: 'Кривые', type: 'curve',
+          default: { rgb: [[0, 0], [1, 1]], r: [[0, 0], [1, 1]], g: [[0, 0], [1, 1]], b: [[0, 0], [1, 1]] }
+        },
+        { key: 'interpolation', label: 'Интерполяция', type: 'choice', default: 'monotone', options: [['monotone', 'Монотонная (Fritsch–Carlson)'], ['linear', 'Линейная']] },
+        { key: 'strength', label: 'Сила', type: 'range', default: 1, min: 0, max: 1, step: 0.05 }
+      ],
+      apply: colorCurves
+    },
+    'color.hsl': {
+      name: 'Выборочный цвет (HSL)', category: 'Цвет', webOnly: true,
+      description: 'Поворот тона, насыщенность и светлота только в выбранном диапазоне оттенков.',
+      params: [
+        {
+          key: 'target', label: 'Диапазон', type: 'choice', default: 'red',
+          options: [
+            ['all', 'Все цвета'], ['red', 'Красный'], ['orange', 'Оранжевый'], ['yellow', 'Жёлтый'],
+            ['green', 'Зелёный'], ['cyan', 'Голубой'], ['blue', 'Синий'], ['purple', 'Фиолетовый'], ['magenta', 'Пурпурный']
+          ]
+        },
+        { key: 'hue', label: 'Поворот тона, °', type: 'range', default: 0, min: -180, max: 180, step: 1 },
+        { key: 'saturation', label: 'Насыщенность', type: 'range', default: 0, min: -1, max: 1, step: 0.05 },
+        { key: 'lightness', label: 'Светлота', type: 'range', default: 0, min: -1, max: 1, step: 0.05 },
+        { key: 'range_width', label: 'Ширина диапазона', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'feathering', label: 'Растушёвка', type: 'range', default: 0.3, min: 0, max: 1, step: 0.01 },
+        { key: 'preserve_luma', label: 'Сохранять яркость', type: 'bool', default: true }
+      ],
+      apply: selectiveHsl
+    },
+    'distort.lens': {
+      name: 'Дисторсия объектива', category: 'Distort', webOnly: true,
+      description: 'Бочка, подушка и рыбий глаз вокруг подвижного центра, край по политике.',
+      params: [
+        { key: 'barrel', label: 'Бочка', type: 'range', default: 0.25, min: 0, max: 1, step: 0.01 },
+        { key: 'pincushion', label: 'Подушка', type: 'range', default: 0, min: 0, max: 1, step: 0.01 },
+        { key: 'fisheye', label: 'Рыбий глаз', type: 'range', default: 0, min: 0, max: 1, step: 0.01 },
+        { key: 'center_x', label: 'Центр X', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'center_y', label: 'Центр Y', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'radius', label: 'Радиус охвата', type: 'range', default: 1, min: 0, max: 1, step: 0.01 },
+        { key: 'scale', label: 'Масштаб', type: 'range', default: 1, min: 0.5, max: 2, step: 0.01 },
+        { key: 'edge', label: 'Край', type: 'choice', default: 'clamp', options: [['clamp', 'Крайний пиксель'], ['transparent', 'Прозрачность'], ['black', 'Чёрный'], ['mirror', 'Отражение']] }
+      ],
+      apply: lensDistort
+    },
+    'distort.swirl': {
+      name: 'Закручивание', category: 'Distort', webOnly: true,
+      description: 'Полярная закрутка вокруг центра с плавным затуханием к краю.',
+      params: [
+        { key: 'center_x', label: 'Центр X', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'center_y', label: 'Центр Y', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01 },
+        { key: 'radius', label: 'Радиус', type: 'range', default: 0.6, min: 0, max: 1.5, step: 0.01 },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 180, min: -720, max: 720, step: 1 },
+        { key: 'falloff', label: 'Затухание', type: 'range', default: 0.6, min: 0, max: 1, step: 0.05 },
+        { key: 'direction', label: 'Направление', type: 'choice', default: 'cw', options: [['cw', 'По часовой'], ['ccw', 'Против часовой']] },
+        { key: 'edge', label: 'Край', type: 'choice', default: 'clamp', options: [['clamp', 'Крайний пиксель'], ['transparent', 'Прозрачность'], ['black', 'Чёрный']] }
+      ],
+      apply: swirlDistort
+    },
+    'distort.displacement': {
+      name: 'Смещение по карте', category: 'Distort', webOnly: true,
+      description: 'Кадр смещается по карте: процедурный шум, волны, яркость или градиент.',
+      params: [
+        { key: 'horizontal_scale', label: 'Смещение по X, px', type: 'range', default: 40, min: -200, max: 200, step: 1 },
+        { key: 'vertical_scale', label: 'Смещение по Y, px', type: 'range', default: 0, min: -200, max: 200, step: 1 },
+        { key: 'source', label: 'Источник карты', type: 'choice', default: 'noise', options: [['noise', 'Процедурный шум'], ['waves', 'Волны'], ['image', 'Яркость изображения'], ['gradient', 'Градиент']] },
+        { key: 'scale', label: 'Масштаб карты', type: 'range', default: 1, min: 0.2, max: 4, step: 0.01 },
+        { key: 'blur', label: 'Размытие карты, px', type: 'range', default: 2, min: 0, max: 8, step: 0.5 },
+        { key: 'strength', label: 'Сила', type: 'range', default: 1, min: 0, max: 2, step: 0.05 },
+        { key: 'edge', label: 'Край', type: 'choice', default: 'clamp', options: [['clamp', 'Крайний пиксель'], ['transparent', 'Прозрачность'], ['black', 'Чёрный'], ['mirror', 'Отражение']] },
+        { key: 'interpolation', label: 'Интерполяция', type: 'choice', default: 'bilinear', options: [['nearest', 'Ближайший'], ['bilinear', 'Билинейная']] },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 13, min: 0, max: 2147483647, step: 1 }
+      ],
+      apply: displacement
     }
   };
 
-  const categories = ['Дизеринг', 'Растр', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort'];
+  const categories = ['Дизеринг', 'Растр', 'Печать', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort'];
   const effectIds = Object.keys(effects);
 
   const LEGACY_EFFECTS = { 'color.palette_map': 'color.palette' };

@@ -1811,3 +1811,111 @@ body.no-image .stage-bar select { pointer-events: none; }
   input[type="range"] { min-height: 44px; }
   .canvas-dock { min-height: 52px; }
 }
+
+/* ======================================================== цветовые редакторы 2.5
+ * Карта градиента: полоса-шкала с точками. Кривые: график 100×100 с ручками.
+ * Оба контрола живут внутри .prow и наследуют его отступы; своих теней и
+ * градиентов не заводят — только токены Rose Quartz. */
+
+.grad-bar {
+  position: relative;
+  height: 26px;
+  margin: var(--ds-2) 0 var(--ds-3);
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background-color: var(--ds-field);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  cursor: copy;
+  touch-action: none;
+}
+.grad-bar:focus-visible { outline: 2px solid var(--ds-rose); outline-offset: 2px; }
+.grad-stop {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  padding: 0;
+  border: 2px solid var(--ds-paper);
+  border-radius: var(--ds-r-pill);
+  box-shadow: 0 0 0 1px var(--ds-line-control), var(--ds-shadow-1);
+  cursor: grab;
+  touch-action: none;
+}
+.grad-stop.is-active {
+  box-shadow: 0 0 0 2px var(--ds-rose), var(--ds-shadow-1);
+  transform: scale(1.14);
+}
+.grad-stop:focus-visible { outline: 2px solid var(--ds-rose); outline-offset: 2px; }
+.grad-tools,
+.curve-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-2);
+  margin-bottom: var(--ds-1);
+}
+.grad-color {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper);
+  cursor: pointer;
+}
+.grad-color::-webkit-color-swatch-wrapper { padding: 2px; }
+.grad-color::-webkit-color-swatch { border: none; border-radius: 2px; }
+
+.curve-tabs {
+  display: flex;
+  gap: var(--ds-1);
+  margin: var(--ds-1) 0 var(--ds-2);
+}
+.curve-tab {
+  min-width: 34px;
+  height: 22px;
+  padding: 0 var(--ds-2);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper);
+  color: var(--ds-ink-2);
+  font: inherit;
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.curve-tab:hover { border-color: var(--ds-line-hover); color: var(--ds-ink); }
+.curve-tab.is-active {
+  border-color: var(--curve-color, var(--ds-rose));
+  background: var(--ds-paper-2);
+  color: var(--curve-color, var(--ds-rose));
+  box-shadow: inset 0 0 0 1px var(--curve-color, var(--ds-rose));
+}
+.curve-tab:focus-visible { outline: 2px solid var(--ds-rose); outline-offset: 1px; }
+.curve-graph {
+  display: block;
+  width: 100%;
+  height: 148px;
+  margin-bottom: var(--ds-2);
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  cursor: crosshair;
+  touch-action: none;
+}
+.curve-graph:focus-visible { outline: 2px solid var(--ds-rose); outline-offset: 2px; }
+.curve-field { fill: var(--ds-paper); }
+.curve-grid { stroke: var(--ds-line-soft); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.curve-diag { stroke: var(--ds-line); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.curve-line { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.curve-ghost { fill: none; stroke-width: 1; opacity: .3; vector-effect: non-scaling-stroke; }
+.curve-point {
+  fill: var(--ds-paper);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  cursor: grab;
+}
+.curve-point.is-active { fill: var(--ds-rose-soft); stroke-width: 3; }
+.curve-point:hover { fill: var(--ds-rose-tint); }

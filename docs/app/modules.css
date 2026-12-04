@@ -395,3 +395,63 @@
   .tl-foot-actions .btn,
   .ps-foot-actions .btn { flex: 1 1 auto; }
 }
+
+/* ==================================================== трансформация кадра 2.5
+ * Диалог .transform-dialog: вкладки видов, холст предпросмотра и панели полей.
+ * Слой тот же, что у Timeline и Palette Studio: только токены --ds-*. */
+
+.transform-dialog { width: min(600px, calc(100vw - 24px)); }
+.transform-dialog .dialog-body { display: flex; flex-direction: column; gap: var(--ds-4); }
+
+.tf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-2);
+  padding-bottom: var(--ds-3);
+  border-bottom: 1px solid var(--ds-line-soft);
+}
+.tf-tab {
+  height: 28px;
+  padding: 0 var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-paper);
+  color: var(--ds-ink-2);
+  font: inherit;
+  font-size: var(--ds-fs-sm);
+  cursor: pointer;
+}
+.tf-tab:hover { border-color: var(--ds-line-hover); color: var(--ds-ink); }
+.tf-tab.is-active {
+  border-color: var(--ds-rose);
+  background: var(--ds-rose-soft);
+  color: var(--ds-rose);
+  font-weight: 600;
+}
+.tf-tab:focus-visible { outline: 2px solid var(--ds-rose); outline-offset: 1px; }
+
+.tf-preview-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ds-2);
+  padding: var(--ds-3);
+  border: 1px solid var(--ds-line-soft);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper-2);
+}
+#transformPreview {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-mat);
+  image-rendering: auto;
+}
+.tf-pane { display: flex; flex-direction: column; gap: var(--ds-3); }
+.tf-row { display: flex; flex-wrap: wrap; gap: var(--ds-2); }
+.tf-corners { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 560px) {
+  .tf-tab { min-height: 36px; height: auto; }
+  .tf-corners { grid-template-columns: minmax(0, 1fr); }
+}

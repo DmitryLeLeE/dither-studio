@@ -124,7 +124,7 @@ python tools\serve_web.py --port 8000
 ```
 
 Node-тесты: algorithms **21**, layers **26**, codec **20**, project **11**,
-parity **9** и tint **6**. Покрыто: размеры/конечные байты всех 35 эффектов, 1×1 и
+parity **9** и tint **6**. Покрыто: размеры/конечные байты всех 49 эффектов, 1×1 и
 прозрачный пиксель, детерминизм Riemersma и палитр, адаптивная/своя палитры,
 Oklab, слои и шесть blend-режимов, маски, PNG/TIFF/BMP 8/16, ICC/DPI/EXIF,
 ZIP и `.dstudio`, открытие web-проекта через Python `Project.load`, совпадение
@@ -133,7 +133,7 @@ ZIP и `.dstudio`, открытие web-проекта через Python `Projec
 Playwright-прогон (Chromium, локальный сервер):
 
 - стартовый пример 1200×800, VHS + хроматическая аберрация + скан-линии;
-- добавление эффекта, слои, маска, все 35 эффектов рендерятся без ошибок;
+- добавление эффекта, слои, маска, все 49 эффектов рендерятся без ошибок;
 - сравнение, Fit/100%, двойной тап и sheet-панели на 390×844;
 - экспорт через диалог: PNG 8/16, TIFF 8/16, BMP, JPEG, WebP; DPI 150–300,
   ICC 588 Б, TIFF BitsPerSample 16 — проверено Pillow;
@@ -145,6 +145,22 @@ Playwright-прогон (Chromium, локальный сервер):
 `visual_check` на 390×844 и 1440×900, RU и EN: без horizontal overflow,
 console и network errors; tap-target ≥44 px. Проверка `<img>` пропускается,
 потому что изображение выводится на Canvas.
+
+Финальные ворота релиза — отдельным скриптом (12 сценариев, 105 проверок):
+
+```powershell
+.\.venv\Scripts\python.exe tools\web_2_5_check.py    # реестр и сценарии A/B/C, 46 проверок
+.\.venv\Scripts\python.exe tools\web_2_5_gate.py     # сохранение кадра, эффекты, Timeline,
+                                                     # два проекта, форматы, hotkeys, 512/1080p/4K,
+                                                     # путь /dither-studio/app/, 8 разрешений
+.\.venv\Scripts\python.exe tools\web_2_5_gallery.py  # галерея новых эффектов и пресетов на контрольном кадре
+```
+
+Скриншоты приёмки: `docs/qa/release_2_5/` (состояния 2.5.0) и
+`docs/qa/release_2_5_final/` (ворота). Отчёт — `docs/project/RELEASE_2_5_FINAL_GATE_REPORT.md`.
+Ворота проверяют то, чего не покрывают прошлые прогоны: побайтовое совпадение
+результата после сохранения и повторного открытия проекта, изоляцию двух документов,
+неизвестные/отсутствующие поля `.dstudio` и загрузку приложения по подпути Pages.
 
 ## 3. Regression / golden
 
@@ -296,7 +312,7 @@ CI 1.1 (`46262058565`, коммит `de8d26c`) прогнал **640 passed за 
 прошли 235 тестов (wave/mask 8, effects 171, GUI 20,
 layers/pipeline/project 31, i18n 5). Веб-версия и лендинг проверены
 Playwright на `?lang=en`: 0 русских текстовых узлов и 0 русских
-title/aria-label/placeholder/alt на всех 35 эффектах.
+title/aria-label/placeholder/alt на всех 49 эффектах.
 
 ## 7. Скриншоты интерфейса
 

@@ -9,8 +9,14 @@
 (function (root) {
   'use strict';
 
-  const GEOMETRY_KEYS = ['shape', 'x', 'y', 'w', 'h', 'feather', 'invert', 'points', 'parts'];
-  const SINGLE_SHAPES = ['rect', 'ellipse', 'poly'];
+  /* 2.5: к геометрии добавились градиентные маски (линия и радиус) и маска
+   * кистью — она хранится штрихами, а не растром, поэтому проект остаётся
+   * маленьким JSON, а альфа-поле считается из штрихов в algorithms.js. */
+  const GEOMETRY_KEYS = [
+    'shape', 'x', 'y', 'w', 'h', 'feather', 'invert', 'points', 'parts',
+    'x1', 'y1', 'x2', 'y2', 'rx', 'ry', 'strokes'
+  ];
+  const SINGLE_SHAPES = ['rect', 'ellipse', 'poly', 'linear', 'radial', 'brush'];
 
   function MaskError(message) {
     const error = new Error(message);
@@ -28,6 +34,7 @@
     }
     if (Array.isArray(geometry.points)) geometry.points = geometry.points.map((point) => Object.assign({}, point));
     if (Array.isArray(geometry.parts)) geometry.parts = geometry.parts.map((part) => geometryOf(part));
+    if (Array.isArray(geometry.strokes)) geometry.strokes = geometry.strokes.map((stroke) => Object.assign({}, stroke));
     return geometry;
   }
 

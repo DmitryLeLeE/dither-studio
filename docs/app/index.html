@@ -55,6 +55,7 @@
       </div>
       <span class="topbar-sep" aria-hidden="true"></span>
       <button class="btn secondary" id="openBtn" type="button">Открыть</button>
+      <button class="btn ghost" id="transformBtn" type="button" title="Трансформация кадра: обрезка, поворот, размер, перспектива (Ctrl+T)" disabled>Кадр</button>
       <button class="btn ghost" id="headerProject" type="button" title="Проект: сохранить, открыть, недавние (Ctrl+S)">Проект</button>
       <button class="btn accent" id="exportBtn" type="button" disabled title="Экспорт результата (Ctrl+E)">Экспорт</button>
       <span class="topbar-sep" aria-hidden="true"></span>
@@ -767,6 +768,114 @@
     </div>
   </dialog>
 
+  <dialog class="app-dialog transform-dialog" id="transformDialog" aria-labelledby="transformTitle">
+    <form method="dialog" class="dialog-head">
+      <h2 id="transformTitle">Трансформация</h2>
+      <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
+    </form>
+    <div class="dialog-body">
+      <div class="tf-tabs" role="tablist" aria-label="Вид трансформации">
+        <button class="tf-tab is-active" type="button" role="tab" data-tf-tab="crop" aria-selected="true">Обрезка</button>
+        <button class="tf-tab" type="button" role="tab" data-tf-tab="rotate" aria-selected="false">Поворот</button>
+        <button class="tf-tab" type="button" role="tab" data-tf-tab="resize" aria-selected="false">Размер</button>
+        <button class="tf-tab" type="button" role="tab" data-tf-tab="flip" aria-selected="false">Отражение</button>
+        <button class="tf-tab" type="button" role="tab" data-tf-tab="perspective" aria-selected="false">Перспектива</button>
+      </div>
+
+      <div class="tf-preview-wrap">
+        <canvas id="transformPreview" width="320" height="200" aria-label="Предпросмотр трансформации"></canvas>
+        <p class="dialog-meta" id="transformDims">—</p>
+      </div>
+
+      <section class="tf-pane" data-tf-pane="crop">
+        <div class="dlg-grid">
+          <label class="field"><span>X, %</span><input type="number" id="tfCropX" min="0" max="99" step="0.5" value="0"></label>
+          <label class="field"><span>Y, %</span><input type="number" id="tfCropY" min="0" max="99" step="0.5" value="0"></label>
+          <label class="field"><span>Ширина, %</span><input type="number" id="tfCropW" min="1" max="100" step="0.5" value="100"></label>
+          <label class="field"><span>Высота, %</span><input type="number" id="tfCropH" min="1" max="100" step="0.5" value="100"></label>
+        </div>
+        <label class="field"><span>Соотношение сторон</span>
+          <select id="tfCropAspect">
+            <option value="free">Свободно</option>
+            <option value="1:1">1:1</option>
+            <option value="4:3">4:3</option>
+            <option value="3:2">3:2</option>
+            <option value="16:9">16:9</option>
+            <option value="9:16">9:16</option>
+            <option value="2:3">2:3</option>
+          </select>
+        </label>
+        <div class="tf-row">
+          <button class="btn tiny ghost" type="button" id="tfCropCenter">По центру</button>
+          <button class="btn tiny ghost" type="button" id="tfCropMax">Максимум</button>
+          <button class="btn tiny ghost" type="button" id="tfCropReset">Сброс</button>
+        </div>
+      </section>
+
+      <section class="tf-pane" data-tf-pane="rotate" hidden>
+        <div class="dlg-grid">
+          <label class="field"><span>Угол, °</span><input type="number" id="tfRotateAngle" min="-180" max="180" step="0.1" value="0"></label>
+          <label class="field"><span>Фон</span><input type="color" id="tfRotateFill" value="#ffffff"></label>
+        </div>
+        <input type="range" id="tfRotateRange" min="-180" max="180" step="0.1" value="0" aria-label="Угол поворота">
+        <label class="check"><input type="checkbox" id="tfRotateExpand" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Расширять холст под повёрнутый кадр</span></label>
+        <div class="tf-row">
+          <button class="btn tiny ghost" type="button" data-tf-angle="90">90°</button>
+          <button class="btn tiny ghost" type="button" data-tf-angle="-90">−90°</button>
+          <button class="btn tiny ghost" type="button" data-tf-angle="180">180°</button>
+          <button class="btn tiny ghost" type="button" id="tfRotateReset">Сброс</button>
+        </div>
+      </section>
+
+      <section class="tf-pane" data-tf-pane="resize" hidden>
+        <div class="dlg-grid">
+          <label class="field"><span>Ширина, px</span><input type="number" id="tfResizeW" min="1" max="20000" step="1"></label>
+          <label class="field"><span>Высота, px</span><input type="number" id="tfResizeH" min="1" max="20000" step="1"></label>
+        </div>
+        <label class="field"><span>Интерполяция</span>
+          <select id="tfResizeMethod"></select>
+        </label>
+        <label class="check"><input type="checkbox" id="tfResizeLock" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Сохранять пропорции</span></label>
+        <div class="tf-row">
+          <button class="btn tiny ghost" type="button" data-tf-scale="50">50 %</button>
+          <button class="btn tiny ghost" type="button" data-tf-scale="75">75 %</button>
+          <button class="btn tiny ghost" type="button" data-tf-scale="200">200 %</button>
+          <button class="btn tiny ghost" type="button" id="tfResizeReset">Сброс</button>
+        </div>
+      </section>
+
+      <section class="tf-pane" data-tf-pane="flip" hidden>
+        <div class="tf-row">
+          <button class="btn secondary" type="button" id="tfFlipH">Отразить по горизонтали</button>
+          <button class="btn secondary" type="button" id="tfFlipV">Отразить по вертикали</button>
+        </div>
+        <p class="dialog-meta">Отражение применяется сразу к предпросмотру; «Применить» закрепляет результат.</p>
+      </section>
+
+      <section class="tf-pane" data-tf-pane="perspective" hidden>
+        <div class="dlg-grid tf-corners">
+          <label class="field"><span>Левый верх, X %</span><input type="number" id="tfPx0" min="-50" max="150" step="0.5" value="0"></label>
+          <label class="field"><span>Левый верх, Y %</span><input type="number" id="tfPy0" min="-50" max="150" step="0.5" value="0"></label>
+          <label class="field"><span>Правый верх, X %</span><input type="number" id="tfPx1" min="-50" max="150" step="0.5" value="100"></label>
+          <label class="field"><span>Правый верх, Y %</span><input type="number" id="tfPy1" min="-50" max="150" step="0.5" value="0"></label>
+          <label class="field"><span>Правый низ, X %</span><input type="number" id="tfPx2" min="-50" max="150" step="0.5" value="100"></label>
+          <label class="field"><span>Правый низ, Y %</span><input type="number" id="tfPy2" min="-50" max="150" step="0.5" value="100"></label>
+          <label class="field"><span>Левый низ, X %</span><input type="number" id="tfPx3" min="-50" max="150" step="0.5" value="0"></label>
+          <label class="field"><span>Левый низ, Y %</span><input type="number" id="tfPy3" min="-50" max="150" step="0.5" value="100"></label>
+        </div>
+        <p class="dialog-meta">Область, которую нужно распрямить: тяните углы числами, предпросмотр показывает результат.</p>
+        <div class="tf-row"><button class="btn tiny ghost" type="button" id="tfPerspectiveReset">Сброс</button></div>
+      </section>
+
+      <p class="dlg-note">Трансформация применяется к источнику документа: эффекты стека продолжают работать на новом кадре, а Ctrl+Z возвращает прежний вид.</p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn ghost" type="button" id="transformResetAll">Сбросить всё</button>
+      <button class="btn ghost" type="button" id="transformCancel">Отмена</button>
+      <button class="btn accent" type="button" id="transformApply">Применить</button>
+    </div>
+  </dialog>
+
   <dialog class="app-dialog" id="recoveryDialog" aria-labelledby="recoveryTitle">
     <form method="dialog" class="dialog-head">
       <h2 id="recoveryTitle">Восстановить проект?</h2>
@@ -870,6 +979,7 @@
   <script src="timeline.js"></script>
   <script src="compare.js"></script>
   <script src="histogram.js"></script>
+  <script src="transform.js"></script>
   <script src="masklib.js"></script>
   <script src="preset-gallery.js"></script>
   <script src="packs.js"></script>

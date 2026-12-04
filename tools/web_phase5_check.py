@@ -247,7 +247,11 @@ def main() -> int:
         wait_for_server(args.port)
         base = f"http://127.0.0.1:{args.port}/app/"
         with sync_playwright() as pw:
-            launch = {"args": ["--enable-precise-memory-info"]}
+            # --expose-gc нужен, чтобы замер памяти не зависел от того, когда
+            # сборщик мусора решит отработать: на общем раннере CI проверка
+            # «переключение изображений не растит heap» один раз дала +83 МБ
+            # при пороге 80 и уронила релизный коммит без регрессии в коде.
+            launch = {"args": ["--enable-precise-memory-info", "--js-flags=--expose-gc"]}
             if args.chromium:
                 launch["executable_path"] = args.chromium
             browser = pw.chromium.launch(**launch)
@@ -697,6 +701,10 @@ def main() -> int:
                       DSAPP.setSource(canvas, 'switch');
                     }""")
                     page.wait_for_timeout(500)
+                    # Принудительная сборка перед замером: считаем живую память,
+                    # а не мусор, который ещё не успел собраться.
+                    page.evaluate("() => { if (typeof window.gc === 'function') window.gc(); }")
+                    page.wait_for_timeout(150)
                     growing.append(page.evaluate("() => performance.memory ? performance.memory.usedJSHeapSize : null"))
                 have_memory = all(value is not None for value in growing)
                 if have_memory:

@@ -11,7 +11,7 @@
   {
    "name": "1920x1080: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 396, 'y': 157, 'w': 1168, 'h': 779, 'right': 1564, 'bottom': 936, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 382, 'y': 151, 'w': 1186, 'h': 791, 'right': 1568, 'bottom': 942, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "1920x1080: подписи не обрезаны",
@@ -26,12 +26,12 @@
   {
    "name": "1920x1080: кнопки «Экспорт» и «Открыть» видны",
    "ok": true,
-   "detail": "{'x': 1698, 'y': 10, 'w': 73, 'h': 32, 'right': 1771, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+   "detail": "{'x': 1691, 'y': 8, 'w': 75, 'h': 32, 'right': 1766, 'bottom': 40, 'display': 'flex', 'visibility': 'visible'}"
   },
   {
    "name": "1920x1080: диалог экспорта вписан в экран",
    "ok": true,
-   "detail": "{'x': 650, 'y': 193, 'w': 620, 'h': 693, 'right': 1270, 'bottom': 887, 'fits': True, 'scrolls': False}"
+   "detail": "{'x': 650, 'y': 170, 'w': 620, 'h': 740, 'right': 1270, 'bottom': 910, 'fits': True, 'scrolls': False}"
   },
   {
    "name": "1920x1080: консоль без ошибок",
@@ -46,7 +46,7 @@
   {
    "name": "1600x900: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 396, 'y': 174, 'w': 848, 'h': 565, 'right': 1244, 'bottom': 739, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 382, 'y': 168, 'w': 866, 'h': 577, 'right': 1248, 'bottom': 745, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "1600x900: подписи не обрезаны",
@@ -61,12 +61,12 @@
   {
    "name": "1600x900: кнопки «Экспорт» и «Открыть» видны",
    "ok": true,
-   "detail": "{'x': 1378, 'y': 10, 'w': 73, 'h': 32, 'right': 1451, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+   "detail": "{'x': 1371, 'y': 8, 'w': 75, 'h': 32, 'right': 1446, 'bottom': 40, 'display': 'flex', 'visibility': 'visible'}"
   },
   {
    "name": "1600x900: диалог экспорта вписан в экран",
    "ok": true,
-   "detail": "{'x': 490, 'y': 103, 'w': 620, 'h': 693, 'right': 1110, 'bottom': 797, 'fits': True, 'scrolls': False}"
+   "detail": "{'x': 490, 'y': 80, 'w': 620, 'h': 740, 'right': 1110, 'bottom': 820, 'fits': True, 'scrolls': False}"
   },
   {
    "name": "1600x900: консоль без ошибок",
@@ -81,7 +81,7 @@
   {
    "name": "1366x768: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 396, 'y': 186, 'w': 614, 'h': 409, 'right': 1010, 'bottom': 595, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 354, 'y': 176, 'w': 690, 'h': 460, 'right': 1044, 'bottom': 636, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "1366x768: подписи не обрезаны",
@@ -96,7 +96,7 @@
   {
    "name": "1366x768: кнопки «Экспорт» и «Открыть» видны",
    "ok": true,
-   "detail": "{'x': 1144, 'y': 10, 'w': 73, 'h': 32, 'right': 1217, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+   "detail": "{'x': 1137, 'y': 8, 'w': 75, 'h': 32, 'right': 1212, 'bottom': 40, 'display': 'flex', 'visibility': 'visible'}"
   },
   {
    "name": "1366x768: диалог экспорта вписан в экран",
@@ -116,7 +116,7 @@
   {
    "name": "1024x768: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 92, 'y': 184, 'w': 620, 'h': 413, 'right': 712, 'bottom': 597, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 82, 'y': 176, 'w': 640, 'h': 427, 'right': 722, 'bottom': 603, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "1024x768: подписи не обрезаны",
@@ -131,7 +131,7 @@
   {
    "name": "1024x768: кнопки «Экспорт» и «Открыть» видны",
    "ok": true,
-   "detail": "{'x': 802, 'y': 10, 'w': 73, 'h': 32, 'right': 875, 'bottom': 42, 'display': 'flex', 'visibility': 'visible'}"
+   "detail": "{'x': 795, 'y': 8, 'w': 75, 'h': 32, 'right': 870, 'bottom': 40, 'display': 'flex', 'visibility': 'visible'}"
   },
   {
    "name": "1024x768: диалог экспорта вписан в экран",
@@ -151,7 +151,7 @@
   {
    "name": "768x1024: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 12, 'y': 249, 'w': 744, 'h': 496, 'right': 756, 'bottom': 745, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 12, 'y': 274, 'w': 744, 'h': 496, 'right': 756, 'bottom': 770, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "768x1024: подписи не обрезаны",
@@ -176,7 +176,7 @@
   {
    "name": "768x1024: холст целиком выше листа",
    "ok": true,
-   "detail": "canvasBottom=444 sheetTop=486 visible=1 canvas={'x': 142, 'y': 121, 'w': 485, 'h': 323, 'right': 627, 'bottom': 444, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "canvasBottom=444 sheetTop=486 visible=1 canvas={'x': 178, 'y': 169, 'w': 413, 'h': 275, 'right': 591, 'bottom': 444, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "768x1024: открытый лист — dialog",
@@ -221,7 +221,7 @@
   {
    "name": "768x1024: диалог экспорта вписан в экран",
    "ok": true,
-   "detail": "{'x': 0, 'y': 156, 'w': 768, 'h': 868, 'right': 768, 'bottom': 1024, 'fits': True, 'scrolls': False}"
+   "detail": "{'x': 0, 'y': 102, 'w': 768, 'h': 922, 'right': 768, 'bottom': 1024, 'fits': True, 'scrolls': False}"
   },
   {
    "name": "768x1024: консоль без ошибок",
@@ -236,7 +236,7 @@
   {
    "name": "430x932: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 12, 'y': 320, 'w': 406, 'h': 271, 'right': 418, 'bottom': 591, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 12, 'y': 345, 'w': 406, 'h': 271, 'right': 418, 'bottom': 616, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "430x932: подписи не обрезаны",
@@ -261,7 +261,7 @@
   {
    "name": "430x932: холст целиком выше листа",
    "ok": true,
-   "detail": "canvasBottom=352 sheetTop=394 visible=1 canvas={'x': 49, 'y': 130, 'w': 333, 'h': 222, 'right': 382, 'bottom': 352, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "canvasBottom=352 sheetTop=394 visible=1 canvas={'x': 85, 'y': 178, 'w': 261, 'h': 174, 'right': 346, 'bottom': 352, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "430x932: открытый лист — dialog",
@@ -321,7 +321,7 @@
   {
    "name": "390x844: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 12, 'y': 289, 'w': 366, 'h': 244, 'right': 378, 'bottom': 533, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 12, 'y': 314, 'w': 366, 'h': 244, 'right': 378, 'bottom': 558, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "390x844: подписи не обрезаны",
@@ -346,7 +346,7 @@
   {
    "name": "390x844: холст целиком выше листа",
    "ok": true,
-   "detail": "canvasBottom=280 sheetTop=322 visible=1 canvas={'x': 83, 'y': 130, 'w': 225, 'h': 150, 'right': 308, 'bottom': 280, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "canvasBottom=280 sheetTop=322 visible=1 canvas={'x': 119, 'y': 178, 'w': 153, 'h': 102, 'right': 272, 'bottom': 280, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "390x844: открытый лист — dialog",
@@ -406,7 +406,7 @@
   {
    "name": "375x812: холст виден и не обрезан",
    "ok": true,
-   "detail": "visible=1 canvas={'x': 12, 'y': 278, 'w': 351, 'h': 234, 'right': 363, 'bottom': 512, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "visible=1 canvas={'x': 12, 'y': 303, 'w': 351, 'h': 234, 'right': 363, 'bottom': 537, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "375x812: подписи не обрезаны",
@@ -431,7 +431,7 @@
   {
    "name": "375x812: холст целиком выше листа",
    "ok": true,
-   "detail": "canvasBottom=265 sheetTop=307 visible=1 canvas={'x': 86, 'y': 130, 'w': 203, 'h': 135, 'right': 289, 'bottom': 265, 'display': 'block', 'visibility': 'visible'}"
+   "detail": "canvasBottom=265 sheetTop=307 visible=1 canvas={'x': 122, 'y': 178, 'w': 131, 'h': 87, 'right': 253, 'bottom': 265, 'display': 'block', 'visibility': 'visible'}"
   },
   {
    "name": "375x812: открытый лист — dialog",
@@ -506,7 +506,7 @@
   {
    "name": "A11y: у сплиттера есть значение и зона нажатия",
    "ok": true,
-   "detail": "{'w': 25, 'now': '304', 'min': '240', 'max': '460'}"
+   "detail": "{'w': 25, 'now': '272', 'min': '240', 'max': '460'}"
   },
   {
    "name": "A11y: фокус видим с клавиатуры",
@@ -536,42 +536,42 @@
   {
    "name": "Perf: первое превью посчитано worker'ом",
    "ok": true,
-   "detail": "3 шага · 145 мс · Web Worker | 1200 × 800 | 57% | Живой | 145 мс | Web Worker | локально"
+   "detail": "3 шага · 178 мс · Web Worker | 1200 × 800 | 64% | 178 мс | Web Worker | локально"
   },
   {
    "name": "Perf: повторный рендер берёт весь кэш",
    "ok": true,
-   "detail": "3 шага · 1 мс · Web Worker · кэш: 3 из 3 шагов | 1200 × 800 | 57% | Живой | 1 мс | Web Worker | локально"
+   "detail": "3 шага · 1 мс · Web Worker · кэш: 3 из 3 шагов | 1200 × 800 | 64% | 1 мс | Web Worker | локально"
   },
   {
    "name": "Perf: повторный рендер быстрее 120 мс",
    "ok": true,
-   "detail": "{'ms': 55}"
+   "detail": "{'ms': 66}"
   },
   {
    "name": "Perf: правка последнего параметра считает только хвост",
    "ok": true,
-   "detail": "3 шага · 13 мс · Web Worker · кэш: 2 из 3 шагов"
+   "detail": "3 шага · 15 мс · Web Worker · кэш: 2 из 3 шагов"
   },
   {
    "name": "Worker: шесть быстрых правок не считают шесть кадров",
    "ok": true,
-   "detail": "{'elapsed': 70, 'stamps': 2}"
+   "detail": "{'elapsed': 80, 'stamps': 2}"
   },
   {
    "name": "Perf: во время перетаскивания кадр обновляется",
    "ok": true,
-   "detail": "{'renders': 5, 'settle': 179}"
+   "detail": "{'renders': 3, 'settle': 447}"
   },
   {
    "name": "Perf: кэш работает и с глобальной маской",
    "ok": true,
-   "detail": "4 шага · 224 мс · Web Worker · кэш: 3 из 4 шагов | warm={'status': '4 шага · 628 мс · Web Worker', 'cache': {'size': 12, 'hits': 4, 'misses': 10, 'stored': 35, 'skipped': 0, 'evicted': 23, 'limit': 12, 'limitPixels': 32000000, 'bytes': 32640000}, 'mode': 'live', 'worker': True, 'steps': 4, 'mask': True}"
+   "detail": "4 шага · 222 мс · Web Worker · кэш: 3 из 4 шагов | warm={'status': '4 шага · 86 мс · Web Worker · кэш: 4 из 4 шагов', 'cache': {'size': 12, 'hits': 5, 'misses': 7, 'stored': 25, 'skipped': 0, 'evicted': 13, 'limit': 12, 'limitPixels': 32000000, 'bytes': 32640000}, 'mode': 'live', 'worker': True, 'steps': 4, 'mask': True}"
   },
   {
    "name": "Perf: правка при маске быстрее 600 мс (время worker'а)",
    "ok": true,
-   "detail": "worker 224 мс, всего 264 мс"
+   "detail": "worker 222 мс, всего 263 мс"
   },
   {
    "name": "Perf: свёрнутая гистограмма не блокирует главный поток",
@@ -581,27 +581,27 @@
   {
    "name": "Large: 4000×3000 открывается и даёт превью",
    "ok": true,
-   "detail": "{'ms': 1183, 'source': [4000, 3000], 'preview': [1600, 1200], 'heap': 198729536}"
+   "detail": "{'ms': 529, 'source': [4000, 3000], 'preview': [1600, 1200], 'heap': 214122109}"
   },
   {
    "name": "Large: открытие и первое превью быстрее 8 с",
    "ok": true,
-   "detail": "1183 мс"
+   "detail": "529 мс"
   },
   {
    "name": "Large: пик JS-heap ниже 800 МБ",
    "ok": true,
-   "detail": "190 МБ"
+   "detail": "204 МБ"
   },
   {
    "name": "Large: полный рендер 12 Мп завершается",
    "ok": true,
-   "detail": "{'ms': 1483, 'size': [4000, 3000]}"
+   "detail": "{'ms': 2101, 'size': [4000, 3000]}"
   },
   {
    "name": "Memory: переключение изображений не растит heap",
    "ok": true,
-   "detail": "рост -50 МБ"
+   "detail": "рост 50 МБ"
   },
   {
    "name": "Memory: Blob URL освобождаются после экспорта",
@@ -611,7 +611,7 @@
   {
    "name": "Worker: без worker.js приложение считает в JS-фолбэке",
    "ok": true,
-   "detail": "3 шага · 0 мс · JS fallback | 1200 × 800 | 57% | Живой | 0 мс | JS fallback | локально"
+   "detail": "3 шага · 0 мс · JS fallback | 1200 × 800 | 64% | 0 мс | JS fallback | локально"
   },
   {
    "name": "Worker: очистка проекта гасит воркер и холст",
@@ -626,21 +626,21 @@
    "scrollWidth": 1920,
    "scrollHeight": 1080,
    "canvas": {
-    "x": 396,
-    "y": 157,
-    "w": 1168,
-    "h": 779,
-    "right": 1564,
-    "bottom": 936,
+    "x": 382,
+    "y": 151,
+    "w": 1186,
+    "h": 791,
+    "right": 1568,
+    "bottom": 942,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
-    "x": 372,
-    "y": 92,
-    "w": 1216,
-    "h": 960,
-    "right": 1588,
+    "x": 360,
+    "y": 91,
+    "w": 1230,
+    "h": 961,
+    "right": 1590,
     "bottom": 1052,
     "display": "block",
     "visibility": "visible"
@@ -666,11 +666,11 @@
     "visibility": "visible"
    },
    "inspector": {
-    "x": 68,
-    "y": 52,
-    "w": 304,
-    "h": 1000,
-    "right": 372,
+    "x": 60,
+    "y": 48,
+    "w": 300,
+    "h": 1004,
+    "right": 360,
     "bottom": 1052,
     "display": "flex",
     "visibility": "visible"
@@ -686,12 +686,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 1698,
-    "y": 10,
-    "w": 73,
+    "x": 1691,
+    "y": 8,
+    "w": 75,
     "h": 32,
-    "right": 1771,
-    "bottom": 42,
+    "right": 1766,
+    "bottom": 40,
     "display": "flex",
     "visibility": "visible"
    },
@@ -701,8 +701,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 936,
-   "canvasTop": 157
+   "canvasBottom": 942,
+   "canvasTop": 151
   },
   "1600x900": {
    "vw": 1600,
@@ -710,21 +710,21 @@
    "scrollWidth": 1600,
    "scrollHeight": 900,
    "canvas": {
-    "x": 396,
-    "y": 174,
-    "w": 848,
-    "h": 565,
-    "right": 1244,
-    "bottom": 739,
+    "x": 382,
+    "y": 168,
+    "w": 866,
+    "h": 577,
+    "right": 1248,
+    "bottom": 745,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
-    "x": 372,
-    "y": 92,
-    "w": 896,
-    "h": 780,
-    "right": 1268,
+    "x": 360,
+    "y": 91,
+    "w": 910,
+    "h": 781,
+    "right": 1270,
     "bottom": 872,
     "display": "block",
     "visibility": "visible"
@@ -750,11 +750,11 @@
     "visibility": "visible"
    },
    "inspector": {
-    "x": 68,
-    "y": 52,
-    "w": 304,
-    "h": 820,
-    "right": 372,
+    "x": 60,
+    "y": 48,
+    "w": 300,
+    "h": 824,
+    "right": 360,
     "bottom": 872,
     "display": "flex",
     "visibility": "visible"
@@ -770,12 +770,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 1378,
-    "y": 10,
-    "w": 73,
+    "x": 1371,
+    "y": 8,
+    "w": 75,
     "h": 32,
-    "right": 1451,
-    "bottom": 42,
+    "right": 1446,
+    "bottom": 40,
     "display": "flex",
     "visibility": "visible"
    },
@@ -785,8 +785,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 739,
-   "canvasTop": 174
+   "canvasBottom": 745,
+   "canvasTop": 168
   },
   "1366x768": {
    "vw": 1366,
@@ -794,21 +794,21 @@
    "scrollWidth": 1366,
    "scrollHeight": 768,
    "canvas": {
-    "x": 396,
-    "y": 186,
-    "w": 614,
-    "h": 409,
-    "right": 1010,
-    "bottom": 595,
+    "x": 354,
+    "y": 176,
+    "w": 690,
+    "h": 460,
+    "right": 1044,
+    "bottom": 636,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
-    "x": 372,
-    "y": 92,
-    "w": 662,
-    "h": 648,
-    "right": 1034,
+    "x": 332,
+    "y": 121,
+    "w": 734,
+    "h": 619,
+    "right": 1066,
     "bottom": 740,
     "display": "block",
     "visibility": "visible"
@@ -834,11 +834,11 @@
     "visibility": "visible"
    },
    "inspector": {
-    "x": 68,
-    "y": 52,
-    "w": 304,
-    "h": 688,
-    "right": 372,
+    "x": 60,
+    "y": 48,
+    "w": 272,
+    "h": 692,
+    "right": 332,
     "bottom": 740,
     "display": "flex",
     "visibility": "visible"
@@ -854,12 +854,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 1144,
-    "y": 10,
-    "w": 73,
+    "x": 1137,
+    "y": 8,
+    "w": 75,
     "h": 32,
-    "right": 1217,
-    "bottom": 42,
+    "right": 1212,
+    "bottom": 40,
     "display": "flex",
     "visibility": "visible"
    },
@@ -869,8 +869,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 595,
-   "canvasTop": 186
+   "canvasBottom": 636,
+   "canvasTop": 176
   },
   "1024x768": {
    "vw": 1024,
@@ -878,21 +878,21 @@
    "scrollWidth": 1024,
    "scrollHeight": 768,
    "canvas": {
-    "x": 92,
-    "y": 184,
-    "w": 620,
-    "h": 413,
-    "right": 712,
-    "bottom": 597,
+    "x": 82,
+    "y": 176,
+    "w": 640,
+    "h": 427,
+    "right": 722,
+    "bottom": 603,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
-    "x": 68,
-    "y": 92,
-    "w": 668,
-    "h": 648,
-    "right": 736,
+    "x": 60,
+    "y": 88,
+    "w": 684,
+    "h": 652,
+    "right": 744,
     "bottom": 740,
     "display": "block",
     "visibility": "visible"
@@ -938,12 +938,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 802,
-    "y": 10,
-    "w": 73,
+    "x": 795,
+    "y": 8,
+    "w": 75,
     "h": 32,
-    "right": 875,
-    "bottom": 42,
+    "right": 870,
+    "bottom": 40,
     "display": "flex",
     "visibility": "visible"
    },
@@ -953,8 +953,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 597,
-   "canvasTop": 184
+   "canvasBottom": 603,
+   "canvasTop": 176
   },
   "768x1024": {
    "vw": 768,
@@ -963,19 +963,19 @@
    "scrollHeight": 1024,
    "canvas": {
     "x": 12,
-    "y": 249,
+    "y": 274,
     "w": 744,
     "h": 496,
     "right": 756,
-    "bottom": 745,
+    "bottom": 770,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
     "x": 0,
-    "y": 109,
+    "y": 157,
     "w": 768,
-    "h": 831,
+    "h": 783,
     "right": 768,
     "bottom": 940,
     "display": "block",
@@ -1022,12 +1022,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 705,
-    "y": 11,
-    "w": 57,
-    "h": 34,
-    "right": 762,
-    "bottom": 45,
+    "x": 611,
+    "y": 4,
+    "w": 59,
+    "h": 44,
+    "right": 670,
+    "bottom": 48,
     "display": "flex",
     "visibility": "visible"
    },
@@ -1037,8 +1037,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 745,
-   "canvasTop": 249
+   "canvasBottom": 770,
+   "canvasTop": 274
   },
   "430x932": {
    "vw": 430,
@@ -1047,19 +1047,19 @@
    "scrollHeight": 932,
    "canvas": {
     "x": 12,
-    "y": 320,
+    "y": 345,
     "w": 406,
     "h": 271,
     "right": 418,
-    "bottom": 591,
+    "bottom": 616,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
     "x": 0,
-    "y": 118,
+    "y": 166,
     "w": 430,
-    "h": 730,
+    "h": 682,
     "right": 430,
     "bottom": 848,
     "display": "block",
@@ -1106,12 +1106,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 367,
-    "y": 15,
-    "w": 57,
-    "h": 34,
-    "right": 424,
-    "bottom": 49,
+    "x": 273,
+    "y": 8,
+    "w": 59,
+    "h": 44,
+    "right": 332,
+    "bottom": 52,
     "display": "flex",
     "visibility": "visible"
    },
@@ -1121,8 +1121,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 591,
-   "canvasTop": 320
+   "canvasBottom": 616,
+   "canvasTop": 345
   },
   "390x844": {
    "vw": 390,
@@ -1131,19 +1131,19 @@
    "scrollHeight": 844,
    "canvas": {
     "x": 12,
-    "y": 289,
+    "y": 314,
     "w": 366,
     "h": 244,
     "right": 378,
-    "bottom": 533,
+    "bottom": 558,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
     "x": 0,
-    "y": 118,
+    "y": 166,
     "w": 390,
-    "h": 642,
+    "h": 594,
     "right": 390,
     "bottom": 760,
     "display": "block",
@@ -1190,12 +1190,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 327,
-    "y": 15,
-    "w": 57,
-    "h": 34,
-    "right": 384,
-    "bottom": 49,
+    "x": 233,
+    "y": 8,
+    "w": 59,
+    "h": 44,
+    "right": 292,
+    "bottom": 52,
     "display": "flex",
     "visibility": "visible"
    },
@@ -1205,8 +1205,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 533,
-   "canvasTop": 289
+   "canvasBottom": 558,
+   "canvasTop": 314
   },
   "375x812": {
    "vw": 375,
@@ -1215,19 +1215,19 @@
    "scrollHeight": 812,
    "canvas": {
     "x": 12,
-    "y": 278,
+    "y": 303,
     "w": 351,
     "h": 234,
     "right": 363,
-    "bottom": 512,
+    "bottom": 537,
     "display": "block",
     "visibility": "visible"
    },
    "canvasShell": {
     "x": 0,
-    "y": 118,
+    "y": 166,
     "w": 375,
-    "h": 610,
+    "h": 562,
     "right": 375,
     "bottom": 728,
     "display": "block",
@@ -1274,12 +1274,12 @@
     "visibility": "visible"
    },
    "exportBtn": {
-    "x": 312,
-    "y": 15,
-    "w": 57,
-    "h": 34,
-    "right": 369,
-    "bottom": 49,
+    "x": 218,
+    "y": 8,
+    "w": 59,
+    "h": 44,
+    "right": 277,
+    "bottom": 52,
     "display": "flex",
     "visibility": "visible"
    },
@@ -1289,8 +1289,8 @@
    "canvasVisible": 1,
    "smallTargetList": [],
    "sheetTop": null,
-   "canvasBottom": 512,
-   "canvasTop": 278
+   "canvasBottom": 537,
+   "canvasTop": 303
   }
  }
 }

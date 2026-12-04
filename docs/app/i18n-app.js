@@ -22,7 +22,8 @@
     'Перетащите для изменения порядка': 'Drag to reorder',
     'О проекте (на сайт)': 'About project (website)',
     'Перетащите изображение сюда': 'Drop an image here',
-    '35 эффектов дизеринга, растра, ретро и глитча, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '35 dithering, halftone, retro and glitch effects, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
+    '49 эффектов дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '49 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
+    '49 эффектов дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '49 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
     'Открыть пример': 'Open sample',
     'Сбросить эффекты': 'Reset effects',
     'Очистить эффекты и маски, оставив текущее изображение': 'Clear effects and masks, keeping the current image',
@@ -1176,5 +1177,47 @@
     [/^(\d+) точек$/, (m) => `${m[1]} stops`],
     [/^(\d+) точ(ка|ки|ек)$/, (m) => `${m[1]} point${m[1] === '1' ? '' : 's'}`]
   ]);
+
+  /* Описания эффектов 2.5 и метки новых пресетов: без них английский интерфейс
+   * показывал русский текст в карточке эффекта и в галерее пресетов
+   * (нашла проверка tools/web_phase5_check.py в финальных воротах). */
+  i18n.add({
+    // -- описания эффектов 2.5 -------------------------------------------
+    'Мастер-кривая и кривые R/G/B с монотонной интерполяцией.': 'Master curve plus R/G/B curves with monotone interpolation.',
+    'Яркость заменяется цветом по опорным точкам градиента.': 'Luminance is replaced by colour along a multi-stop gradient.',
+    'Поворот тона, насыщенность и светлота только в выбранном диапазоне оттенков.': 'Hue shift, saturation and lightness inside the selected hue range only.',
+    'Кадр смещается по карте: процедурный шум, волны, яркость или градиент.': 'The frame is displaced by a map: procedural noise, waves, image luminance or a gradient.',
+    'Бочка, подушка и рыбий глаз вокруг подвижного центра, край по политике.': 'Barrel, pincushion and fisheye around a movable centre, with an edge policy.',
+    'Полярная закрутка вокруг центра с плавным затуханием к краю.': 'Polar twist around the centre with smooth falloff towards the edge.',
+    'Концентрические кольца точек вокруг подвижного центра, размер точки следует яркости.': 'Concentric dot rings around a movable centre; dot size follows brightness.',
+    'Наложение двух близких решёток: интерференция умножается на яркость.': 'Two close grids overlaid: the interference pattern is multiplied into the luminance.',
+    'Резцовая гравюра: толщина линии непрерывно следует тону, крест — только в тенях.': 'Burin engraving: line width follows tone continuously, cross-hatching only in shadows.',
+    'Краска расползается от границы с бумагой: рваный край и мягкое пятно.': 'Ink creeps from the paper edge: torn contour and a soft halo.',
+    'Волокна, зерно и пятна листа; накладывается умножением на кадр.': 'Paper fibres, grain and stains, multiplied over the frame.',
+    'До четырёх красок: своё разделение, угол растра и сдвиг приводки у каждой.': 'Up to four inks: independent separation, screen angle and registration offset each.',
+    'Точечный рисунок по яркости: точки крупнее и гуще там, где темнее.': 'Pointillist shading by luminance: dots grow larger and denser where it is darker.',
+    'Продольная гравюра: стамесочные штрихи с гулянием, скол кромки и выкрашивание краски.': 'Woodcut: gouge strokes with wander, chipped edge and ink crumble.',
+
+    // -- новые пресеты 2.5 -----------------------------------------------
+    'Кривые: контраст и цвет': 'Curves: contrast and colour',
+    'Банкнота': 'Banknote',
+    'Классическая гравюра': 'Classic engraving',
+    'Карта градиента, дуотон': 'Gradient map, duotone',
+    'Карта градиента, магма': 'Gradient map, magma',
+    'Высокая печать, растекание': 'Letterpress, ink bleed',
+    'Цветной муар': 'Chromatic moiré',
+    'Муар на шёлке': 'Moiré on silk',
+    'Зин на бумаге': 'Paper zine',
+    'Радиальные лучи': 'Radial rays',
+    'Ризо, четыре краски': 'Riso, four inks',
+    'Ризо, бирюза и коралл': 'Riso, teal and coral',
+    'Выборочный цвет: бирюза': 'Selective colour: teal',
+    'Выборочный цвет: тёплые': 'Selective colour: warm',
+    'Газетный стипплинг': 'Newspaper stipple',
+    'Стипплинг-портрет': 'Stipple portrait',
+    'Закручивание и зерно': 'Swirl and grain',
+    'Красная ксилография': 'Red woodcut',
+    'Маски для шагов': 'Masks for steps'
+  });
 
 })();

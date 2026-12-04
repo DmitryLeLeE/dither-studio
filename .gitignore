@@ -22,3 +22,5 @@ benchmark_run.log
 .DS_Store
 Thumbs.db
 .ditherstudio-thumbs/
+# Рабочий якорь задачи агента (локальный, не часть продукта)
+CURRENT_TASK.md

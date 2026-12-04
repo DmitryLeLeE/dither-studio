@@ -1,0 +1,397 @@
+/* Dither Studio Web — слой вторичных модулей (Timeline, Palette Studio).
+ *
+ * Модули собирают разметку из JS, поэтому их классы живут отдельно от
+ * design.css: так видно, что относится к оболочке, а что к диалогам-модулям.
+ * Подключается после design.css и использует только токены --ds-*.
+ *
+ * Правила слоя:
+ *   — ни одного «магического» значения: цвет, радиус, отступ — из токенов;
+ *   — кнопки и поля модулей не ниже --h-ctl (30 px), на телефоне — 44 px;
+ *   — внутренние отступы и высоты перебивают app.css осознанно: селекторы
+ *     усилены до .tl-dialog/.ps-dialog, иначе старые правила диалогов
+ *     (34 px инпуты, 26 px tiny-кнопки) выигрывали по специфичности.
+ */
+
+/* ------------------------------------------------------------- каркас ----- */
+.tl-dialog,
+.ps-dialog {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+.ps-dialog { width: min(560px, calc(100vw - 24px)); }
+
+/* Шапка и футер не уезжают: прокручивается только тело. */
+.tl-dialog .dialog-head,
+.ps-dialog .dialog-head,
+.tl-dialog .dialog-foot,
+.ps-dialog .dialog-foot { flex: 0 0 auto; }
+
+.tl-dialog .dialog-body,
+.ps-dialog .dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-5);
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+/* Дети — не сжимаемые: иначе на низком экране flex-колонка ужимала превью, и
+ * канвас выходил за его рамку прямо под кнопки. Прокручивается тело целиком. */
+.tl-dialog .dialog-body > *,
+.ps-dialog .dialog-body > * { flex: 0 0 auto; }
+
+/* «tiny» в плотном диалоге — это 26 px, меньше нормы тап-таргета. */
+.tl-dialog .btn.tiny,
+.ps-dialog .btn.tiny {
+  min-height: var(--h-ctl);
+  height: var(--h-ctl);
+}
+
+/* ------------------------------------------------------ поля и подписи ---- */
+.tl-field,
+.ps-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-3);
+  min-height: var(--h-ctl);
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-2);
+}
+.tl-dialog .dialog-body .tl-field input,
+.tl-dialog .dialog-body .tl-field select,
+.tl-dialog .dialog-body .tl-kf-row input,
+.tl-dialog .dialog-body .tl-kf-row select,
+.ps-dialog .dialog-body .ps-field input,
+.ps-dialog .dialog-body .ps-field select,
+.ps-dialog .dialog-body .ps-chan input,
+.tl-dialog .dialog-body .pselect,
+.ps-dialog .dialog-body .pselect {
+  height: var(--h-ctl);
+  min-height: var(--h-ctl);
+  padding: 0 var(--ds-3);
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-size: var(--ds-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.tl-dialog .dialog-body .tl-field input:focus,
+.ps-dialog .dialog-body .ps-field input:focus,
+.ps-dialog .dialog-body .ps-chan input:focus,
+.tl-dialog .dialog-body .pselect:focus,
+.ps-dialog .dialog-body .pselect:focus {
+  border-color: var(--ds-rose);
+  box-shadow: 0 0 0 3px rgba(166, 43, 88, .12);
+}
+.tl-field input[type="number"] { width: 56px; }
+
+/* Чекбокс «Повтор» — тоже тап-таргет: подпись .check не ниже --h-ctl
+ * (в app.css она 26 px, и прозрачный input внутри выходил 22 px). */
+.tl-dialog .dialog-body .check { min-height: var(--h-ctl); }
+
+/* --------------------------------------------------------- Timeline ------ */
+.tl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  align-items: center;
+}
+
+/* Превью — часть дизайн-системы: подложка, а не чёрный прямоугольник.
+ * Пока кадров нет, вместо пустого поля стоит подсказка по центру. */
+.tl-preview {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: var(--ds-4);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper-3);
+  box-shadow: inset 0 0 0 1px var(--ds-line-soft);
+}
+.tl-canvas {
+  display: block;
+  max-width: 100%;
+  max-height: min(44vh, 280px);
+  border-radius: var(--ds-r-sm);
+}
+.tl-preview.is-empty .tl-canvas { display: none; }
+.tl-empty {
+  margin: 0;
+  max-width: 34ch;
+  text-align: center;
+  font-size: var(--ds-fs-sm);
+  line-height: 1.5;
+  color: var(--ds-ink-3);
+}
+.tl-preview:not(.is-empty) .tl-empty { display: none; }
+
+.tl-transport {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-4);
+}
+.tl-dialog .dialog-body .tl-transport input[type="range"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--h-ctl);
+}
+.tl-counter {
+  min-width: 74px;
+  text-align: right;
+  font: 600 var(--ds-fs-sm) var(--ds-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-2);
+}
+
+.tl-kf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-3);
+  padding: var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper-2);
+}
+.tl-kf h3 {
+  margin: 0;
+  font-size: var(--ds-fs-sm);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ds-ink-2);
+}
+.tl-kf-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  align-items: center;
+}
+.tl-kf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+}
+.tl-kf-row .tl-select { width: auto; min-width: 150px; }
+.tl-kf-row .tl-num { width: 80px; }
+.tl-kf-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-2) var(--ds-4);
+  margin: 0;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-3);
+}
+.tl-kf-item { color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+
+.tl-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-4);
+}
+.tl-status {
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-3);
+}
+.tl-foot-actions { display: flex; gap: var(--ds-3); }
+
+/* ----------------------------------------------------- Palette Studio ---- */
+.ps-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+}
+/* Цвет образца приходит из данных, поэтому единственная рантайм-настройка —
+ * custom property --ps-color: класс остаётся в CSS, hex не попадает в разметку
+ * как набор свойств. */
+.ps-swatch {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ps-color, var(--ds-paper-2));
+  cursor: pointer;
+  transition: transform .08s var(--ds-ease), box-shadow .12s var(--ds-ease);
+}
+.ps-swatch:hover { transform: translateY(-1px); }
+.ps-swatch[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ds-paper), 0 0 0 4px var(--ds-rose);
+}
+.ps-empty {
+  margin: 0;
+  padding: var(--ds-5);
+  border: 1px dashed var(--ds-line);
+  border-radius: var(--ds-r-md);
+  text-align: center;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-3);
+}
+
+.ps-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  align-items: center;
+}
+
+.ps-editor {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--ds-4);
+  align-items: start;
+  padding: var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper-2);
+}
+/* Специфичность усилена: app.css растягивал input[type=color] на всю строку. */
+.ps-dialog .dialog-body .ps-picker {
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  cursor: pointer;
+}
+.ps-channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-3);
+  min-width: 0;
+}
+.ps-hex-row,
+.ps-chan-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  align-items: center;
+}
+.ps-chan {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-2);
+  font-size: var(--ds-fs-xs);
+  font-weight: 600;
+  color: var(--ds-ink-2);
+}
+/* Каналы R/G/B/H/S/L — узкие числовые поля; HEX шире: семь знаков и решётка. */
+.ps-dialog .dialog-body .ps-chan input[type="number"] { width: 56px; }
+.ps-dialog .dialog-body .ps-hex { width: 108px; }
+.ps-hex { width: 108px; }
+
+.ps-harmonies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-2);
+}
+.ps-harmonies .chip { min-height: var(--h-ctl); }
+
+.ps-gradient {
+  display: block;
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+}
+.ps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  margin-top: var(--ds-3);
+}
+
+.ps-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-4);
+}
+.ps-status {
+  margin: 0;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-3);
+}
+/* Буфер для execCommand('copy') на браузерах без Clipboard API: он должен
+ * существовать в DOM, но не занимать место и не ловить фокус. */
+.ps-copy-buffer {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ps-status.is-error { color: var(--ds-danger); }
+.ps-foot-actions { display: flex; gap: var(--ds-3); }
+
+/* -------------------------------------------------------- адаптация ------ */
+/* 900 px — граница мобильной раскладки всего приложения: на телефоне
+ * табличные подписи становятся колонкой, а каждый тап-таргет — 44 px. */
+@media (max-width: 900px) {
+  .tl-dialog,
+  .ps-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    border-radius: var(--ds-r-lg) var(--ds-r-lg) 0 0;
+  }
+  .tl-dialog .btn,
+  .ps-dialog .btn,
+  .tl-dialog .btn.tiny,
+  .ps-dialog .btn.tiny {
+    min-height: 44px;
+    height: auto;
+    padding-inline: var(--ds-4);
+  }
+  .tl-dialog .icon-btn,
+  .ps-dialog .icon-btn,
+  .ps-dialog .ps-swatch {
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  /* Чип — пилюля с текстом: высоту поднимаем, ширину оставляем по слову,
+   * иначе «Раздельно-комплементарная» превращалась в круг с обрезкой. */
+  .tl-dialog .chip,
+  .ps-dialog .chip {
+    min-height: 44px;
+    height: auto;
+    padding: 0 var(--ds-5);
+  }
+  /* Чекбокс с текстом: высоту даёт подпись, ширину — слово «Повтор». */
+  .tl-dialog .dialog-body .check { min-height: 44px; }
+  .tl-dialog .dialog-body .tl-field input,
+  .tl-dialog .dialog-body .tl-field select,
+  .tl-dialog .dialog-body .tl-kf-row input,
+  .tl-dialog .dialog-body .tl-kf-row select,
+  .ps-dialog .dialog-body .ps-field input,
+  .ps-dialog .dialog-body .ps-field select,
+  .ps-dialog .dialog-body .ps-chan input,
+  .tl-dialog .dialog-body .pselect,
+  .ps-dialog .dialog-body .pselect {
+    height: 44px;
+    min-height: 44px;
+    font-size: var(--ds-fs-md);
+  }
+  .tl-dialog .dialog-body .tl-transport input[type="range"] { min-height: 44px; }
+  .ps-dialog .dialog-body .ps-chan input { width: 100%; }
+  .ps-editor { grid-template-columns: 1fr; }
+  .ps-picker { width: 100%; height: 44px; }
+  .tl-kf-row .tl-select { min-width: 0; flex: 1 1 100%; }
+  /* Второй ряд: значение и сглаживание рядом — поле значения не растягивается
+   * на всю строку пустым прямоугольником. */
+  .tl-kf-row .tl-num { flex: 1 1 44%; min-width: 0; width: auto; }
+  .tl-kf-row #tlKfEase { flex: 1 1 44%; }
+  .tl-foot,
+  .ps-foot { flex-wrap: wrap; }
+  .tl-foot-actions,
+  .ps-foot-actions { flex: 1 1 100%; }
+  .tl-foot-actions .btn,
+  .ps-foot-actions .btn { flex: 1 1 auto; }
+}

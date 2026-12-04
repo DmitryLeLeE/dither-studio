@@ -1,4 +1,4 @@
-"""Phase 6: сквозная приёмка веб-версии Dither Studio.
+﻿"""Phase 6: сквозная приёмка веб-версии Dither Studio.
 
 Сценарий проходит пользовательский путь целиком на локальном сервере
 (первый запуск → загрузка → библиотека → эффекты → параметры → Pipeline →
@@ -536,7 +536,7 @@ def main() -> int:
                       const rect = select.getBoundingClientRect();
                       return {w: Math.round(rect.width), sw: select.scrollWidth, cw: select.clientWidth,
                               text: select.options[select.selectedIndex].textContent,
-                              stageRight: Math.round(document.querySelector('.stage-top').getBoundingClientRect().right)};
+                              stageRight: Math.round(document.querySelector('.stage-bar').getBoundingClientRect().right)};
                     }"""
                 )
                 check("pipeline: подпись «Маски» в строке холста не обрезана",
@@ -796,7 +796,7 @@ def main() -> int:
                     """() => {
                       const rect = (el) => el ? el.getBoundingClientRect() : null;
                       const toast = rect(document.getElementById('toast'));
-                      const zoom = rect(document.querySelector('.zoombox'));
+                      const zoom = rect(document.querySelector('.canvas-dock'));
                       const status = rect(document.querySelector('.statusbar'));
                       const tabbar = rect(document.getElementById('tabbar'));
                       const overlap = (a, b) => Boolean(a && b && a.width > 0 && b.width > 0

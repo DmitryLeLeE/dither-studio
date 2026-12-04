@@ -22,24 +22,39 @@
   /* Границы полей и чекбоксов: 3.3:1 к бумаге и 3.0:1 к полю — требование
    * WCAG 1.4.11 для границ элементов управления (--ds-line для этого светла). */
   --ds-line-control: #9A858D;
+  /* граница при наведении: темнее базовой, светлее контрольной */
+  --ds-line-hover: #C9B7BF;
   --ds-rose: #A62B58;
   --ds-rose-hover: #B93A68;
   --ds-rose-soft: #FBE6EE;
   --ds-rose-tint: #F7DCE6;
   --ds-danger: #A62B3E;
+  --ds-danger-soft: #F7E3E7;
+  /* Статусы: нужны пачке (успех/ошибка файла) и предупреждениям экспорта.
+   * Контраст к бумаге ≥ 4.5:1 — это текст, а не только цветовая метка. */
+  --ds-success: #2F7358;
+  --ds-success-soft: #E4F0EA;
+  --ds-warning: #8A5A12;
+  --ds-warning-soft: #F8EEDC;
+  --ds-disabled-opacity: .42;
   --ds-on-rose: #FFFFFF;
 
   /* --- типографика ------------------------------------------------------- */
+  /* 3.0: шкала без «микрошрифта». 10.5 px — только метаданные (моноширинные
+   * счётчики, id эффекта), подписи органов управления — от 11 px. */
   --ds-font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --ds-mono: "Cascadia Mono", "Consolas", "Lucida Console", "Courier New", monospace;
-  --ds-fs-2xs: 9.5px;
-  --ds-fs-xs: 10.5px;
-  --ds-fs-sm: 11.5px;
-  --ds-fs-md: 12.5px;
-  --ds-fs-lg: 14px;
+  --ds-fs-2xs: 10.5px;
+  --ds-fs-xs: 11px;
+  --ds-fs-sm: 12px;
+  --ds-fs-md: 13px;
+  --ds-fs-lg: 15px;
   --ds-fs-xl: 18px;
+  --ds-fs-2xl: 21px;
   --ds-lh-tight: 1.25;
-  --ds-lh: 1.45;
+  --ds-lh: 1.5;
+  /* Числа параметров читаются как числа: табличные цифры во всей оболочке. */
+  --ds-num: "tnum" 1, "lnum" 1;
 
   /* --- шкала отступов (4 px) --------------------------------------------- */
   --ds-1: 2px;
@@ -66,11 +81,19 @@
   --ds-focus: 0 0 0 2px var(--ds-paper), 0 0 0 4px var(--ds-rose);
 
   /* --- геометрия каркаса -------------------------------------------------- */
-  --topbar-h: 52px;
-  --rail-w: 68px;
-  --side-w: 300px;
-  --insp-w: 320px;
-  --toolbar-h: 42px;
+  /* 3.0: плотнее каркас, больше холста. Ползунки и поля — 30 px, кнопки 32 px,
+   * строка рейла 50 px: профессиональная плотность без потери тап-таргетов
+   * (на телефоне размеры другие — см. блок адаптации). */
+  --topbar-h: 48px;
+  --rail-w: 60px;
+  --side-w: 272px;
+  --insp-w: 300px;
+  --toolbar-h: 40px;
+  --h-ctl: 30px;
+  --h-ctl-sm: 26px;
+  /* Кривая движения: одна на всё приложение. */
+  --ds-ease: cubic-bezier(.2, .8, .2, 1);
+  --ds-ease-out: cubic-bezier(.16, 1, .3, 1);
 
   /* --- совместимость с существующими токенами app.css -------------------- */
   --bg: var(--ds-field);
@@ -92,6 +115,8 @@
   --radius-lg: var(--ds-r-lg);
   --sans: var(--ds-font);
   --mono: var(--ds-mono);
+  /* имя, которое читает JavaScript (setRangeFill) */
+  --ds-fill: 50%;
 }
 
 /* ---------------------------------------------------------------- база ---- */
@@ -100,11 +125,13 @@ body {
   font-size: var(--ds-fs-md);
   line-height: var(--ds-lh);
   color: var(--ds-ink);
-  background:
-    radial-gradient(1200px 600px at 15% -10%, rgba(255, 255, 255, .55), transparent 60%),
-    var(--ds-field);
+  /* Никаких цветных градиентов в фоне: рабочая среда — тихая рамка вокруг
+   * изображения. Вся выразительность отдана холсту и акценту. */
+  background: var(--ds-field);
+  font-feature-settings: var(--ds-num);
+  text-rendering: optimizeLegibility;
 }
-h1, h2, h3 { letter-spacing: -.01em; }
+h1, h2, h3 { letter-spacing: -.01em; margin: 0; }
 button, input, select, textarea { font-family: var(--ds-font); }
 button { -webkit-tap-highlight-color: transparent; }
 ::selection { background: var(--ds-rose); color: var(--ds-on-rose); }
@@ -118,8 +145,65 @@ a:focus-visible,
   outline: none;
   box-shadow: var(--ds-focus);
 }
-kbd { font-family: var(--ds-mono); }
+kbd {
+  padding: 1px 4px;
+  border: 1px solid var(--ds-line);
+  border-bottom-width: 2px;
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper);
+  font: 600 var(--ds-fs-2xs) var(--ds-mono);
+  color: var(--ds-ink-2);
+}
 [hidden] { display: none !important; }
+
+/* Кольцо фокуса. Одного `button:focus-visible` мало: варианты кнопок
+ * (`.btn.ghost`, `.btn.secondary`, `.icon-btn`) задают свой `box-shadow` и по
+ * специфичности перебивали кольцо — «призрачные» кнопки фокусировались молча.
+ * Поэтому перечисляем классы явно и одинаково. */
+.btn:focus-visible,
+.btn.ghost:focus-visible,
+.btn.secondary:focus-visible,
+.btn.accent:focus-visible,
+.btn.tiny:focus-visible,
+.btn.wide:focus-visible,
+.btn.toggle-btn:focus-visible,
+.icon-btn:focus-visible,
+.page-act:focus-visible,
+.tb-btn:focus-visible,
+.zoom-value:focus-visible,
+.seg-btn:focus-visible,
+.chip:focus-visible,
+.rail-btn:focus-visible,
+.tab-btn:focus-visible,
+.link-btn:focus-visible,
+.pgroup-toggle:focus-visible,
+.pitem-main:focus-visible,
+.mask-tool:focus-visible,
+.focus-exit:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+  border-radius: var(--ds-r-xs);
+}
+
+/* Тонкие системные полосы прокрутки: панели не должны «толстеть» на Windows. */
+* { scrollbar-width: thin; scrollbar-color: #CBB9C1 transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: var(--ds-r-pill);
+  background: #CBB9C1 padding-box;
+}
+*::-webkit-scrollbar-thumb:hover { background: #B49AA5 padding-box; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* -------------------------------------------------------------- кнопки ---- */
 .btn {
@@ -138,7 +222,7 @@ kbd { font-family: var(--ds-mono); }
   transition: background .14s ease, border-color .14s ease, color .14s ease,
               box-shadow .14s ease, transform .08s ease;
 }
-.btn:hover { background: var(--ds-paper-2); border-color: #C9B7BF; }
+.btn:hover { background: var(--ds-paper-2); border-color: var(--ds-line-hover); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn.accent {
   background: var(--ds-rose);
@@ -148,134 +232,162 @@ kbd { font-family: var(--ds-mono); }
 }
 .btn.accent:hover { background: var(--ds-rose-hover); border-color: var(--ds-rose-hover); }
 .btn.accent:active { background: #96264F; }
+/* Второстепенное действие с рамкой: «Открыть» в шапке. */
+.btn.secondary { background: var(--ds-paper); color: var(--ds-ink); border-color: var(--ds-line-control); }
+.btn.secondary:hover { background: var(--ds-paper-2); border-color: var(--ds-ink-3); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--ds-ink-2); box-shadow: none; }
 .btn.ghost:hover { background: var(--ds-paper-2); color: var(--ds-ink); }
+.btn.danger-btn { color: var(--ds-danger); }
+.btn.danger-btn:hover { background: rgba(166, 43, 62, .08); color: var(--ds-danger); }
+.btn.wide { width: 100%; justify-content: center; }
 .btn:disabled { opacity: .42; cursor: not-allowed; }
-.btn.tiny { min-height: 26px; height: 26px; padding: 0 var(--ds-4); font-size: var(--ds-fs-sm); }
+.btn.tiny { min-height: var(--h-ctl-sm); height: var(--h-ctl-sm); padding: 0 var(--ds-4); font-size: var(--ds-fs-sm); }
+/* Переключаемое действие (панель, сегмент): состояние видно по заливке. */
+.btn.toggle-btn[aria-pressed="true"] {
+  background: var(--ds-rose-soft);
+  border-color: rgba(166, 43, 88, .24);
+  color: var(--ds-rose);
+  box-shadow: none;
+}
+.btn.toggle-btn[aria-pressed="true"]:hover { background: var(--ds-rose-tint); }
 .icon-btn {
-  width: 28px;
-  height: 28px;
+  width: var(--h-ctl);
+  height: var(--h-ctl);
   border-radius: var(--ds-r-xs);
   color: var(--ds-ink-2);
-  transition: background .12s ease, color .12s ease;
+  transition: background .12s var(--ds-ease), color .12s var(--ds-ease);
 }
 .icon-btn:hover:not(:disabled) { background: var(--ds-paper-3); color: var(--ds-ink); }
+.icon-btn:active:not(:disabled) { background: var(--ds-rose-soft); color: var(--ds-rose); }
+.icon-btn:disabled { opacity: .38; cursor: not-allowed; }
 
 /* ---------------------------------------------------------- верхняя панель */
+/* Три зоны с ясными ролями: бренд → документ → действия над документом.
+ * История (отмена/повтор) стоит вплотную к документу, а не на холсте. */
 .topbar {
   height: var(--topbar-h);
   flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: minmax(180px, auto) minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
-  gap: var(--ds-6);
-  padding: 0 var(--ds-5) 0 var(--ds-4);
-  background: linear-gradient(180deg, #FEFCFD 0%, #F8F3F5 100%);
+  gap: var(--ds-4);
+  padding: 0 var(--ds-4) 0 var(--ds-2);
+  background: var(--ds-paper);
   border-bottom: 1px solid var(--ds-line);
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .8) inset;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset;
   z-index: 20;
 }
-.brand { gap: var(--ds-4); padding: 0 var(--ds-2); height: var(--topbar-h); }
+.brand { gap: var(--ds-3); padding: 0 var(--ds-3); height: var(--topbar-h); flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
 .brand-tile {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--ds-r-sm);
-  box-shadow: 0 1px 2px rgba(166, 43, 88, .28);
-  transition: transform .16s ease;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--ds-r-xs);
+  box-shadow: 0 1px 2px rgba(166, 43, 88, .22);
+  transition: transform .16s var(--ds-ease);
 }
 .brand:hover .brand-tile { transform: rotate(-4deg) scale(1.04); }
-.brand-name { font-size: var(--ds-fs-lg); font-weight: 650; letter-spacing: -.02em; }
+.brand-name { font-size: var(--ds-fs-lg); font-weight: 650; letter-spacing: -.02em; white-space: nowrap; }
 .brand-web {
-  padding: 2px 6px;
+  padding: 1px 5px;
   border: 0;
   border-radius: var(--ds-r-pill);
   background: var(--ds-rose-soft);
   color: var(--ds-rose);
   font-size: var(--ds-fs-2xs);
   font-weight: 700;
-  letter-spacing: .12em;
+  letter-spacing: .1em;
 }
+/* Документ: имя + размеры, без «пилюли» вокруг — панель и так читается. */
 .docinfo {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ds-4);
+  align-items: baseline;
+  gap: var(--ds-3);
   min-width: 0;
-  max-width: 100%;
-  padding: 5px var(--ds-5);
-  border: 1px solid var(--ds-line-soft);
-  border-radius: var(--ds-r-pill);
-  background: rgba(255, 255, 255, .66);
-  justify-self: center;
+  max-width: min(38vw, 520px);
+  padding: 0 var(--ds-3);
+  border-left: 1px solid var(--ds-line-soft);
+  align-self: stretch;
+  margin-left: var(--ds-2);
 }
-.doc-title { gap: var(--ds-2); min-width: 0; max-width: 34vw; }
+.doc-title { display: inline-flex; align-items: center; gap: var(--ds-2); min-width: 0; }
 .doc-title > #docName {
   display: inline-block;
   min-width: 0;
-  max-width: 30vw;
+  max-width: 26vw;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--ds-fs-md);
   font-weight: 600;
 }
-.docinfo > span:last-child {
+.doc-meta {
   color: var(--ds-ink-3);
-  font: var(--ds-fs-xs) var(--ds-mono);
+  font: var(--ds-fs-2xs) var(--ds-mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.dirty-dot { width: 7px; height: 7px; box-shadow: 0 0 0 2px var(--ds-rose-soft); }
-.topbar-actions { gap: var(--ds-2); }
-.topbar-actions .btn { height: 32px; }
-.topbar-actions .btn.ghost { border-color: transparent; }
-#panelBtn[aria-pressed="true"] {
-  background: var(--ds-rose-soft);
-  color: var(--ds-rose);
-  border-color: rgba(166, 43, 88, .22);
+.dirty-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ds-rose); box-shadow: 0 0 0 2px var(--ds-rose-soft); }
+/* Режим рендера виден в панели просмотра — в строке состояния он дублируется. */
+.statusbar .stat-mode { display: none; }
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-2);
+  margin-left: auto;
+  min-width: 0;
 }
+.topbar-sep { width: 1px; height: 20px; background: var(--ds-line); margin: 0 var(--ds-2); flex: 0 0 auto; }
+.histbox { display: inline-flex; align-items: center; gap: 2px; }
+.histbox .icon-btn { width: 28px; height: 28px; }
+.lang-btn { min-width: 34px; font: 700 var(--ds-fs-xs) var(--ds-mono); color: var(--ds-ink-3); }
+.lang-btn:hover { color: var(--ds-ink); }
 
 /* ---------------------------------------------------------------- рельс --- */
 .rail {
   width: var(--rail-w);
-  padding: var(--ds-3) 8px;
-  gap: var(--ds-2);
-  background: linear-gradient(180deg, #FAF6F8 0%, #F5F0F2 100%);
+  padding: var(--ds-2) 5px var(--ds-3);
+  gap: 3px;
+  background: var(--ds-paper-2);
   border-right: 1px solid var(--ds-line);
   z-index: 4;
 }
 .rail-btn {
-  width: 52px;
-  min-height: 50px;
-  padding: var(--ds-2) var(--ds-1);
-  gap: 3px;
-  border-radius: var(--ds-r-md);
+  position: relative;
+  width: 50px;
+  min-height: 48px;
+  padding: var(--ds-2) 0;
+  gap: 4px;
+  border-radius: var(--ds-r-sm);
   color: var(--ds-ink-3);
-  transition: background .14s ease, color .14s ease, box-shadow .14s ease;
+  transition: background .14s var(--ds-ease), color .14s var(--ds-ease);
 }
 .rail-btn svg { width: 20px; height: 20px; }
 .rail-lbl {
-  font-size: 9.5px;
+  font-size: var(--ds-fs-2xs);
   font-weight: 600;
-  letter-spacing: .01em;
+  letter-spacing: -.01em;
   line-height: 1;
 }
 .rail-btn:hover { background: rgba(255, 255, 255, .8); color: var(--ds-ink); }
 .rail-btn[aria-pressed="true"] {
   background: var(--ds-rose-soft);
   color: var(--ds-rose);
-  box-shadow: inset 0 0 0 1px rgba(166, 43, 88, .14);
+  box-shadow: inset 0 0 0 1px rgba(166, 43, 88, .12);
 }
 .rail-btn[aria-pressed="true"]::before {
-  left: -8px;
-  top: 11px;
-  bottom: 11px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
   background: var(--ds-rose);
 }
 .rail-btn.rail-toggle { color: var(--ds-ink-3); }
-.rail-gap { min-height: var(--ds-2); }
+/* Второстепенные пункты (видео, меню, фокус, панель, справка) — ниже,
+ * отдельной группой: рабочая навигация и утилиты не должны смешиваться. */
+.rail-gap { min-height: var(--ds-4); margin-top: auto; }
 
 /* --------------------------------------------------------- панели, общее --- */
 .inspector,
@@ -285,7 +397,7 @@ kbd { font-family: var(--ds-mono); }
 }
 .page-head {
   min-height: 44px;
-  padding: var(--ds-4) var(--ds-5);
+  padding: var(--ds-3) var(--ds-4);
   gap: var(--ds-3);
   border-bottom: 1px solid var(--ds-line-soft);
   background: var(--ds-paper);
@@ -294,9 +406,10 @@ kbd { font-family: var(--ds-mono); }
   font-size: var(--ds-fs-md);
   font-weight: 650;
   letter-spacing: -.01em;
+  white-space: nowrap;
 }
 .page-meta {
-  padding: 2px 8px;
+  padding: 1px 7px;
   border: 1px solid var(--ds-line-soft);
   border-radius: var(--ds-r-pill);
   background: var(--ds-paper-2);
@@ -305,17 +418,45 @@ kbd { font-family: var(--ds-mono); }
   font-variant-numeric: tabular-nums;
 }
 .page-act {
-  min-height: 26px;
-  padding: 0 var(--ds-4);
-  border-radius: var(--ds-r-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--h-ctl-sm);
+  padding: 0 var(--ds-3);
+  border-radius: var(--ds-r-xs);
   border-color: transparent;
   background: transparent;
   color: var(--ds-ink-2);
   font-size: var(--ds-fs-sm);
+  font-weight: 600;
 }
 .page-act:hover { background: var(--ds-paper-2); color: var(--ds-ink); }
+.page-act.back:hover { color: var(--ds-rose); }
+.page-act.danger { color: var(--ds-ink-3); }
 .page-act.danger:hover { color: var(--ds-danger); background: rgba(166, 43, 62, .08); }
-.page-body { padding: var(--ds-4) var(--ds-5) var(--ds-6); }
+.page-act:disabled { opacity: .4; cursor: not-allowed; }
+.page-act:disabled:hover { background: transparent; color: var(--ds-ink-3); }
+.page-acts { display: inline-flex; align-items: center; gap: var(--ds-2); margin-left: auto; }
+.page-body { padding: var(--ds-3) var(--ds-4) var(--ds-5); }
+/* Пояснение к странице: одна строка, читается до списка. */
+.page-hint {
+  margin: 0 0 var(--ds-4);
+  color: var(--ds-ink-3);
+  font-size: var(--ds-fs-xs);
+  line-height: 1.4;
+}
+.page-hint > #pipelineCount { color: var(--ds-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.page-hint-text { color: inherit; font-weight: 400; }
+.page-hint + .pipeline-list { margin-top: var(--ds-1); }
+.page-foot {
+  flex: 0 0 auto;
+  display: flex;
+  gap: var(--ds-2);
+  padding: var(--ds-3) var(--ds-4);
+  border-top: 1px solid var(--ds-line-soft);
+  background: var(--ds-paper-2);
+}
+.library-tools { display: flex; flex-direction: column; gap: var(--ds-3); margin-bottom: var(--ds-4); }
 .sb-title,
 .recent-head .sb-title {
   font-size: var(--ds-fs-xs);
@@ -337,7 +478,7 @@ kbd { font-family: var(--ds-mono); }
   font-size: var(--ds-fs-md);
   transition: border-color .14s ease, background .14s ease, box-shadow .14s ease;
 }
-.search:hover { border-color: #C9B7BF; }
+.search:hover { border-color: var(--ds-line-hover); }
 .search:focus {
   outline: none;
   background: var(--ds-paper);
@@ -355,7 +496,7 @@ kbd { font-family: var(--ds-mono); }
   font-weight: 600;
   transition: background .14s ease, border-color .14s ease, color .14s ease;
 }
-.chip:hover { background: var(--ds-paper-2); border-color: #C9B7BF; color: var(--ds-ink); }
+.chip:hover { background: var(--ds-paper-2); border-color: var(--ds-line-hover); color: var(--ds-ink); }
 .chip[aria-pressed="true"] {
   background: var(--ds-rose-soft);
   border-color: rgba(166, 43, 88, .38);
@@ -429,6 +570,11 @@ kbd { font-family: var(--ds-mono); }
 .library-preview img { max-height: 170px; object-fit: cover; }
 
 /* --------------------------------------------------- сравнение эффектов -- */
+/* Тело диалога — единственная прокручиваемая часть. `min-height: 0` обязателен
+ * для flex-ребёнка: без него сетка 2×2 выталкивала футер за экран, и кнопки
+ * нижнего ряда были недоступны (нашёл независимый аудит, замер 780 → 946). */
+.dialog-body { min-height: 0; overflow-y: auto; }
+.dialog-head, .dialog-foot { flex: 0 0 auto; }
 .effects-compare { width: min(860px, calc(100vw - 32px)); }
 .effects-compare .fx-compare-grid {
   display: grid;
@@ -448,6 +594,7 @@ kbd { font-family: var(--ds-mono); }
 .fx-compare-card img {
   width: 100%;
   aspect-ratio: 3 / 2;
+  max-height: 168px;
   object-fit: cover;
   border-radius: var(--ds-r-sm);
   background: var(--ds-field);
@@ -507,7 +654,7 @@ kbd { font-family: var(--ds-mono); }
   margin-left: var(--ds-2);
   padding: 0 4px;
   border-radius: var(--ds-r-xs);
-  font-size: 8.5px;
+  font-size: var(--ds-fs-2xs);
   font-weight: 700;
   letter-spacing: .02em;
   vertical-align: 1px;
@@ -516,16 +663,47 @@ kbd { font-family: var(--ds-mono); }
 .fx-web { border: 1px solid var(--ds-line); color: var(--ds-ink-3); }
 
 /* -------------------------------------------------------------- инспектор -- */
-.cinspector { border-left: 1px solid var(--ds-line); }
+/* Инспектор — вторая (и последняя) поверхность параметров. Заголовок объясняет,
+ * что именно здесь настраивается; содержимое — это страница «Параметры шага»,
+ * которую при узком экране переносит в левую панель syncInspector(). */
+.cinspector { border-left: 1px solid var(--ds-line); background: var(--ds-paper); }
 .cinspector-head {
-  min-height: 44px;
-  padding: var(--ds-4) var(--ds-5);
+  flex: 0 0 auto;
+  min-height: 46px;
+  padding: var(--ds-3) var(--ds-4);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--ds-paper);
+}
+.cinspector-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cinspector-title { font-size: var(--ds-fs-md); font-weight: 650; letter-spacing: -.01em; }
+.cinspector-sub { font-size: var(--ds-fs-2xs); color: var(--ds-ink-3); }
+.cinspector-body {
+  padding: var(--ds-2) var(--ds-4) var(--ds-6);
+  overflow-y: auto;
+  min-height: 0;
+}
+/* Шапка параметров внутри инспектора — компактная строка действий: имя эффекта
+ * и его категорию показывает .fx-head, поэтому заголовок «Параметры шага»
+ * здесь не дублируется (он остаётся на мобильном, где страница своя). */
+.cinspector-body .page-head {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-1);
+  min-height: 34px;
+  margin: 0 calc(var(--ds-4) * -1);
+  padding: var(--ds-2) var(--ds-4);
+  background: var(--ds-paper);
   border-bottom: 1px solid var(--ds-line-soft);
 }
-.cinspector-title { font-size: var(--ds-fs-md); font-weight: 650; }
-.cinspector-body { padding: var(--ds-4) var(--ds-5) var(--ds-6); }
-.cinspector-body .page-head { padding: 0 0 var(--ds-3); }
-.cinspector-body .page-acts { gap: var(--ds-2); }
+.cinspector-body .page-head h1 { display: none; }
+.cinspector-body #backToLibraryBtn { display: inline-flex; padding-left: var(--ds-2); }
+.cinspector-body #backToLibraryBtn span { display: none; }
+.cinspector-body .page-acts { margin-left: auto; gap: var(--ds-1); }
+.cinspector-body .fx-head { padding-top: var(--ds-4); }
+/* Три «Сброса» (шапка, группа, футер) — лишнее: остаются шапка и группа. */
+.params-reset-foot { display: none; }
+/* Гистограмма — диагностика тона: остаётся в начале инспектора (как в
+ * Lightroom), но компактнее и сворачивается кнопкой в своей шапке. */
 
 /* параметры шага */
 .fx-head { padding: var(--ds-2) 0 var(--ds-4); gap: var(--ds-4); }
@@ -540,16 +718,22 @@ kbd { font-family: var(--ds-mono); }
 }
 .pgroup-head,
 .pgroup-toggle {
-  min-height: 34px;
-  padding: 0 var(--ds-4);
+  min-height: 32px;
+  padding: 0 var(--ds-3);
   background: var(--ds-paper-2);
   font-size: var(--ds-fs-sm);
   font-weight: 650;
 }
-.prow { padding: var(--ds-3) var(--ds-4); gap: var(--ds-3); }
+/* Плотность строк параметров: подпись и значение в одну строку, ползунок сразу
+ * под ними — в панель входит на треть больше параметров без прокрутки. */
+.prow { position: relative; padding: var(--ds-2) var(--ds-3); gap: var(--ds-2); margin: 0; }
 .prow + .prow { border-top: 1px solid var(--ds-line-soft); }
+.prow-head { min-height: 18px; margin-bottom: 2px; }
+.pgroup-body { padding: var(--ds-2) var(--ds-2) var(--ds-1); }
+.pgroup-reset { width: 24px; height: 24px; font-size: 13px; }
+.pgroup-reset svg { width: 14px; height: 14px; }
 .prow label,
-.prow .prow-label { font-size: var(--ds-fs-sm); color: var(--ds-ink-2); }
+.prow .prow-label { font-size: var(--ds-fs-xs); color: var(--ds-ink-2); }
 .prow.is-modified .prow-label { color: var(--ds-rose); font-weight: 600; }
 .prow.is-modified .prow-label::after {
   content: "";
@@ -562,14 +746,18 @@ kbd { font-family: var(--ds-mono); }
   vertical-align: 2px;
 }
 .prow output,
-.prow .prow-value {
+.prow .prow-value,
+.pval {
+  padding: 0 5px;
+  min-width: 42px;
   font: 600 var(--ds-fs-xs) var(--ds-mono);
   font-variant-numeric: tabular-nums;
+  text-align: right;
   color: var(--ds-ink);
 }
 .pselect, .prow select, .fmt-row select {
-  height: 30px;
-  min-height: 30px;
+  height: var(--h-ctl);
+  min-height: var(--h-ctl);
   border: 1px solid var(--ds-line-control);
   border-radius: var(--ds-r-sm);
   background: var(--ds-paper);
@@ -584,12 +772,18 @@ kbd { font-family: var(--ds-mono); }
 .hist-head { padding: 0 var(--ds-1) var(--ds-2); }
 
 /* ползунки */
+/* Заполнение дорожки читается из --p, которую пишет JavaScript (setRangeFill).
+ * Раньше здесь стоял неопределённый --ds-fill, и заливка всегда была 50 %. */
 input[type="range"] {
   height: 4px;
   /* Сама дорожка тонкая, но зона нажатия — не меньше 24 px по высоте
    * (WCAG 2.5.8: тап-таргет 24×24). */
   min-height: 24px;
-  background: linear-gradient(90deg, var(--ds-rose) 0 var(--ds-fill, 50%), var(--ds-paper-3) var(--ds-fill, 50%) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--ds-rose) 0 var(--p, var(--ds-fill, 50%)),
+    var(--ds-paper-3) var(--p, var(--ds-fill, 50%)) 100%
+  );
 }
 input[type="range"]::-webkit-slider-thumb {
   width: 14px;
@@ -598,86 +792,215 @@ input[type="range"]::-webkit-slider-thumb {
   background: var(--ds-rose);
   box-shadow: 0 1px 4px rgba(31, 21, 25, .28);
 }
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ds-paper);
+  background: var(--ds-rose);
+}
 input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
+input[type="range"]:focus-visible { box-shadow: var(--ds-focus); border-radius: var(--ds-r-pill); }
 
-/* ---------------------------------------------------------------- pipeline -- */
-.pipeline-list { gap: var(--ds-2); }
+/* ----------------------------------------------------------------- стeк --- */
+/* Карточка шага читается сверху вниз: номер в стеке → название → id эффекта.
+ * Номер стоит слева и связан с порядком применения, поэтому он и есть главный
+ * визуальный якорь списка. */
+.pipeline-list { display: flex; flex-direction: column; gap: var(--ds-3); }
 .pitem {
-  padding: var(--ds-1);
-  border: 1px solid var(--ds-line-soft);
+  padding: 0;
+  border: 1px solid var(--ds-line);
   border-radius: var(--ds-r-sm);
   background: var(--ds-paper);
-  transition: border-color .12s ease, background .12s ease;
+  transition: border-color .12s var(--ds-ease), box-shadow .12s var(--ds-ease), background .12s var(--ds-ease);
 }
-.pitem:hover { border-color: var(--ds-line); }
+.pitem:hover { border-color: var(--ds-line-control); box-shadow: var(--ds-shadow-1); }
 .pitem[aria-current="true"] {
-  border-color: rgba(166, 43, 88, .45);
+  border-color: rgba(166, 43, 88, .5);
   background: var(--ds-rose-soft);
   box-shadow: inset 3px 0 0 var(--ds-rose);
 }
-.pitem-main { min-height: 34px; }
+.pitem-top { display: flex; align-items: stretch; gap: 0; }
+.pitem-drag {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  color: var(--ds-ink-3);
+  font-size: var(--ds-fs-2xs);
+  letter-spacing: -2px;
+  cursor: grab;
+  opacity: .5;
+}
+.pitem:hover .pitem-drag { opacity: 1; }
+.pitem-main {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-3);
+  min-width: 0;
+  min-height: 40px;
+  padding: var(--ds-2) var(--ds-2) var(--ds-2) 0;
+  flex: 1 1 auto;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
 .pitem-idx {
-  width: 18px;
-  height: 18px;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   border-radius: var(--ds-r-xs);
   background: var(--ds-paper-2);
-  font-size: 9.5px;
+  color: var(--ds-ink-2);
+  font: 700 var(--ds-fs-2xs) var(--ds-mono);
+  font-variant-numeric: tabular-nums;
 }
-.pitem-text b { font-size: var(--ds-fs-sm); }
-.pitem-text span { font-size: var(--ds-fs-2xs); }
+.pitem[aria-current="true"] .pitem-idx { background: var(--ds-rose); color: var(--ds-on-rose); }
+.pitem-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pitem-text b {
+  font-size: var(--ds-fs-sm);
+  font-weight: 650;
+  color: var(--ds-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pitem-text b:hover { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 2px; }
+.pitem-text span {
+  font: var(--ds-fs-2xs) var(--ds-mono);
+  color: var(--ds-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pitem-badges { display: inline-flex; gap: var(--ds-1); margin-left: auto; flex: 0 0 auto; }
+.pitem-badge {
+  padding: 1px 5px;
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper-3);
+  color: var(--ds-ink-2);
+  font: 600 var(--ds-fs-2xs) var(--ds-font);
+  white-space: nowrap;
+}
+.pitem-badge-global { background: rgba(166, 43, 88, .14); color: var(--ds-rose); }
+.pitem-acts { display: inline-flex; align-items: center; gap: 1px; padding-right: var(--ds-1); }
 .pitem-acts .icon-btn { width: 26px; height: 26px; }
+.pitem-acts .icon-btn.danger:hover { color: var(--ds-danger); background: rgba(166, 43, 62, .1); }
+.pitem-menu-wrap { position: relative; }
+.pitem-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 180px;
+  padding: var(--ds-2);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  box-shadow: var(--ds-shadow-3);
+}
+.pitem-menu button {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-2);
+  width: 100%;
+  min-height: 28px;
+  padding: 0 var(--ds-3);
+  border: 0;
+  border-radius: var(--ds-r-xs);
+  background: transparent;
+  color: var(--ds-ink);
+  font-size: var(--ds-fs-sm);
+  text-align: left;
+}
+.pitem-menu button:hover { background: var(--ds-paper-2); }
+.pitem-body { padding: var(--ds-3); border-top: 1px solid var(--ds-line-soft); }
+.pitem-mask-row { display: flex; align-items: center; gap: var(--ds-2); flex-wrap: wrap; }
+.pitem-body-acts { display: flex; gap: var(--ds-2); margin-top: var(--ds-3); }
 
 /* ------------------------------------------------------------------ холст -- */
-.stage { background: var(--ds-field); }
-.stage-top {
-  min-height: 40px;
-  gap: var(--ds-3);
-  padding: var(--ds-2) var(--ds-5);
+/* Подложка холста — нейтральный графит: изображение отделено от светлых
+ * панелей и читается как объект работы, а не как часть интерфейса. */
+.stage { background: var(--ds-mat); }
+.stage-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-2) var(--ds-3);
+  min-height: var(--toolbar-h);
+  padding: var(--ds-2) var(--ds-4);
   background: var(--ds-paper);
-  border-bottom: 1px solid var(--ds-line-soft);
+  border-bottom: 1px solid var(--ds-line);
 }
-.stage-top .check {
-  min-height: 26px;
+.bar-view,
+.bar-mode,
+.bar-canvas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-2);
+  flex: 0 0 auto;
+}
+.bar-gap { flex: 1 1 auto; min-width: var(--ds-2); }
+.bar-sep { width: 1px; height: 18px; background: var(--ds-line); flex: 0 0 auto; }
+.bar-field { display: inline-flex; align-items: center; gap: var(--ds-2); font-size: var(--ds-fs-xs); color: var(--ds-ink-3); }
+/* Подпись «Фон» у селекта не нужна: значение («Шахматка») говорит само, а
+ * название группы читает скринридер через aria-label. Экономит 34 px строки. */
+.bar-field-label { display: none; }
+.stage-bar .chip.tiny { padding: 0 var(--ds-3); }
+.stage-bar .check {
+  min-height: var(--h-ctl-sm);
   padding: 0 var(--ds-3) 0 var(--ds-2);
   border: 1px solid transparent;
   background: transparent;
   font-size: var(--ds-fs-sm);
   font-weight: 600;
 }
-.stage-top .check:hover { background: var(--ds-paper-2); border-color: var(--ds-line-soft); }
-.stage-top .check:has(input:checked) {
+.stage-bar .check:hover { background: var(--ds-paper-2); border-color: var(--ds-line-soft); }
+.stage-bar .check:has(input:checked) {
   background: var(--ds-rose-soft);
   border-color: rgba(166, 43, 88, .28);
   color: var(--ds-rose);
 }
-.stage-field { gap: var(--ds-2); font-size: var(--ds-fs-xs); color: var(--ds-ink-3); }
 .stage-select {
-  height: 26px;
+  height: var(--h-ctl-sm);
   border: 1px solid var(--ds-line-control);
   border-radius: var(--ds-r-sm);
   background: var(--ds-paper);
   font-size: var(--ds-fs-sm);
+  color: var(--ds-ink);
 }
-.mask-select { height: 26px; border-radius: var(--ds-r-sm); font-size: var(--ds-fs-xs); }
-.compare-range { accent-color: var(--ds-rose); }
+.mask-select {
+  height: var(--h-ctl-sm);
+  max-width: 150px;
+  border-radius: var(--ds-r-sm);
+  font-size: var(--ds-fs-sm);
+}
+.compare-range { accent-color: var(--ds-rose); width: 92px; }
+.diff-stats {
+  padding: 0 var(--ds-3);
+  font: 600 var(--ds-fs-2xs) var(--ds-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink-3);
+  white-space: nowrap;
+}
 
-.canvas-scroll { scrollbar-color: #C9B7BF transparent; }
-.canvas-stage { padding: 24px 24px 76px; }
+.canvas-scroll { scrollbar-color: #C4AFB8 transparent; }
+.canvas-stage { padding: 22px 22px 72px; }
 #canvas {
   border-radius: 2px;
-  box-shadow: 0 18px 44px -16px rgba(31, 21, 25, .35), 0 2px 8px rgba(31, 21, 25, .12);
-  animation: ds-canvas-in .22s ease both;
+  box-shadow: 0 22px 50px -18px rgba(31, 21, 25, .42), 0 2px 8px rgba(31, 21, 25, .14);
+  animation: ds-canvas-in .22s var(--ds-ease-out) both;
 }
 @keyframes ds-canvas-in { from { opacity: 0; transform: scale(.995); } to { opacity: 1; transform: none; } }
 .render-badge {
   top: var(--ds-5);
   left: var(--ds-5);
-  padding: 5px 9px;
+  padding: 4px 9px;
   border: 1px solid rgba(166, 43, 88, .24);
   border-radius: var(--ds-r-pill);
-  background: rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .94);
   color: var(--ds-ink-2);
   font: 600 var(--ds-fs-2xs) var(--ds-mono);
   box-shadow: var(--ds-shadow-1);
@@ -687,30 +1010,48 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   padding: 3px 7px;
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-r-pill);
-  background: rgba(255, 255, 255, .92);
+  background: rgba(255, 255, 255, .94);
   color: var(--ds-ink-2);
   font: 600 var(--ds-fs-2xs) var(--ds-font);
   box-shadow: var(--ds-shadow-1);
 }
 
-/* плавающая панель масштаба */
-.canvas-toolbar {
+/* Док масштаба: единственная плавающая панель на холсте. Правый нижний угол —
+ * там, где ожидают панель навигации в графических редакторах. */
+.canvas-dock {
+  position: absolute;
+  right: var(--ds-5);
   bottom: var(--ds-5);
-  min-height: 40px;
-  gap: var(--ds-2);
-  padding: var(--ds-1) var(--ds-3);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 36px;
+  padding: 2px var(--ds-2);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-r-md);
-  background: rgba(255, 255, 255, .9);
+  background: rgba(255, 255, 255, .94);
   backdrop-filter: blur(12px) saturate(1.1);
   box-shadow: var(--ds-shadow-2);
 }
-.tb-btn { width: 30px; height: 32px; border-radius: var(--ds-r-sm); color: var(--ds-ink-2); }
+/* Тёмная подложка холста оставляет док читаемым. */
+#canvasShell[data-mat="dark"] .canvas-dock {
+  border-color: #3A3436;
+  background: #2A2527;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45);
+}
+#canvasShell[data-mat="dark"] .canvas-dock .tb-btn,
+#canvasShell[data-mat="dark"] .canvas-dock .zoom-value { color: #D9CFD2; }
+#canvasShell[data-mat="dark"] .canvas-dock .tb-btn:hover:not(:disabled),
+#canvasShell[data-mat="dark"] .canvas-dock .zoom-value:hover { background: #3A3436; color: #FFF; }
+.tb-btn { width: 30px; height: 30px; border-radius: var(--ds-r-xs); color: var(--ds-ink-2); }
 .tb-btn:hover:not(:disabled) { background: var(--ds-paper-2); color: var(--ds-ink); }
+.tb-sep { width: 1px; height: 16px; background: var(--ds-line); margin: 0 3px; }
 .zoom-value {
-  min-width: 52px;
-  height: 30px;
-  border-radius: var(--ds-r-sm);
+  min-width: 50px;
+  height: 28px;
+  padding: 0 var(--ds-3);
+  border-radius: var(--ds-r-xs);
   font: 600 var(--ds-fs-sm) var(--ds-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -719,22 +1060,158 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.15); }
   padding: 2px;
   border-radius: var(--ds-r-sm);
   background: var(--ds-paper-2);
+  box-shadow: inset 0 0 0 1px var(--ds-line-soft);
 }
 .seg-btn {
-  height: 28px;
+  height: 26px;
   padding: 0 var(--ds-4);
   border-radius: var(--ds-r-xs);
   color: var(--ds-ink-3);
-  font: 600 var(--ds-fs-2xs) var(--ds-font);
-  letter-spacing: .01em;
+  font: 600 var(--ds-fs-sm) var(--ds-font);
+  letter-spacing: 0;
+  white-space: nowrap;
 }
-.seg-btn:hover { color: var(--ds-ink); background: rgba(255, 255, 255, .6); }
+.seg-btn:hover { color: var(--ds-ink); background: rgba(255, 255, 255, .7); }
 .seg-btn[aria-pressed="true"] {
-  background: var(--ds-rose);
-  color: var(--ds-on-rose);
-  box-shadow: 0 1px 3px rgba(166, 43, 88, .3);
+  background: var(--ds-paper);
+  color: var(--ds-rose);
+  box-shadow: 0 1px 2px rgba(31, 21, 25, .12), inset 0 0 0 1px rgba(166, 43, 88, .18);
 }
+.seg-lg .seg-btn { height: 30px; }
 .tb-text { font: 600 var(--ds-fs-xs) var(--ds-mono); }
+
+/* Пробел — временная панорама: холст показывает «руку», оверлей маски на это
+ * время не ловит указатель, иначе панораму нельзя начать поверх маски. */
+.canvas-shell.space-pan { cursor: grab; }
+.canvas-shell.space-pan #overlay,
+.canvas-shell.space-pan #canvas { pointer-events: none; }
+.canvas-shell.space-pan.panning { cursor: grabbing; }
+
+/* --- библиотека масок ---------------------------------------------------- */
+/* Список масок — плотный, но разрушающее действие не должно быть 13 px:
+ * удаление маски получает нормальный таргет, а не точку в углу строки. */
+.mask-lib-head { display: flex; align-items: center; gap: var(--ds-2); margin-bottom: var(--ds-2); }
+.mask-lib-head b { font-size: var(--ds-fs-sm); font-weight: 650; }
+.mask-lib-count {
+  padding: 1px 6px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-paper-2);
+  color: var(--ds-ink-3);
+  font: 600 var(--ds-fs-2xs) var(--ds-mono);
+}
+.mask-lib-head .link-btn { margin-left: auto; }
+.mask-lib-tools { display: flex; flex-wrap: wrap; gap: var(--ds-2); margin-bottom: var(--ds-3); }
+.mask-lib-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-2);
+  min-height: 40px;
+  padding: 2px var(--ds-2) 2px 0;
+  border: 1px solid var(--ds-line-soft);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+}
+.mask-lib-row[aria-current="true"],
+.mask-lib-row.is-active { border-color: rgba(166, 43, 88, .45); background: var(--ds-rose-soft); }
+.mask-lib-check { margin: 0 var(--ds-1) 0 var(--ds-2); }
+.mask-lib-thumb {
+  width: 30px;
+  height: 24px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper-2);
+  flex: 0 0 auto;
+}
+.mask-lib-text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.mask-lib-name { font-size: var(--ds-fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mask-lib-meta { font: var(--ds-fs-2xs) var(--ds-mono); color: var(--ds-ink-3); }
+.mask-lib-union, .mask-lib-assigned {
+  padding: 0 4px;
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper-3);
+  color: var(--ds-ink-2);
+  font: 600 var(--ds-fs-2xs) var(--ds-font);
+}
+.mask-lib-acts { display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+.mask-lib-eye { width: 26px; height: 26px; }
+.mask-lib-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  border-radius: var(--ds-r-xs);
+  color: var(--ds-ink-3);
+}
+.mask-lib-remove:hover { background: rgba(166, 43, 62, .1); color: var(--ds-danger); }
+/* Инструменты маски — сетка 2×2: четыре кнопки в строку не помещаются и
+ * переносились «3 + 1», что читалось как случайная вёрстка. */
+.mask-tools { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-2); margin-bottom: var(--ds-3); }
+.mask-tools .btn { width: 100%; }
+.mask-tool[aria-pressed="true"] {
+  background: var(--ds-rose-soft);
+  border-color: rgba(166, 43, 88, .38);
+  color: var(--ds-rose);
+}
+
+/* --- чекбокс -------------------------------------------------------------- */
+/* Рамка у флажка означает не флажок, а группу: в диалогах и панелях флажки
+ * стоят внутри полей и читались как поля ввода. Рамку оставляем только там,
+ * где флажок действительно работает как переключатель-чип (панель просмотра). */
+.check {
+  gap: var(--ds-2);
+  min-height: 26px;
+  padding: 0 var(--ds-1) 0 0;
+  border: 0;
+  border-radius: var(--ds-r-xs);
+  background: transparent;
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-sm);
+}
+.check:hover { background: transparent; color: var(--ds-ink); }
+.check-box {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ds-line-control);
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper);
+}
+.check-box::after {
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border-left: 2px solid var(--ds-on-rose);
+  border-bottom: 2px solid var(--ds-on-rose);
+}
+.check input:checked ~ .check-box { background: var(--ds-rose); border-color: var(--ds-rose); }
+.check input:checked ~ .check-text { color: var(--ds-ink); }
+.check input:focus-visible ~ .check-box { outline: none; box-shadow: var(--ds-focus); }
+/* Чиповый вариант — только в панели просмотра, где рамка = граница группы. */
+.stage-bar .check {
+  padding: 0 var(--ds-3) 0 var(--ds-2);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-paper);
+}
+.stage-bar .check:hover { border-color: var(--ds-line-hover); background: var(--ds-paper-2); color: var(--ds-ink); }
+.stage-bar .check input:checked ~ .check-text { color: var(--ds-rose); }
+
+/* --- поля диалогов -------------------------------------------------------- */
+/* Цветовой ввод: в диалогах он появлялся в двух видах (34 px и 28 px) с разной
+ * рамкой. Один размер на все диалоги. */
+.dialog-body input[type="color"],
+.export-adv-body input[type="color"] {
+  width: 100%;
+  height: var(--h-ctl);
+  padding: 2px;
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  cursor: pointer;
+}
+.dialog-body input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.dialog-body input[type="color"]::-webkit-color-swatch { border: 0; border-radius: var(--ds-r-xs); }
+.batch-folder { display: flex; gap: var(--ds-2); margin: var(--ds-2) 0 var(--ds-3); }
 
 /* пустой холст */
 .empty-state {
@@ -825,6 +1302,44 @@ body.focus-mode #inspSplitter { display: none; }
 .shell { position: relative; }
 
 /* ----------------------------------------------------- свёрнутые панели ---- */
+/* Фокус-режим: остаётся только холст. Инспектор в него не входит — иначе
+ * сетка shell получает неопределённую область, страница вырастает по высоте и
+ * изображение уезжает из видимой части (было в 3.0). */
+body.focus-mode { overflow: hidden; }
+body.focus-mode .cinspector,
+body.focus-mode #inspSplitter,
+body.focus-mode .splitter { display: none !important; }
+body.focus-mode .shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "stage";
+  height: calc(100dvh - var(--topbar-h));
+}
+body.focus-mode .stage { grid-area: stage; min-height: 0; }
+/* Видимая кнопка выхода: в фокусе нет ни рейла, ни строки состояния. */
+.focus-exit {
+  display: none;
+  position: fixed;
+  left: var(--ds-4);
+  bottom: var(--ds-4);
+  z-index: 40;
+  align-items: center;
+  gap: var(--ds-2);
+  min-height: var(--h-ctl);
+  padding: 0 var(--ds-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-pill);
+  background: rgba(255, 255, 255, .94);
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  box-shadow: var(--ds-shadow-2);
+  backdrop-filter: blur(10px);
+}
+.focus-exit:hover { color: var(--ds-ink); border-color: var(--ds-line-control); }
+.focus-exit kbd { font-size: var(--ds-fs-2xs); }
+body.focus-mode .focus-exit { display: inline-flex; }
+/* В фокусе инспектора нет — переключатель в шапке не должен обещать обратное. */
+body.focus-mode #panelBtn { display: none; }
 .shell.side-collapsed {
   grid-template-columns: var(--rail-w) minmax(0, 1fr);
   grid-template-areas: "rail stage";
@@ -871,13 +1386,37 @@ body.focus-mode #inspSplitter { display: none; }
 }
 .field input:focus, .field select:focus { border-color: var(--ds-rose); box-shadow: 0 0 0 3px rgba(166, 43, 88, .12); }
 .export-group { border-top: 1px solid var(--ds-line-soft); padding-top: var(--ds-4); }
+/* Заголовок группы настроек — обычный регистр: капслок как «эйбрау» в плотном
+ * диалоге читается хуже и выглядит декоративно. */
 .export-group-head {
-  font-size: var(--ds-fs-2xs);
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--ds-ink-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ds-ink-2);
 }
-.export-presets { gap: var(--ds-2); }
+.export-presets { gap: var(--ds-2); flex-wrap: wrap; }
+.export-quick { display: flex; flex-direction: column; gap: var(--ds-2); margin-bottom: var(--ds-4); }
+.export-quick-label { font-size: var(--ds-fs-xs); font-weight: 650; color: var(--ds-ink-2); }
+
+/* --- справка ------------------------------------------------------------- */
+.help-dialog { width: min(920px, calc(100vw - 32px)); }
+.help-dialog .dialog-body { max-height: min(70vh, 620px); overflow: auto; }
+.help-dialog ul { padding-left: var(--ds-5); font-size: var(--ds-fs-sm); line-height: 1.55; }
+.help-dialog li { margin-bottom: var(--ds-2); }
+.help-dialog h3 {
+  margin-bottom: var(--ds-3);
+  font-size: var(--ds-fs-xs);
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ds-ink-2);
+}
+/* Сочетание клавиш не переносится по частям: «Ctrl + Shift + O» — одна единица. */
+.help-keys { display: inline-flex; align-items: center; gap: 1px; white-space: nowrap; }
+.help-desc { color: var(--ds-ink-2); }
+.help-shortcuts li { display: flex; gap: var(--ds-2); align-items: baseline; }
+.help-shortcuts .help-keys { flex: 0 0 auto; min-width: 126px; }
 
 /* --------------------------------------------------------- микроанимации --- */
 @media (prefers-reduced-motion: no-preference) {
@@ -890,86 +1429,88 @@ body.focus-mode #inspSplitter { display: none; }
 @keyframes ds-page-in { from { opacity: .6; transform: translateY(2px); } to { opacity: 1; transform: none; } }
 @keyframes ds-panel-in { from { opacity: 0; } to { opacity: 1; } }
 body.is-busy .status-dot { box-shadow: 0 0 0 2px rgba(166, 43, 88, .18); }
-body.no-image .canvas-toolbar { display: none; }
-body.no-image .stage-top { opacity: .55; }
-body.no-image .stage-top .check,
-body.no-image .stage-top button,
-body.no-image .stage-top select { pointer-events: none; }
+body.no-image .canvas-dock { display: none; }
+body.no-image .stage-bar { opacity: .55; }
+body.no-image .stage-bar .check,
+body.no-image .stage-bar button,
+body.no-image .stage-bar select { pointer-events: none; }
 
 /* ------------------------------------------------------------- адаптация --- */
-@media (min-width: 1360px) {
-  :root { --side-w: 304px; --insp-w: 332px; }
+/* Колонки: чем шире экран, тем больше холста. Панели растут на 15 %, а не
+ * вдвое: изображение — главный объект работы. */
+@media (min-width: 1600px) {
+  :root { --side-w: 300px; --insp-w: 330px; }
 }
 @media (min-width: 1024px) and (max-width: 1359px) {
-  :root { --side-w: 272px; --insp-w: 288px; }
+  :root { --side-w: 264px; --insp-w: 280px; }
 }
-/* 1024–1180: три колонки оставляют холсту мало места. Панели остаются
- * доступными, но управление холстом ужимается и переносится. */
+/* 1024–1180: три колонки + панель просмотра не влезают в одну строку —
+ * режим рендера сжимается до текущего значения, подпись подложки убирается. */
 @media (min-width: 901px) and (max-width: 1180px) {
-  .stage-top { flex-wrap: wrap; row-gap: var(--ds-1); padding: 4px var(--ds-4); }
-  .stage-field-label { display: none; }
+  .stage-bar { padding: var(--ds-2) var(--ds-3); gap: var(--ds-2); }
+  .bar-field-label { display: none; }
   .mask-select:disabled { display: none; }
-  .compare-range { width: 88px; }
-  .canvas-toolbar { gap: 2px; padding: 2px var(--ds-2); }
+  .compare-range { width: 80px; }
   .zoom-value { min-width: 44px; }
-  .mode-seg { gap: 0; padding: 0; background: transparent; }
   .mode-seg .seg-btn { display: none; }
   .mode-seg .seg-btn[aria-pressed="true"] {
     display: inline-flex;
     align-items: center;
-    height: 30px;
+    height: 26px;
     padding: 0 var(--ds-3);
-    border: 1px solid rgba(166, 43, 88, .28);
-    border-radius: var(--ds-r-sm);
-    background: var(--ds-rose-soft);
+    border-radius: var(--ds-r-xs);
+    background: var(--ds-paper);
     color: var(--ds-rose);
-    font-size: var(--ds-fs-2xs);
+    font-size: var(--ds-fs-xs);
+    box-shadow: inset 0 0 0 1px rgba(166, 43, 88, .2);
   }
+  .mode-seg { background: transparent; box-shadow: none; padding: 0; }
 }
 @media (max-width: 1280px) {
-  .docinfo { padding: 4px var(--ds-4); }
-  .doc-title > #docName { max-width: 24vw; }
+  .doc-title > #docName { max-width: 22vw; }
 }
 @media (max-width: 1100px) {
   .brand-name { display: none; }
+  .brand-web { display: none; }
   .doc-title > #docName { max-width: 26vw; }
   /* На 1024–1100 px в строке состояния тесно: шесть показателей и бейдж
      «локально». Бейдж декоративный — он уступает место остальным, чтобы
      метрики шрифта не выдавливали его за край экрана. */
   .statusbar .stat-local { display: none; }
 }
+@media (min-width: 901px) and (max-width: 1100px) {
+  /* На планшете в шапке тесно: история уступает место документу и действиям,
+     оставаясь доступной с клавиатуры. */
+  .histbox { display: none; }
+}
 @media (max-width: 980px) {
   .topbar { gap: var(--ds-3); }
-  .docinfo { padding: 3px var(--ds-3); }
-  .docinfo > span:last-child { display: none; }
+  .doc-meta { display: none; }
 }
 
 /* --- планшет и телефон ---------------------------------------------------- */
 @media (max-width: 900px) {
   body { background: var(--ds-field); }
+  /* Шапка: логотип, имя документа, история и главное действие. Второстепенное
+   * уходит в таббар («Проект», «Меню»), а не прячется в многоточия. */
   .topbar {
-    height: 56px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: "brand doc actions";
+    height: 52px;
     gap: var(--ds-2);
     padding: 0 var(--ds-3);
   }
-  .brand { grid-area: brand; gap: var(--ds-2); padding: 0; height: 56px; }
-  .brand-tile { width: 28px; height: 28px; }
+  .brand { gap: var(--ds-2); padding: 0; height: 52px; }
+  .brand-tile { width: 26px; height: 26px; }
   .brand-name { display: none; }
   .brand-web { display: none; }
   .docinfo {
-    grid-area: doc;
     display: flex;
+    flex: 1 1 auto;
     padding: 0 var(--ds-2);
     gap: var(--ds-2);
-    justify-self: stretch;
-    justify-content: flex-start;
-    max-width: none;
     min-width: 0;
     overflow: hidden;
-    background: transparent;
-    border-color: transparent;
+    border-left: 0;
+    margin-left: 0;
   }
   .doc-title { max-width: none; min-width: 0; }
   .doc-title > #docName {
@@ -979,17 +1520,19 @@ body.no-image .stage-top select { pointer-events: none; }
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .docinfo > span:last-child { display: none; }
-  .topbar-actions { grid-area: actions; gap: var(--ds-1); }
+  .doc-meta { display: none; }
+  .topbar-actions { gap: var(--ds-1); margin-left: auto; flex: 0 0 auto; }
   .topbar-actions .btn {
-    height: 34px;
-    min-height: 34px;
+    height: 36px;
+    min-height: 36px;
     padding: 0 var(--ds-3);
     font-size: var(--ds-fs-sm);
     box-shadow: none;
   }
   .topbar-actions .btn.ghost { display: none; }
   #panelBtn { display: none !important; }
+  .topbar-sep { display: none; }
+  .histbox .icon-btn { width: 36px; height: 36px; }
 
   .rail {
     width: auto;
@@ -1008,77 +1551,78 @@ body.no-image .stage-top select { pointer-events: none; }
   .rail-toggle { display: none; }
 
   .stage { min-height: 300px; }
-  .stage-top {
+  /* Панель просмотра на телефоне не должна уезжать за экран: она переносится
+   * в две строки, а не прокручивается по горизонтали. */
+  .stage-bar {
     min-height: 44px;
     padding: var(--ds-2) var(--ds-3);
     gap: var(--ds-2);
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    row-gap: var(--ds-2);
+    overflow: visible;
   }
-  .stage-top::-webkit-scrollbar { display: none; }
-  .stage-top > * { flex: 0 0 auto; }
-  .stage-gap { display: none; }
-  .stage-top .check {
+  .stage-bar > * { flex: 0 0 auto; }
+  .bar-gap { display: none; }
+  .bar-sep { display: none; }
+  /* Две строки вместо прокрутки: строка 1 — сравнение, строка 2 — режим
+   * рендера, подложка и маски. Ни один орган управления не уезжает за экран. */
+  .bar-view { order: 1; width: 100%; flex-wrap: wrap; gap: var(--ds-2); }
+  .bar-mode { order: 2; margin-left: 0; }
+  .bar-canvas { order: 2; flex: 1 1 auto; justify-content: flex-end; }
+  .compare-range { flex: 1 1 60px; width: auto; min-width: 56px; }
+  .stage-bar .check {
     min-height: 34px;
     padding: 0 var(--ds-3);
     border-color: var(--ds-line-soft);
     background: var(--ds-paper-2);
   }
-  .stage-field { min-height: 34px; gap: var(--ds-1); }
-  .stage-field-label { display: none; }
+  .bar-field { min-height: 34px; gap: var(--ds-1); }
+  .bar-field-label { display: none; }
   .stage-select { height: 34px; max-width: 120px; }
-  .mask-select { height: 34px; max-width: 116px; }
+  .mask-select { height: 34px; max-width: 130px; }
   .mask-select:disabled { display: none; }
-  .compare-range { width: 96px; }
-  .stage-top .chip.tiny { min-height: 34px; }
+  .compare-range { width: 90px; }
+  .stage-bar .chip.tiny { min-height: 34px; }
   /* Тап-таргеты инструментов маски: 44 px по правилам доступности. */
   .mask-tool.btn.tiny { min-height: 44px; height: 44px; }
   .btn.tiny { min-height: 40px; height: 40px; }
   .page-act { min-height: 40px; }
+  .page-act.back { min-height: 34px; }
 
-  .canvas-stage { padding: 12px 12px 68px; align-items: center; }
-  .canvas-toolbar {
+  .canvas-stage { padding: 12px 12px 66px; align-items: center; }
+  /* Док масштаба — единственный плавающий элемент и на телефоне: снизу справа,
+   * чтобы не перекрывать лист параметров. */
+  .canvas-dock {
     left: var(--ds-3);
     right: var(--ds-3);
     bottom: var(--ds-3);
-    width: auto;
-    max-width: none;
-    min-height: 44px;
-    padding: var(--ds-1) var(--ds-2);
-    gap: var(--ds-1);
-    row-gap: 0;
-    border-radius: var(--ds-r-md);
-    flex-wrap: nowrap;
     justify-content: space-between;
+    min-height: 42px;
+    padding: 2px var(--ds-2);
   }
-  .zoombox { order: 1; gap: 0; }
-  .histbox { order: 2; }
-  .seg { order: 3; flex: 0 0 auto; }
-  .tb-btn { width: 36px; height: 40px; }
-  .zoom-value { min-width: 44px; height: 40px; font-size: var(--ds-fs-xs); }
-  .mode-seg { gap: 0; padding: 0; background: transparent; }
+  .tb-btn { width: 38px; height: 38px; }
+  .zoom-value { min-width: 46px; height: 38px; font-size: var(--ds-fs-xs); }
   .mode-seg .seg-btn { display: none; }
   .mode-seg .seg-btn[aria-pressed="true"] {
     display: inline-flex;
     align-items: center;
-    height: 40px;
+    height: 38px;
     min-width: 0;
-    padding: 0 var(--ds-4);
-    border: 1px solid rgba(166, 43, 88, .28);
-    border-radius: var(--ds-r-sm);
-    background: var(--ds-rose-soft);
+    padding: 0 var(--ds-3);
+    border-radius: var(--ds-r-xs);
+    background: var(--ds-paper-2);
     color: var(--ds-rose);
-    font-size: var(--ds-fs-2xs);
+    font-size: var(--ds-fs-xs);
     box-shadow: none;
   }
-  .canvas-toolbar .tb-sep { display: none; }
+  .mode-seg { background: transparent; box-shadow: none; padding: 0; }
+  .canvas-dock .tb-sep { display: none; }
 
   .statusbar { min-height: 26px; gap: var(--ds-3); padding: 0 var(--ds-3); font-size: var(--ds-fs-2xs); }
   .statusbar .stat:not(.stat-zoom) { display: none; }
   .statusbar .stat-zoom { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .statusbar .stat + .stat { padding-left: var(--ds-3); border-left: 0; }
-  .toast { top: auto; bottom: calc(var(--tabbar-h, 58px) + 78px); width: min(92vw, 460px); }
+  .toast { top: auto; bottom: calc(var(--tabbar-h, 58px) + 92px); width: min(92vw, 460px); }
   /* Открытый лист занимает нижнюю половину экрана: тост поднимается над ним,
      иначе перекрывает ползунки и кнопки панели. */
   body.sheet-open .toast {
@@ -1089,35 +1633,41 @@ body.no-image .stage-top select { pointer-events: none; }
     background: rgba(255, 255, 255, .96);
     border-top: 1px solid var(--ds-line);
     backdrop-filter: blur(10px);
-    padding: 2px 4px calc(2px + env(safe-area-inset-bottom));
+    padding: 2px 2px calc(2px + env(safe-area-inset-bottom));
   }
-  .tab-btn { position: relative; color: var(--ds-ink-3); font-size: var(--ds-fs-2xs); font-weight: 600; border-radius: 10px; }
+  .tab-btn {
+    position: relative;
+    min-width: 0;
+    padding: 4px 0;
+    color: var(--ds-ink-3);
+    font-size: var(--ds-fs-2xs);
+    font-weight: 600;
+    letter-spacing: -.02em;
+    border-radius: var(--ds-r-md);
+    gap: 2px;
+  }
+  .tab-btn > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab-btn[aria-pressed="true"] { color: var(--ds-rose); background: var(--ds-rose-soft); }
   .tab-btn[aria-pressed="true"]::before { content: none; }
-  .tab-btn svg { width: 21px; height: 21px; }
+  .tab-btn svg { width: 20px; height: 20px; }
 }
 
 @media (max-width: 360px) {
-  /* 320 px: панель масштаба не влезает в строку — убираем отмену/повтор,
-   * режим остаётся доступным одним чипом. */
-  .canvas-toolbar { flex-wrap: nowrap; }
-  .canvas-toolbar .histbox { display: none; }
-  .mode-seg { flex: 0 0 auto; }
-  .mode-seg .seg-btn[aria-pressed="true"] { padding: 0 var(--ds-3); }
+  /* 360 px и уже: в доке масштаба оставляем только −, значение, + и «вписать». */
+  .canvas-dock { gap: 0; }
+  #zoom100Btn, #fitBtn { display: none; }
+  .mode-seg .seg-btn[aria-pressed="true"] { padding: 0 var(--ds-2); }
+  .tab-btn { font-size: var(--ds-fs-2xs); }
+  .tab-btn svg { width: 18px; height: 18px; }
 }
 
 @media (max-width: 560px) {
-  .topbar {
-    height: auto;
-    min-height: 52px;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    padding: var(--ds-2) var(--ds-3);
-  }
+  .topbar { height: auto; min-height: 50px; padding: var(--ds-2) var(--ds-3); }
   .brand-name { display: none; }
-  .docinfo { padding: 2px var(--ds-2); }
   .topbar-actions .btn { padding: 0 var(--ds-3); }
+  #openBtn { display: none; }
   #langBtn { display: none !important; }
-  .canvas-toolbar { left: var(--ds-2); right: var(--ds-2); }
+  .canvas-dock { left: var(--ds-2); right: var(--ds-2); }
   .zoom-value { min-width: 40px; }
   .seg-btn { padding: 0 var(--ds-2); }
   .statusbar .stat-local { display: none; }
@@ -1128,67 +1678,73 @@ body.no-image .stage-top select { pointer-events: none; }
 /* Отчёт о повреждённом проекте: читаемый список, а не строка в тосте. */
 #projectIssueDialog .dialog-body { max-height: min(60vh, 520px); overflow: auto; }
 #projectIssueDialog .issue-line {
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: var(--surface-2, rgba(255,255,255,.55));
-  font-size: 13px;
+  margin: 0 0 var(--ds-2);
+  padding: var(--ds-2) var(--ds-3);
+  border: 1px solid var(--ds-line-soft);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper-2);
+  font-size: var(--ds-fs-sm);
   line-height: 1.45;
 }
-#projectIssueDialog .issue-error { background: rgba(180, 38, 74, .12); }
-#projectIssueDialog.is-error .dialog-head h2 { color: var(--danger, #A62B58); }
+#projectIssueDialog .issue-error { background: var(--ds-danger-soft); border-color: rgba(166, 43, 62, .28); }
+#projectIssueDialog.is-error .dialog-head h2 { color: var(--ds-danger); }
 
 /* Пачка: очередь файлов с миниатюрами и отчёт по каждому файлу. */
 .batch-list {
   list-style: none;
-  margin: 8px 0 12px;
+  margin: var(--ds-2) 0 var(--ds-3);
   padding: 0;
   flex: 0 0 auto;
   max-height: 210px;
   overflow: auto;
-  border: 1px solid var(--line, rgba(90, 30, 55, .16));
-  border-radius: 12px;
-  background: var(--surface-2, rgba(255, 255, 255, .55));
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper-2);
 }
 .batch-item {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto auto;
-  gap: 8px;
+  gap: var(--ds-2);
   align-items: center;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line, rgba(90, 30, 55, .1));
+  padding: var(--ds-3) var(--ds-3);
+  border-bottom: 1px solid var(--ds-line-soft);
 }
 .batch-item:last-child { border-bottom: 0; }
 .batch-thumb {
   width: 40px;
   height: 40px;
   object-fit: cover;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: var(--ds-r-xs);
+  background: var(--ds-paper);
 }
-.batch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.batch-size { font-size: 12px; color: var(--muted, #8a6a76); }
+.batch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ds-fs-md); }
+.batch-size { font-size: var(--ds-fs-xs); color: var(--ds-ink-3); font-variant-numeric: tabular-nums; }
 .batch-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  min-height: 30px;
   border: 0;
   background: transparent;
-  color: var(--muted, #8a6a76);
+  color: var(--ds-ink-3);
   cursor: pointer;
-  font-size: 14px;
-  padding: 6px 8px;
-  border-radius: 8px;
+  font-size: var(--ds-fs-md);
+  padding: 0 var(--ds-2);
+  border-radius: var(--ds-r-xs);
 }
-.batch-del:hover { background: rgba(166, 43, 88, .12); color: var(--danger, #A62B58); }
+.batch-del:hover { background: var(--ds-rose-soft); color: var(--ds-danger); }
 .batch-row {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  padding: 4px 2px;
-  font-size: 12.5px;
-  border-bottom: 1px dashed rgba(90, 30, 55, .12);
+  gap: var(--ds-2);
+  padding: var(--ds-2) 0;
+  font-size: var(--ds-fs-sm);
+  border-bottom: 1px dashed var(--ds-line);
 }
-.batch-row.ok .batch-row-meta { color: var(--ok, #2F7358); }
-.batch-row.fail .batch-row-meta { color: var(--danger, #A62B58); }
-.batch-row.cancel .batch-row-meta { color: var(--muted, #8a6a76); }
+.batch-row.ok .batch-row-meta { color: var(--ds-success); }
+.batch-row.fail .batch-row-meta { color: var(--ds-danger); }
+.batch-row.cancel .batch-row-meta { color: var(--ds-ink-3); }
 .batch-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 900px) {
   .batch-item { grid-template-columns: 34px minmax(0, 1fr) auto; }
@@ -1198,31 +1754,60 @@ body.no-image .stage-top select { pointer-events: none; }
 
 /* Экспорт: предупреждения о формате и физическом размере. */
 .export-warn {
-  margin: 8px 0 0;
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: rgba(207, 132, 40, .14);
-  color: var(--ink, #3A1426);
-  font-size: 12.5px;
+  margin: var(--ds-2) 0 0;
+  padding: var(--ds-3) var(--ds-4);
+  border: 1px solid rgba(138, 90, 18, .3);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+  font-size: var(--ds-fs-sm);
   line-height: 1.45;
 }
-.export-warn.is-error { background: rgba(180, 38, 74, .16); color: var(--danger, #A62B58); }
+.export-warn.is-error {
+  background: var(--ds-danger-soft);
+  border-color: rgba(166, 43, 62, .3);
+  color: var(--ds-danger);
+}
 #exportPhysical { font-variant-numeric: tabular-nums; }
 #blackField[hidden], #dpiField[hidden] { display: none; }
 
-/* Мобильные тап-таргеты: фильтры, сегменты и звёзды пресетов не меньше 44 px. */
+/* Мобильные тап-таргеты: 44×44 по нашим правилам доступности. Правило общее,
+ * а не список исключений: на телефоне любое действие должно попадаться пальцем. */
 @media (max-width: 900px) {
+  .btn,
+  .btn.tiny,
+  .btn.wide,
+  .page-act,
+  .link-btn {
+    min-height: 44px;
+  }
+  .btn.tiny { height: auto; padding: 0 var(--ds-4); }
+  .icon-btn,
+  .tb-btn,
+  .zoom-value,
+  .mask-lib-eye,
+  .mask-lib-remove,
+  .fx-star,
+  [data-star] {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .fx-star, [data-star] { display: inline-flex; align-items: center; justify-content: center; }
+  .zoom-value { padding: 0 var(--ds-2); }
   .chip,
   .seg-btn,
-  .preset-item .btn.tiny.ghost,
-  .preset .btn.tiny.ghost,
-  [data-star],
-  .batch-del {
+  .stage-bar .chip.tiny,
+  .stage-bar .check,
+  .stage-select,
+  .mask-select,
+  .topbar-actions .btn {
     min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    height: auto;
   }
-  .chip { padding: 0 12px; }
+  .histbox .icon-btn { width: 44px; height: 44px; }
+  /* Дорожка ползунка остаётся тонкой, но зона нажатия — палец. */
+  input[type="range"] { min-height: 44px; }
+  .canvas-dock { min-height: 52px; }
 }

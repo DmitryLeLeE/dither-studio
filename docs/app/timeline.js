@@ -27,64 +27,104 @@
     return sorted[sorted.length - 1].value;
   }
 
+  /* Ключевые кадры принадлежат документу, а не открытому окну: раньше объект
+   * tracks создавался внутри open() и все кадры терялись при закрытии диалога
+   * (пользователь закрывал окно, чтобы поправить эффект, и трек был пуст). */
+  const tracks = {};
+
+  /* Подписи сглаживания: значения (value) остаются машинными, а в списке
+   * ключевых кадров пользователь видит русское слово, а не ease_in_out. */
+  const EASE_LABELS = {
+    linear: 'Линейно',
+    ease_in: 'Ускорение',
+    ease_out: 'Замедление',
+    ease_in_out: 'Плавно'
+  };
+
+  /* Названия эффектов и параметров приходят из каталога и склеиваются в одной
+   * опции («VHS · Дрожание, px»). Автоперевод знает только целые строки, поэтому
+   * части переводим сами, а при смене языка список параметров пересобираем. */
+  function label(text) {
+    const i18n = window.DS_I18N;
+    return i18n && typeof i18n.t === 'function' ? i18n.t(text) : text;
+  }
+
+  let refreshLabels = null;
+  let langHooked = false;
+
+  function hookLanguage() {
+    if (langHooked || typeof window.addEventListener !== 'function') return;
+    langHooked = true;
+    window.addEventListener('ds-language', () => {
+      if (typeof refreshLabels === 'function') refreshLabels();
+    });
+  }
+
+  /* Разметка собирается один раз. Никаких style="" — всё в modules.css
+   * (.tl-*), чтобы диалог жил по дизайн-системе, а не по своим числам. */
   function ensureDialog() {
     let dlg = document.getElementById('timelineDialog');
     if (dlg) return dlg;
     dlg = document.createElement('dialog');
     dlg.id = 'timelineDialog';
-    dlg.className = 'app-dialog';
-    dlg.style.maxWidth = '720px';
+    dlg.className = 'app-dialog tl-dialog';
+    dlg.setAttribute('aria-labelledby', 'timelineTitle');
     dlg.innerHTML = `
       <form method="dialog" class="dialog-head">
-        <h2>Timeline &amp; Видео</h2>
+        <h2 id="timelineTitle">Видео и кадры</h2>
         <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
       </form>
-      <div class="dialog-body" style="display:flex;flex-direction:column;gap:12px;">
-        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-          <button type="button" class="btn tiny accent" id="tlLoadVideo">Загрузить видео (MP4/WebM)</button>
-          <button type="button" class="btn tiny" id="tlFromCurrent">Из текущего кадра (16 кадров)</button>
-          <label style="display:flex;gap:4px;align-items:center;">FPS
-            <input type="number" id="tlFps" min="2" max="30" value="12" style="width:52px;">
+      <div class="dialog-body tl-body">
+        <div class="tl-toolbar">
+          <button type="button" class="btn accent" id="tlLoadVideo">Загрузить видео</button>
+          <button type="button" class="btn secondary" id="tlFromCurrent">Из текущего кадра</button>
+          <label class="tl-field"><span>Кадров/с</span>
+            <input type="number" id="tlFps" min="2" max="30" value="12">
           </label>
-          <label style="display:flex;gap:4px;align-items:center;">До (сек)
-            <input type="number" id="tlMaxSec" min="1" max="15" value="4" style="width:52px;">
+          <label class="tl-field"><span>До (сек)</span>
+            <input type="number" id="tlMaxSec" min="1" max="15" value="4">
           </label>
-          <label style="display:flex;gap:4px;align-items:center;"><input type="checkbox" id="tlLoop" checked> Loop</label>
+          <label class="check"><input type="checkbox" id="tlLoop" checked>
+            <span class="check-box"></span><span class="check-text">Повтор</span>
+          </label>
           <input type="file" id="tlVideoInput" accept="video/*" hidden>
         </div>
 
-        <div style="display:flex;justify-content:center;background:#111;border-radius:10px;padding:8px;min-height:220px;align-items:center;">
-          <canvas id="tlPreview" width="320" height="200" style="max-width:100%;max-height:280px;border-radius:6px;"></canvas>
+        <div class="tl-preview is-empty" id="tlPreviewBox">
+          <canvas id="tlPreview" class="tl-canvas" width="320" height="200" role="img" aria-label="Превью кадра"></canvas>
+          <p class="tl-empty" id="tlPreviewEmpty">Загрузите видео или соберите кадры из текущего изображения</p>
         </div>
 
-        <div style="display:flex;gap:8px;align-items:center;">
-          <button type="button" class="btn tiny" id="tlPlay">Play</button>
-          <input type="range" id="tlScrub" min="0" max="0" value="0" style="flex:1;">
-          <span id="tlCounter" style="min-width:74px;text-align:right;font-variant-numeric:tabular-nums;">0 / 0</span>
+        <div class="tl-transport">
+          <button type="button" class="btn tiny secondary" id="tlPlay">Играть</button>
+          <input type="range" id="tlScrub" min="0" max="0" value="0" aria-label="Позиция кадра">
+          <span id="tlCounter" class="tl-counter">0 / 0</span>
         </div>
 
-        <div style="padding:10px;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:8px;">
-          <div style="font-weight:600;font-size:12px;">Keyframes (анимация параметра активного эффекта)</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-            <select id="tlParamKey" class="pselect" style="width:auto;min-width:150px;"></select>
-            <input type="number" id="tlKfVal" step="any" style="width:80px;" title="Значение в текущем кадре">
-            <select id="tlKfEase" class="pselect" style="width:auto;">
-              <option value="linear">Linear</option>
-              <option value="ease_in">Ease In</option>
-              <option value="ease_out">Ease Out</option>
-              <option value="ease_in_out">Ease In Out</option>
+        <section class="tl-kf" aria-labelledby="tlKfTitle">
+          <h3 id="tlKfTitle">Ключевые кадры — анимация параметра активного эффекта</h3>
+          <div class="tl-kf-row">
+            <select id="tlParamKey" class="pselect tl-select" aria-label="Параметр"></select>
+            <input type="number" id="tlKfVal" class="tl-num" step="any" placeholder="Значение" aria-label="Значение в текущем кадре">
+            <select id="tlKfEase" class="pselect tl-select" aria-label="Сглаживание">
+              <option value="linear">Линейно</option>
+              <option value="ease_in">Ускорение</option>
+              <option value="ease_out">Замедление</option>
+              <option value="ease_in_out">Плавно</option>
             </select>
-            <button type="button" class="btn tiny" id="tlAddKf">+ Keyframe</button>
+          </div>
+          <div class="tl-kf-actions">
+            <button type="button" class="btn tiny secondary" id="tlAddKf">+ Ключевой кадр</button>
             <button type="button" class="btn tiny ghost" id="tlClearKf">Очистить трек</button>
           </div>
-          <div id="tlKfList" style="font-size:12px;color:var(--muted);">Ключевых кадров нет.</div>
-        </div>
+          <p id="tlKfList" class="tl-kf-list">Ключевых кадров нет.</p>
+        </section>
       </div>
-      <div class="dialog-foot" style="display:flex;justify-content:space-between;gap:8px;">
-        <span id="tlStatus" style="font-size:12px;color:var(--muted);">Готово к работе</span>
-        <div style="display:flex;gap:8px;">
+      <div class="dialog-foot tl-foot">
+        <span id="tlStatus" class="tl-status" role="status" aria-live="polite">Готово к работе</span>
+        <div class="tl-foot-actions">
           <button type="button" class="btn accent" id="tlExportWebm">Экспорт WebM</button>
-          <button type="button" class="btn" id="tlClose">Закрыть</button>
+          <button type="button" class="btn ghost" id="tlClose">Закрыть</button>
         </div>
       </div>
     `;
@@ -94,7 +134,12 @@
 
   function open() {
     const dlg = ensureDialog();
+    // Куда вернуть фокус после закрытия: у нативного <dialog> это работает не
+    // всегда (диалог создаётся из JS и открывается повторно), а после Esc
+    // фокус иначе уезжает в <body> и рейл теряется для клавиатуры.
+    const opener = document.activeElement;
     const canvas = dlg.querySelector('#tlPreview');
+    const previewBox = dlg.querySelector('#tlPreviewBox');
     const ctx = canvas.getContext('2d');
     const scrub = dlg.querySelector('#tlScrub');
     const counter = dlg.querySelector('#tlCounter');
@@ -111,10 +156,15 @@
     let frames = [];
     let current = 0;
     let timer = null;
-    const tracks = {};
 
     function currentPipeline() {
       return window.DSAPP && window.DSAPP.state ? window.DSAPP.state.pipeline : [];
+    }
+
+    // Пока кадров нет, вместо пустого поля стоит подсказка. Класс, а не
+    // инлайн-стиль: состояние переключается одной строкой.
+    function syncPreview() {
+      previewBox.classList.toggle('is-empty', !frames.length);
     }
 
     function populateParams() {
@@ -124,7 +174,7 @@
       if (!pipeline.length || !A) {
         const opt = document.createElement('option');
         opt.value = '';
-        opt.textContent = 'Нет эффектов в Pipeline';
+        opt.textContent = 'В стеке нет эффектов';
         paramSel.appendChild(opt);
         return;
       }
@@ -135,7 +185,7 @@
           if (p.type !== 'range' && p.type !== 'int') return;
           const opt = document.createElement('option');
           opt.value = `${step.uid}:${p.key}`;
-          opt.textContent = `${eff.name} · ${p.label}`;
+          opt.textContent = `${label(eff.name)} · ${label(p.label)}`;
           paramSel.appendChild(opt);
         });
       });
@@ -145,23 +195,46 @@
     function syncKfInput() {
       const key = paramSel.value;
       const list = tracks[key] || [];
-      kfList.textContent = list.length
-        ? list.map((k) => `Кадр ${k.frame}: ${k.value} (${k.easing})`).join(' · ')
-        : 'Ключевых кадров нет.';
+      kfList.innerHTML = '';
+      if (!list.length) {
+        kfList.textContent = 'Ключевых кадров нет.';
+      } else {
+        // По одному кадру на элемент: так каждую строку можно перевести на
+        // английский по отдельности, не разбирая склеенный текст.
+        list.forEach((k) => {
+          const item = document.createElement('span');
+          item.className = 'tl-kf-item';
+          item.textContent = `Кадр ${k.frame}: ${k.value} (${EASE_LABELS[k.easing] || k.easing})`;
+          kfList.appendChild(item);
+        });
+      }
       if (!key) return;
       const [uid, pKey] = key.split(':');
       const step = currentPipeline().find((s) => s.uid === uid);
       if (step && step.params[pKey] != null) kfValIn.value = step.params[pKey];
     }
 
+    // Ползунок скраба рисует заполнение из --p: без этого он показывал 50 %
+    // при любом положении кадра.
+    function syncScrubFill() {
+      if (window.DSAPP && typeof window.DSAPP.setRangeFill === 'function') {
+        window.DSAPP.setRangeFill(scrub);
+      }
+    }
+
     function renderAt(idx) {
-      if (!frames.length) return;
+      if (!frames.length) {
+        syncPreview();
+        return;
+      }
       current = Math.min(frames.length - 1, Math.max(0, idx));
       scrub.value = String(current);
+      syncScrubFill();
       counter.textContent = `${current + 1} / ${frames.length}`;
       const src = frames[current];
       canvas.width = src.width;
       canvas.height = src.height;
+      syncPreview();
 
       const A = window.DSA;
       const pipeline = currentPipeline().map((step) => {
@@ -189,7 +262,7 @@
         clearInterval(timer);
         timer = null;
       }
-      playBtn.textContent = 'Play';
+      playBtn.textContent = 'Играть';
     }
 
     playBtn.onclick = () => {
@@ -198,7 +271,7 @@
         return;
       }
       if (!frames.length) return;
-      playBtn.textContent = 'Pause';
+      playBtn.textContent = 'Пауза';
       const delay = Math.max(30, Math.round(1000 / Math.max(1, Number(fpsIn.value) || 12)));
       timer = setInterval(() => {
         let next = current + 1;
@@ -247,10 +320,20 @@
       const video = document.createElement('video');
       video.muted = true;
       video.src = url;
-      await new Promise((res, rej) => {
-        video.onloadedmetadata = res;
-        video.onerror = rej;
-      });
+      try {
+        await new Promise((res, rej) => {
+          video.onloadedmetadata = res;
+          video.onerror = () => rej(new Error('video'));
+        });
+      } catch (_e) {
+        // CSP страницы может запретить blob-видео (media-src). Раньше отказ
+        // декодера уходил необработанным промисом: в консоли ошибка, в
+        // диалоге вечное «Декодирование видео…». Теперь причина видна.
+        URL.revokeObjectURL(url);
+        videoIn.value = '';
+        status.textContent = 'Не удалось прочитать видеофайл.';
+        return;
+      }
       const fps = Math.max(2, Math.min(30, Number(fpsIn.value) || 12));
       const dur = Math.min(video.duration || 3, Math.max(1, Number(maxSecIn.value) || 4));
       const scale = Math.min(1, 360 / Math.max(video.videoWidth || 320, video.videoHeight || 240));
@@ -288,7 +371,12 @@
     };
     dlg.querySelector('#tlClearKf').onclick = () => {
       const key = paramSel.value;
-      if (key) delete tracks[key];
+      if (!key) return;
+      const count = (tracks[key] || []).length;
+      // Очистка трека — разрушающее действие: спрашиваем, если есть что терять.
+      if (count && typeof window.confirm === 'function'
+        && !window.confirm(`Удалить ключевые кадры трека (${count})?`)) return;
+      delete tracks[key];
       syncKfInput();
       renderAt(current);
     };
@@ -327,10 +415,26 @@
       stopPlay();
       dlg.close();
     };
-    dlg.onclose = stopPlay;
+    // Закрытие любым путём (Esc в том числе): останавливаем воспроизведение и
+    // возвращаем фокус на кнопку, которая открыла диалог.
+    dlg.onclose = () => {
+      stopPlay();
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) {
+        opener.focus({ preventScroll: true });
+      }
+    };
 
+    syncPreview();
+    syncScrubFill();
     populateParams();
+    // Пересборка списка параметров при смене языка: склеенные подписи
+    // («VHS · Дрожание, px») переводим по частям и только при перерисовке.
+    refreshLabels = populateParams;
+    hookLanguage();
     dlg.showModal();
+    // Фокус при открытии — на первое осмысленное действие, а не в тело диалога.
+    const firstAction = dlg.querySelector('#tlLoadVideo');
+    if (firstAction) firstAction.focus({ preventScroll: true });
   }
 
   root.DSA_TIMELINE = { open, evalTrack, ease };

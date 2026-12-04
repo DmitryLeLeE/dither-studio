@@ -1,4 +1,4 @@
-"""Phase 2 UI/UX checks and screenshots for the web app.
+﻿"""Phase 2 UI/UX checks and screenshots for the web app.
 
 Запускает приложение в Chromium, проходит все рабочие состояния, сохраняет
 скриншоты в docs/qa/phase2 и проверяет раскладку:
@@ -265,7 +265,7 @@ def main() -> int:
                 empty = page.evaluate(
                     """() => ({
                         visible: !document.querySelector('#emptyState').hidden,
-                        toolbar: getComputedStyle(document.querySelector('.canvas-toolbar')).display,
+                        toolbar: getComputedStyle(document.querySelector('.canvas-dock')).display,
                     })"""
                 )
                 check("пустое состояние показывает подсказку и прячет зум", empty["visible"] and empty["toolbar"] == "none", str(empty))

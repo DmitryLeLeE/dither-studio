@@ -1,0 +1,477 @@
+[
+ {
+  "check": "1920x1080: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 1186, \"h\": 791, \"steps\": 3}"
+ },
+ {
+  "check": "1920x1080: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 1920x1080, viewport 1920x1080"
+ },
+ {
+  "check": "1920x1080: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 1186, \"h\": 791, \"x\": 382, \"y\": 151, \"bottom\": 942, \"right\": 1568}"
+ },
+ {
+  "check": "1920x1080: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1920x1080: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1920x1080: тап-таргеты ≥ 24 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1920x1080: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 45
+ },
+ {
+  "check": "1920x1080: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 1230
+ },
+ {
+  "check": "1920x1080: панели",
+  "level": "INFO",
+  "detail": "rail=True tabbar=False inspector=True"
+ },
+ {
+  "check": "1920x1080: параметры шага открываются в одном месте",
+  "level": "PASS",
+  "detail": "{\"inInspector\": true, \"inSlot\": false, \"groups\": 2, \"visible\": true}"
+ },
+ {
+  "check": "1440x900: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 764, \"h\": 509, \"steps\": 3}"
+ },
+ {
+  "check": "1440x900: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 1440x900, viewport 1440x900"
+ },
+ {
+  "check": "1440x900: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 764, \"h\": 509, \"x\": 354, \"y\": 202, \"bottom\": 711, \"right\": 1118}"
+ },
+ {
+  "check": "1440x900: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1440x900: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1440x900: тап-таргеты ≥ 24 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1440x900: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 30
+ },
+ {
+  "check": "1440x900: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 808
+ },
+ {
+  "check": "1440x900: панели",
+  "level": "INFO",
+  "detail": "rail=True tabbar=False inspector=True"
+ },
+ {
+  "check": "1440x900: параметры шага открываются в одном месте",
+  "level": "PASS",
+  "detail": "{\"inInspector\": true, \"inSlot\": false, \"groups\": 2, \"visible\": true}"
+ },
+ {
+  "check": "1366x768: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 690, \"h\": 460, \"steps\": 3}"
+ },
+ {
+  "check": "1366x768: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 1366x768, viewport 1366x768"
+ },
+ {
+  "check": "1366x768: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 690, \"h\": 460, \"x\": 354, \"y\": 176, \"bottom\": 636, \"right\": 1044}"
+ },
+ {
+  "check": "1366x768: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1366x768: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1366x768: тап-таргеты ≥ 24 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1366x768: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 30
+ },
+ {
+  "check": "1366x768: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 734
+ },
+ {
+  "check": "1366x768: панели",
+  "level": "INFO",
+  "detail": "rail=True tabbar=False inspector=True"
+ },
+ {
+  "check": "1366x768: параметры шага открываются в одном месте",
+  "level": "PASS",
+  "detail": "{\"inInspector\": true, \"inSlot\": false, \"groups\": 2, \"visible\": true}"
+ },
+ {
+  "check": "1024x768: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 640, \"h\": 427, \"steps\": 3}"
+ },
+ {
+  "check": "1024x768: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 1024x768, viewport 1024x768"
+ },
+ {
+  "check": "1024x768: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 640, \"h\": 427, \"x\": 82, \"y\": 176, \"bottom\": 603, \"right\": 722}"
+ },
+ {
+  "check": "1024x768: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1024x768: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1024x768: тап-таргеты ≥ 24 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "1024x768: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 35
+ },
+ {
+  "check": "1024x768: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 684
+ },
+ {
+  "check": "1024x768: панели",
+  "level": "INFO",
+  "detail": "rail=True tabbar=False inspector=True"
+ },
+ {
+  "check": "1024x768: параметры шага открываются в одном месте",
+  "level": "PASS",
+  "detail": "{\"inInspector\": true, \"inSlot\": false, \"groups\": 2, \"visible\": true}"
+ },
+ {
+  "check": "768x1024: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 744, \"h\": 496, \"steps\": 3}"
+ },
+ {
+  "check": "768x1024: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 768x1024, viewport 768x1024"
+ },
+ {
+  "check": "768x1024: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 744, \"h\": 496, \"x\": 12, \"y\": 267, \"bottom\": 763, \"right\": 756}"
+ },
+ {
+  "check": "768x1024: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "768x1024: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "768x1024: тап-таргеты ≥ 44 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "768x1024: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 47
+ },
+ {
+  "check": "768x1024: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 768
+ },
+ {
+  "check": "768x1024: панели",
+  "level": "INFO",
+  "detail": "rail=False tabbar=True inspector=False"
+ },
+ {
+  "check": "768x1024: состояние после создания маски",
+  "level": "INFO",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "768x1024: маска создаётся в режиме правки",
+  "level": "PASS",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "768x1024: «Меню» открывает проект, пресеты и справку",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"items\": 46, \"extras\": [\"Справка и горячие клавиши\", \"Timeline и видео\"]}"
+ },
+ {
+  "check": "430x932: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 406, \"h\": 271, \"steps\": 3}"
+ },
+ {
+  "check": "430x932: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 430x932, viewport 430x932"
+ },
+ {
+  "check": "430x932: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 406, \"h\": 271, \"x\": 12, \"y\": 338, \"bottom\": 609, \"right\": 418}"
+ },
+ {
+  "check": "430x932: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "430x932: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "430x932: тап-таргеты ≥ 44 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "430x932: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 27
+ },
+ {
+  "check": "430x932: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 430
+ },
+ {
+  "check": "430x932: панели",
+  "level": "INFO",
+  "detail": "rail=False tabbar=True inspector=False"
+ },
+ {
+  "check": "430x932: состояние после создания маски",
+  "level": "INFO",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "430x932: маска создаётся в режиме правки",
+  "level": "PASS",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "430x932: «Меню» открывает проект, пресеты и справку",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"items\": 46, \"extras\": [\"Справка и горячие клавиши\", \"Timeline и видео\"]}"
+ },
+ {
+  "check": "390x844: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 366, \"h\": 244, \"steps\": 3}"
+ },
+ {
+  "check": "390x844: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 390x844, viewport 390x844"
+ },
+ {
+  "check": "390x844: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 366, \"h\": 244, \"x\": 12, \"y\": 307, \"bottom\": 551, \"right\": 378}"
+ },
+ {
+  "check": "390x844: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "390x844: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "390x844: тап-таргеты ≥ 44 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "390x844: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 27
+ },
+ {
+  "check": "390x844: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 390
+ },
+ {
+  "check": "390x844: панели",
+  "level": "INFO",
+  "detail": "rail=False tabbar=True inspector=False"
+ },
+ {
+  "check": "390x844: состояние после создания маски",
+  "level": "INFO",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "390x844: маска создаётся в режиме правки",
+  "level": "PASS",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "390x844: «Меню» открывает проект, пресеты и справку",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"items\": 46, \"extras\": [\"Справка и горячие клавиши\", \"Timeline и видео\"]}"
+ },
+ {
+  "check": "360x800: стартовый кадр загружен",
+  "level": "PASS",
+  "detail": "{\"name\": \"demo · test card\", \"ready\": true, \"w\": 336, \"h\": 224, \"steps\": 3}"
+ },
+ {
+  "check": "360x800: нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "document 360x800, viewport 360x800"
+ },
+ {
+  "check": "360x800: холст виден",
+  "level": "PASS",
+  "detail": "{\"w\": 336, \"h\": 224, \"x\": 12, \"y\": 295, \"bottom\": 519, \"right\": 348}"
+ },
+ {
+  "check": "360x800: панель просмотра не обрезает контролы",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "360x800: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "360x800: тап-таргеты ≥ 44 px",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "360x800: площадь изображения, % экрана",
+  "level": "INFO",
+  "detail": 26
+ },
+ {
+  "check": "360x800: ширина рабочей области, px",
+  "level": "INFO",
+  "detail": 360
+ },
+ {
+  "check": "360x800: панели",
+  "level": "INFO",
+  "detail": "rail=False tabbar=True inspector=False"
+ },
+ {
+  "check": "360x800: состояние после создания маски",
+  "level": "INFO",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "360x800: маска создаётся в режиме правки",
+  "level": "PASS",
+  "detail": "{\"session\": false, \"page\": \"mask\", \"editing\": \"ПеремещениеРамкаЭллипсКонтурМаска «Маска 1»Ограничить эффект\", \"globalLimit\": false}"
+ },
+ {
+  "check": "360x800: «Меню» открывает проект, пресеты и справку",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"items\": 46, \"extras\": [\"Справка и горячие клавиши\", \"Timeline и видео\"]}"
+ },
+ {
+  "check": "пустое состояние: приглашение и действия на месте",
+  "level": "PASS",
+  "detail": "{\"visible\": true, \"actions\": 2, \"title\": \"Перетащите изображение сюда\"}"
+ },
+ {
+  "check": "экспорт: кнопка активна после загрузки",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "экспорт: диалог с группами настроек",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"groups\": 3, \"formats\": [\"png\", \"jpeg\", \"tiff\", \"webp\", \"bmp\", \"pdf\", \"svg\"], \"notes\": 2, \"focusInside\": true}"
+ },
+ {
+  "check": "справка: открывается, названа, с горячими клавишами",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"named\": true, \"kbd\": 29}"
+ },
+ {
+  "check": "клавиатура: ползунок меняется стрелкой, Ctrl+Z отменяет из поля ввода",
+  "level": "PASS",
+  "detail": "до={\"p\":{\"jitter\":2.5,\"chroma_bleed\":3.5,\"tracking\":0.5,\"dropout\":0.55,\"noise\":0.1,\"seed\":7},\"o\":1} после={\"p\":{\"jitter\":3,\"chroma_bleed\":3.5,\"tracking\":0.5,\"dropout\":0.55,\"noise\":0.1,\"seed\":7},\"o\":1} после отмены={\"p\":{\"jitter\":2.5,\"chroma_bleed\":3.5,\"tracking\":0.5,\"dropout\":0.55,\"noise\":0.1,\"seed\":7},\"o\":1}"
+ },
+ {
+  "check": "EN: в оболочке не осталось русского текста",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "сценарии: ошибок JavaScript нет",
+  "level": "PASS",
+  "detail": ""
+ }
+]

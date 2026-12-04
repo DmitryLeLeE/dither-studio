@@ -1,0 +1,342 @@
+[
+ {
+  "check": "новый файл открыт без чужих эффектов",
+  "level": "PASS",
+  "detail": "[]"
+ },
+ {
+  "check": "размер документа в шапке",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "эффект добавлен в стек",
+  "level": "PASS",
+  "detail": "[{\"uid\": 4, \"effect\": \"retro.vhs\", \"enabled\": true, \"maskId\": null, \"selected\": true}]"
+ },
+ {
+  "check": "холст изменился после эффекта",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "ползунок меняет параметр стрелками",
+  "level": "PASS",
+  "detail": "2 → 2.5"
+ },
+ {
+  "check": "второй эффект добавлен",
+  "level": "PASS",
+  "detail": "[\"retro.vhs\", \"retro.pixelate\"]"
+ },
+ {
+  "check": "порядок стека меняется пунктом меню",
+  "level": "PASS",
+  "detail": "['retro.vhs', 'retro.pixelate'] → ['retro.pixelate', 'retro.vhs']"
+ },
+ {
+  "check": "шаг выключается и холст пересчитывается",
+  "level": "PASS",
+  "detail": "enabled=False, hash 859859891 → 1746391657"
+ },
+ {
+  "check": "сравнение с оригиналом меняет кадр",
+  "level": "PASS",
+  "detail": "1746391657 → 1003239496"
+ },
+ {
+  "check": "отмена откатывает стек и кадр",
+  "level": "PASS",
+  "detail": "retro.pixelate,retro.vhs → retro.vhs (кадр изменился)"
+ },
+ {
+  "check": "повтор возвращает стек и кадр",
+  "level": "PASS",
+  "detail": "retro.pixelate,retro.vhs, кадр совпал"
+ },
+ {
+  "check": "экспорт сообщает результат",
+  "level": "PASS",
+  "detail": "Экспорт: 320×240, 149 КБ"
+ },
+ {
+  "check": "сценарий 1: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "маска создана",
+  "level": "PASS",
+  "detail": "{\"count\": 1, \"page\": \"mask\", \"activeId\": 1, \"global\": false, \"tools\": 4, \"mode\": \"select\"}"
+ },
+ {
+  "check": "маска сразу выбрана",
+  "level": "PASS",
+  "detail": "{\"count\": 1, \"page\": \"mask\", \"activeId\": 1, \"global\": false, \"tools\": 4, \"mode\": \"select\"}"
+ },
+ {
+  "check": "после создания включена правка",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "создание маски не ограничивает весь стек",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "маска назначается шагу переключателем",
+  "level": "PASS",
+  "detail": "maskId=1"
+ },
+ {
+  "check": "правка маски меняет геометрию и кадр",
+  "level": "PASS",
+  "detail": "772046209 → 1220615650, {\"w\": 0.28125, \"stepMaskW\": 0.28125, \"global\": false}"
+ },
+ {
+  "check": "правка маски не включает ограничение стека",
+  "level": "PASS",
+  "detail": "{\"w\": 0.28125, \"stepMaskW\": 0.28125, \"global\": false}"
+ },
+ {
+  "check": "маска не исчезает при смене страницы",
+  "level": "PASS",
+  "detail": "masks=1"
+ },
+ {
+  "check": "правка маски отменяется и повторяется",
+  "level": "PASS",
+  "detail": "undo={'w': 0.55, 'count': 1}, redo={'w': 0.28125, 'count': 1}"
+ },
+ {
+  "check": "отказ в подтверждении сохраняет маску",
+  "level": "PASS",
+  "detail": "masks=1"
+ },
+ {
+  "check": "подтверждённое удаление убирает маску",
+  "level": "PASS",
+  "detail": "masks=0"
+ },
+ {
+  "check": "сценарий 2: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "проект A",
+  "level": "INFO",
+  "detail": "{\"steps\": 1, \"masks\": 1, \"history\": 2}"
+ },
+ {
+  "check": "новый документ пуст: нет шагов, масок и истории",
+  "level": "PASS",
+  "detail": "{\"steps\": 0, \"masks\": 0, \"source\": false, \"history\": 0}"
+ },
+ {
+  "check": "сценарий 3: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "пресет применяется и меняет стек",
+  "level": "PASS",
+  "detail": "{'steps': 1, 'signature': 'retro.vhs'} → {'steps': 3, 'signature': 'color.grayscale,color.tone,dither.error_diffusion'}"
+ },
+ {
+  "check": "пресет отменяется одним Ctrl+Z",
+  "level": "PASS",
+  "detail": "после отмены: retro.vhs, было retro.vhs"
+ },
+ {
+  "check": "сценарий 4: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "диалог экспорта открыт и сгруппирован",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"groups\": 3, \"formats\": [\"png\", \"jpeg\", \"tiff\", \"webp\", \"bmp\", \"pdf\", \"svg\"], \"qualityDisabled\": false, \"focusInside\": true}"
+ },
+ {
+  "check": "фокус при открытии внутри диалога",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "качество доступно для JPEG и не нужно для PNG",
+  "level": "PASS",
+  "detail": "{\"jpeg\": {\"quality\": true, \"note\": \"JPEG: альфа не поддерживается — прозрачные пиксели подмешаны к фону #ffffff. 112.9×84.7 мм · 72 DPI.\"}, \"png\": {\"quality\": false}}"
+ },
+ {
+  "check": "размер пересчитывается от ширины",
+  "level": "PASS",
+  "detail": "высота=120"
+ },
+ {
+  "check": "экспорт выполняется и закрывает диалог",
+  "level": "PASS",
+  "detail": "{\"toast\": \"Экспорт: 160×120, 2 КБ\", \"open\": false}"
+ },
+ {
+  "check": "сценарий 5: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "фокус-режим: холст на весь экран без прокрутки страницы",
+  "level": "PASS",
+  "detail": "{\"mode\": true, \"doc\": [1440, 900], \"viewport\": [1440, 900], \"canvas\": [320, 240], \"inspector\": true, \"exit\": [162, 30]}"
+ },
+ {
+  "check": "фокус-режим скрывает инспектор",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "в фокусе есть видимая кнопка выхода",
+  "level": "PASS",
+  "detail": "[162, 30]"
+ },
+ {
+  "check": "выход из фокуса возвращает каркас",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "пробел двигает холст при активной маске",
+  "level": "PASS",
+  "detail": "[0, 0] → [150, 110, 1, False]"
+ },
+ {
+  "check": "после отпускания пробела режим снят",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "пробел в текстовом поле не перехватывается",
+  "level": "PASS",
+  "detail": "{\"pan\": false, \"value\": \" \"}"
+ },
+ {
+  "check": "из меню открывается один диалог",
+  "level": "PASS",
+  "detail": "[\"batchDialog\"]"
+ },
+ {
+  "check": "Esc закрывает диалог пачки",
+  "level": "PASS",
+  "detail": "[]"
+ },
+ {
+  "check": "после ресайза нет горизонтального вылета",
+  "level": "PASS",
+  "detail": "[1100, 1100, 0]"
+ },
+ {
+  "check": "сценарий 6: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "«Похожие эффекты» вписаны в экран, футер и кнопки достижимы",
+  "level": "PASS",
+  "detail": "{\"h\": 709, \"bottom\": 805, \"vh\": 900, \"footVisible\": true, \"buttons\": 4, \"reachable\": 4, \"scrollable\": false}"
+ },
+ {
+  "check": "меню не остаётся открытым под вложенным диалогом",
+  "level": "PASS",
+  "detail": "[\"batchDialog\"]"
+ },
+ {
+  "check": "после закрытия вложенного диалога фокус возвращается в каркас",
+  "level": "PASS",
+  "detail": "{\"tag\": \"BUTTON\", \"id\": \"moreBtn\", \"inToolbar\": true}"
+ },
+ {
+  "check": "диалоги: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "автосейв подложен в хранилище",
+  "level": "PASS",
+  "detail": "seeded=True"
+ },
+ {
+  "check": "при старте предлагается восстановление",
+  "level": "PASS",
+  "detail": "dialog open=True"
+ },
+ {
+  "check": "Esc закрывает предложение",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "отказ не стирает автосейв (иначе теряется единственная копия работы)",
+  "level": "PASS",
+  "detail": "снимок в IndexedDB"
+ },
+ {
+  "check": "предложение вернётся в следующей сессии",
+  "level": "PASS",
+  "detail": "dialog open=True"
+ },
+ {
+  "check": "автосейв: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "EN: в оболочке нет русского текста",
+  "level": "PASS",
+  "detail": "[]"
+ },
+ {
+  "check": "EN: названия пресетов остаются русскими (контент)",
+  "level": "INFO",
+  "detail": "см. отчёт, ограничение"
+ },
+ {
+  "check": "EN: в диалогах нет русского текста",
+  "level": "PASS",
+  "detail": "{}"
+ },
+ {
+  "check": "EN: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "скриншоты",
+  "level": "INFO",
+  "detail": "8 разрешений, каталог E:\\WORK\\Studio\\docs\\qa\\ux_final"
+ },
+ {
+  "check": "скриншоты: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "лист параметров открывается и вписан в экран",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"w\": 390, \"h\": 379, \"back\": true, \"doc\": 390, \"viewport\": 390}"
+ },
+ {
+  "check": "лист закрывается повторным нажатием",
+  "level": "PASS",
+  "detail": ""
+ },
+ {
+  "check": "мобильное меню даёт доступ к справке и видео",
+  "level": "PASS",
+  "detail": "{\"open\": true, \"extras\": [\"Справка и горячие клавиши\", \"Timeline и видео\"]}"
+ },
+ {
+  "check": "мобильный сценарий: без ошибок JavaScript",
+  "level": "PASS",
+  "detail": ""
+ }
+]

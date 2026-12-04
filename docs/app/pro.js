@@ -315,9 +315,11 @@
         // Союз двигается целиком и хранит части у себя: пересборка из исходных
         // масок вернула бы его на место. Пересобираем только одиночную маску.
         if (!wasGroup) lib.refreshGroups(state.masks, entry.id);
-        if (state.maskSession && state.global) {
+        // Ограничение pipeline (если оно включено) следует за правкой маски.
+        // Сама правка его больше не включает: выделение маски — не команда
+        // «обрезать весь стек этой областью».
+        if (state.maskSession && state.maskSessionOwnsGlobal && state.global && state.global.enabled) {
           state.global.mask = lib.geometryOf(entry);
-          state.global.enabled = true;
         }
       }
     });
@@ -783,7 +785,7 @@
     panel.innerHTML = '';
 
     panel.appendChild(el('p', 'dlg-note',
-      'Маска холста одна на весь pipeline: внутри неё работают все эффекты, снаружи остаётся исходное изображение.'));
+      'Маска холста одна на весь стек: внутри неё работают все эффекты, снаружи остаётся исходное изображение.'));
 
     if (global.mask && global.enabled !== true) {
       const warn = el('p', 'dlg-note mask-warn', 'Маска нарисована, но выключена: эффекты пока действуют по всему изображению.');
@@ -897,8 +899,8 @@
 
     const summary = el('p', 'dlg-note',
       state.pipeline.length
-        ? `Эффектов в pipeline: ${state.pipeline.length}. Маска применяется ко всем сразу, маски шагов действуют поверх неё.`
-        : 'Pipeline пуст: маска сохранится и включится, как только появится первый эффект.');
+        ? `Эффектов в стеке: ${state.pipeline.length}. Маска применяется ко всем сразу, маски шагов действуют поверх неё.`
+        : 'Стек пуст: маска сохранится и включится, как только появится первый эффект.');
     panel.appendChild(summary);
     refreshMaskSelect();
   }
@@ -959,13 +961,16 @@
 
     const card = buildMaskCard(activeMaskHost(), {
       title: `Маска «${entry.name}»`,
-      switchLabel: 'Ограничить эффект этой маской',
+      // Подпись называет объект, к которому применяется переключатель: в
+      // параметрах шага есть такая же связь, но с другой стороны, и одинаковый
+      // текст в двух местах читался как один и тот же орган управления.
+      switchLabel: 'Шаг внутри этой маски',
       switchAria: 'Применять выбранный шаг только внутри этой маски',
       switchChecked: Boolean(step && step.maskId === entry.id),
       refresh: renderMaskPage,
       onToggle: (on) => {
         if (!step) {
-          announce('Сначала выберите шаг в Pipeline', true);
+          announce('Сначала выберите шаг стека', true);
           return;
         }
         APP.assignMaskToStep(on ? entry.id : null);
@@ -973,7 +978,7 @@
       },
       onClear: () => APP.dropActiveMask(),
       extraActions: [
-        { label: state.maskSession ? 'Выйти из режима маски' : 'Все слои внутри (Lightroom)', title: 'Применять все эффекты и новые слои только внутри этой маски', run: () => (state.maskSession ? APP.exitMaskSession() : APP.enterMaskSession(entry)) },
+        { label: state.maskSession ? 'Снять ограничение стеком' : 'Ограничить весь стек этой маской', title: 'Применять все эффекты и новые слои только внутри этой маски', run: () => (state.maskSession ? APP.exitMaskSession() : APP.enterMaskSession(entry)) },
         { label: 'Переименовать', title: 'Переименовать маску', run: () => APP.renameMask(entry.id) },
         { label: 'Дублировать', title: 'Создать копию маски', run: () => APP.duplicateMask(entry.id) }
       ],
@@ -988,7 +993,7 @@
     const summary = el('p', 'dlg-note',
       used
         ? `Шагов с этой маской: ${used}. Правка отражается во всех сразу.`
-        : 'Маска в библиотеке, но эффект не ограничен: включите «Ограничить эффект этой маской».');
+        : 'Маска в библиотеке, но эффект не ограничен: включите «Шаг внутри этой маски».');
     if (!used) summary.classList.add('mask-warn');
     panel.appendChild(summary);
     if (step && step.maskId !== entry.id && used) {
@@ -1077,7 +1082,7 @@
 
     /* --- слой: непрозрачность и режим смешивания ------------------------ */
     const layer = el('section', 'step-card');
-    layer.appendChild(el('h3', '', 'Шаг pipeline'));
+    layer.appendChild(el('h3', '', 'Шаг стека'));
     const opacityRow = el('div', 'opt-row');
     opacityRow.appendChild(el('span', 'opt-label', 'Непрозрачность'));
     const opacityWrap = el('div');
@@ -1155,11 +1160,24 @@
           drawOverlay();
           return;
         }
-        if (state.masks.length) {
-          lib.assignToStep(step, state.masks[0]);
+        // Маска шага: берём выбранную в библиотеке, а не первую попавшуюся.
+        const chosen = lib
+          ? lib.findMask(state.masks, state.activeMaskId || state.maskPrimary)
+          : null;
+        if (chosen) {
+          lib.assignToStep(step, chosen);
           APP.pushHistory();
           APP.refreshAfterPipeline();
           drawOverlay();
+          announce(`Шагу назначена «${chosen.name}»`);
+          return;
+        }
+        if (state.masks.length) {
+          // Маски есть, но ни одна не выбрана: подставлять первую молча нельзя
+          // (был баг: переключатель вешал случайную маску).
+          APP.refreshAfterPipeline();
+          drawOverlay();
+          announce('Выберите маску в библиотеке масок — или создайте новую для этого шага', true);
           return;
         }
         APP.addMaskForStep(step);
@@ -2108,6 +2126,12 @@
 
 
   /* ------------------------------------------------------------- экспорт */
+  /* «мс» / «ms» по языку интерфейса: строка собирается из частей и
+   * словарём по целой строке не переводится. */
+  function msUnit() {
+    return window.DS_I18N && window.DS_I18N.language === 'en' ? 'ms' : 'мс';
+  }
+
   function formatBytes(bytes) {
     if (!Number.isFinite(bytes) || bytes <= 0) return '—';
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
@@ -2326,7 +2350,10 @@
     if (preset.dpiSource != null) $('#exportDpiSource').checked = preset.dpiSource;
     if (preset.icc != null) $('#exportIcc').checked = preset.icc;
     if (preset.exif != null) $('#exportExif').checked = preset.exif;
-    if (preset.channels && $('#exportChannels')) $('#exportChannels').value = preset.channels;
+    // channels — липкое поле: без явного сброса после «CMYK-формы» чип «Веб»
+    // оставлял разделение каналов, и export-plan отдавал ZIP форм вместо PNG.
+    const channelsSelect = $('#exportChannels');
+    if (channelsSelect) channelsSelect.value = preset.channels || 'none';
     if (preset.black && $('#exportBlack')) $('#exportBlack').value = preset.black;
     if (preset.channels && $('#exportAdvanced')) $('#exportAdvanced').open = true;
     updateExportFields();
@@ -2337,7 +2364,25 @@
   // обработчик горячей клавиши, поэтому открываем только закрытый диалог.
   function openModal(dialog) {
     if (!dialog || typeof dialog.showModal !== 'function' || dialog.open) return false;
+    // Диалог поверх диалога — тупик для пользователя: за «Меню» оставалась
+    // вторая модальная подложка, и Esc закрывал не то окно. Меню закрываем, но
+    // помним, откуда его открыли: иначе после закрытия вложенного диалога фокус
+    // уходил в body и клавиатура начинала обход страницы с начала.
+    const more = $('#moreDialog');
+    let opener = null;
+    if (more && more.open && more !== dialog) {
+      const active = document.activeElement;
+      opener = active && active.closest && active.closest('#tabbar')
+        ? $('#moreTabBtn')
+        : $('#moreBtn');
+      more.close();
+    }
     dialog.showModal();
+    if (opener) {
+      dialog.addEventListener('close', () => {
+        if (opener && opener.offsetParent !== null) opener.focus({ preventScroll: true });
+      }, { once: true });
+    }
     return true;
   }
 
@@ -2657,6 +2702,15 @@
     }
     exportBusy = true;
     state.exporting = true;
+    // Кнопка сообщает о работе: повторный клик игнорировался молча, и
+    // пользователь не понимал, идёт экспорт или клик потерялся.
+    const confirmButton = $('#exportConfirm');
+    if (confirmButton) {
+      confirmButton.setAttribute('aria-busy', 'true');
+      confirmButton.disabled = true;
+      confirmButton.dataset.label = confirmButton.textContent;
+      confirmButton.textContent = 'Экспорт…';
+    }
     APP.setBusy(true, plan.format === 'svg' ? 'Векторизация…' : 'Экспорт…');
     setStatus(plan.format === 'svg' ? 'SVG: построение контуров в полном разрешении…' : 'Экспорт в полном разрешении…');
     APP.updateActions();
@@ -2703,6 +2757,11 @@
     } finally {
       exportBusy = false;
       state.exporting = false;
+      if (confirmButton) {
+        confirmButton.removeAttribute('aria-busy');
+        confirmButton.disabled = false;
+        if (confirmButton.dataset.label) confirmButton.textContent = confirmButton.dataset.label;
+      }
       APP.setBusy(false);
       APP.updateActions();
     }
@@ -2993,7 +3052,7 @@
     if (meta) {
       meta.textContent = state.sourceCanvas
         ? `${state.sourceName || 'изображение'} · ${state.sourceWidth}×${state.sourceHeight} · ${stepsLabel(state.pipeline.length)}`
-        : 'Проект хранит изображение, pipeline, тон и маску в одном ZIP-файле .dstudio.';
+        : 'Проект хранит изображение, стек, тон и маску в одном ZIP-файле .dstudio.';
     }
     renderRecent();
     openModal(dialog);
@@ -3321,7 +3380,7 @@
     if (!select) return;
     const current = select.value;
     const presets = APP.allPresets ? APP.allPresets() : APP.PRESETS;
-    const rows = ['<option value="">Текущий Pipeline</option>', '<option value="none">Без эффектов</option>'];
+    const rows = ['<option value="">Текущий стек</option>', '<option value="none">Без эффектов</option>'];
     Object.entries(presets).forEach(([key, preset]) => {
       rows.push(`<option value="preset:${APP.escapeHtml(key)}">Пресет: ${APP.escapeHtml(preset.label)}</option>`);
     });
@@ -3394,7 +3453,7 @@
     node.append(
       el('span', 'batch-row-name', row.name),
       el('span', 'batch-row-meta', row.status === 'ok'
-        ? `${row.width}×${row.height} · ${formatBytes(row.bytes)} · ${row.ms} мс`
+        ? `${row.width}×${row.height} · ${formatBytes(row.bytes)} · ${row.ms} ${msUnit()}`
         : (row.error || 'остановлено'))
     );
     return node;
@@ -3490,7 +3549,9 @@
     const retryButton = $('#batchRetry');
     if (retryButton) retryButton.hidden = true;
     startButton.textContent = 'Остановить';
+    startButton.setAttribute('aria-busy', 'true');
     $('#batchProgress').hidden = false;
+    $('#batchProgress').setAttribute('aria-valuenow', '0');
     $('#batchBar').style.width = '0%';
     $('#batchResults').innerHTML = '';
     const entries = [];
@@ -3505,6 +3566,7 @@
         const fileStarted = performance.now();
         $('#batchProgressText').textContent = `Файл ${index + 1} из ${batchFiles.length}: ${file.name}`;
         $('#batchBar').style.width = `${Math.round((index / Math.max(1, batchFiles.length)) * 100)}%`;
+        $('#batchProgress').setAttribute('aria-valuenow', String(Math.round((index / Math.max(1, batchFiles.length)) * 100)));
         let canvas = null;
         let result = null;
         let tinted = null;
@@ -3607,9 +3669,12 @@
         ? `Остановлено: ${summary.ok} готово, ${summary.failed} с ошибкой`
         : `Готово: ${summary.ok} файлов, ошибок ${summary.failed}, ${((performance.now() - started) / 1000).toFixed(1)} с`;
       $('#batchBar').style.width = '100%';
+      const progress = $('#batchProgress');
+      if (progress) progress.setAttribute('aria-valuenow', '100');
     } finally {
       entries.length = 0;
       batchBusy = false;
+      startButton.removeAttribute('aria-busy');
       batchCancel = false;
       startButton.textContent = 'Обработать';
       if (batchLastFailed.length && retryButton) {
@@ -3656,7 +3721,7 @@
   /* ----------------------------------------------------------- пресеты */
   function openPresetDialog() {
     if (!state.pipeline.length) {
-      announce('Сначала соберите pipeline', true);
+      announce('Сначала соберите стек', true);
       return;
     }
     $('#presetName').value = activePresetLabel() || 'Мой пресет';
@@ -3791,6 +3856,12 @@
     $$('#tabbar [data-tab]').forEach((button) => {
       button.addEventListener('click', () => {
         const page = button.dataset.tab;
+        // «Меню» — это диалог, а не лист: на телефоне он даёт доступ к проекту,
+        // пресетам, пачке, справке и видео, которые иначе недостижимы (рейл скрыт).
+        if (page === 'more') {
+          if (APP.openMore) APP.openMore();
+          return;
+        }
         const sheetName = button.dataset.sheet;
         const same = openSheetName === sheetName && (sheetName === 'sidebar' || state.page === page);
         if (same) {
@@ -4154,16 +4225,19 @@
 
     $('#recoveryRestore').addEventListener('click', restoreRecovery);
     $('#recoveryDelete').addEventListener('click', discardRecovery);
-    // Закрытие автосейв-диалога (Esc, клик вне) не должно оставлять снимок:
-    // иначе диалог возвращается в каждой сессии, пока не нажмут «Удалить».
+    // Закрытие диалога (Esc, ✕, клик по подложке) — это отказ, а не удаление:
+    // раньше здесь стирался автосейв, то есть единственная копия несохранённой
+    // работы пропадала без подтверждения. Снимок удаляет только «Удалить»,
+    // а отказ оставляет его до следующей сессии.
     $('#recoveryDialog').addEventListener('close', () => {
-      if (!pendingRecovery) return;
       pendingRecovery = null;
-      store.clearAutosave();
     });
 
     $('#focusBtn').addEventListener('click', toggleFocus);
     $('#focusChk').addEventListener('change', (event) => setFocus(event.target.checked));
+    // В фокусе весь каркас скрыт: без этой кнопки режим превращался в ловушку.
+    const focusExit = $('#focusExitBtn');
+    if (focusExit) focusExit.addEventListener('click', () => setFocus(false));
 
     const overlay = $('#overlay');
     overlay.addEventListener('pointerdown', overlayDown);

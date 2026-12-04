@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <!-- Network lockdown: the page may only talk to its own origin, so an uploaded image can't be
-       sent anywhere.  style-src needs 'unsafe-inline' because the UI writes style="" attributes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+       sent anywhere.  style-src needs 'unsafe-inline' because the UI writes style="" attributes.
+       media-src blob: нужен Timeline: видео из файла живёт в blob-URL и без него браузер
+       блокировал загрузку — функция «Видео» была недоступна в веб-версии. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dither Studio Web — дизеринг, печать и глитч в браузере</title>
   <meta name="description" content="Браузерная версия Dither Studio: 35 эффектов, слои и маски, проекты .dstudio, 16-битный PNG/TIFF, ICC и DPI, пакетная обработка. Работает локально, без сервера.">
@@ -17,6 +19,9 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="design.css">
+  <!-- Слой вторичных модулей (Timeline, Palette Studio): подключается после
+       дизайн-системы, чтобы модули жили по её правилам, а не по своим. -->
+  <link rel="stylesheet" href="modules.css">
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -32,15 +37,28 @@
       <span class="brand-name">Dither Studio</span>
       <span class="brand-web">WEB</span>
     </a>
+
     <div class="docinfo">
       <span class="doc-title"><span class="dirty-dot" id="dirtyDot" hidden title="Несохранённые изменения" aria-label="Несохранённые изменения"></span><span id="docName">Нет изображения</span></span>
-      <span id="docDims">загрузите файл или откройте пример</span>
+      <span class="doc-meta" id="docDims">загрузите файл или откройте пример</span>
     </div>
+
     <div class="topbar-actions">
-      <button class="btn" id="openBtn" type="button">Открыть</button>
-      <button class="btn ghost" id="headerProject" type="button">Проект</button>
-      <button class="btn accent" id="exportBtn" type="button" disabled>Экспорт</button>
-      <button class="btn ghost" id="panelBtn" type="button" aria-pressed="true" title="Показать или скрыть правый инспектор">Инспектор</button>
+      <!-- История — рядом с документом: это действие над документом, а не над холстом. -->
+      <div class="histbox" role="group" aria-label="История действий">
+        <button class="icon-btn" id="undoBtn" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h8.5a5.5 5.5 0 010 11H9"/><path d="M8 4.5l-4 4 4 4"/></svg>
+        </button>
+        <button class="icon-btn" id="redoBtn" type="button" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить" disabled>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8.5h-8.5a5.5 5.5 0 000 11H15"/><path d="M16 4.5l4 4-4 4"/></svg>
+        </button>
+      </div>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <button class="btn secondary" id="openBtn" type="button">Открыть</button>
+      <button class="btn ghost" id="headerProject" type="button" title="Проект: сохранить, открыть, недавние (Ctrl+S)">Проект</button>
+      <button class="btn accent" id="exportBtn" type="button" disabled title="Экспорт результата (Ctrl+E)">Экспорт</button>
+      <span class="topbar-sep" aria-hidden="true"></span>
+      <button class="btn ghost toggle-btn" id="panelBtn" type="button" aria-pressed="true" title="Показать или скрыть правый инспектор">Инспектор</button>
       <button class="btn ghost lang-btn" id="langBtn" type="button" data-lang-toggle title="Переключить язык (RU / EN)">EN</button>
     </div>
   </header>
@@ -59,11 +77,11 @@
         </svg>
         <span class="rail-lbl">Эффекты</span>
       </button>
-      <button class="rail-btn" type="button" data-page="pipeline" aria-pressed="false" title="Pipeline" aria-label="Pipeline">
+      <button class="rail-btn" type="button" data-page="pipeline" aria-pressed="false" title="Стек обработки: порядок эффектов и слоёв" aria-label="Стек обработки">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3l8.5 4.6L12 12.2 3.5 7.6 12 3z"/><path d="M3.5 12.4l8.5 4.6 8.5-4.6"/><path d="M3.5 16.9l8.5 4.6 8.5-4.6"/>
         </svg>
-        <span class="rail-lbl">Слои</span>
+        <span class="rail-lbl">Стек</span>
       </button>
       <button class="rail-btn" type="button" data-page="mask" aria-pressed="false" title="Маска" aria-label="Маска">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
@@ -78,11 +96,11 @@
         </svg>
         <span class="rail-lbl">Видео</span>
       </button>
-      <button class="rail-btn" type="button" id="moreBtn" title="Ещё: проект, пресеты, оформление" aria-label="Ещё" aria-haspopup="dialog">
+      <button class="rail-btn" type="button" id="moreBtn" title="Меню: проект, пресеты, пачка, оформление" aria-label="Меню" aria-haspopup="dialog">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
           <circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>
         </svg>
-        <span class="rail-lbl">Ещё</span>
+        <span class="rail-lbl">Меню</span>
       </button>
       <button class="rail-btn" type="button" id="focusBtn" title="Фокус-режим (F11)" aria-label="Фокус-режим" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -109,13 +127,16 @@
 
       <div class="deck" id="deck">
         <div id="paramsSlot" class="params-slot"></div>
-        <section class="page" data-page="params" aria-label="Параметры">
+        <section class="page page-params" data-page="params" aria-label="Параметры">
           <div class="page-head">
-            <button class="page-act back" id="backToLibraryBtn" type="button" title="К списку эффектов">← Эффекты</button>
-            <h1>Параметры</h1>
+            <button class="page-act back" id="backToLibraryBtn" type="button" title="Вернуться к библиотеке эффектов">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
+              <span>Эффекты</span>
+            </button>
+            <h1>Параметры шага</h1>
             <div class="page-acts">
-              <button class="page-act" id="resetParamsBtn" type="button" disabled>Сброс</button>
-              <button class="page-act danger" id="deleteStepBtn" type="button" disabled title="Удалить шаг (Delete)">Удалить шаг</button>
+              <button class="page-act" id="resetParamsBtn" type="button" disabled title="Вернуть все параметры шага к значениям по умолчанию">Сброс</button>
+              <button class="page-act danger" id="deleteStepBtn" type="button" disabled title="Удалить шаг из стека (Delete)">Удалить шаг</button>
             </div>
           </div>
           <div class="hist-panel" id="histPanel" hidden>
@@ -137,21 +158,23 @@
           <div class="page-body" id="paramsPanel"></div>
         </section>
 
-        <section class="page" data-page="library" aria-label="Библиотека эффектов и пресетов">
+        <section class="page page-library" data-page="library" aria-label="Библиотека эффектов и пресетов">
           <div class="page-head">
             <h1>Библиотека</h1>
             <span class="page-meta" id="effectCount">35</span>
           </div>
           <div class="page-body">
-            <div class="seg" id="libraryMode" role="group" aria-label="Что показывать">
-              <button class="seg-btn" type="button" data-mode="effects" aria-pressed="true">Эффекты</button>
-              <button class="seg-btn" type="button" data-mode="presets" aria-pressed="false">Пресеты на кадре</button>
+            <div class="seg seg-lg" id="libraryMode" role="tablist" aria-label="Что показывать">
+              <button class="seg-btn" type="button" role="tab" data-mode="effects" aria-pressed="true">Эффекты</button>
+              <button class="seg-btn" type="button" role="tab" data-mode="presets" aria-pressed="false">Пресеты</button>
             </div>
-            <input class="search" id="searchInput" type="search" placeholder="Поиск по имени, описанию и категории" aria-label="Поиск эффекта">
-            <div class="filters" id="libraryFilters" role="group" aria-label="Фильтр библиотеки">
-              <button type="button" class="chip" data-filter="all" aria-pressed="true">Все</button>
-              <button type="button" class="chip" data-filter="favorites" aria-pressed="false">Избранное</button>
-              <button type="button" class="chip" data-filter="recent" aria-pressed="false">Недавние</button>
+            <div class="library-tools">
+              <input class="search" id="searchInput" type="search" placeholder="Поиск по имени, описанию и категории" aria-label="Поиск эффекта">
+              <div class="filters" id="libraryFilters" role="group" aria-label="Фильтр библиотеки">
+                <button type="button" class="chip" data-filter="all" aria-pressed="true">Все</button>
+                <button type="button" class="chip" data-filter="favorites" aria-pressed="false">Избранное</button>
+                <button type="button" class="chip" data-filter="recent" aria-pressed="false">Недавние</button>
+              </div>
             </div>
             <div class="filters preset-cats" id="presetCategories" role="group" aria-label="Категория пресетов" hidden></div>
             <div class="preset-grid" id="presetGrid" hidden></div>
@@ -159,7 +182,7 @@
             <div class="library-preview" id="libraryPreview" hidden>
               <div class="lp-head">
                 <b id="libraryPreviewName">—</b>
-                <span>клик — выбрать шаг или добавить в pipeline</span>
+                <span>клик — выбрать шаг или добавить в стек</span>
                 <button class="btn tiny ghost" id="compareSimilarBtn" type="button" title="Сравнить эффект с похожими на текущем изображении">Сравнить похожие</button>
               </div>
               <img id="libraryPreviewImg" alt="Предпросмотр эффекта на текущем изображении">
@@ -167,30 +190,40 @@
           </div>
         </section>
 
-        <dialog class="app-dialog effects-compare" id="compareEffectsDialog" aria-label="Сравнение похожих эффектов">
+        <dialog class="app-dialog effects-compare" id="compareEffectsDialog" aria-labelledby="compareEffectsTitle">
           <div class="dialog-head">
-            <h2>Похожие эффекты</h2>
+            <h2 id="compareEffectsTitle">Похожие эффекты</h2>
             <button class="icon-btn" type="button" data-close-dialog title="Закрыть" aria-label="Закрыть">✕</button>
           </div>
-          <p class="dlg-note" id="compareEffectsNote">Предпросмотр на текущем изображении. «Добавить» создаёт шаг в pipeline.</p>
-          <div class="fx-compare-grid" id="compareEffectsGrid"></div>
+          <!-- Тело прокручивается отдельно от шапки и футера: на десктопе сетка
+               из четырёх карточек выше диалога, и без этого «Добавить» в нижнем
+               ряду уезжало за экран вместе с кнопкой «Закрыть». -->
+          <div class="dialog-body">
+            <p class="dlg-note" id="compareEffectsNote">Предпросмотр на текущем изображении. «Добавить» создаёт шаг в стеке.</p>
+            <div class="fx-compare-grid" id="compareEffectsGrid"></div>
+          </div>
           <div class="dialog-foot">
             <button class="btn" type="button" data-close-dialog>Закрыть</button>
           </div>
         </dialog>
 
-        <section class="page" data-page="pipeline" aria-label="Pipeline">
+        <section class="page page-stack" data-page="pipeline" aria-label="Стек обработки">
           <div class="page-head">
-            <h1>Pipeline</h1>
-            <button class="page-act" id="clearBtn" type="button" disabled>Очистить</button>
+            <h1>Стек</h1>
+            <div class="page-acts">
+              <button class="page-act danger" id="clearBtn" type="button" disabled title="Убрать все шаги из стека (изображение останется)">Очистить</button>
+            </div>
           </div>
-          <p class="page-sub" id="pipelineCount">0 шагов</p>
           <div class="page-body">
+            <p class="page-hint">
+              <span id="pipelineCount">0 шагов</span>.
+              <span class="page-hint-text">Перетащите карточку, чтобы изменить порядок.</span>
+            </p>
             <div class="pipeline-list" id="pipelineList"></div>
           </div>
           <div class="page-foot">
-            <button class="btn tiny" id="saveProjectBtn" type="button" disabled>Сохранить .json</button>
-            <button class="btn tiny" id="loadProjectBtn" type="button">Загрузить .json</button>
+            <button class="btn tiny ghost" id="saveProjectBtn" type="button" disabled title="Сохранить только стек, без изображения">Стек в .json</button>
+            <button class="btn tiny ghost" id="loadProjectBtn" type="button" title="Загрузить стек из .json">Загрузить .json</button>
             <input type="file" id="projectInput" accept=".json,.dstudio,application/json,application/zip" hidden>
           </div>
         </section>
@@ -212,32 +245,49 @@
     <div class="splitter" id="sideSplitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ширина левой панели" title="Потяните, чтобы изменить ширину панели; двойной щелчок — вернуть исходную"></div>
 
     <section class="stage" aria-label="Холст">
-      <div class="stage-top">
-        <label class="check" for="compareChk">
-          <input id="compareChk" type="checkbox">
-          <span class="check-box" aria-hidden="true"></span>
-          <span class="check-text">Сравнить</span>
-        </label>
-        <input id="compareRange" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Граница сравнения" disabled>
-        <button class="chip tiny" id="diffModeBtn" type="button" aria-pressed="false" title="Показать разницу с оригиналом">Разница</button>
-        <button class="chip tiny" id="blinkBtn" type="button" aria-pressed="false" title="Мигать оригиналом и результатом">Мигание</button>
-        <span class="diff-stats" id="diffStats" hidden></span>
-        <span class="stage-gap"></span>
-        <label class="stage-field" title="Фон холста: только просмотр, на обработку и экспорт не влияет">
-          <span class="stage-field-label">Фон</span>
-          <select id="matSelect" class="stage-select" aria-label="Фон холста">
-            <option value="checker">Шахматка</option>
-            <option value="gray">Нейтральный</option>
-            <option value="light">Светлый</option>
-            <option value="dark">Тёмный</option>
-            <option value="pink">Розовый</option>
+      <!-- Панель просмотра: только то, что меняет вид изображения. Настройки
+           обработки (режим рендера) — справа, подложка и маски — в конце. -->
+      <div class="stage-bar">
+        <div class="bar-view" role="group" aria-label="Сравнение с оригиналом">
+          <label class="check" for="compareChk">
+            <input id="compareChk" type="checkbox">
+            <span class="check-box" aria-hidden="true"></span>
+            <span class="check-text">Сравнить</span>
+          </label>
+          <input id="compareRange" class="compare-range" type="range" min="0" max="100" value="50" aria-label="Граница сравнения" disabled>
+          <button class="chip tiny" id="diffModeBtn" type="button" aria-pressed="false" title="Показать разницу с оригиналом">Разница</button>
+          <button class="chip tiny" id="blinkBtn" type="button" aria-pressed="false" title="Мигать оригиналом и результатом">Мигание</button>
+          <span class="diff-stats" id="diffStats" hidden></span>
+        </div>
+        <span class="bar-gap"></span>
+        <div class="bar-mode" role="group" aria-label="Режим рендера">
+          <div class="seg mode-seg" id="modeSeg">
+            <button class="seg-btn" type="button" data-mode="full" aria-pressed="false" title="Полный рендер 1:1: изображение считается в настоящем разрешении, пока режим включён. Точнее, но медленнее.">Полный</button>
+            <button class="seg-btn" type="button" data-mode="live" aria-pressed="true" title="Живой превью: пересчёт на каждое движение ползунка, в размере окна. Быстро и наглядно.">Живой</button>
+            <button class="seg-btn" type="button" data-mode="still" aria-pressed="false" title="По отпусканию: пересчёт, когда ползунок отпущен. Экономит вычисления на больших изображениях.">По отпусканию</button>
+          </div>
+          <button class="icon-btn" id="updateBtn" type="button" title="Обновить превью" aria-label="Обновить превью" hidden>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4.5V11h-6.2"/></svg>
+          </button>
+        </div>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <div class="bar-canvas" role="group" aria-label="Подложка холста и маски">
+          <label class="bar-field" title="Фон холста: только просмотр, на обработку и экспорт не влияет">
+            <span class="bar-field-label">Фон</span>
+            <select id="matSelect" class="stage-select" aria-label="Фон холста">
+              <option value="checker">Шахматка</option>
+              <option value="gray">Нейтральный</option>
+              <option value="light">Светлый</option>
+              <option value="dark">Тёмный</option>
+              <option value="pink">Розовый</option>
+            </select>
+          </label>
+          <select id="maskSelect" class="mask-select" aria-label="Переход по маскам шагов">
+            <option value="">Маски</option>
           </select>
-        </label>
-        <select id="maskSelect" class="mask-select" aria-label="Маски шагов">
-          <option value="">Маски</option>
-        </select>
-        <span class="pitem-badge" id="maskBadge" hidden>маска</span>
-        <span class="pitem-badge" id="globalMaskBadge" hidden>маска холста</span>
+          <span class="pitem-badge" id="maskBadge" hidden>маска</span>
+          <span class="pitem-badge" id="globalMaskBadge" hidden>маска холста</span>
+        </div>
       </div>
       <div class="mask-session-bar" id="maskSessionBar" hidden>
         <span class="mask-session-dot" aria-hidden="true"></span>
@@ -271,38 +321,21 @@
           <span>Оригинал</span>
           <span>Результат</span>
         </div>
-        <div class="canvas-toolbar">
-          <div class="zoombox" role="group" aria-label="Масштаб">
-            <button class="tb-btn" id="zoomOutBtn" type="button" title="Уменьшить" aria-label="Уменьшить">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
-            </button>
-            <button class="zoom-value" id="zoomStatus" type="button" title="Сбросить масштаб">100%</button>
-            <button class="tb-btn" id="zoomInBtn" type="button" title="Увеличить" aria-label="Увеличить">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            </button>
-            <button class="tb-btn" id="fitBtn" type="button" title="Вписать в окно" aria-label="Вписать в окно">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4.6h4.4"/><path d="M20 9V4.6h-4.4"/><path d="M4 15v4.4h4.4"/><path d="M20 15v4.4h-4.4"/></svg>
-            </button>
-            <button class="tb-btn tb-text" id="zoom100Btn" type="button" title="Масштаб 1:1 — один пиксель экрана на пиксель изображения" aria-label="Масштаб 100 %">1:1</button>
-          </div>
+        <!-- Масштаб — отдельный док: это единственный орган управления видом,
+             который нужен постоянно. Кнопки обработки переехали в шапку и панель. -->
+        <div class="canvas-dock" role="group" aria-label="Масштаб">
+          <button class="tb-btn" id="zoomOutBtn" type="button" title="Уменьшить (−)" aria-label="Уменьшить">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <button class="zoom-value" id="zoomStatus" type="button" title="Сбросить масштаб" aria-label="Текущий масштаб">100%</button>
+          <button class="tb-btn" id="zoomInBtn" type="button" title="Увеличить (+)" aria-label="Увеличить">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
           <span class="tb-sep" aria-hidden="true"></span>
-          <div class="seg mode-seg" id="modeSeg" role="group" aria-label="Режим рендера">
-            <button class="seg-btn" type="button" data-mode="full" aria-pressed="false" title="Полный рендер 1:1: изображение считается в настоящем разрешении, пока режим включён. Точнее, но медленнее.">Полный</button>
-            <button class="seg-btn" type="button" data-mode="live" aria-pressed="true" title="Живой превью: пересчёт на каждое движение ползунка, в размере окна. Быстро и наглядно.">Живой</button>
-            <button class="seg-btn" type="button" data-mode="still" aria-pressed="false" title="По отпусканию: пересчёт, когда ползунок отпущен. Экономит вычисления на больших изображениях.">По отпусканию</button>
-          </div>
-          <span class="tb-sep" aria-hidden="true"></span>
-          <div class="histbox">
-            <button class="tb-btn" id="updateBtn" type="button" title="Обновить превью" hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4.5V11h-6.2"/></svg>
-            </button>
-            <button class="tb-btn" id="undoBtn" type="button" title="Отменить (Ctrl+Z)" aria-label="Отменить" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8.5h8.5a5.5 5.5 0 010 11H9"/><path d="M8 4.5l-4 4 4 4"/></svg>
-            </button>
-            <button class="tb-btn" id="redoBtn" type="button" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить" disabled>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 8.5h-8.5a5.5 5.5 0 000 11H15"/><path d="M16 4.5l4 4-4 4"/></svg>
-            </button>
-          </div>
+          <button class="tb-btn" id="fitBtn" type="button" title="Вписать в окно (F)" aria-label="Вписать в окно">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4.6h4.4"/><path d="M20 9V4.6h-4.4"/><path d="M4 15v4.4h4.4"/><path d="M20 15v4.4h-4.4"/></svg>
+          </button>
+          <button class="tb-btn tb-text" id="zoom100Btn" type="button" title="Масштаб 1:1 — один пиксель экрана на пиксель изображения" aria-label="Масштаб 100 %">1:1</button>
         </div>
       </div>
     </section>
@@ -311,8 +344,13 @@
 
     <aside class="cinspector" id="cinspector" aria-label="Инспектор выбранного шага" hidden>
       <div class="cinspector-head">
-        <span class="cinspector-title">Инспектор шага</span>
-        <button class="chip tiny" id="inspectorHideBtn" type="button" title="Скрыть инспектор">Скрыть</button>
+        <div class="cinspector-titles">
+          <span class="cinspector-title">Инспектор</span>
+          <span class="cinspector-sub">параметры выбранного шага</span>
+        </div>
+        <button class="icon-btn" id="inspectorHideBtn" type="button" title="Скрыть инспектор" aria-label="Скрыть инспектор">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
       </div>
       <div class="cinspector-body" id="cinspectorBody"></div>
       <details class="tone-fold" id="toneFold">
@@ -382,8 +420,8 @@
         <div class="sb-title-row">
           <div class="sb-title">Пресеты</div>
           <button class="link-btn" id="savePresetBtn" type="button">Сохранить</button>
-          <button class="link-btn" id="packExportBtn" type="button" title="Выгрузить свои пресеты в .json">Пак ↓</button>
-          <button class="link-btn" id="packImportBtn" type="button" title="Загрузить пак пресетов">Пак ↑</button>
+          <button class="link-btn" id="packExportBtn" type="button" title="Выгрузить свои пресеты в .json">Экспорт пака</button>
+          <button class="link-btn" id="packImportBtn" type="button" title="Загрузить пак пресетов">Импорт пака</button>
         </div>
         <input class="search compact" id="presetSearch" type="search" placeholder="Поиск пресета" aria-label="Поиск пресета">
         <div class="preset-list compact" id="presetListSide"></div>
@@ -407,16 +445,26 @@
         </label>
       </div>
 
-      <div class="sb-block">
-        <button class="btn wide ghost" id="resetAllBtn" type="button">Сбросить всё</button>
-        <a class="btn wide ghost" href="../" style="margin-top:6px">О проекте (на сайт)</a>
+      <div class="sb-block sb-danger">
+        <div class="sb-title">Опасное</div>
+        <p class="sb-note">Сбрасывает стек, маски, тон и настройки просмотра. Изображение остаётся; отменить можно через Ctrl+Z.</p>
+        <button class="btn wide ghost danger-btn" id="resetAllBtn" type="button">Сбросить эффекты и настройки</button>
+        <a class="btn wide ghost" id="aboutLink" href="../" style="margin-top:6px">О проекте (на сайт)</a>
       </div>
     </aside>
   </main>
 
-  <dialog class="app-dialog" id="moreDialog" aria-label="Ещё">
+  <!-- Фокус-режим прячет весь каркас: кнопка выхода остаётся единственной
+       видимой подсказкой, иначе режим превращается в ловушку. -->
+  <button class="focus-exit" id="focusExitBtn" type="button" title="Вернуться к обычному виду (Esc)">
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5v4M15 4h4v4M9 20H5v-4M15 20h4v-4"/></svg>
+    <span>Выйти из фокуса</span>
+    <kbd>Esc</kbd>
+  </button>
+
+  <dialog class="app-dialog" id="moreDialog" aria-label="Меню">
     <div class="dialog-head">
-      <h2>Ещё</h2>
+      <h2>Меню</h2>
       <button class="icon-btn" id="moreCloseBtn" type="button" aria-label="Закрыть">✕</button>
     </div>
     <div class="dialog-body" id="moreBody"></div>
@@ -446,7 +494,7 @@
     </button>
     <button class="tab-btn" type="button" data-tab="pipeline" data-sheet="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8.5 4.6L12 12.2 3.5 7.6 12 3z"/><path d="M3.5 12.4l8.5 4.6 8.5-4.6"/><path d="M3.5 16.9l8.5 4.6 8.5-4.6"/></svg>
-      <span>Pipeline</span>
+      <span>Стек</span>
     </button>
     <button class="tab-btn" type="button" data-tab="mask" data-sheet="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="3.6"/></svg>
@@ -455,6 +503,10 @@
     <button class="tab-btn" type="button" data-tab="project" data-sheet="sidebar" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h6l2 2.5h8v8.5H4z"/><path d="M4 7.5V5h6l2 2.5"/></svg>
       <span>Проект</span>
+    </button>
+    <button class="tab-btn" type="button" id="moreTabBtn" data-tab="more" aria-pressed="false" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
+      <span>Меню</span>
     </button>
   </nav>
   <div class="sheet-backdrop" id="sheetBackdrop" aria-hidden="true" hidden></div>
@@ -465,13 +517,16 @@
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
-      <div class="export-presets" id="exportPresets" role="group" aria-label="Быстрые пресеты экспорта">
-        <button class="chip" type="button" data-export-preset="web">Веб</button>
-        <button class="chip" type="button" data-export-preset="social">Соцсети</button>
-        <button class="chip" type="button" data-export-preset="print">Печать</button>
-        <button class="chip" type="button" data-export-preset="separations">CMYK-формы</button>
-        <button class="chip" type="button" data-export-preset="alpha">PNG с альфой</button>
-        <button class="chip" type="button" data-export-preset="vector">SVG</button>
+      <div class="export-quick">
+        <span class="export-quick-label">Быстрые наборы</span>
+        <div class="export-presets" id="exportPresets" role="group" aria-label="Готовые наборы настроек экспорта">
+          <button class="chip" type="button" data-export-preset="web">Веб</button>
+          <button class="chip" type="button" data-export-preset="social">Соцсети</button>
+          <button class="chip" type="button" data-export-preset="print">Печать</button>
+          <button class="chip" type="button" data-export-preset="separations">CMYK-формы</button>
+          <button class="chip" type="button" data-export-preset="alpha">PNG с альфой</button>
+          <button class="chip" type="button" data-export-preset="vector">SVG</button>
+        </div>
       </div>
 
       <section class="export-group">
@@ -606,10 +661,10 @@
         <button class="btn ghost" type="button" id="projectResetEffects" title="Очистить эффекты и маски, оставив текущее изображение">Сбросить эффекты</button>
       </div>
       <details class="dialog-details">
-        <summary>Pipeline без изображения</summary>
+        <summary>Стек без изображения</summary>
         <div class="dialog-buttons">
-          <button class="btn tiny" type="button" id="pipelineSaveJson">Сохранить .json</button>
-          <button class="btn tiny" type="button" id="pipelineLoadJson">Загрузить .json</button>
+          <button class="btn tiny" type="button" id="pipelineSaveJson" title="Сохранить только стек, без изображения">Стек в .json</button>
+          <button class="btn tiny" type="button" id="pipelineLoadJson" title="Загрузить стек из .json">Загрузить .json</button>
         </div>
       </details>
       <div class="recent-head"><span class="sb-title">Недавние</span></div>
@@ -642,13 +697,13 @@
         <span id="batchCount">или выберите файлы и папку</span>
       </label>
       <div class="batch-folder">
-        <button class="btn ghost" type="button" id="batchFolderBtn">Выбрать папку</button>
+        <button class="btn secondary" type="button" id="batchFolderBtn">Выбрать папку</button>
         <input type="file" id="batchFolderInput" accept="image/*,.tif,.tiff,.bmp" webkitdirectory directory multiple hidden>
       </div>
       <ul class="batch-list" id="batchList" aria-label="Файлы пачки"></ul>
-      <label class="field"><span>Pipeline</span>
+      <label class="field"><span>Стек</span>
         <select id="batchPipeline">
-          <option value="">Текущий Pipeline</option>
+          <option value="">Текущий стек</option>
           <option value="none">Без эффектов</option>
         </select>
       </label>
@@ -666,7 +721,7 @@
           <input type="range" id="batchQuality" min="30" max="100" value="92">
         </label>
         <label class="field"><span>DPI</span><input type="number" id="batchDpi" min="1" max="2400" step="1" value="72"></label>
-        <label class="field"><span>Имя файлов</span><input type="text" id="batchPrefix" maxlength="40" placeholder="как в исходнике"></label>
+        <label class="field"><span>Имя файлов в архиве</span><input type="text" id="batchPrefix" maxlength="40" placeholder="как в исходнике"></label>
       </div>
       <div class="dlg-grid">
         <label class="field"><span>Прозрачность</span>
@@ -678,8 +733,11 @@
         <label class="field"><span>Цвет фона</span><input type="color" id="batchBackground" value="#ffffff"></label>
       </div>
       <label class="check"><input type="checkbox" id="batchCsv" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">CSV-отчёт в архиве</span></label>
-      <p class="dialog-meta">Применяется выбранный Pipeline и тон. Результаты скачиваются одним ZIP в папку <code>results/</code>; один сбойный файл не останавливает остальные.</p>
-      <div class="progress-line"><span id="batchProgressText">Готов к запуску</span><span class="progress" id="batchProgress" hidden><i id="batchBar"></i></span></div>
+      <p class="dialog-meta">Применяется выбранный стек и тон. Результаты скачиваются одним ZIP в папку <code>results/</code>; один сбойный файл не останавливает остальные.</p>
+      <div class="progress-line">
+        <span id="batchProgressText" role="status" aria-live="polite">Готов к запуску</span>
+        <span class="progress" id="batchProgress" role="progressbar" aria-label="Прогресс пачки" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="batchBar"></i></span>
+      </div>
       <div class="batch-results" id="batchResults"></div>
     </div>
     <div class="dialog-foot">
@@ -724,57 +782,69 @@
     </div>
   </dialog>
 
-  <dialog class="app-dialog help-dialog" id="helpDialog">
+  <dialog class="app-dialog help-dialog" id="helpDialog" aria-labelledby="helpTitle">
     <form method="dialog" class="dialog-head">
-      <h2>Справка</h2>
+      <h2 id="helpTitle">Справка</h2>
       <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
     </form>
     <div class="dialog-body">
       <div class="help-grid">
         <div>
+          <h3>Рабочее пространство</h3>
+          <ul>
+            <li><span class="help-desc">Слева — библиотека эффектов и пресетов, стек обработки и маски.</span></li>
+            <li><span class="help-desc">В центре — холст; над ним панель просмотра: сравнение, разница, мигание, режим рендера, подложка и переход по маскам.</span></li>
+            <li><span class="help-desc">Справа — инспектор: параметры выбранного шага, маска шага, гистограмма и тон.</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>\</kbd></span> <span class="help-desc">свернуть или развернуть левую панель; кнопка «Инспектор» в шапке скрывает правую колонку.</span></li>
+            <li><span class="help-desc">Ручки на границах панелей меняют ширину, двойной щелчок возвращает исходную; ширина запоминается.</span></li>
+          </ul>
+        </div>
+        <div>
           <h3>Режимы рендера</h3>
           <ul>
-            <li><b>Живой</b> — превью пересчитывается на каждое изменение ползунка.</li>
-            <li><b>По отпусканию</b> — пересчёт, когда ползунок отпущен, или по кнопке «Обновить».</li>
-            <li><b>Полный</b> — рендер 1:1 до 24 Мп, пока режим включён.</li>
-            <li>Режим и текущий масштаб видны в строке состояния справа.</li>
+            <li><span class="help-desc">Живой — превью пересчитывается на каждое изменение ползунка.</span></li>
+            <li><span class="help-desc">По отпусканию — пересчёт, когда ползунок отпущен, или по кнопке «Обновить».</span></li>
+            <li><span class="help-desc">Полный — рендер 1:1 до 24 Мп, пока режим включён.</span></li>
+            <li><span class="help-desc">Режим, масштаб, время кадра и вычислитель видны в строке состояния.</span></li>
           </ul>
         </div>
         <div>
           <h3>Горячие клавиши</h3>
-          <ul>
-            <li><kbd>Ctrl</kbd>+<kbd>O</kbd> — открыть файл, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> — проект</li>
-            <li><kbd>Ctrl</kbd>+<kbd>S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> — сохранить проект</li>
-            <li><kbd>Ctrl</kbd>+<kbd>E</kbd> — экспорт, <kbd>Ctrl</kbd>+<kbd>B</kbd> — пачка</li>
-            <li><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> — отмена и повтор</li>
-            <li><kbd>Ctrl</kbd>+<kbd>D</kbd> — дублировать шаг, <kbd>Delete</kbd> — удалить</li>
-            <li><kbd>Ctrl</kbd>+<kbd>0</kbd> — вписать, <kbd>Ctrl</kbd>+<kbd>1</kbd> — 100%, <kbd>C</kbd> — сравнить</li>
-            <li><kbd>+</kbd> / <kbd>−</kbd> — зум, <kbd>0</kbd> или <kbd>F</kbd> — вписать, <kbd>1</kbd> — 100%</li>
-            <li>Удерживайте <kbd>O</kbd> — показать оригинал, отпустите — вернуться к результату</li>
-            <li><kbd>F11</kbd> — фокус-режим, <kbd>F1</kbd> или <kbd>?</kbd> — справка, <kbd>Ctrl</kbd>+<kbd>\</kbd> — свернуть панель</li>
+          <ul class="help-shortcuts">
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>O</kbd></span> <span class="help-desc">открыть файл</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span> <span class="help-desc">открыть проект</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> <span class="help-desc">сохранить проект; с Shift — сохранить как</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>E</kbd></span> <span class="help-desc">экспорт</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>B</kbd></span> <span class="help-desc">пакетная обработка</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> <span class="help-desc">отмена; с Shift — повтор</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>D</kbd></span> <span class="help-desc">дублировать шаг</span></li>
+            <li><span class="help-keys"><kbd>Delete</kbd></span> <span class="help-desc">удалить шаг или маску — по открытой странице</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>0</kbd></span> <span class="help-desc">вписать кадр в окно</span></li>
+            <li><span class="help-keys"><kbd>C</kbd></span> <span class="help-desc">сравнить с оригиналом</span></li>
+            <li><span class="help-keys"><kbd>+</kbd> / <kbd>−</kbd></span> <span class="help-desc">масштаб холста; F — вписать, 1 — 1:1</span></li>
+            <li><span class="help-keys"><kbd>O</kbd></span> <span class="help-desc">удерживайте, чтобы показать оригинал</span></li>
+            <li><span class="help-keys"><kbd>Пробел</kbd></span> <span class="help-desc">панорама холста на любой странице</span></li>
+            <li><span class="help-keys"><kbd>F11</kbd></span> <span class="help-desc">фокус-режим</span></li>
+            <li><span class="help-keys"><kbd>Esc</kbd></span> <span class="help-desc">закрыть диалог или выйти из режима маски</span></li>
+            <li><span class="help-keys"><kbd>F1</kbd> / <kbd>?</kbd></span> <span class="help-desc">эта справка</span></li>
           </ul>
         </div>
         <div>
           <h3>Холст и маски</h3>
           <ul>
-            <li>Колесо мыши — зум к курсору; перетаскивание — панорама; <kbd>1:1</kbd> — масштаб 100 %.</li>
-            <li>Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.</li>
-            <li>Ручки на границах панелей меняют их ширину, двойной щелчок возвращает исходную; ширина и свёрнутость запоминаются.</li>
-            <li>На телефоне: два пальца — зум, один — панорама, двойной тап — вписать.</li>
-            <li>Маска шага: «Ограничить эффект этой маской» в параметрах или переключатель на карточке маски.</li>
-            <li>Раздел «Маска» — библиотека масок: «+ Новая» создаёт маску и сразу открывает её для правки на холсте.</li>
-            <li>Маска не привязывается к шагу сама: её назначают кнопкой «Шагу» или переключателем «Ограничить эффект этой маской».</li>
-            <li>Одна маска может работать в нескольких шагах: правка отражается во всех сразу.</li>
-            <li>«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.</li>
-            <li>Создание маски («+ Новая») сразу открывает её правку на холсте; форма, край и инверсия — на карточке маски.</li>
-            <li>Маска не меняет область при переключении шагов Pipeline: правка идёт в своей записи библиотеки, привязка — только явным переключателем.</li>
-            <li>Удалить текущий эффект можно кнопкой «Удалить шаг» в шапке «Параметров», крестиком в карточке эффекта или клавишей <kbd>Delete</kbd>.</li>
-            <li>Линия волны тянется прямо на холсте.</li>
+            <li><span class="help-desc">Колесо мыши — масштаб к курсору; перетаскивание — панорама; двойной щелчок по фону — вписать.</span></li>
+            <li><span class="help-desc">Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.</span></li>
+            <li><span class="help-desc">На телефоне: два пальца — масштаб, один — панорама, двойной тап — вписать.</span></li>
+            <li><span class="help-desc">«+ Новая» в разделе «Маски» создаёт маску и сразу переводит в её правку на холсте.</span></li>
+            <li><span class="help-desc">Правка маски не ограничивает весь стек: ограничение включается отдельным переключателем «Ограничить весь стек» в панели маски.</span></li>
+            <li><span class="help-desc">Маску шагу назначают кнопкой «Назначить шагу» или переключателем «Ограничить эффект этой маской» в параметрах шага.</span></li>
+            <li><span class="help-desc">Одна маска может работать в нескольких шагах: правка отражается во всех сразу.</span></li>
+            <li><span class="help-desc">«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.</span></li>
           </ul>
         </div>
         <div>
           <h3>Данные и формат</h3>
-          <p>Всё считается локально: файлы не уходят на сервер. Проект .dstudio совместим с Windows-версией, импорт до 50 Мп, полный рендер и экспорт — до 24 Мп в окне 1:1.</p>
+          <p><span class="help-desc">Всё считается локально: файлы не уходят на сервер. Проект .dstudio совместим с Windows-версией, импорт до 50 Мп, полный рендер и экспорт — до 24 Мп в окне 1:1.</span></p>
           <p><a href="https://github.com/DmitryLeLeE/dither-studio">Исходники</a> · <a href="../">О проекте</a></p>
         </div>
       </div>
@@ -789,6 +859,9 @@
 
   <script src="../i18n.js"></script>
   <script src="i18n-app.js"></script>
+  <!-- Английские строки вторичных модулей: отдельный файл, чтобы словарь
+       оболочки и словари модулей не конфликтовали при правках. -->
+  <script src="i18n-modules.js"></script>
   <script src="algorithms.js"></script>
   <script src="thumbs.js"></script>
   <script src="vector.js"></script>

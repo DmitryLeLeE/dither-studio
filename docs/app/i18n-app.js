@@ -416,12 +416,25 @@
     [/^Остановлено: (\d+) готово, (\d+) с ошибкой$/, (m) => `Stopped: ${m[1]} done, ${m[2]} failed`],
     [/^(\d+) файл\(ов\) готово к обработке$/, (m) => `${m[1]} file(s) ready`],
     [/^(\d+) шаг\(ов\) · (.*)$/, (m) => `${m[1]} step(s) · ${m[2]}`],
+    // Единицы времени в строке состояния: «143 мс» → «143 ms». Правило стоит
+    // после перевода шагов, поэтому работает и в составных строках.
+    [/^(.*?)· (\d+) мс( · .*)?$/, (m) => `${m[1]}· ${m[2]} ms${m[3] || ''}`],
+    [/^(\d+) мс$/, (m) => `${m[1]} ms`],
     [/^Найден автосейв «(.*)» от (.*): (.*)$/, (m) => `Autosave “${m[1]}” from ${m[2]}: ${m[3]}`],
     [/^≈ (.*) МБ$/, (m) => `≈ ${m[1]} MB`],
     [/^≈ (.*) КБ$/, (m) => `≈ ${m[1]} KB`],
     [/^(\d+(?:[.,]\d+)?) МБ$/, (m) => `${m[1]} MB`],
     [/^(\d+(?:[.,]\d+)?) КБ$/, (m) => `${m[1]} KB`],
     [/^(\d+) шаг\(ов\)$/, (m) => `${m[1]} step(s)`],
+    // Сводка маски холста: строка собирается в pro.js с числом шагов.
+    [
+      /^Эффектов в стеке: (\d+)\. Маска применяется ко всем сразу, маски шагов действуют поверх неё\.$/,
+      (m) => `${m[1]} effect(s) in the stack. The mask applies to all of them at once; step masks act on top of it.`,
+    ],
+    [
+      /^Стек пуст: маска сохранится и включится, как только появится первый эффект\.$/,
+      () => 'The stack is empty: the mask is kept and turns on as soon as the first effect appears.',
+    ],
     [/^Шаг удалён: (.*)$/, (m) => `Step deleted: ${m[1]}`],
     [/^Маска холста · (.*)$/, (m) => `Canvas mask · ${m[1]}`],
     [/^Маски · (\d+)$/, (m) => `Masks · ${m[1]}`],
@@ -785,6 +798,174 @@
     [/^(?:ZIP|SVG|PDF|WebP|PNG|JPEG|TIFF|BMP): .+$/, (m) => translateNote(m[0])],
     [/^В проекте есть эффекты только для веб-версии: (.+)\. Windows-сборка их не откроет — шаги с ними будут пропущены\. Сохранить проект\?$/, (m) => `This project contains web-only effects: ${m[1]}. The Windows build cannot open them — those steps will be skipped. Save the project?`],
     [/^([\s\S]*?)Продолжить экспорт SVG\?$/, (m) => `${i18n.text(m[1])}Continue with the SVG export?`]
+  ]);
+
+  // -- редизайн 3.0: «стек» вместо «Pipeline», внятные подписи, маски ------
+  i18n.add({
+    'Стек': 'Stack',
+    'Открыть стек': 'Open stack',
+    'Шаг стека': 'Stack step',
+    'Текущий стек': 'Current stack',
+    'Выберите шаг стека, чтобы настроить параметры.': 'Select a stack step to edit its parameters.',
+    'Стек пуст. Добавьте эффект — параметры появятся здесь.': 'The stack is empty. Add an effect and its parameters will appear here.',
+    'Стек пуст. Добавьте эффект в библиотеке — шаги применяются сверху вниз.': 'The stack is empty. Add an effect in the library — steps apply top to bottom.',
+    'Стек пуст: маска сохранится и включится, как только появится первый эффект.': 'The stack is empty: the mask is kept and switches on with the first effect.',
+    'Сначала выберите шаг стека': 'Select a stack step first',
+    'Сначала добавьте хотя бы один эффект в стек': 'Add at least one effect to the stack first',
+    'Сначала соберите стек': 'Build a stack first',
+    'Стек очищен': 'Stack cleared',
+    'Стек сохранён в JSON.': 'Stack saved to JSON.',
+    '+ Сохранить текущий стек как пресет': '+ Save the current stack as a preset',
+    'Уже в стеке: нажмите, чтобы открыть шаг': 'Already in the stack: click to open the step',
+    'Недавних эффектов нет: добавьте шаг в стек.': 'No recent effects: add a step to the stack.',
+    'Маска холста одна на весь стек: внутри неё работают все эффекты, снаружи остаётся исходное изображение.': 'One canvas mask for the whole stack: every effect works inside it, the original image stays outside.',
+    'Проект хранит изображение, стек, тон и маску в одном ZIP-файле .dstudio.': 'A project keeps the image, stack, tint and mask inside one .dstudio ZIP file.',
+    // подписи назначения масок и палитры
+    'Назначить шагу': 'Assign to step',
+    'Назначить холсту': 'Assign to canvas',
+    'Назначить шагу · объединить': 'Assign to step · merge',
+    'Назначить холсту · объединить': 'Assign to canvas · merge',
+    'Ограничить весь стек этой маской': 'Limit the whole stack to this mask',
+    'Снять ограничение стеком': 'Remove the stack limit',
+    'Палитра из изображения': 'Palette from image',
+    'Импорт GPL': 'Import GPL',
+    'Экспорт GPL': 'Export GPL',
+    // мобильное «Ещё»: справка и таймлайн
+    'Справка и горячие клавиши': 'Help and keyboard shortcuts',
+    'Timeline и видео': 'Timeline and video',
+    // сообщения новых подтверждений
+    'Выберите маску в библиотеке масок — или создайте новую': 'Pick a mask in the mask library — or create a new one',
+    'Выберите маску в библиотеке масок — или создайте новую для этого шага': 'Pick a mask in the mask library — or create a new one for this step',
+    'Ограничение снято: эффекты действуют на всё изображение': 'Limit removed: effects apply to the whole image',
+    'Эффекты и настройки сброшены': 'Effects and settings reset',
+    // оболочка 3.0: заголовки панелей и подписи каркаса
+    'Параметры шага': 'Step parameters',
+    'Стек обработки': 'Processing stack',
+    'Стек в .json': 'Stack as .json',
+    'Загрузить .json': 'Load .json',
+    'Переименовать': 'Rename',
+    'Опасное': 'Danger zone',
+    'Сбросить эффекты и настройки': 'Reset effects and settings',
+    'Сброс': 'Reset',
+    'Экспорт пака': 'Export pack',
+    'Импорт пака': 'Import pack',
+    'Меню': 'Menu',
+    'Сравнить': 'Compare',
+    'Дополнительно: глубина, каналы, DPI, профиль, SVG': 'Advanced: bit depth, channels, DPI, profile, SVG',
+    'Рабочее пространство': 'Workspace',
+    // подписи и подсказки оболочки 3.0 (title и aria-label тоже переводятся)
+    'История действий': 'Action history',
+    'Проект: сохранить, открыть, недавние (Ctrl+S)': 'Project: save, open, recent (Ctrl+S)',
+    'Экспорт результата (Ctrl+E)': 'Export the result (Ctrl+E)',
+    'Стек обработки: порядок эффектов и слоёв': 'Processing stack: order of effects and layers',
+    'Меню: проект, пресеты, пачка, оформление': 'Menu: project, presets, batch, appearance',
+    'Сравнение с оригиналом': 'Compare with the original',
+    'Подложка холста и маски': 'Canvas background and masks',
+    'Переход по маскам шагов': 'Jump to step masks',
+    'Вернуться к библиотеке эффектов': 'Back to the effects library',
+    'Удалить шаг из стека (Delete)': 'Delete the step from the stack (Delete)',
+    'Вернуть все параметры шага к значениям по умолчанию': 'Reset every step parameter to its default',
+    'Сравнить эффект с похожими на текущем изображении': 'Compare with similar effects on the current image',
+    'Предпросмотр эффекта на текущем изображении': 'Preview of the effect on the current image',
+    'Убрать все шаги из стека (изображение останется)': 'Remove all steps from the stack (the image stays)',
+    'Сохранить только стек, без изображения': 'Save only the stack, without the image',
+    'Загрузить стек из .json': 'Load a stack from .json',
+    'Готовые наборы настроек экспорта': 'Ready-made export settings',
+    'Сбрасывает стек, маски, тон и настройки просмотра. Изображение остаётся; отменить можно через Ctrl+Z.':
+      'Resets the stack, masks, tone and view settings. The image stays; Ctrl+Z undoes it.',
+    'Уменьшить (−)': 'Zoom out (−)',
+    'Увеличить (+)': 'Zoom in (+)',
+    'Вписать в окно (F)': 'Fit to window (F)',
+    'Текущий масштаб': 'Current zoom',
+    'Сравнение похожих эффектов': 'Similar effects comparison',
+    'Категория пресетов': 'Preset category',
+    'Файлы пачки': 'Batch files',
+    'Прогресс рендера': 'Render progress',
+    // справка 3.0: по одной строке на пункт, чтобы словарь не расходился с кодом
+    'Слева — библиотека эффектов и пресетов, стек обработки и маски.':
+      'On the left — the effects and presets library, the stack and masks.',
+    'В центре — холст; над ним панель просмотра: сравнение, разница, мигание, режим рендера, подложка и переход по маскам.':
+      'In the middle — the canvas; above it the view bar: compare, difference, blink, render mode, background and mask navigation.',
+    'Справа — инспектор: параметры выбранного шага, маска шага, гистограмма и тон.':
+      'On the right — the inspector: settings of the selected step, step mask, histogram and tone.',
+    'свернуть или развернуть левую панель; кнопка «Инспектор» в шапке скрывает правую колонку.':
+      'collapse or expand the left panel; the “Inspector” button in the header hides the right column.',
+    'Ручки на границах панелей меняют ширину, двойной щелчок возвращает исходную; ширина запоминается.':
+      'Drag panel edges to change width, double-click to restore the default; the width is remembered.',
+    'Живой — превью пересчитывается на каждое изменение ползунка.': 'Live — the preview is recomputed on every slider move.',
+    'По отпусканию — пересчёт, когда ползунок отпущен, или по кнопке «Обновить».': 'On release — recompute when the slider is released, or via the “Refresh” button.',
+    'Полный — рендер 1:1 до 24 Мп, пока режим включён.': 'Full — a 1:1 render up to 24 MP while the mode is on.',
+    'Режим, масштаб, время кадра и вычислитель видны в строке состояния.': 'Mode, zoom, frame time and the compute engine are shown in the status bar.',
+    'открыть файл': 'open a file',
+    'открыть проект': 'open a project',
+    'сохранить проект; с Shift — сохранить как': 'save the project; with Shift — save as',
+    'экспорт': 'export',
+    'пакетная обработка': 'batch processing',
+    'отмена; с Shift — повтор': 'undo; with Shift — redo',
+    'дублировать шаг': 'duplicate the step',
+    'удалить шаг или маску — по открытой странице': 'delete a step or a mask — depending on the open page',
+    'вписать кадр в окно': 'fit the frame to the window',
+    'сравнить с оригиналом': 'compare with the original',
+    'масштаб холста; F — вписать, 1 — 1:1': 'canvas zoom; F — fit, 1 — 1:1',
+    'удерживайте, чтобы показать оригинал': 'hold to show the original',
+    'панорама холста на любой странице': 'pan the canvas on any page',
+    'фокус-режим': 'focus mode',
+    'закрыть диалог или выйти из режима маски': 'close a dialog or leave mask mode',
+    'эта справка': 'this help',
+    'Пробел': 'Space',
+    'Колесо мыши — масштаб к курсору; перетаскивание — панорама; двойной щелчок по фону — вписать.':
+      'Mouse wheel — zoom to the pointer; drag — pan; double-click the background — fit.',
+    'Поле «Фон» меняет подложку холста: шахматка, нейтральный, светлый, тёмный, розовый. На обработку и экспорт фон не влияет.':
+      '“Background” switches the canvas mat: checkerboard, neutral, light, dark, pink. It never affects processing or export.',
+    'На телефоне: два пальца — масштаб, один — панорама, двойной тап — вписать.':
+      'On a phone: two fingers — zoom, one finger — pan, double tap — fit.',
+    '«+ Новая» в разделе «Маски» создаёт маску и сразу переводит в её правку на холсте.':
+      '“+ New” in the Masks section creates a mask and switches straight to editing it on the canvas.',
+    'Правка маски не ограничивает весь стек: ограничение включается отдельным переключателем «Ограничить весь стек» в панели маски.':
+      'Editing a mask does not limit the whole stack: the limit is switched on separately in the mask panel.',
+    'Маску шагу назначают кнопкой «Назначить шагу» или переключателем «Ограничить эффект этой маской» в параметрах шага.':
+      'Assign a mask to a step with “Assign to step” or with “Limit the effect to this mask” in the step settings.',
+    'Одна маска может работать в нескольких шагах: правка отражается во всех сразу.':
+      'One mask can serve several steps: edits apply to all of them at once.',
+    '«Обвести» сразу включает произвольную форму: обведите контур мышью или расставьте точки, Enter — замкнуть.':
+      '“Outline” switches to a free-form shape: draw the contour or place points, Enter closes it.',
+    'Всё считается локально: файлы не уходят на сервер. Проект .dstudio совместим с Windows-версией, импорт до 50 Мп, полный рендер и экспорт — до 24 Мп в окне 1:1.':
+      'Everything is computed locally: files never leave the browser. A .dstudio project is compatible with the Windows build; import up to 50 MP, full render and export up to 24 MP at 1:1.',
+    'параметры выбранного шага': 'settings of the selected step',
+    'Перетащите карточку, чтобы изменить порядок.': 'Drag a card to change the order.',
+    'Быстрые наборы': 'Quick presets',
+    // финальная полировка: уточнённые подписи
+    'Имя файлов в архиве': 'File names in the archive',
+    'Стек без изображения': 'Stack without the image',
+    'Прогресс пачки': 'Batch progress',
+    'Экспорт…': 'Exporting…',
+    // строки, которые всплыли в независимой EN-проверке финальной полировки
+    'клик — выбрать шаг или добавить в стек': 'click to select the step or add it to the stack',
+    'Предпросмотр на текущем изображении. «Добавить» создаёт шаг в стеке.':
+      'Preview on the current image. “Add” creates a step in the stack.',
+    'Режим маски: эффекты работают только внутри области': 'Mask mode: effects apply only inside the area',
+    'Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски и TAC.':
+      'Plates are exported as grayscale PNGs in a ZIP together with an ink coverage and TAC report.',
+    'Исходный файл проекта не изменяется. Если данные восстановлены частично, сохраните проект заново под новым именем.':
+      'The source project file is not modified. If data was restored partially, save the project again under a new name.',
+    'Шаг внутри этой маски': 'Step inside this mask',
+    'Выйти из фокуса': 'Leave focus mode',
+    'Вернуться к обычному виду (Esc)': 'Back to the normal view (Esc)',
+    'Применяется выбранный стек и тон. Результаты скачиваются одним ZIP в папку': 'The selected stack and tone are applied. Results download as one ZIP into',
+    'Выбрать папку': 'Choose a folder',
+    'Ограничить весь стек этой маской': 'Limit the whole stack to this mask',
+    'Снять ограничение стеком': 'Lift the stack limit',
+    'Маска холста одна на весь стек: внутри неё работают все эффекты, снаружи остаётся исходное изображение.':
+      'There is one canvas mask for the whole stack: effects work inside it, the original image stays outside.',
+    'Маска в библиотеке, но эффект не ограничен: включите «Шаг внутри этой маски».': 'The mask is in the library, but no effect is limited: turn on “Step inside this mask”.'
+  }, [
+    [/^Сбросить всё: (.+)\? Изображение останется открытым\.$/, (m) => `Reset everything: ${m[1]}? The image stays open.`],
+    [/^Сбросить настройки просмотра\? Изображение останется открытым\.$/, () => 'Reset the view settings? The image stays open.'],
+    [/^Заменить (.+) на пресет «(.+)»\? Прежние шаги вернёт кнопка «Вернуть» внизу\.$/, (m) => `Replace ${m[1]} with the preset “${m[2]}”? The “Undo” button below restores the previous steps.`],
+    [/^Маска используется (.+)\. Удалить\?$/, (m) => `The mask is used ${m[1]}. Delete it?`],
+    [/^Маски используются (.+)\. Удалить\?$/, (m) => `The masks are used ${m[1]}. Delete them?`],
+    [/^Открыть «(.+)» заново и сбросить (.+)\?$/, (m) => `Open “${m[1]}” and reset ${m[2]}?`],
+    [/^Весь стек ограничен маской «(.+)»: снаружи — оригинал$/, (m) => `The whole stack is limited by “${m[1]}”: the original stays outside`]
   ]);
 
 })();

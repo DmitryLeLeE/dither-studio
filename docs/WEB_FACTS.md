@@ -18,7 +18,7 @@
 | Темы оформления | 1 | `docs/app/app.js` (`const THEMES`) |
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
-| Модулей в `docs/app/index.html` | 26 | теги `<script src>` |
+| Модулей в `docs/app/index.html` | 27 | теги `<script src>` |
 | Файлов веб-тестов | 26 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
@@ -90,6 +90,7 @@
 |---|---|
 | `docs/i18n.js` | Dither Studio — Russian/English UI layer for the static site and web app. |
 | `docs/app/i18n-app.js` | английские строки для новых функций (проекты, экспорт, пачка, маски, слои, мобильные вкладки). Подключается после docs/i18n.js. |
+| `docs/app/i18n-modules.js` | английские строки вторичных модулей (Timeline, Palette Studio, галерея пресетов). Подключается после i18n-app.js; тот же формат словаря по русской строке, что и… |
 | `docs/app/algorithms.js` | real image-processing algorithms for the browser. |
 | `docs/app/thumbs.js` | миниатюры эффектов для библиотеки. |
 | `docs/app/vector.js` | векторный экспорт SVG. |

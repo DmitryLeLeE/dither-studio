@@ -386,6 +386,35 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* -------------------------------------------------------------- сообщения */
+  /* Тост обязан быть виден поверх модальных <dialog>: они уводят содержимое в
+   * top layer, а обычный div остаётся под подложкой. popover="manual"
+   * добавляем из JS (разметку не трогаем) и показываем через showPopover().
+   * Сообщения пачки, экспорта и проекта теперь доходят до пользователя. */
+  function showToastLayer(toast) {
+    if (!toast || !('showPopover' in toast)) return;
+    if (!toast.hasAttribute('popover')) toast.setAttribute('popover', 'manual');
+    if (toast.matches(':popover-open')) return;
+    try {
+      toast.showPopover();
+    } catch (error) {
+      // Popover уже открыт или элемент вне документа — тост просто остаётся
+      // обычным слоем, как раньше.
+    }
+  }
+
+  function hideToast(toast) {
+    const node = toast || $('#toast');
+    if (!node) return;
+    if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) {
+      try {
+        node.hidePopover();
+      } catch (error) {
+        // Уже закрыт — дальше просто прячем.
+      }
+    }
+    node.hidden = true;
+  }
+
   function announce(message, error, action) {
     const toast = $('#toast');
     // Ошибки озвучиваем сразу (assertive), обычные подсказки — вежливо.
@@ -400,18 +429,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.className = 'toast-action';
       button.textContent = T(action.label || 'Отменить');
       button.addEventListener('click', () => {
-        toast.hidden = true;
+        hideToast(toast);
         if (typeof action.run === 'function') action.run();
       });
       toast.appendChild(button);
     }
     toast.hidden = false;
+    showToastLayer(toast);
     // На телефоне подсказка короче и снимается касанием: иначе она висит над
     // панелью управления и мешает следующим действиям.
     const narrow = window.matchMedia('(max-width: 900px)').matches;
-    toast.onclick = () => { toast.hidden = true; };
+    toast.onclick = () => { hideToast(toast); };
     clearTimeout(state.toastTimer);
-    state.toastTimer = setTimeout(() => { toast.hidden = true; }, action ? 7000 : (narrow ? 2400 : 4200));
+    state.toastTimer = setTimeout(() => { hideToast(toast); }, action ? 7000 : (narrow ? 2400 : 4200));
     const dot = $('#statusDot');
     dot.classList.toggle('error', Boolean(error));
     if (error) setStatus(message);
@@ -419,6 +449,16 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function setStatus(text) {
     $('#statusText').textContent = T(text);
+  }
+
+
+  /* Единица времени зависит от языка интерфейса: раньше «мс» оставалось
+   * русским в английском режиме, потому что строка состояния собирается из
+   * частей и словарём по целой строке не ловится. */
+  function msLabel(milliseconds) {
+    const value = Math.round(Number(milliseconds) || 0);
+    if (window.DS_I18N && window.DS_I18N.language === 'en') return `${value} ms`;
+    return `${value} мс`;
   }
 
   function setEngine(label) {
@@ -683,6 +723,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const pages = $$('.page');
     if (!pages.some((page) => page.dataset.page === name)) return;
     state.page = name;
+    // Панель предпросмотра принадлежит библиотеке: на другой странице закрепление
+    // снимаем, иначе оно «всплывает» при возврате.
+    if (name !== 'library') unpinLibraryPreview();
     applyDeckPage(name);
     if (name === 'theme') renderTokenPreview();
     if (name === 'mask' && window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
@@ -1082,22 +1125,28 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
    * в диалог «Ещё»: на широком экране панель всегда в диалоге, на узком
    * остаётся нижним листом, как раньше. */
   function syncPanel() {
-    const wide = window.innerWidth >= 1024;
+    // Нижний лист существует только до 900px: на 901–1023px панель живёт в
+    // диалоге «Ещё», и вытаскивать её в оболочку там нельзя — она накрыла бы
+    // холст колонкой без всякого листа.
+    const sheet = window.matchMedia('(max-width: 900px)').matches;
     const sidebar = $('#sidebar');
     const slot = $('#sidebarSlot');
     const shell = $('#shell');
     const body = $('#moreBody');
     if (!sidebar) return;
     sidebar.hidden = false;
-    if (wide) {
+    if (!sheet) {
       if (body && sidebar.parentElement !== body) body.appendChild(sidebar);
-    } else if (slot && sidebar.parentElement === slot) {
-      // #sidebarSlot — пустой маркер порядка в разметке, и он hidden. Держать
-      // в нём нижний лист «Проект» нельзя: на телефоне панель открывалась
-      // (data-open="1"), но оставалась нулевого размера и недоступной.
-      slot.parentNode.insertBefore(sidebar, slot.nextSibling);
-    } else if (!slot && shell && sidebar.parentElement !== shell) {
-      shell.appendChild(sidebar);
+      // Состояние нижнего листа не переносится через брейкпоинт: открытый лист
+      // на десктопе стал бы «залипшим» атрибутом.
+      if (sidebar.dataset.open) delete sidebar.dataset.open;
+    } else if (sidebar.parentElement !== shell && sidebar.parentElement !== slot) {
+      // Узкий экран: панель обязана вернуться в оболочку. Раньше она оставалась
+      // в #moreBody (закрытый <dialog> «Ещё»), и таб «Проект» включал data-open
+      // у невидимого узла: экран затемнялся подложкой, а лист не появлялся.
+      const anchor = slot && slot.parentNode === shell ? slot : null;
+      if (anchor) shell.insertBefore(sidebar, anchor.nextSibling);
+      else shell.appendChild(sidebar);
     }
   }
 
@@ -1107,7 +1156,47 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const sidebar = $('#sidebar');
     if (!dialog || !body || !sidebar) return;
     if (sidebar.parentElement !== body) body.appendChild(sidebar);
+    fillMoreExtras(body);
     if (!dialog.open) dialog.showModal();
+  }
+
+  /* На телефоне рейл скрыт целиком, поэтому «Справка» и «Видео» оставались
+   * недоступными: единственные входы — кнопки рейла. Дублируем их в «Ещё»,
+   * но только на узком экране, чтобы не плодить дубли на десктопе. */
+  function fillMoreExtras(body) {
+    if (!body) return;
+    const narrow = window.matchMedia('(max-width: 900px)').matches;
+    let host = body.querySelector('.more-extras');
+    if (!narrow) {
+      if (host) host.hidden = true;
+      return;
+    }
+    if (!host) {
+      host = document.createElement('div');
+      host.className = 'sb-block more-extras';
+      const help = document.createElement('button');
+      help.type = 'button';
+      help.className = 'btn wide ghost';
+      help.textContent = 'Справка и горячие клавиши';
+      help.addEventListener('click', () => {
+        closeMore();
+        const helpDialog = $('#helpDialog');
+        if (!helpDialog) return;
+        if (typeof helpDialog.showModal === 'function') helpDialog.showModal();
+        else helpDialog.setAttribute('open', '');
+      });
+      const timeline = document.createElement('button');
+      timeline.type = 'button';
+      timeline.className = 'btn wide ghost';
+      timeline.textContent = 'Timeline и видео';
+      timeline.addEventListener('click', () => {
+        closeMore();
+        if (window.DSA_TIMELINE) window.DSA_TIMELINE.open();
+      });
+      host.append(help, timeline);
+      body.appendChild(host);
+    }
+    host.hidden = false;
   }
 
   function closeMore() {
@@ -1304,6 +1393,36 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
+  /* Свёрнутость гистограммы — пользовательская настройка, а не состояние
+   * сессии: раньше панель разворачивалась заново после каждой перезагрузки. */
+  const HIST_COLLAPSE_KEY = 'ds.histCollapsed';
+
+  function applyHistCollapsed(collapsed) {
+    const panel = $('#histPanel');
+    const button = $('#histCollapseBtn');
+    if (!panel) return;
+    if (collapsed) {
+      panel.setAttribute('data-collapsed', '1');
+      // Тело скрыто, но шапка с кнопкой должна быть доступна — иначе из
+      // свёрнутого состояния нет выхода.
+      panel.hidden = false;
+      if (button) button.setAttribute('aria-expanded', 'false');
+    } else {
+      panel.removeAttribute('data-collapsed');
+      if (button) button.setAttribute('aria-expanded', 'true');
+      histLastImage = null;
+      updateHistogram();
+    }
+  }
+
+  function restoreHistCollapsed() {
+    let stored = null;
+    try {
+      stored = window.localStorage.getItem(HIST_COLLAPSE_KEY);
+    } catch (error) { /* приватный режим */ }
+    if (stored === '1') applyHistCollapsed(true);
+  }
+
   function wireHistogram() {
     const collapseButton = $('#histCollapseBtn');
     if (collapseButton && !collapseButton.dataset.wired) {
@@ -1313,15 +1432,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         if (!panel) return;
         const collapsed = panel.getAttribute('data-collapsed') === '1';
         if (collapsed) {
-          panel.removeAttribute('data-collapsed');
-          collapseButton.setAttribute('aria-expanded', 'true');
-          // Пока панель была свёрнута, кадры не считались: догоняем при раскрытии.
-          histLastImage = null;
-          updateHistogram();
+          applyHistCollapsed(false);
         } else {
-          panel.setAttribute('data-collapsed', '1');
-          collapseButton.setAttribute('aria-expanded', 'false');
+          applyHistCollapsed(true);
         }
+        try {
+          window.localStorage.setItem(HIST_COLLAPSE_KEY, collapsed ? '0' : '1');
+        } catch (error) { /* приватный режим */ }
       });
     }
     const sourceButton = $('#histSourceBtn');
@@ -1450,6 +1567,34 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function setSource(canvas, name, bytes, options) {
     if (!canvas || !canvas.width || !canvas.height) return;
     const opts = options || {};
+    let resetEffects = false;
+    // Смена источника: новый файл не должен открываться с чужими эффектами и
+    // с историей прошлого кадра (Ctrl+Z возвращал шаги чужого изображения).
+    // Загрузка проекта проходит через keepProject и этот сброс не спрашивает.
+    if (state.sourceCanvas && !opts.keepProject) {
+      const steps = state.pipeline.length;
+      const masks = (state.masks || []).length;
+      if (steps || masks) {
+        const lost = [];
+        if (steps) lost.push(stepsLabel(steps));
+        if (masks) lost.push(masks === 1 ? '1 маска' : `маски (${masks})`);
+        const question = `Открыть «${name || 'изображение'}» заново и сбросить ${lost.join(' и ')}?`;
+        if (typeof window.confirm === 'function' && !window.confirm(T(question))) return false;
+      }
+      resetEffects = true;
+      state.pipeline = [];
+      state.selected = null;
+      state.expandedStep = null;
+      state.masks = [];
+      state.selectedMasks = [];
+      state.activeMaskId = null;
+      state.maskSession = false;
+      state.maskSessionOwnsGlobal = false;
+      state.global.enabled = false;
+      state.global.mask = null;
+      state.history = [];
+      state.historyIndex = -1;
+    }
     resetLibraryPreviewSource();
     // Смена изображения отменяет всё, что считается в фоне, иначе старый кадр
     // доедет до нового холста, а воркеры продолжат держать чужую память.
@@ -1516,6 +1661,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.zoom = null;
     $('#emptyState').hidden = true;
     document.body.classList.remove('no-image');
+    // Список шагов и карточка параметров обязаны исчезнуть сразу: иначе они
+    // показывают стек прошлого изображения.
+    if (resetEffects) refreshAfterPipeline();
     draw();
     updateActions();
     updateStatusDims();
@@ -1632,7 +1780,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       }
       const canvas = source instanceof HTMLCanvasElement ? source : canvasFromImage(source);
       const type = decoded ? decoded.format : (extension || 'image');
-      setSource(canvas, name, bytes, { mime: file.type || '', type, dpi: canvas.dpi || null });
+      if (setSource(canvas, name, bytes, { mime: file.type || '', type, dpi: canvas.dpi || null }) === false) return;
       announce(`Открыто: ${name}`);
     } catch (error) {
       announce(`Не удалось открыть изображение: ${error.message}`, true);
@@ -1642,7 +1790,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function openSample() {
     const canvas = sampleCanvas();
-    setSource(canvas, 'demo · test card');
+    // Отказ в подтверждении смены источника — пример не открываем: иначе пресет
+    // применился бы к прошлому изображению пользователя.
+    if (setSource(canvas, 'demo · test card') === false) return;
     applyPreset('vhs_1987', true);
     // Байты нужны, чтобы демо-проект тоже сохранялся со встроенным изображением.
     canvas.toBlob((blob) => {
@@ -1841,7 +1991,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       draw();
       setBusy(false);
       setSpeed(result.elapsed);
-      setStatus(`${stepsLabel(state.pipeline.length)} · ${Math.round(result.elapsed || 0)} мс · JS fallback`);
+      setStatus(`${stepsLabel(state.pipeline.length)} · ${msLabel(result.elapsed)} · JS fallback`);
       setEngine('JS fallback');
     } catch (error) {
       setBusy(false);
@@ -1929,7 +2079,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const skipped = Number(message.skipped) || 0;
     const saved = skipped > 0 ? ` · кэш: ${skipped} из ${total} шагов` : '';
     if (current) {
-      setStatus(`${stepsLabel(total)} · ${Math.round(message.elapsed)} мс · Web Worker${saved}`);
+      setStatus(`${stepsLabel(total)} · ${msLabel(message.elapsed)} · Web Worker${saved}`);
       setEngine('Web Worker');
     } else {
       setStatus(`Превью · обновление… ${stepsLabel(total)}`);
@@ -2106,7 +2256,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         draw();
         setBusy(false);
         setSpeed(result.elapsed);
-        setStatus(`${stepsLabel(steps.length)} · ${Math.round(result.elapsed)} мс · Web Worker · 1:1`);
+        setStatus(`${stepsLabel(steps.length)} · ${msLabel(result.elapsed)} · Web Worker · 1:1`);
         setEngine('Web Worker');
       })
       .catch(() => {
@@ -2120,7 +2270,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           draw();
           setBusy(false);
           setSpeed(result.elapsed);
-          setStatus(`${stepsLabel(steps.length)} · ${Math.round(result.elapsed)} мс · JS fallback · 1:1`);
+          setStatus(`${stepsLabel(steps.length)} · ${msLabel(result.elapsed)} · JS fallback · 1:1`);
           setEngine('JS fallback');
         } catch (error) {
           setBusy(false);
@@ -2252,7 +2402,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           return;
         }
         downloadBlob(blob, info.ext);
-        announce(`Экспорт: ${out.width}×${out.height}, ${Math.round(result.elapsed || 0)} мс`);
+        announce(`Экспорт: ${out.width}×${out.height}, ${msLabel(result.elapsed)}`);
         setStatus(`Экспорт готов · ${out.width}×${out.height} · ${info.ext.toUpperCase()}`);
       }, info.mime, 0.92);
     };
@@ -2364,6 +2514,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   let libraryPreviewTimer = null;
   let libraryPreviewGeneration = 0;
   let libraryPreviewSource = null;
+  /* Закреплённый по клику эффект: пока он задан, панель не скрывается при уходе
+   * курсора. Это и есть путь к «Сравнить похожие» без hover (на тач-экранах
+   * наведения нет вовсе). */
+  let libraryPreviewPinned = null;
+  let libraryPreviewHideTimer = null;
 
   function loadUserPalettes() {
     const store = window.DSSTORE;
@@ -2429,6 +2584,43 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function resetLibraryPreviewSource() {
     libraryPreviewSource = null;
+  }
+
+  /* Панель предпросмотра — не постоянная часть библиотеки: она появляется под
+   * курсором и уходит, когда курсор ушёл с карточки (с небольшой задержкой,
+   * чтобы не мигала при переходе между соседними строками). */
+  function hideLibraryPreview(delay) {
+    if (libraryPreviewTimer) {
+      clearTimeout(libraryPreviewTimer);
+      libraryPreviewTimer = null;
+    }
+    if (libraryPreviewHideTimer) clearTimeout(libraryPreviewHideTimer);
+    libraryPreviewHideTimer = setTimeout(() => {
+      libraryPreviewHideTimer = null;
+      if (libraryPreviewPinned) return;
+      const panel = $('#libraryPreview');
+      if (panel) panel.hidden = true;
+    }, delay == null ? 250 : delay);
+  }
+
+  function cancelLibraryPreviewHide() {
+    if (libraryPreviewHideTimer) {
+      clearTimeout(libraryPreviewHideTimer);
+      libraryPreviewHideTimer = null;
+    }
+  }
+
+  /* Клик по карточке закрепляет предпросмотр: image.dataset.effect остаётся,
+   * поэтому «Сравнить похожие» работает и без наведения. */
+  function pinLibraryPreview(effectId) {
+    if (!effectId) return;
+    libraryPreviewPinned = effectId;
+    cancelLibraryPreviewHide();
+    scheduleLibraryPreview(effectId);
+  }
+
+  function unpinLibraryPreview() {
+    libraryPreviewPinned = null;
   }
 
   /* Похожие эффекты: та же категория, ближайшие по алфавиту, плюс текущий.
@@ -2578,15 +2770,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           <button class="effect-btn" type="button" data-effect="${id}" title="${escapeHtml(effect.description)}">
             <img class="fx-thumb" data-thumb="${id}" alt="" width="44" height="44" loading="lazy">
             <span class="fx-text">
-              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}${applied ? '<b class="fx-in-pipe" title="Уже в Pipeline: нажмите, чтобы открыть шаг">в стеке</b>' : ''}</span>
+              <span class="fx-name">${escapeHtml(effect.name)}${effect.webOnly ? '<b class="fx-web" title="Только веб-версия: Windows-сборка этот эффект не откроет">веб</b>' : ''}${applied ? '<b class="fx-in-pipe" title="Уже в стеке: нажмите, чтобы открыть шаг">в стеке</b>' : ''}</span>
               <span class="fx-desc">${escapeHtml(effect.description)}</span>
             </span>
           </button>
           <button class="fx-star" type="button" data-star="${id}" aria-pressed="${starred}" title="${starred ? 'Убрать из избранного' : 'В избранное'}" aria-label="${starred ? 'Убрать из избранного' : 'В избранное'}">${starred ? '★' : '☆'}</button>`;
         const main = row.querySelector('[data-effect]');
         if (main) {
-          main.addEventListener('pointerenter', () => scheduleLibraryPreview(id));
-          main.addEventListener('focus', () => scheduleLibraryPreview(id));
+          main.addEventListener('pointerenter', () => {
+            cancelLibraryPreviewHide();
+            scheduleLibraryPreview(id);
+          });
+          main.addEventListener('focus', () => {
+            cancelLibraryPreviewHide();
+            scheduleLibraryPreview(id);
+          });
         }
         group.appendChild(row);
         count += 1;
@@ -2617,7 +2815,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       hint.textContent = state.libraryFilter === 'favorites'
         ? 'В избранном пока пусто: нажмите ☆ у эффекта.'
         : state.libraryFilter === 'recent'
-          ? 'Недавних эффектов нет: добавьте шаг в pipeline.'
+          ? 'Недавних эффектов нет: добавьте шаг в стек.'
           : 'Ничего не найдено.';
       list.appendChild(hint);
     }
@@ -2700,24 +2898,29 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
+  /* Выделение маски — это правка, а не команда «ограничить весь pipeline».
+   * Ограничение включает только явный переключатель маски холста, а здесь мы
+   * лишь ведём за правкой уже включённое ограничение. Иначе выбор маски в
+   * библиотеке молча обрезал весь стек областью — снаружи оставался оригинал. */
   function syncMaskSessionFromSelection() {
     const lib = maskLib();
     if (!lib) return;
     const selected = maskSelection();
     if (!selected.length) {
-      if (state.maskSession) exitMaskSession();
+      if (state.maskSession) syncMaskSessionBar();
       return;
     }
-    const target = selected.length === 1
-      ? lib.geometryOf(selected[0])
-      : lib.combineMasks(state.masks, state.selectedMasks);
-    if (!target) return;
-    state.maskSession = true;
-    state.maskSessionOwnsGlobal = true;
-    state.global.mask = lib.geometryOf(target);
-    state.global.enabled = true;
+    if (state.maskSession && state.maskSessionOwnsGlobal && state.global.enabled) {
+      const target = selected.length === 1
+        ? lib.geometryOf(selected[0])
+        : lib.combineMasks(state.masks, state.selectedMasks);
+      if (target) {
+        state.global.mask = lib.geometryOf(target);
+        // Геометрия ограничения изменилась — кадр нужно пересчитать.
+        scheduleRender('commit');
+      }
+    }
     syncMaskSessionBar();
-    scheduleRender('commit');
   }
 
   function enterMaskSession(mask) {
@@ -2728,10 +2931,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.global.mask = lib.geometryOf(mask);
     state.global.enabled = true;
     syncMaskSessionBar();
-    scheduleRender('commit');
+    pushHistory();
+    refreshAfterPipeline();
+    announce(`Весь стек ограничен маской «${mask.name}»: снаружи — оригинал`);
   }
 
-  function exitMaskSession() {
+  function exitMaskSession(options) {
     state.maskSession = false;
     state.global.enabled = false;
     if (state.maskSessionOwnsGlobal) {
@@ -2741,7 +2946,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     syncMaskSessionBar();
     refreshAfterPipeline();
     if (window.DSPRO && window.DSPRO.renderMaskPage) window.DSPRO.renderMaskPage();
-    announce('Выход из режима маски: эффекты действуют на всё изображение');
+    if (!options || options.silent !== true) {
+      announce('Ограничение снято: эффекты действуют на всё изображение');
+    }
   }
 
   /* Сделать маску активной для правки. */
@@ -2813,7 +3020,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return;
     const step = state.pipeline.find((entry) => entry.uid === state.selected);
     if (!step) {
-      announce('Сначала выберите шаг в Pipeline');
+      announce('Сначала выберите шаг стека');
       return;
     }
     const mask = maskId == null || maskId === '' ? null : lib.findMask(state.masks, maskId);
@@ -2823,9 +3030,59 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     announce(mask ? `Шагу назначена «${mask.name}»` : 'Маска шага снята');
   }
 
+  /* Маска может быть в работе: в шагах или в маске холста. Удалять такую
+   * молча нельзя — перечисляем, что именно потеряется. */
+  function maskUsageReport(masks) {
+    const lib = maskLib();
+    const list = (masks || []).filter(Boolean);
+    if (!lib) return { count: 0, steps: 0, onCanvas: false };
+    const selectedIds = new Set((state.selectedMasks || []).map(Number));
+    const steps = list.reduce((sum, mask) => sum + lib.stepsUsing(state.pipeline, mask.id).length, 0);
+    const limited = Boolean(state.maskSession && state.maskSessionOwnsGlobal && state.global && state.global.enabled);
+    // Ограничение pipeline ведёт за выделением библиотеки, поэтому «на холсте»
+    // — это случай, когда удаляется одна из выделенных масок при включённом
+    // ограничении.
+    const onCanvas = limited && list.some((mask) => selectedIds.has(Number(mask.id)));
+    return { count: list.length, steps, onCanvas };
+  }
+
+  function confirmMaskRemoval(masks) {
+    const report = maskUsageReport(masks);
+    if (!report.steps && !report.onCanvas) return true;
+    const places = [];
+    if (report.steps) {
+      places.push(report.steps === 1 ? 'в 1 шаге стека' : `в ${report.steps} шагах стека`);
+    }
+    if (report.onCanvas) places.push('в ограничении холста');
+    const who = report.count > 1 ? 'Маски используются' : 'Маска используется';
+    const text = `${who} ${places.join(' и ')}. Удалить?`;
+    return typeof window.confirm === 'function' ? window.confirm(T(text)) : true;
+  }
+
+  /* Ограничение держится на библиотечной маске: после удаления переводим его
+   * на оставшуюся выделенную/активную, а без масок — выключаем. */
+  function resyncGlobalLimitAfterRemoval() {
+    if (!state.maskSession || !state.maskSessionOwnsGlobal) return;
+    const lib = maskLib();
+    const target = maskSelection()[0]
+      || (lib ? lib.findMask(state.masks, state.activeMaskId) : null)
+      || (state.masks || [])[0]
+      || null;
+    if (target && lib) {
+      state.global.mask = lib.geometryOf(target);
+      state.global.enabled = true;
+      syncMaskSessionBar();
+    } else {
+      exitMaskSession({ silent: true });
+    }
+  }
+
   function dropMask(maskId) {
     const lib = maskLib();
     if (!lib) return;
+    const mask = lib.findMask(state.masks, maskId);
+    if (!mask) return;
+    if (!confirmMaskRemoval([mask])) return;
     const used = lib.stepsUsing(state.pipeline, maskId).length;
     state.masks = lib.removeMask(state.masks, state.pipeline, maskId);
     // Группы, в которых была удалённая маска, пересобираются без неё.
@@ -2835,6 +3092,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
     state.selectedMasks = (state.selectedMasks || []).filter((id) => lib.findMask(state.masks, id));
     if (!lib.findMask(state.masks, state.activeMaskId)) state.activeMaskId = null;
+    resyncGlobalLimitAfterRemoval();
     syncMaskSessionFromSelection();
     pushHistory();
     refreshAfterPipeline();
@@ -2887,14 +3145,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function syncMaskOutlines() {
-    if (state.maskSession) {
+    // Правка выделенной маски двигает включённое ограничение, но не включает его.
+    if (state.maskSession && state.global.enabled) {
       const lib = maskLib();
       const selected = lib ? maskSelection() : [];
       if (selected.length) {
         const target = selected.length === 1 ? selected[0] : lib.combineMasks(state.masks, state.selectedMasks);
         if (target) {
           state.global.mask = lib.geometryOf(target);
-          state.global.enabled = true;
           syncMaskSessionBar();
         }
       }
@@ -2966,6 +3224,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return;
     const selected = maskSelection();
     if (!selected.length) return;
+    // Delete на странице «Маска» сносил маску одним нажатием — спрашиваем, если
+    // она где-то используется.
+    if (!confirmMaskRemoval(selected)) return;
     let freed = 0;
     for (const mask of selected) {
       freed += lib.stepsUsing(state.pipeline, mask.id).length;
@@ -2978,6 +3239,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selectedMasks = [];
     state.maskPrimary = null;
     if (!lib.findMask(state.masks, state.activeMaskId)) state.activeMaskId = null;
+    resyncGlobalLimitAfterRemoval();
     syncMaskSessionFromSelection();
     pushHistory();
     refreshAfterPipeline();
@@ -3070,7 +3332,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!lib) return;
     const step = state.pipeline.find((entry) => entry.uid === state.selected);
     if (!step) {
-      announce('Сначала выберите шаг в Pipeline');
+      announce('Сначала выберите шаг стека');
       setPage('pipeline');
       return;
     }
@@ -3178,7 +3440,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const assign = document.createElement('button');
     assign.type = 'button';
     assign.className = 'btn tiny accent';
-    assign.textContent = selected.length > 1 ? `Шагу · объединить ${selected.length}` : 'Шагу';
+    assign.textContent = selected.length > 1 ? `Назначить шагу · объединить ${selected.length}` : 'Назначить шагу';
     assign.disabled = !selected.length;
     assign.title = selected.length > 1
       ? 'Объединить выделенные маски и назначить выбранному шагу'
@@ -3187,7 +3449,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const assignGlobal = document.createElement('button');
     assignGlobal.type = 'button';
     assignGlobal.className = 'btn tiny';
-    assignGlobal.textContent = selected.length > 1 ? `Холсту (${selected.length})` : 'Холсту';
+    assignGlobal.textContent = selected.length > 1 ? `Назначить холсту (${selected.length})` : 'Назначить холсту';
     assignGlobal.disabled = !selected.length;
     assignGlobal.title = selected.length > 1
       ? 'Объединить выделенные маски и назначить маске холста'
@@ -3228,7 +3490,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const hint = document.createElement('p');
     hint.className = 'hint mask-lib-hint';
     hint.textContent = selected.length > 1
-      ? 'Выделено несколько масок: они подсвечены на холсте. «Шагу» объединит их в одну, «Объединить» создаст отдельную объединённую маску.'
+      ? 'Выделено несколько масок: они подсвечены на холсте. «Назначить шагу» объединит их в одну, «Объединить» создаст отдельную объединённую маску.'
       : 'Щелчок открывает маску для правки; Ctrl — выделить несколько, Shift — диапазон. Правка и привязка к шагу независимы.';
     host.appendChild(hint);
 
@@ -3336,10 +3598,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (maskInput.checked) {
         const lib = maskLib();
         const existing = lib ? lib.findMask(state.masks, step.maskId) : null;
+        // Выбранная в библиотеке маска: активная или основная, а не «первая».
+        const chosen = lib ? lib.findMask(state.masks, state.activeMaskId || state.maskPrimary) : null;
         if (existing) {
           lib.assignToStep(step, existing);
+        } else if (chosen) {
+          lib.assignToStep(step, chosen);
         } else if (lib && state.masks.length) {
-          lib.assignToStep(step, state.masks[0]);
+          // Маски есть, но ни одна не выбрана. Раньше сюда молча вешалась
+          // первая — теперь просим выбрать явно.
+          maskInput.checked = false;
+          announce('Выберите маску в библиотеке масок — или создайте новую для этого шага', true);
+          setPage('mask');
+          return;
         } else {
           // Масок ещё нет: переключатель — явная команда, поэтому создаём
           // запись в библиотеке и сразу привязываем её к этому шагу.
@@ -3475,7 +3746,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!list) return;
     list.innerHTML = '';
     if (!state.pipeline.length) {
-      list.innerHTML = '<p class="hint">Pipeline пуст. Добавьте эффект в библиотеке — шаги применяются сверху вниз.</p>';
+      list.innerHTML = '<p class="hint">Стек пуст. Добавьте эффект в библиотеке — шаги применяются сверху вниз.</p>';
       return;
     }
     state.pipeline.forEach((step, index) => {
@@ -3636,7 +3907,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selected = null;
     pushHistory();
     refreshAfterPipeline();
-    if (!silent) announce('Pipeline очищен');
+    if (!silent) announce('Стек очищен');
   }
 
   /* ---------------------------------------------------------------- пресеты */
@@ -3785,7 +4056,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function saveCurrentAsPreset(name, category) {
     if (!state.pipeline.length) {
-      announce('Сначала добавьте хотя бы один эффект в Pipeline', true);
+      announce('Сначала добавьте хотя бы один эффект в стек', true);
       return false;
     }
     if (name == null && window.DSPRO && window.DSPRO.openPresetDialog) {
@@ -3833,6 +4104,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const preset = allPresets()[key];
     if (!preset) return;
     const lib = maskLib();
+    // Пресет заменяет стек целиком. Пока он пуст или совпадает с пресетом,
+    // спрашивать не о чем; иначе — подтверждение, как у любого разрушающего
+    // действия. Галерея (silent) показывает пресеты подряд и не спрашивает.
+    const hadSteps = state.pipeline.length;
+    const samePipeline = hadSteps > 0 && presetSignature(preset) === pipelineSignature();
+    if (!silent && hadSteps && !samePipeline) {
+      const question = `Заменить ${stepsLabel(hadSteps)} на пресет «${preset.label}»? Прежние шаги вернёт кнопка «Вернуть» внизу.`;
+      if (typeof window.confirm === 'function' && !window.confirm(T(question))) return;
+    }
     state.pipeline = preset.raw.map((entry) => {
       const created = makeStep(entry.effect, Object.assign({}, entry.params));
       created.enabled = entry.enabled !== false;
@@ -3855,7 +4135,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     refreshAfterPipeline();
     if (!silent) {
       setPage('params');
-      announce(`Пресет: ${preset.label}`);
+      // Возврат — как у удаления шага: в истории лежит снимок до замены.
+      announce(`Пресет: ${preset.label}`, false, hadSteps && !samePipeline
+        ? { label: 'Вернуть', run: undo }
+        : undefined);
     }
   }
 
@@ -4015,7 +4298,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.addEventListener('click', () => {
         // Из галереи не уходим на «Параметры»: хочется сравнивать пресеты подряд.
         applyPreset(item.key, true);
-        announce(`Пресет: ${(combined[item.key] || {}).label || item.label}`);
+        announce(`Пресет: ${(combined[item.key] || {}).label || item.label}`, false, { label: 'Вернуть', run: undo });
         renderPresetGallery();
       });
       grid.appendChild(button);
@@ -4066,7 +4349,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const list = $('#libraryList');
     if (list) list.hidden = next === 'presets';
     const preview = $('#libraryPreview');
-    if (preview && next === 'presets') preview.hidden = true;
+    if (preview && next === 'presets') {
+      unpinLibraryPreview();
+      preview.hidden = true;
+    }
     const search = $('#searchInput');
     if (search) {
       search.placeholder = next === 'presets'
@@ -4095,7 +4381,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     saveBtn.className = 'btn tiny accent';
     saveBtn.style.marginBottom = '8px';
     saveBtn.style.width = '100%';
-    saveBtn.textContent = '+ Сохранить текущий Pipeline как пресет';
+    saveBtn.textContent = '+ Сохранить текущий стек как пресет';
     saveBtn.addEventListener('click', () => saveCurrentAsPreset());
     host.appendChild(saveBtn);
 
@@ -4490,7 +4776,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const extract = document.createElement('button');
         extract.type = 'button';
         extract.className = 'paltool';
-        extract.textContent = 'Из картинки';
+        extract.textContent = 'Палитра из изображения';
         extract.title = 'Взять палитру из текущего результата (median cut)';
         extract.addEventListener('click', () => {
           const source = state.result || (state.sourceCanvas ? state.sourceCanvas : null);
@@ -4510,7 +4796,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const load = document.createElement('button');
         load.type = 'button';
         load.className = 'paltool';
-        load.textContent = 'GPL…';
+        load.textContent = 'Импорт GPL';
         load.title = 'Загрузить палитру GIMP/Inkscape (.gpl) или список hex';
         paletteImportTarget = applyPalette;
         wirePaletteInput();
@@ -4590,7 +4876,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const exportGpl = document.createElement('button');
         exportGpl.type = 'button';
         exportGpl.className = 'paltool';
-        exportGpl.textContent = 'GPL ↓';
+        exportGpl.textContent = 'Экспорт GPL';
         exportGpl.title = 'Сохранить текущую палитру в файл .gpl';
         exportGpl.addEventListener('click', () => {
           const colors = selectedColors();
@@ -4687,7 +4973,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         const studio = document.createElement('button');
         studio.type = 'button';
         studio.className = 'paltool';
-        studio.textContent = 'Palette Studio';
+        studio.textContent = 'Редактор палитры';
         studio.title = 'Открыть визуальный редактор палитры (RGB/HEX/HSL, гармонии, 4K градиент, JSON)';
         studio.addEventListener('click', () => {
           if (!window.DSA_PALETTE_STUDIO) return;
@@ -4815,8 +5101,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     panel.innerHTML = '';
     if (!step) {
       panel.innerHTML = state.pipeline.length
-        ? '<div class="params-empty"><p>Выберите шаг в Pipeline, чтобы настроить параметры.</p><button class="btn tiny" type="button" data-goto="pipeline">Открыть Pipeline</button></div>'
-        : '<div class="params-empty"><p>Pipeline пуст. Добавьте эффект — параметры появятся здесь.</p><button class="btn tiny" type="button" data-goto="library">Открыть библиотеку</button></div>';
+        ? '<div class="params-empty"><p>Выберите шаг стека, чтобы настроить параметры.</p><button class="btn tiny" type="button" data-goto="pipeline">Открыть стек</button></div>'
+        : '<div class="params-empty"><p>Стек пуст. Добавьте эффект — параметры появятся здесь.</p><button class="btn tiny" type="button" data-goto="library">Открыть библиотеку</button></div>';
       updateActions();
       return;
     }
@@ -4946,7 +5232,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     downloadBlob(blob, 'json');
-    announce('Pipeline сохранён в JSON.');
+    announce('Стек сохранён в JSON.');
   }
 
   async function loadProject(file) {
@@ -4997,8 +5283,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function resetAll() {
+    // Кнопка стоит последней в блоке «Опасное» рядом с «О проекте»: промах
+    // мышью не должен стирать работу, поэтому сначала перечисляем последствия.
+    const lost = [
+      state.pipeline.length ? `стек (${stepsLabel(state.pipeline.length)})` : '',
+      state.masks.length ? `маски (${state.masks.length})` : '',
+      state.tint && state.tint.enabled ? 'тон' : '',
+      state.compare || state.diffMode || state.blink ? 'сравнение' : '',
+      state.zoom != null ? 'зум' : ''
+    ].filter(Boolean);
+    const question = lost.length
+      ? `Сбросить всё: ${lost.join(', ')}? Изображение останется открытым.`
+      : 'Сбросить настройки просмотра? Изображение останется открытым.';
+    if (typeof window.confirm === 'function' && !window.confirm(T(question))) return;
     state.pipeline = [];
     state.selected = null;
+    state.masks = [];
+    state.selectedMasks = [];
+    state.activeMaskId = null;
+    state.maskSession = false;
+    state.maskSessionOwnsGlobal = false;
     state.global.enabled = false;
     state.global.mask = null;
     state.compare = false;
@@ -5016,7 +5320,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     pushHistory();
     refreshAfterPipeline();
     draw();
-    announce('Состояние сброшено');
+    announce('Эффекты и настройки сброшены', false, { label: 'Вернуть', run: undo });
   }
 
   /* ------------------------------------------------------------------- bind */
@@ -5089,7 +5393,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         renderLibrary();
       });
     }
-    $('#libraryList').addEventListener('click', (event) => {
+    const libraryListNode = $('#libraryList');
+    // Курсор ушёл со списка — панель убирается (если эффект не закреплён кликом).
+    libraryListNode.addEventListener('pointerleave', () => hideLibraryPreview(250));
+    libraryListNode.addEventListener('pointerenter', cancelLibraryPreviewHide);
+    libraryListNode.addEventListener('click', (event) => {
       const star = event.target.closest('[data-star]');
       if (star) {
         event.stopPropagation();
@@ -5099,6 +5407,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const button = event.target.closest('[data-effect]');
       if (button) {
         const id = button.dataset.effect;
+        // Клик — явный выбор эффекта: предпросмотр закрепляется за ним.
+        pinLibraryPreview(id);
         const existing = state.pipeline.find((step) => step.effect === id);
         if (existing) {
           // Повторный клик не удаляет шаг: выделяем его в Pipeline и показываем
@@ -5332,6 +5642,74 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     canvas.addEventListener('pointercancel', endDrag);
     canvas.addEventListener('pointerleave', () => { if (!drag) canvas.classList.remove('dragging'); });
 
+    /* --- панорама по пробелу ------------------------------------------------
+     * Пока маска активна, её оверлей забирает указатель, и сдвинуть холст
+     * было нельзя. Пробел включает временный «ручной» режим: оверлей на это
+     * время прозрачен для указателя, правая кнопка/жесты и маска не сбрасываются.
+     * Пробел не перехватывается в полях ввода, на кнопках и в диалогах:
+     * там он принадлежит элементу (нажатие кнопки, ввод пробела). */
+    const shellNode = $('#canvasShell');
+    let spacePan = null;
+    const isSpaceTargetBusy = (target) => {
+      if (!target || !target.closest) return false;
+      if (document.querySelector('dialog[open]')) return true;
+      return Boolean(target.closest(
+        'input, textarea, select, button, a[href], [contenteditable="true"], [role="textbox"]'
+      ));
+    };
+    const setSpaceMode = (on) => {
+      if (!shellNode) return;
+      shellNode.classList.toggle('space-pan', on);
+      if (!on) spacePan = null;
+    };
+    document.addEventListener('keydown', (event) => {
+      if (event.code !== 'Space' && event.key !== ' ') return;
+      if (event.repeat || isSpaceTargetBusy(event.target)) return;
+      if (!state.sourceCanvas) return;
+      event.preventDefault();
+      setSpaceMode(true);
+    });
+    document.addEventListener('keyup', (event) => {
+      if (event.code !== 'Space' && event.key !== ' ') return;
+      // Даже если фокус уже ушёл в поле — снимаем режим, иначе он залипнет.
+      setSpaceMode(false);
+    });
+    window.addEventListener('blur', () => setSpaceMode(false));
+    if (shellNode) {
+      shellNode.addEventListener('pointerdown', (event) => {
+        if (!shellNode.classList.contains('space-pan')) return;
+        if (event.button !== 0) return;
+        spacePan = {
+          x: event.clientX,
+          y: event.clientY,
+          left: shell.scrollLeft,
+          top: shell.scrollTop,
+          id: event.pointerId
+        };
+        shellNode.classList.add('panning');
+        try {
+          if (shellNode.setPointerCapture) shellNode.setPointerCapture(event.pointerId);
+        } catch (error) { /* синтетические события */ }
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+      shellNode.addEventListener('pointermove', (event) => {
+        if (!spacePan) return;
+        shell.scrollLeft = spacePan.left - (event.clientX - spacePan.x);
+        shell.scrollTop = spacePan.top - (event.clientY - spacePan.y);
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+      const endSpacePan = (event) => {
+        if (!spacePan) return;
+        spacePan = null;
+        shellNode.classList.remove('panning');
+        if (event) event.stopPropagation();
+      };
+      shellNode.addEventListener('pointerup', endSpacePan, true);
+      shellNode.addEventListener('pointercancel', endSpacePan, true);
+    }
+
     ['#canvasShell', '#emptyState'].forEach((selector) => {
       const node = $(selector);
       node.addEventListener('dragover', (event) => {
@@ -5345,12 +5723,27 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       });
     });
 
+    /* Поля, которые набирают текст: печатные клавиши принадлежат им. Ползунки
+     * (range), флажки, select и button текст не набирают, поэтому хоткеи после
+     * клика по ним раньше молча умирали — так терялся Ctrl+Z. */
+    const TEXT_INPUT_TYPES = ['text', 'search', 'number', 'color', 'password', 'email', 'url', 'tel'];
+    /* Приложение-уровневые сочетания: их не блокирует даже поле ввода. */
+    const APP_META_KEYS = ['s', 'e', 'o', 'b'];
+
     document.addEventListener('keydown', (event) => {
       const target = event.target;
-      if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      const tag = target && target.tagName ? target.tagName : '';
+      const type = tag === 'INPUT' ? String(target.type || '').toLowerCase() : '';
+      const isTextField = tag === 'TEXTAREA' || (tag === 'INPUT' && TEXT_INPUT_TYPES.includes(type));
       const pro = window.DSPRO || {};
       const meta = event.ctrlKey || event.metaKey;
-      const key = event.key.toLowerCase();
+      const key = (event.key || '').toLowerCase();
+      // Модальный диалог монополизирует клавиатуру: снаружи он невидим, и
+      // Delete в диалоге экспорта удалял шаг за подложкой. Внутри работают
+      // только Escape (нативное закрытие) и собственные обработчики диалога.
+      if (document.querySelector('dialog[open]')) return;
+      // Текстовое поле забирает печатные клавиши, но не команды приложения.
+      if (isTextField && !(meta && APP_META_KEYS.includes(key))) return;
       if (meta && key === '\\') {
         event.preventDefault();
         toggleSideCollapsed();
@@ -5560,6 +5953,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   /* ------------------------------------------------------------------- boot */
   window.DSAPP = {
     clearWorkspace,
+    openMore,
     state,
     A,
     loadUserPalettes,
@@ -5662,6 +6056,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     readTheme();
     restoreLayout();
     wireHistogram();
+    restoreHistCollapsed();
     wireInspector();
     syncInspector();
     syncPanel();

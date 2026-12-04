@@ -111,6 +111,7 @@ def mask_state(page):
                 activeMaskId: st.activeMaskId,
                 selectedMasks: (st.selectedMasks || []).slice(),
                 maskEditMode: st.maskEditMode,
+                maskSession: Boolean(st.maskSession),
                 steps: st.pipeline.map((step) => ({
                     uid: step.uid,
                     maskId: step.maskId == null ? null : step.maskId,
@@ -171,7 +172,9 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
     assert create["maskEditMode"] == "select", f"{tag}: инструмент правки не включён: {create['maskEditMode']}"
     assert all(step["maskId"] is None for step in create["steps"]), \
         f"{tag}: новая маска привязалась к шагу {create['steps']}"
-    assert create["global"]["enabled"] is True, f"{tag}: выбор/создание маски не включило режим работы с маской"
+    # Создание маски открывает её для правки, но НЕ ограничивает весь стек:
+    # ограничение включается только явным переключателем (дефект 3.0, P0-4).
+    assert create["global"]["enabled"] is False, f"{tag}: создание маски ограничило весь стек"
     assert page.evaluate("() => document.getElementById('overlay').dataset.active === '1'"), \
         f"{tag}: рамка активной маски не показана на холсте"
     assert page.is_visible(f'.mask-lib-row.is-active[data-mask-id="{created["id"]}"]'), \
@@ -440,7 +443,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str], 
             lang: document.documentElement.lang || ''
         })"""
     )
-    assert "Limit the effect to this mask" in english["panel"], \
+    assert "Step inside this mask" in english["panel"], \
         f"{tag}: нет английской подписи переключателя {english['panel'][:120]!r}"
     assert "Ограничить эффект" not in english["panel"] + english["library"], \
         f"{tag}: русская подпись осталась в EN-режиме"

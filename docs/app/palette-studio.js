@@ -107,68 +107,82 @@
     ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 
+  /* Разметка собирается один раз; стили — в modules.css (.ps-*). */
   function ensureDialog() {
     let dlg = document.getElementById('paletteStudioDialog');
     if (dlg) return dlg;
     dlg = document.createElement('dialog');
     dlg.id = 'paletteStudioDialog';
-    dlg.className = 'app-dialog';
-    dlg.style.maxWidth = '560px';
+    dlg.className = 'app-dialog ps-dialog';
+    dlg.setAttribute('aria-labelledby', 'paletteTitle');
     dlg.innerHTML = `
       <form method="dialog" class="dialog-head">
-        <h2>Palette Studio</h2>
+        <h2 id="paletteTitle">Редактор палитры</h2>
         <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
       </form>
-      <div class="dialog-body" style="display:flex;flex-direction:column;gap:12px;">
-        <div id="psSwatches" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <button type="button" class="btn tiny" id="psAddColor">+ Цвет</button>
-          <button type="button" class="btn tiny" id="psDelColor">✕ Удалить</button>
-          <input type="number" id="psCount" min="2" max="16" value="5" style="width:52px;" title="Количество цветов">
-          <button type="button" class="btn tiny" id="psRandom">Случайная</button>
-          <select id="psSort" class="pselect" style="width:auto;">
-            <option value="">Сортировка…</option>
-            <option value="luminance">По яркости</option>
-            <option value="hue">По оттенку</option>
-            <option value="saturation">По насыщенности</option>
-          </select>
+      <div class="dialog-body ps-body">
+        <div id="psSwatches" class="ps-swatches" role="group" aria-label="Цвета палитры"></div>
+        <p id="psEmpty" class="ps-empty" hidden>Палитр нет</p>
+        <div class="ps-toolbar">
+          <button type="button" class="btn tiny secondary" id="psAddColor">+ Цвет</button>
+          <button type="button" class="btn tiny ghost" id="psDelColor">Удалить цвет</button>
+          <label class="ps-field"><span>Цветов</span>
+            <input type="number" id="psCount" min="2" max="16" value="5">
+          </label>
+          <button type="button" class="btn tiny secondary" id="psRandom">Случайная</button>
+          <label class="ps-field"><span>Сортировать</span>
+            <select id="psSort" class="pselect">
+              <option value="">Без сортировки</option>
+              <option value="luminance">По яркости</option>
+              <option value="hue">По оттенку</option>
+              <option value="saturation">По насыщенности</option>
+            </select>
+          </label>
         </div>
-        <div style="display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;">
-          <input type="color" id="psPicker" style="width:54px;height:54px;border:none;background:none;cursor:pointer;">
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <label style="display:flex;gap:6px;align-items:center;"><span>HEX</span><input type="text" id="psHex" style="width:96px;"></label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <label>R <input type="number" id="psR" min="0" max="255" style="width:56px;"></label>
-              <label>G <input type="number" id="psG" min="0" max="255" style="width:56px;"></label>
-              <label>B <input type="number" id="psB" min="0" max="255" style="width:56px;"></label>
+        <div class="ps-editor">
+          <input type="color" id="psPicker" class="ps-picker" aria-label="Цвет">
+          <div class="ps-channels">
+            <div class="ps-hex-row">
+              <label class="ps-chan">HEX
+                <input type="text" id="psHex" class="ps-hex" aria-label="HEX">
+              </label>
+              <button type="button" class="btn tiny ghost" id="psCopyHex">Скопировать HEX</button>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <label>H <input type="number" id="psH" min="0" max="360" style="width:56px;"></label>
-              <label>S <input type="number" id="psS" min="0" max="100" style="width:56px;"></label>
-              <label>L <input type="number" id="psL" min="0" max="100" style="width:56px;"></label>
+            <div class="ps-chan-row">
+              <label class="ps-chan">R <input type="number" id="psR" min="0" max="255"></label>
+              <label class="ps-chan">G <input type="number" id="psG" min="0" max="255"></label>
+              <label class="ps-chan">B <input type="number" id="psB" min="0" max="255"></label>
+            </div>
+            <div class="ps-chan-row">
+              <label class="ps-chan">H <input type="number" id="psH" min="0" max="360"></label>
+              <label class="ps-chan">S <input type="number" id="psS" min="0" max="100"></label>
+              <label class="ps-chan">L <input type="number" id="psL" min="0" max="100"></label>
             </div>
           </div>
         </div>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="chip" data-ps-harmony="complementary">Complementary</button>
-          <button type="button" class="chip" data-ps-harmony="analogous">Analogous</button>
-          <button type="button" class="chip" data-ps-harmony="triadic">Triadic</button>
-          <button type="button" class="chip" data-ps-harmony="split_complementary">Split Compl.</button>
-          <button type="button" class="chip" data-ps-harmony="tetradic">Tetradic</button>
+        <div class="ps-harmonies" role="group" aria-label="Гармонии">
+          <button type="button" class="chip" data-ps-harmony="complementary">Комплементарная</button>
+          <button type="button" class="chip" data-ps-harmony="analogous">Аналоговая</button>
+          <button type="button" class="chip" data-ps-harmony="triadic">Триада</button>
+          <button type="button" class="chip" data-ps-harmony="split_complementary">Раздельно-комплементарная</button>
+          <button type="button" class="chip" data-ps-harmony="tetradic">Тетрада</button>
         </div>
-        <div>
-          <canvas id="psGradient" width="512" height="48" style="width:100%;height:48px;border-radius:8px;border:1px solid var(--line);"></canvas>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
-            <button type="button" class="btn tiny" id="psExportPng">Градиент PNG (4K)</button>
-            <button type="button" class="btn tiny" id="psExportJson">Экспорт JSON</button>
-            <button type="button" class="btn tiny" id="psImportJson">Импорт JSON</button>
+        <div class="ps-preview">
+          <canvas id="psGradient" class="ps-gradient" width="512" height="48" role="img" aria-label="Градиент палитры"></canvas>
+          <div class="ps-actions">
+            <button type="button" class="btn tiny secondary" id="psExportPng">Градиент PNG (4K)</button>
+            <button type="button" class="btn tiny secondary" id="psExportJson">Экспорт JSON</button>
+            <button type="button" class="btn tiny secondary" id="psImportJson">Импорт JSON</button>
             <input type="file" id="psJsonFile" accept=".json,application/json" hidden>
           </div>
         </div>
       </div>
-      <div class="dialog-foot" style="display:flex;justify-content:flex-end;gap:8px;">
-        <button type="button" class="btn" id="psClose">Отмена</button>
-        <button type="button" class="btn accent" id="psApply">Применить к эффекту</button>
+      <div class="dialog-foot ps-foot">
+        <p class="ps-status" id="psStatus" role="status" aria-live="polite"></p>
+        <div class="ps-foot-actions">
+          <button type="button" class="btn ghost" id="psClose">Отмена</button>
+          <button type="button" class="btn accent" id="psApply">Применить к эффекту</button>
+        </div>
       </div>
     `;
     document.body.appendChild(dlg);
@@ -177,12 +191,17 @@
 
   function open(initialColors, onApply) {
     const dlg = ensureDialog();
+    // Фокус возвращается туда, откуда диалог открыли: кнопка «Palette Studio»
+    // живёт в параметрах шага и перерисовывается вместе с инспектором.
+    const opener = document.activeElement;
     let colors = Array.isArray(initialColors) && initialColors.length
       ? initialColors.map((c) => rgbToHex(...hexToRgb(c)))
       : ['#141414', '#E85A8B', '#F7F4EC'];
     let selected = 0;
+    let copyTimer = null;
 
     const swHost = dlg.querySelector('#psSwatches');
+    const emptyMsg = dlg.querySelector('#psEmpty');
     const picker = dlg.querySelector('#psPicker');
     const hexIn = dlg.querySelector('#psHex');
     const rIn = dlg.querySelector('#psR');
@@ -192,10 +211,17 @@
     const sIn = dlg.querySelector('#psS');
     const lIn = dlg.querySelector('#psL');
     const gradCanvas = dlg.querySelector('#psGradient');
+    const statusEl = dlg.querySelector('#psStatus');
+
+    function setStatus(text, isError) {
+      statusEl.textContent = text || '';
+      statusEl.classList.toggle('is-error', Boolean(isError));
+    }
 
     function syncFields() {
       selected = clamp(selected, 0, colors.length - 1);
       const hex = colors[selected];
+      if (!hex) return;
       const [r, g, b] = hexToRgb(hex);
       const [h, s, l] = rgbToHsl(r, g, b);
       picker.value = hex;
@@ -207,15 +233,21 @@
 
     function renderSwatches() {
       swHost.innerHTML = '';
+      emptyMsg.hidden = colors.length > 0;
       colors.forEach((c, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.style.cssText = `width:34px;height:34px;border-radius:8px;background:${c};border:${idx === selected ? '2px solid #E85A8B' : '1px solid var(--line)'};cursor:pointer;`;
+        btn.className = 'ps-swatch';
+        // Цвет образца приходит из данных: единственная рантайм-настройка —
+        // custom property, поэтому фон и рамка остаются в CSS.
+        btn.style.setProperty('--ps-color', c);
+        btn.setAttribute('aria-pressed', String(idx === selected));
+        btn.setAttribute('aria-label', `Цвет ${idx + 1}: ${c}`);
         btn.title = c;
         btn.addEventListener('click', () => {
           selected = idx;
+          setStatus('');
           renderSwatches();
-          syncFields();
         });
         swHost.appendChild(btn);
       });
@@ -227,6 +259,31 @@
       renderSwatches();
     }
 
+    // Обратная связь на копирование: тост приложения, если он доступен, иначе
+    // короткая подпись в футере диалога на 1,5 с.
+    function copyFeedback(message) {
+      if (window.DSAPP && typeof window.DSAPP.announce === 'function') {
+        window.DSAPP.announce(message);
+        return;
+      }
+      setStatus('Скопировано');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => setStatus(''), 1500);
+    }
+
+    function legacyCopy(text) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', 'readonly');
+      area.className = 'ps-copy-buffer';
+      document.body.appendChild(area);
+      area.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_e) { ok = false; }
+      area.remove();
+      return ok;
+    }
+
     picker.oninput = () => setSelectedHex(picker.value);
     hexIn.onchange = () => setSelectedHex(hexIn.value);
     const onRgb = () => setSelectedHex(rgbToHex(rIn.value, gIn.value, bIn.value));
@@ -234,32 +291,55 @@
     const onHsl = () => setSelectedHex(rgbToHex(...hslToRgb(hIn.value, sIn.value, lIn.value)));
     hIn.oninput = onHsl; sIn.oninput = onHsl; lIn.oninput = onHsl;
 
+    dlg.querySelector('#psCopyHex').onclick = async () => {
+      const hex = colors[selected];
+      if (!hex) return;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(hex);
+          ok = true;
+        }
+      } catch (_e) { ok = false; }
+      if (!ok) ok = legacyCopy(hex);
+      if (ok) copyFeedback(`HEX ${hex} скопирован`);
+      else setStatus('Не удалось скопировать', true);
+    };
+
     dlg.querySelector('#psAddColor').onclick = () => {
       colors.push(colors[selected] || '#E85A8B');
       selected = colors.length - 1;
+      setStatus('');
       renderSwatches();
     };
     dlg.querySelector('#psDelColor').onclick = () => {
-      if (colors.length <= 2) return;
+      if (colors.length <= 2) {
+        setStatus('В палитре минимум два цвета', true);
+        return;
+      }
       colors.splice(selected, 1);
       selected = clamp(selected, 0, colors.length - 1);
+      setStatus('');
       renderSwatches();
     };
     dlg.querySelector('#psRandom').onclick = () => {
       colors = randomPalette(dlg.querySelector('#psCount').value);
       selected = 0;
+      setStatus('');
       renderSwatches();
     };
     dlg.querySelector('#psSort').onchange = (e) => {
       if (!e.target.value) return;
       colors = sortColors(colors, e.target.value);
       e.target.value = '';
+      setStatus('');
       renderSwatches();
     };
     dlg.querySelectorAll('[data-ps-harmony]').forEach((btn) => {
       btn.onclick = () => {
         colors = harmonyColors(colors[selected], btn.dataset.psHarmony);
         selected = 0;
+        setStatus('');
         renderSwatches();
       };
     });
@@ -269,13 +349,17 @@
       c.height = 2160;
       drawGradient(c, colors);
       c.toBlob((blob) => {
-        if (!blob) return;
+        if (!blob) {
+          setStatus('Не удалось создать PNG', true);
+          return;
+        }
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = 'palette-gradient-4k.png';
         a.click();
         URL.revokeObjectURL(url);
+        setStatus('Градиент PNG сохранён');
       }, 'image/png');
     };
     dlg.querySelector('#psExportJson').onclick = () => {
@@ -286,6 +370,7 @@
       a.download = 'palette.json';
       a.click();
       URL.revokeObjectURL(url);
+      setStatus('JSON сохранён');
     };
     const jsonIn = dlg.querySelector('#psJsonFile');
     dlg.querySelector('#psImportJson').onclick = () => jsonIn.click();
@@ -298,8 +383,15 @@
           colors = data.colors.map((c) => rgbToHex(...hexToRgb(c)));
           selected = 0;
           renderSwatches();
+          setStatus(`Загружено цветов: ${colors.length}`);
+        } else {
+          setStatus('В файле нет списка цветов', true);
         }
-      } catch (_e) { /* ignore invalid json */ }
+      } catch (_e) {
+        // Раньше ошибка разбора гасилась молча — файл не менялся, и это
+        // выглядело как «ничего не произошло». Теперь причина видна.
+        setStatus('Не удалось прочитать файл', true);
+      }
       jsonIn.value = '';
     };
     dlg.querySelector('#psClose').onclick = () => dlg.close();
@@ -307,9 +399,19 @@
       if (typeof onApply === 'function') onApply(colors.slice());
       dlg.close();
     };
+    dlg.onclose = () => {
+      clearTimeout(copyTimer);
+      if (opener && typeof opener.focus === 'function' && document.contains(opener)) {
+        opener.focus({ preventScroll: true });
+      }
+    };
 
+    setStatus('');
     renderSwatches();
     dlg.showModal();
+    // Фокус при открытии — на первый образец палитры: это главный объект работы.
+    const firstSwatch = swHost.querySelector('.ps-swatch');
+    if (firstSwatch) firstSwatch.focus({ preventScroll: true });
   }
 
   root.DSA_PALETTE_STUDIO = { open, hexToRgb, rgbToHex, rgbToHsl, hslToRgb, harmonyColors, randomPalette, sortColors };

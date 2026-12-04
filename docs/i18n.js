@@ -437,6 +437,17 @@
   const originals = new WeakMap();
   const originalAttrs = new WeakMap();
 
+  /* Единицы измерения не переводятся словарём по целой строке: они живут в
+   * составных строках («3 шага · 142 мс · Web Worker»). Раньше нормализация
+   * стояла только в ветке «совпадений нет», и любое правило, сработавшее на
+   * части строки, оставляло «мс» русским. Теперь единицы приводятся всегда. */
+  function normalizeUnits(text) {
+    return text
+      .replace(/мс/g, 'ms')
+      .replace(/Мп/g, 'MP')
+      .replace(/Кп/g, 'KP');
+  }
+
   function translate(text) {
     if (!text) return text;
     const trimmed = text.trim();
@@ -447,23 +458,17 @@
     const key = trimmed.replace(/\s+/g, ' ');
     for (const dictionary of EXTRA) {
       if (Object.prototype.hasOwnProperty.call(dictionary, key)) {
-        return text.replace(trimmed, dictionary[key]);
+        return normalizeUnits(text.replace(trimmed, dictionary[key]));
       }
     }
     if (Object.prototype.hasOwnProperty.call(EN, key)) {
-      return text.replace(trimmed, EN[key]);
+      return normalizeUnits(text.replace(trimmed, EN[key]));
     }
     for (const [pattern, replacer] of PATTERNS) {
       const match = key.match(pattern);
-      if (match) return text.replace(trimmed, replacer(match));
+      if (match) return normalizeUnits(text.replace(trimmed, replacer(match)));
     }
-    if (language === 'en') {
-      return text
-        .replace(/мс/g, 'ms')
-        .replace(/Мп/g, 'MP')
-        .replace(/Кп/g, 'KP');
-    }
-    return text;
+    return normalizeUnits(text);
   }
 
   function translateTextNode(node) {

@@ -22,7 +22,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import struct
 import sys
 import time
 import urllib.request
@@ -313,7 +312,6 @@ def scenario_transform_persistence(page, report: Report) -> None:
     page.wait_for_timeout(1200)
     page.evaluate("() => { window.DSAPP.state.pipeline = []; window.DSAPP.refreshAfterPipeline(); }")
     page.wait_for_timeout(600)
-    before = dims(page)
     # полный набор преобразований: crop → rotate → flip → resize
     page.evaluate("() => window.DSAPP.applyTransform({ crop: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 } })")
     page.wait_for_timeout(2200)
@@ -1179,7 +1177,6 @@ def visual_qa(context, report: Report) -> None:
 
 def visuals(page, report: Report) -> None:
     """Скриншоты состояний интерфейса для визуальной приёмки."""
-    module = "visual"
     open_app(page)
     page.wait_for_timeout(1400)
     page.evaluate("() => window.DSAPP.openSample()")

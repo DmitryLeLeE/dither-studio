@@ -5128,6 +5128,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       search.placeholder = next === 'presets'
         ? 'Поиск пресета по имени, категории и эффекту'
         : 'Поиск по имени, описанию и категории';
+      // Плейсхолдер выставляется кодом, а не разметкой: переводим его вручную,
+      // иначе в английском интерфейсе остаётся русская подсказка.
+      if (window.DS_I18N && typeof window.DS_I18N.text === 'function') {
+        search.placeholder = window.DS_I18N.text(search.placeholder);
+      }
       if (next === 'presets') search.value = state.presetQuery || '';
       else search.value = state.libraryQuery || '';
     }

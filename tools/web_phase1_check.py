@@ -61,6 +61,40 @@ def canvas_signature(page) -> int:
     )
 
 
+def wait_export_ready(page, timeout: float = 60.0) -> None:
+    """Ждёт, пока кнопка «Экспорт» станет доступной, и объясняет отказ.
+
+    Кнопка заблокирована, пока приложение занято (`state.busy`) или идёт
+    экспорт (`state.exporting`). На медленном раннере флаг занятости мог
+    остаться от предыдущего рендера — без диагностики в логе CI видно только
+    «element is not enabled», поэтому при таймауте печатаем состояние.
+    """
+    try:
+        page.wait_for_function(
+            "() => { const b = document.querySelector('#exportBtn'); return b && !b.disabled; }",
+            timeout=int(timeout * 1000),
+        )
+    except Exception as error:  # noqa: BLE001 - нужен любой сбой ожидания
+        state = page.evaluate(
+            """() => {
+                const app = window.DSAPP || {};
+                const st = app.state || {};
+                return {
+                    busy: Boolean(st.busy),
+                    exporting: Boolean(st.exporting),
+                    mode: st.mode || null,
+                    generation: st.generation,
+                    sourceSeq: st.sourceSeq,
+                    hasSource: Boolean(st.sourceCanvas),
+                    pipeline: (st.pipeline || []).length,
+                    buttonDisabled: document.querySelector('#exportBtn').disabled,
+                    status: (document.querySelector('#statusText') || {}).textContent || '',
+                };
+            }"""
+        )
+        raise RuntimeError(f"кнопка «Экспорт» не стала доступной: {state}") from error
+
+
 def wait_idle(page, timeout: float = 30.0) -> None:
     """Ждёт, пока приложение не занято рендером (busy снимается в конце кадра)."""
     page.wait_for_function(
@@ -232,6 +266,7 @@ def main() -> int:
                 )
 
                 # --- 7. экспорт через диалог ---------------------------------
+                wait_export_ready(page)
                 page.click("#exportBtn")
                 page.wait_for_function(
                     "() => document.querySelector('#exportDialog').open", timeout=5_000

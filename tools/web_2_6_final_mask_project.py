@@ -505,7 +505,7 @@ def section_eraser(page, report: Report) -> None:
     box = canvas_box(page)
     points = square_wave(box, 0.1, 0.3, 0.6, 0.01)
     draw_mouse(page, points)
-    state = mask_state(page)
+    mask_state(page)  # состояние после мазка читается ниже отдельно
     source_hash_before = page.evaluate(
         """() => {
             const c = window.DSAPP.state.sourceCanvas;

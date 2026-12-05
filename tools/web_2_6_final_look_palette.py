@@ -1052,6 +1052,7 @@ def section_perf(page, report: Report, state: dict, skip_4k: bool = False) -> No
             "Apply, мс": apply_ms,
             "10 циклов, мс": f"{sum(cycles)} (макс {max(cycles)})",
             "heap до, МБ": heap_before,
+            "heap перед 10 циклами, МБ": heap_cycle_before,
             "heap после 9, МБ": heap_after,
             "heap после 10 циклов, МБ": heap_cycle_after,
             "heap после закрытия, МБ": heap_closed,

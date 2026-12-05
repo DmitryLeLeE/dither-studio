@@ -853,7 +853,7 @@ def check_adaptive(browser, report: Report) -> None:
         page.wait_for_timeout(300)
         row = {"viewport": f"{width}×{height}", "overflow": {}, "tap": {}, "layers": {}, "visible": {}}
 
-        def measure(name: str) -> None:
+        def measure(name: str, row=row, app=app) -> None:
             over = app.js(OVERFLOW_JS)
             row["overflow"][name] = over["scrollWidth"] - over["innerWidth"]
             row["layers"][name] = app.js("() => document.querySelectorAll('dialog[open]').length")

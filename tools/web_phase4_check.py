@@ -20,6 +20,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs" / "qa" / "phase4"
@@ -163,6 +164,7 @@ def main() -> int:
                 lambda message: errors.append(f"console: {message.text}") if message.type == "error" else None,
             )
             page.goto(url, wait_until="networkidle")
+            dismiss_start_screen(page)
             page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
             page.wait_for_timeout(1800)
 
@@ -259,6 +261,7 @@ def main() -> int:
             check("пресет: битый пак отклонён с сообщением", "пак" in toast().lower() or "Не удалось" in toast(), toast())
 
             page.reload(wait_until="networkidle")
+            dismiss_start_screen(page)
             page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
             page.wait_for_timeout(1500)
             page.evaluate("() => { window.confirm = () => true; window.prompt = () => 'QA'; }")
@@ -515,6 +518,7 @@ def main() -> int:
             # ================================================= 6. Пачка =====
             def reload_app():
                 page.reload(wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1200)
 

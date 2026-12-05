@@ -27,6 +27,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs" / "qa" / "phase6"
@@ -229,6 +230,7 @@ def main() -> int:
                 page.on("dialog", lambda dialog: dialog.accept())
                 page.add_init_script(INIT_SCRIPT)
                 page.goto(url or f"{base}?lang={lang}", wait_until="load")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => Boolean(window.DSAPP)", timeout=30_000)
                 page.evaluate(WAIT_IDLE)
                 return page, {"net": net, "console": console}

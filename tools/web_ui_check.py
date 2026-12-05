@@ -24,6 +24,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8769
@@ -95,6 +96,7 @@ def check_inspector(page, errors, problems):
 
 def check_gallery(page, problems):
     page.goto(URL.replace('lang=ru', 'lang=ru'), wait_until='networkidle')
+    dismiss_start_screen(page)
     page.wait_for_timeout(2200)
     page.click('#libraryMode [data-mode="presets"]')
     page.wait_for_timeout(3000)
@@ -249,6 +251,7 @@ def main() -> int:
         wide.on('pageerror', lambda error: errors.append(str(error)))
         wide.on('console', lambda message: errors.append(message.text) if message.type == 'error' else None)
         wide.goto(URL, wait_until='networkidle')
+        dismiss_start_screen(wide)
         wide.wait_for_timeout(2600)
         check_inspector(wide, errors, problems)
         check_gallery(wide, problems)
@@ -257,6 +260,7 @@ def main() -> int:
 
         narrow = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3, is_mobile=True, has_touch=True)
         narrow.goto(URL, wait_until='networkidle')
+        dismiss_start_screen(narrow)
         narrow.wait_for_timeout(2200)
         mobile = narrow.evaluate("""() => ({
             mode: window.DSAPP.state.inspectorMode,

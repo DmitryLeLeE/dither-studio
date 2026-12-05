@@ -20,6 +20,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,6 +101,7 @@ def check_layout(browser, width: int, height: int, tag: str, errors: list[str]) 
         else None,
     )
     page.goto(f"http://127.0.0.1:{PORT}/app/?lang=ru", wait_until="networkidle")
+    dismiss_start_screen(page)
     page.wait_for_timeout(1400)
 
     # Два эффекта поверх демо-снимка, чтобы маска влияла на видимый результат.

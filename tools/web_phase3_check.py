@@ -15,6 +15,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs" / "qa" / "phase3"
@@ -86,6 +87,7 @@ def main() -> int:
                 lambda message: errors.append(f"console: {message.text}") if message.type == "error" else None,
             )
             page.goto(url, wait_until="networkidle")
+            dismiss_start_screen(page)
             page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
             page.wait_for_timeout(1800)
 

@@ -26,6 +26,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / "docs" / "qa" / "phase2"
@@ -93,6 +94,7 @@ def main() -> int:
                     else None,
                 )
                 page.goto(url, wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1800)
 
@@ -184,6 +186,7 @@ def main() -> int:
                 shot("06-panel-collapsed.png")
                 check("левая панель сворачивается и отдаёт место холсту", collapsed["class"] and collapsed["side"] == 0, str(collapsed))
                 page.reload(wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(800)
                 persisted = page.evaluate("() => document.querySelector('#shell').classList.contains('side-collapsed')")
@@ -204,6 +207,7 @@ def main() -> int:
                 stored = page.evaluate("() => localStorage.getItem('ds.inspWidth')")
                 check("инспектор меняет ширину ручкой", width_after >= 300, f"{width_after}px, stored={stored}")
                 page.reload(wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(700)
                 width_reload = page.evaluate("() => Math.round(document.querySelector('#cinspector').getBoundingClientRect().width)")
@@ -231,6 +235,7 @@ def main() -> int:
                 page.evaluate("() => { localStorage.removeItem('ds.sideCollapsed'); localStorage.removeItem('ds.inspector'); }")
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.reload(wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1200)
                 shot("07-mobile-canvas.png")

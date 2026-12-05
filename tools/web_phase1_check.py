@@ -25,6 +25,7 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8769
@@ -147,6 +148,7 @@ def main() -> int:
                     else None,
                 )
                 page.goto(url, wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function(
                     "() => !document.querySelector('#exportBtn').disabled", timeout=30_000
                 )

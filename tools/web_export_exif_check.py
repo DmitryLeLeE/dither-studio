@@ -32,6 +32,7 @@ from subprocess import DEVNULL, Popen
 
 from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
+from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8781
@@ -241,6 +242,7 @@ def main() -> int:
                     else None,
                 )
                 page.goto(url, wait_until="networkidle")
+                dismiss_start_screen(page)
                 page.wait_for_function(
                     "() => !document.querySelector('#exportBtn').disabled", timeout=30_000
                 )

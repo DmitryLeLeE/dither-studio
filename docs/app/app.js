@@ -1936,6 +1936,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       state.worker = null;
     }
     stopRenderWorkers();
+    // Остановленный кадр уже не ответит: если очередь пуста, снимаем «занято».
+    // Вызывающие этот путь сразу ставят флаг заново, так что мигания нет.
+    settlePreviewBusy();
   }
 
   function stopRenderWorkers() {
@@ -2374,7 +2377,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       sourceSignature: `src${state.sourceSeq || 0}:${sourceData.width}x${sourceData.height}`
     })
       .then((result) => {
-        if (generation !== state.generation) return;
+        if (generation !== state.generation) {
+          settlePreviewBusy();
+          return;
+        }
         state.result = applyTintTo(result);
         state.zoom = 1;
         draw();
@@ -2384,7 +2390,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         setEngine('Web Worker');
       })
       .catch(() => {
-        if (generation !== state.generation) return;
+        if (generation !== state.generation) {
+          settlePreviewBusy();
+          return;
+        }
         try {
           // Буфер уже передан в worker: полный кадр для фолбэка читаем заново.
           const fresh = sourceContext.getImageData(0, 0, state.sourceWidth, state.sourceHeight);

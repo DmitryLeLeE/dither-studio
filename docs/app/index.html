@@ -9,7 +9,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dither Studio Web — дизеринг, печать и глитч в браузере</title>
-  <meta name="description" content="Браузерная версия Dither Studio 2.5.0: 49 эффектов, печатная графика, инструменты кадра, слои и маски, проекты .dstudio, 16-битный PNG/TIFF, ICC и DPI, пакетная обработка. Работает локально, без сервера.">
+  <meta name="description" content="Браузерная версия Dither Studio 2.5.0: 49 эффектов, печатная графика, инструменты кадра, слои и маски, проекты .dstudio, 16-битный контейнер PNG/TIFF, профиль sRGB и DPI, пакетная обработка. Работает локально, без сервера.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/app/">
   <meta property="og:title" content="Dither Studio Web">
@@ -162,7 +162,9 @@
         <section class="page page-library" data-page="library" aria-label="Библиотека эффектов и пресетов">
           <div class="page-head">
             <h1>Библиотека</h1>
-            <span class="page-meta" id="effectCount">35</span>
+            <!-- Число подставляет app.js из реестра (A.effectIds / PRESETS).
+                 До инициализации — нейтральное состояние, а не устаревшее число. -->
+            <span class="page-meta" id="effectCount" aria-live="polite">—</span>
           </div>
           <div class="page-body">
             <div class="seg seg-lg" id="libraryMode" role="tablist" aria-label="Что показывать">

@@ -103,6 +103,30 @@ def main() -> int:
             assert (width, height) == (1200, 800), (width, height)
             print(f"initial canvas: {width}x{height}")
 
+            # Счётчик библиотеки: общее число берётся из реестра, а поиск и
+            # фильтр показывают «N из M»; список и счётчик не расходятся.
+            registry = int(page.evaluate("() => window.DSA.effectIds.length"))
+
+            def counter_state() -> tuple[int, int, int]:
+                return (
+                    int(page.get_attribute("#effectCount", "data-total")),
+                    int(page.get_attribute("#effectCount", "data-visible")),
+                    page.eval_on_selector_all(".library-item", "els => els.length"),
+                )
+
+            assert counter_state() == (registry, registry, registry), counter_state()
+            page.fill("#searchInput", "zzzzzz")
+            page.wait_for_timeout(300)
+            assert counter_state() == (registry, 0, 0), counter_state()
+            page.fill("#searchInput", "pixel")
+            page.wait_for_timeout(300)
+            total, visible, items = counter_state()
+            assert total == registry and 0 < visible == items < registry, counter_state()
+            page.fill("#searchInput", "")
+            page.wait_for_timeout(300)
+            assert counter_state() == (registry, registry, registry), counter_state()
+            print(f"library counter: {registry} effects, search/filter counts OK")
+
             initial_steps = int(
                 page.eval_on_selector(
                     "#pipelineCount",
@@ -186,6 +210,8 @@ def main() -> int:
             mobile.wait_for_timeout(1_500)
             mobile.click('#tabbar [data-tab="library"]')
             mobile.wait_for_timeout(400)
+            assert int(mobile.get_attribute("#effectCount", "data-total")) == registry
+            assert int(mobile.get_attribute("#effectCount", "data-visible")) == registry
             assert mobile.get_attribute("#inspector", "data-open") == "1"
             box = mobile.eval_on_selector(
                 "#inspector",

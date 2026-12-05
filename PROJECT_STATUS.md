@@ -1,20 +1,23 @@
-# PROJECT STATUS — Dither Studio 2.0.0
+# PROJECT STATUS — Dither Studio (Web 2.5.0, Windows 1.1.0)
 
-Обновлено: 03.12.2026. Это честный срез: **Implemented** подтверждён тестом или
+Обновлено: 05.12.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
-**Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой.
+**Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой. Веб и Windows
+релизятся независимо: 2.5.0 — версия веб-приложения, у настольной сборки свой
+цикл (опубликованные файлы 1.1.0, пакет `ditherstudio` 2.0.0).
 
 ## Сводка
 
 | Показатель | Значение |
 |---|---|
-| Версия | **2.0.0** — релиз [v2.0.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v2.0.0); веб-версия объявлена готовой, настольная сборка — 1.1.0 |
-| Эффектов | 32 (desktop), **35 (web)** |
-| Встроенных палитр | 13 + адаптивная + своя (обе версии) |
-| Встроенных пресетов | 20 (desktop), **32 (web)** |
-| Автотестов Python | **729 passed** локально 03.12.2026 (Windows 10, Python 3.11.9, полный прогон); в CI 1.1 было 640 passed на своём коммите |
-| Время полного pytest | 559,53 с — локальный прогон 03.12.2026; 117,96 с — CI 1.1 |
-| Node-тесты веб-версии | 26 наборов, `node --test` → **65 pass, 0 fail** |
+| Версия Web | **2.5.0** (`docs/app/pro.js`); тег `v2.5.0` есть, GitHub Release готовится |
+| Версия Desktop | **1.1.0** — опубликованные ZIP/установщик; пакет `ditherstudio` — **2.0.0** |
+| Эффектов | 32 (desktop), **49 (web)** в 8 категориях |
+| Встроенных палитр | 13 (desktop), **28 (web)** + адаптивная + своя |
+| Встроенных пресетов | 20 (desktop), **53 (web)** |
+| Автотестов Python | **729 passed** локально 05.12.2026 (Windows 10, Python 3.11.9, полный прогон); в CI 1.1 было 640 passed на своём коммите |
+| Время полного pytest | 661,78 с — локальный прогон 05.12.2026; 559,53 с — прогон 03.12.2026; 117,96 с — CI 1.1 |
+| Node-тесты веб-версии | 29 наборов, `node --test` → **68 pass, 0 fail** |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -23,8 +26,9 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit/ICC/DPI, RU/EN, мобильные sheet-панели, Web Worker |
-| Приёмка веб-версии | `tools/web_phase6_check.py` — **83/83**, включая реальный деплой GitHub Pages |
+| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker |
+| Приёмка веб-версии 2.5.0 | `tools/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
+| Приёмка веб-версии (фаза 6, история) | `tools/web_phase6_check.py` — **83/83** на 2.0.0 |
 | Скорость веб-версии | 900×600, 3 шага: превью 272 мс, повтор из кэша 20 мс, правка 144 мс, полный рендер 284 мс |
 | GPU | не требуется и не используется |
 
@@ -47,7 +51,7 @@
 | Общая маска холста | Implemented | `core/pipeline.py` (`composite_global_mask`), `gui/mask_editor.py`, `gui/mask_page.py`, `docs/app/app.js` (`state.global`) | `tests/test_canvas_mask.py`, `tests/test_gui.py`, `tests/web/layers.test.cjs`, `tools/web_mask_check.py` | Обе версии; ключ `global_mask` в `.dstudio` |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
-| 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 35 (32 общих, 3 только в вебе), паритет параметров |
+| 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 49 (32 общих, 17 только в вебе), паритет параметров |
 | Встроенные палитры + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |
@@ -55,7 +59,7 @@
 | Живое превью эффекта в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js` (`renderOn`), `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (+2), браузерная проверка | Превью на уменьшенной копии (220 px) с параметрами по умолчанию; на тач-устройствах hover не работает |
 | Несколько масок (web) | Implemented (web) | `docs/app/masklib.js`, `docs/app/app.js` (`renderMaskLibrary`, `assignMaskToStep`, `syncMasksFromStep`) | `tests/web/masklib.test.cjs` (31), браузерная проверка (2 маски, назначение, распространение правки, удаление) | Имена, формы и привязки масок сохраняются в `.dstudio` (`masks`, `mask_bindings`); старые проекты поднимаются миграцией из `step.mask` |
 | Инспектор справа и верхняя панель (web) | Implemented (web) | `docs/app/app.js` (`syncInspector`, `syncPanel`), `docs/app/app.css` | `tools/web_ui_check.py` (в CI) | Только от 1360 px; «Тон» в левой колонке, остальное в меню «⋯» |
-| Галерея пресетов на своём кадре (web) | Implemented (web) | `docs/app/preset-gallery.js`, `docs/app/app.js` | `tests/web/preset-gallery.test.cjs` (14), браузерная проверка (32 плитки) | Миниатюры считаются в главном потоке; постоянного инспектора справа пока нет |
+| Галерея пресетов на своём кадре (web) | Implemented (web) | `docs/app/preset-gallery.js`, `docs/app/app.js` | `tests/web/preset-gallery.test.cjs` (14), браузерная проверка (53 плитки) | Миниатюры считаются в главном потоке; постоянного инспектора справа пока нет |
 | Параметры в списке слоёв (web) | Implemented (web) | `docs/app/app.js` (`buildInlineParams`) | браузерная проверка (раскрытие, маска, слайдер) | Точная настройка формы маски остаётся на странице «Параметры» |
 | Гистограмма и «Уровни» (web) | Implemented (web) | `docs/app/histogram.js`, `docs/app/app.js` | `tests/web/histogram.test.cjs` (17), браузерная проверка | Нет кривых (только уровни); гистограмма считается по превью результата, а не по полному кадру |
 | Сквозной QA-прогон интерфейса (web) | Implemented (web) | `tools/web_qa_sweep.py` | `docs/qa/QA_SCREENS.md`, `docs/qa/qa-screens.json`, скриншоты | Проверяются 4 экрана и 3 диалога; спарклайны/фокус-режим и справка в прогон пока не входят |
@@ -64,12 +68,12 @@
 | Разделение на каналы CMYK/RGB (web) | Implemented (web) | `docs/app/separations.js`, `docs/app/pro.js` | `tests/web/separations.test.cjs` (13), браузерная проверка (ZIP, 4 PNG + отчёт) | Без ICC-профиля и без цветопробы; формы всегда 8 бит PNG; desktop этой функции пока не имеет |
 | Починка повреждённых проектов (web) | Implemented (web) | `docs/app/project-repair.js`, `docs/app/pro.js` | `tests/web/project-repair.test.cjs` (17), браузерная проверка | Чинится только JSON; zip-архивы `.dstudio` не восстанавливаются |
 | Кэш префиксов pipeline (web) | Implemented (web) | `docs/app/cache.js`, `docs/app/worker.js`, `docs/app/app.js` | `tests/web/cache.test.cjs` (10), `tools/web_cache_check.py` | Кэш в памяти вкладки; полный рендер и экспорт кэш не используют |
-| Паки пресетов: экспорт/импорт .json (web) | Implemented (web) | `docs/app/packs.js`, `docs/app/pro.js` | `tests/web/packs.test.cjs` (9), браузерная проверка | Только свои пресеты (32 встроенных не выгружаются); категорий и тегов у пресетов пока нет |
+| Паки пресетов: экспорт/импорт .json (web) | Implemented (web) | `docs/app/packs.js`, `docs/app/pro.js` | `tests/web/packs.test.cjs` (9), браузерная проверка | Только свои пресеты (53 встроенных не выгружаются); категорий и тегов у пресетов пока нет |
 | Экспорт палитры в .gpl (web) | Implemented (web) | `docs/app/palettes.js` (`toGpl`), `docs/app/app.js` | `tests/web/palettes.test.cjs` (+1), браузерная проверка | ASE не поддерживается; имя файла берётся из названия палитры |
 | Сравнение: разница и мигание (web) | Implemented (web) | `docs/app/compare.js`, `docs/app/app.js` | `tests/web/compare.test.cjs` (8), браузерная проверка | Усиление разницы фиксировано ×3 (в интерфейсе не регулируется); мигание — 600 мс |
 | Свои палитры по именам (web) | Implemented (web) | `docs/app/palettes.js` (`upsertPalette`, `matchPalette`), `docs/app/app.js` | `tests/web/palettes.test.cjs` (+2), браузерная проверка (сохранение, выбор, удаление, перезагрузка) | Экспорта своих палитр в файл (GPL) пока нет; список хранится в localStorage |
 | Палитры: извлечение из изображения и импорт GPL (web) | Implemented (web) | `docs/app/palettes.js`, `docs/app/app.js` | `tests/web/palettes.test.cjs` (11), браузерная проверка | ASE и сохранение своих палитр в список пока не сделаны; извлекается фиксировано 8 цветов |
-| Миниатюры эффектов в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js`, `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (7), браузерная проверка (32/32) | Кэш только в памяти страницы; IndexedDB не подключён |
+| Миниатюры эффектов в веб-библиотеке | Implemented (web) | `docs/app/thumbs.js`, `docs/app/app.js`, `docs/app/app.css` | `tests/web/thumbs.test.cjs` (7), браузерная проверка (49/49) | Кэш только в памяти страницы; IndexedDB не подключён |
 | Эффект «Печать символами» (`pattern.chars`), категория «Узор» | Implemented (web) | `docs/app/algorithms.js`, `docs/app/app.js` | `tests/web/chars.test.cjs` (10), браузерная проверка | Только веб; ячейка задаётся в пикселях, глифы 5×7 читаются при 100 % масштабе |
 | Эффект «Штриховка» (`pattern.crosshatch`) и категория «Узор» | Implemented (web) | `docs/app/algorithms.js`, `docs/app/app.js`, `docs/app/app.css` | `tests/web/pattern.test.cjs` (11), `parity.test.cjs`, браузерная проверка | Только веб: в Windows-сборке эффекта нет (метка «веб», предупреждение при сохранении проекта) |
 | Темы и контраст | Implemented | `gui/theme.py` | `test_theme.py` (все пары) | Контраст считается для токенов, не для произвольных inline-цветов |
@@ -96,7 +100,24 @@
 
 ## Что проверено в этот раз
 
-### Веб-версия, фазы 4–6 (03.12.2026)
+### Веб-версия 2.5.0 (04–05.12.2026)
+
+1. `tools/web_2_5_gate.py` → **105 проверок, 0 провалов**: 14 новых эффектов в
+   рабочем процессе, инструменты кадра (обрезка, поворот, отражение, размер,
+   перспектива), сохранение трансформации в `.dstudio`, кривые и карта градиента,
+   сравнение превью и полного рендера, Timeline/WebM, изоляция двух проектов,
+   все форматы экспорта, горячие клавиши, адаптивность, живой GitHub Pages.
+   Отчёт — `docs/project/RELEASE_2_5_FINAL_GATE_REPORT.md`.
+2. `node --test "tests/web/*.test.cjs"` → **68/68 pass**;
+   `pytest tests` → **729 passed** (661,78 с); `docs_facts --check`,
+   `gen_effects_doc --check`, `check_doc_counts.py` — без расхождений.
+3. Счётчик библиотеки 2.5.1: значение берётся из реестра (`A.effectIds`,
+   `allPresets()`), поиск и фильтр показывают «N из M», fallback в разметке
+   нейтральный. Проверки: `tests/web/effect-counter.test.cjs` и `web_smoke.py`.
+4. Визуальный QA 2.5.0: скриншоты `docs/qa/release_2_5_final/`, отчёты —
+   `docs/project/RELEASE_2_5_FINAL_REPORT.md` и `RELEASE_2_5_FINAL_GATE_REPORT.md`.
+
+### Веб-версия, фазы 4–6 (03.12.2026, история)
 
 1. `tools/web_phase6_check.py` → **83 ok, 0 FAIL, 0 skip**: 19 сценариев задания
    одним путём (первый запуск, загрузка, библиотека, эффекты, параметры,
@@ -144,7 +165,8 @@
 12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
     codec 20, project 9, parity pass, tint 6. Browser smoke: 49 эффектов,
     экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 35
-    эффектов рендерятся без ошибок; desktop-проект открывается в web, web-проект
+    эффектов (на момент 2.0.0; в 2.5.0 — 49, проверено воротами) рендерятся
+    без ошибок; desktop-проект открывается в web, web-проект
     открывается Python `Project.load`; PNG 16-bit/TIFF/BMP/JPEG/WebP проверены
     Pillow (ICC 588 Б, DPI 150–300); автосейв/восстановление, избранное и свои
     пресеты переживают перезагрузку.
@@ -170,14 +192,21 @@
    перезапуска, web переключается на лету.
 9. **CI** после фазы 6: прогон `47120171227` на коммите `642f767` — success
    (desktop 640 passed, Node 22, ruff, version, Chromium smoke + фазы 1–6).
-   Предыдущие прогоны (`46262058565`, `de8d26c`) — desktop 1.1.0.
-10. **Веб-версия: числа печатаются с точкой** (`317.5×211.7 мм`), а не с
+   Предыдущие прогоны (`46262058565`, `de8d26c`) — desktop 1.1.0. В 2.5.1
+   список Node-тестов заменён маской `tests/web/*.test.cjs` (раньше 2 файла
+   выпадали), а Actions подняты на Node.js 24; живой прогон будет после push.
+10. **GitHub About и Release 2.5.0 — ручные действия**: описание репозитория
+    всё ещё называет устаревшее число эффектов, релиза `v2.5.0` нет (тег есть).
+    Требует подтверждения владельца, см.
+    `docs/project/RELEASE_2_5_1_MAINTENANCE_REPORT.md`.
+11. **Веб-версия: числа печатаются с точкой** (`317.5×211.7 мм`), а не с
     запятой; локализация чисел не сделана. Единицы измерения переводятся.
-11. **Живое превью в библиотеке — по наведению**: на тач-устройствах его нет,
+12. **Живое превью в библиотеке — по наведению**: на тач-устройствах его нет,
     карточку нужно нажать, чтобы добавить шаг.
-12. **Визуальная проверка без эталонов**: сценарии в Chromium плюс просмотр
-    скриншотов `docs/qa/phase6/`; пиксельного сравнения с базой в CI нет.
-    Экранные дикторы вручную (NVDA/VoiceOver) в этой сессии не прогонялись.
+13. **Визуальная проверка без эталонов**: сценарии в Chromium плюс просмотр
+    скриншотов `docs/qa/phase6/` и `docs/qa/release_2_5_final/`; пиксельного
+    сравнения с базой в CI нет. Экранные дикторы вручную (NVDA/VoiceOver) в этой
+    сессии не прогонялись.
 
 ## Что не делалось и почему
 

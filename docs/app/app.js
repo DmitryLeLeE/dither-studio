@@ -3515,6 +3515,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     thumbQueue = setTimeout(step, 0);
   }
 
+  /* Счётчик библиотеки — только из реестров, без чисел в разметке и в коде.
+   * total   — записей в реестре текущего режима (эффекты или пресеты);
+   * visible — сколько из них прошло поиск и фильтр, null — показать всё.
+   * «N из M» отделяет результат фильтра от общего числа: иначе поиск без
+   * совпадений показывал «49» рядом с пустым списком. */
+  function updateLibraryCounter(visible) {
+    const counter = $('#effectCount');
+    if (!counter) return;
+    const presets = state.libraryMode === 'presets';
+    const total = presets ? Object.keys(allPresets()).length : A.effectIds.length;
+    const shown = visible == null ? total : Math.max(0, Math.min(visible, total));
+    counter.textContent = shown === total ? String(total) : `${shown} из ${total}`;
+    counter.dataset.total = String(total);
+    counter.dataset.visible = String(shown);
+    counter.title = presets ? `Пресетов в реестре: ${total}` : `Эффектов в реестре: ${total}`;
+    if (window.DS_I18N && typeof window.DS_I18N.text === 'function') {
+      counter.title = window.DS_I18N.text(counter.title);
+    }
+  }
+
   function renderLibrary(filter) {
     if (filter != null) state.libraryQuery = String(filter);
     const query = String(state.libraryQuery || '').toLowerCase().trim();
@@ -3620,8 +3640,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       list.appendChild(hint);
     }
     fillLibraryThumbs();
-    const counter = $('#effectCount');
-    if (counter) counter.textContent = String(A.effectIds.length);
+    updateLibraryCounter(count);
     $$('#libraryFilters [data-filter]').forEach((button) => {
       button.setAttribute('aria-pressed', String(button.dataset.filter === state.libraryFilter));
     });
@@ -5043,7 +5062,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   function renderPresetGallery() {
     const grid = $('#presetGrid');
-    if (!grid || !window.DSA_GALLERY) return;
+    if (!grid || !window.DSA_GALLERY) {
+      updateLibraryCounter(null);
+      return;
+    }
     const categoriesHost = $('#presetCategories');
     const source = gallerySource();
     const combined = allPresets();
@@ -5057,6 +5079,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       })
       : [];
     renderPresetCategories(categoriesHost, combined, favorites);
+    updateLibraryCounter(items.length);
     if (categoriesHost) {
       categoriesHost.querySelectorAll('[data-category]').forEach((chip) => {
         chip.setAttribute('aria-pressed', String(chip.dataset.category === (state.presetCategory || 'all')));
@@ -5166,9 +5189,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (next === 'presets') search.value = state.presetQuery || '';
       else search.value = state.libraryQuery || '';
     }
-    const counter = $('#effectCount');
-    if (counter) counter.textContent = String(next === 'presets' ? Object.keys(allPresets()).length : A.effectIds.length);
+    // Список эффектов перерисовывается тем же фильтром, что стоит в поиске:
+    // счётчик и содержимое не расходятся после возврата из пресетов.
     if (next === 'presets') renderPresetGallery();
+    else renderLibrary();
   }
 
   function renderPresets() {

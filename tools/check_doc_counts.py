@@ -11,8 +11,8 @@ Sources of truth:
   from ``const PRESETS`` in ``docs/app/app.js``
 
 Preset counts are allowed to be either the desktop number or the web number:
-the docs legitimately say "20 presets" about the Windows build and "32 presets"
-about the browser build.  Effect counts are the same story (32 desktop, 35 web).
+the docs legitimately say "20 presets" about the Windows build and "53 presets"
+about the browser build.  Effect counts are the same story (32 desktop, 49 web).
 
 Only the files listed in ``CHECKED_FILES`` are scanned: README, the user guide,
 the landing pages and the live web documents.  Historical documents (CHANGELOG,

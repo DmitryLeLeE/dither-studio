@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check version.py, pyproject.toml and CHANGELOG.md
         run: python tools/check_version.py
@@ -27,10 +27,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -49,10 +49,10 @@ jobs:
       NUMBA_CACHE_DIR: '${{ github.workspace }}\numba-cache'
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
           cache: pip
@@ -76,42 +76,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
 
       - name: Run Node tests
-        run: >-
-          node --test
-          tests/web/algorithms.test.cjs
-          tests/web/tint.test.cjs
-          tests/web/layers.test.cjs
-          tests/web/codec.test.cjs
-          tests/web/project.test.cjs
-          tests/web/parity.test.cjs
-          tests/web/pattern.test.cjs
-          tests/web/thumbs.test.cjs
-          tests/web/vector.test.cjs
-          tests/web/chars.test.cjs
-          tests/web/palettes.test.cjs
-          tests/web/compare.test.cjs
-          tests/web/packs.test.cjs
-          tests/web/cache.test.cjs
-          tests/web/project-repair.test.cjs
-          tests/web/separations.test.cjs
-          tests/web/pdf.test.cjs
-          tests/web/effects-doc.test.cjs
-          tests/web/docs-facts.test.cjs
-          tests/web/histogram.test.cjs
-          tests/web/preset-gallery.test.cjs
-          tests/web/masklib.test.cjs
-          tests/web/presets-model.test.cjs
-          tests/web/export-plan.test.cjs
-          tests/web/batch-model.test.cjs
-          tests/web/release-links.test.cjs
+        # Маска, а не список: новый тест обязан попасть в CI без правки workflow.
+        run: node --test "tests/web/*.test.cjs"
 
       - name: Check public download links (offline)
         run: node tools/check_release_links.cjs
@@ -127,10 +101,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 

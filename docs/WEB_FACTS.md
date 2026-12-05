@@ -19,7 +19,7 @@
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
 | Модулей в `docs/app/index.html` | 28 | теги `<script src>` |
-| Файлов веб-тестов | 28 | `tests/web/*.test.cjs` |
+| Файлов веб-тестов | 29 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
@@ -150,6 +150,7 @@
 | `codec.test.cjs` | 20 | 144 | Node tests for the browser image codec in docs/app/codec.js. |
 | `compare.test.cjs` | 8 | 31 | Сравнение «до/после»: разница по каналам и статистика. |
 | `docs-facts.test.cjs` | 14 | 31 | Факты о веб-версии не должны расходиться с кодом и документацией. |
+| `effect-counter.test.cjs` | 8 | 21 | Счётчик библиотеки обязан идти от реестров, а не от числа в разметке. |
 | `effects-2_5.test.cjs` | 36 | 165 | Dither Studio Web 2.5 — эффекты «Печать», палитры, gradient/brush-маски. |
 | `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |
 | `export-plan.test.cjs` | 10 | 60 | План экспорта: матрица «формат × параметр», оценка размера, физический размер, предупреждения и SVG-пределы. |

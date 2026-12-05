@@ -1,0 +1,1211 @@
+{
+  "rows": [
+    {
+      "section": "boot",
+      "check": "модули 2.6 зарегистрированы",
+      "level": "PASS",
+      "detail": "start-screen, command-palette, look-lab, palette-lab, mask-studio, snapshots, showcase"
+    },
+    {
+      "section": "boot",
+      "check": "стартовый экран закрыт",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "boot",
+      "check": "DSAPP.setSource доступен",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "variants",
+      "check": "light: девять вариантов посчитаны",
+      "level": "PASS",
+      "detail": "карточек 9, готово за 210 мс"
+    },
+    {
+      "section": "variants",
+      "check": "light: у каждого canvas.width > 2",
+      "level": "PASS",
+      "detail": "стороны: [460]"
+    },
+    {
+      "section": "variants",
+      "check": "light: ≥8 уникальных хэшей",
+      "level": "PASS",
+      "detail": "уникальных 9 из 9"
+    },
+    {
+      "section": "variants",
+      "check": "light: ни один вариант не чёрный/белый",
+      "level": "PASS",
+      "detail": "mean 10..245, контраст > 0.012 у всех"
+    },
+    {
+      "section": "variants",
+      "check": "light: шаги и мета заполнены",
+      "level": "PASS",
+      "detail": "Тон · Ч/б · Blue-noise · Уровни · 4 шага · 60 мс"
+    },
+    {
+      "section": "variants",
+      "check": "dark: девять вариантов посчитаны",
+      "level": "PASS",
+      "detail": "карточек 9, готово за 1857 мс"
+    },
+    {
+      "section": "variants",
+      "check": "dark: у каждого canvas.width > 2",
+      "level": "PASS",
+      "detail": "стороны: [460]"
+    },
+    {
+      "section": "variants",
+      "check": "dark: ≥8 уникальных хэшей",
+      "level": "PASS",
+      "detail": "уникальных 9 из 9"
+    },
+    {
+      "section": "variants",
+      "check": "dark: ни один вариант не чёрный/белый",
+      "level": "PASS",
+      "detail": "mean 10..245, контраст > 0.012 у всех"
+    },
+    {
+      "section": "variants",
+      "check": "dark: шаги и мета заполнены",
+      "level": "PASS",
+      "detail": "Тон · Ч/б · Гравировка · Фактура бумаги · 4 шага · 128 мс"
+    },
+    {
+      "section": "variants",
+      "check": "contrast: девять вариантов посчитаны",
+      "level": "PASS",
+      "detail": "карточек 9, готово за 389 мс"
+    },
+    {
+      "section": "variants",
+      "check": "contrast: у каждого canvas.width > 2",
+      "level": "PASS",
+      "detail": "стороны: [460]"
+    },
+    {
+      "section": "variants",
+      "check": "contrast: ≥8 уникальных хэшей",
+      "level": "PASS",
+      "detail": "уникальных 9 из 9"
+    },
+    {
+      "section": "variants",
+      "check": "contrast: ни один вариант не чёрный/белый",
+      "level": "PASS",
+      "detail": "mean 10..245, контраст > 0.012 у всех"
+    },
+    {
+      "section": "variants",
+      "check": "contrast: шаги и мета заполнены",
+      "level": "PASS",
+      "detail": "Тон · Ч/б · AM-растр · Штриховка · 4 шага · 117 мс"
+    },
+    {
+      "section": "variants",
+      "check": "«До/После» показывает оригинал и возвращает вариант",
+      "level": "PASS",
+      "detail": "3371811884 → 3230069960 → 3371811884"
+    },
+    {
+      "section": "variants",
+      "check": "«Детали» показывает шаги варианта",
+      "level": "PASS",
+      "detail": "{\"steps\": 4, \"text\": \"Seed 3787882111 · 4 шагов · 76 мс\"}"
+    },
+    {
+      "section": "seed",
+      "check": "тот же seed → те же девять хэшей",
+      "level": "PASS",
+      "detail": "['13776476', '2722311213', '3067576314'] vs ['13776476', '2722311213', '3067576314']"
+    },
+    {
+      "section": "seed",
+      "check": "другой seed → другой набор",
+      "level": "PASS",
+      "detail": "изменилось слотов: 9 из 9"
+    },
+    {
+      "section": "seed",
+      "check": "Lock держит обе карточки при Regenerate",
+      "level": "PASS",
+      "detail": "слот 0: 3332486454 → 3332486454, слот 3: 2611902117 → 2611902117"
+    },
+    {
+      "section": "seed",
+      "check": "Regenerate меняет свободные карточки",
+      "level": "PASS",
+      "detail": "изменилось 7 из 7 свободных"
+    },
+    {
+      "section": "seed",
+      "check": "Regenerate обновляет поле Seed",
+      "level": "PASS",
+      "detail": "Seed в поле: 2045859670"
+    },
+    {
+      "section": "seed",
+      "check": "Refresh одной карточки меняет только её",
+      "level": "PASS",
+      "detail": "изменились слоты: [6] за 135 мс"
+    },
+    {
+      "section": "seed",
+      "check": "seed воспроизводится после перезагрузки страницы",
+      "level": "PASS",
+      "detail": "совпало 9 из 9"
+    },
+    {
+      "section": "remix",
+      "check": "Remix не даёт NaN/Infinity/undefined и держит min/max",
+      "level": "PASS",
+      "detail": "4 числовых параметров проверено"
+    },
+    {
+      "section": "remix",
+      "check": "все эффекты Remix есть в реестре",
+      "level": "PASS",
+      "detail": "эффекты: color.tone, color.grayscale, halftone.am, pattern.crosshatch, dither.blue_noise, color.levels"
+    },
+    {
+      "section": "remix",
+      "check": "числовые параметры интерполированы между родителями",
+      "level": "PASS",
+      "detail": "проверено 4, вне диапазона 0"
+    },
+    {
+      "section": "remix",
+      "check": "choice/color не «полусмешаны»",
+      "level": "PASS",
+      "detail": "проверено 1, чужих значений 0"
+    },
+    {
+      "section": "remix",
+      "check": "повторный Remix стабилен (нет случайных NaN)",
+      "level": "PASS",
+      "detail": "шагов 6, mix 0.5"
+    },
+    {
+      "section": "remix",
+      "check": "Remix разных наборов эффектов валиден",
+      "level": "PASS",
+      "detail": "A: ['color.tone', 'color.grayscale', 'print.engraving', 'print.paper'] + B: ['color.tone', 'color.palette', 'dither.error_diffusion', 'retro.crt'] → ['color.tone', 'color.grayscale', 'print.engraving', 'print.paper', 'color.palette', 'dither.error_diffusion', 'retro.crt']"
+    },
+    {
+      "section": "remix",
+      "check": "UI Remix заменяет выделенную карточку",
+      "level": "PASS",
+      "detail": "3417758475 → 1502622101, заголовок «Remix 3», чекбоксов 9"
+    },
+    {
+      "section": "remix",
+      "check": "карточка Remix отрисована и не пустая",
+      "level": "PASS",
+      "detail": "mean 126.76, контраст 0.9961"
+    },
+    {
+      "section": "apply",
+      "check": "Apply при пустом стеке проходит без вопроса",
+      "level": "PASS",
+      "detail": "шагов 4, confirm 0"
+    },
+    {
+      "section": "apply",
+      "check": "после Apply область Look Lab закрыта",
+      "level": "PASS",
+      "detail": "открытых look-lab: 0"
+    },
+    {
+      "section": "apply",
+      "check": "при непустом стеке спрошено подтверждение",
+      "level": "PASS",
+      "detail": "[{\"type\": \"confirm\", \"message\": \"Применить вариант «Newsprint B»? Текущий стек будет заменён, отмена — кнопкой"
+    },
+    {
+      "section": "apply",
+      "check": "Apply заменил стек вариантом",
+      "level": "PASS",
+      "detail": "1 → 4 шагов: color.tone, color.grayscale, halftone.am, pattern.crosshatch"
+    },
+    {
+      "section": "apply",
+      "check": "Ctrl+Z отменяет Apply",
+      "level": "PASS",
+      "detail": "['color.tone']"
+    },
+    {
+      "section": "apply",
+      "check": "Ctrl+Shift+Z повторяет Apply",
+      "level": "PASS",
+      "detail": "['color.tone', 'color.grayscale', 'halftone.am', 'pattern.crosshatch']"
+    },
+    {
+      "section": "apply",
+      "check": "проект .dstudio сохранён",
+      "level": "PASS",
+      "detail": "460431"
+    },
+    {
+      "section": "apply",
+      "check": "после F5 проект возвращает тот же pipeline (эффекты и параметры)",
+      "level": "PASS",
+      "detail": "шагов 4, эффекты ['color.tone', 'color.grayscale', 'halftone.am', 'pattern.crosshatch']"
+    },
+    {
+      "section": "sheet",
+      "check": "Contact Sheet скачивается как PNG",
+      "level": "PASS",
+      "detail": "look-sheet.png"
+    },
+    {
+      "section": "sheet",
+      "check": "размер PNG совпадает с планом",
+      "level": "PASS",
+      "detail": "1048×970 при плане 1048×970, режим RGBA"
+    },
+    {
+      "section": "sheet",
+      "check": "в листе девять ячеек и все заполнены",
+      "level": "PASS",
+      "detail": "ячеек 9, пустых [], доля краски [0.801, 0.819, 0.82, 0.801, 0.764, 0.82, 0.807, 0.779, 0.686]"
+    },
+    {
+      "section": "sheet",
+      "check": "в области заголовка есть пиксели текста",
+      "level": "PASS",
+      "detail": "тёмных пикселей по ячейкам: [561, 706, 533, 605, 579, 572, 580, 508, 571]"
+    },
+    {
+      "section": "sheet",
+      "check": "шрифт листа знает кириллицу",
+      "level": "PASS",
+      "detail": "ширина «Палитра Дизеринг» 131 px, «Palette Dithering» 115 px, fonts.check=True"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: закрытие во время генерации не оставляет мусора",
+      "level": "PASS",
+      "detail": "{\"grids\": 0, \"canvases\": 0}"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: закрытие во время генерации без ошибок",
+      "level": "PASS",
+      "detail": "новых ошибок 0"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: устаревшие результаты не перезаписали новые",
+      "level": "PASS",
+      "detail": "seed в поле 222, совпало 9 из 9"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: первый Explore укладывается в бюджет",
+      "level": "PASS",
+      "detail": "1285 мс"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: задержка UI при генерации ≤ 400 мс",
+      "level": "PASS",
+      "detail": "максимальная пауза setTimeout(0) 233 мс (9 вариантов за 1285 мс)"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: 10 циклов Explore без деградации",
+      "level": "PASS",
+      "detail": "циклы [1159, 885, 1088, 1015, 770, 942, 974, 815, 928, 807]"
+    },
+    {
+      "section": "perf",
+      "check": "512×512: heap после закрытия не растёт бесконечно",
+      "level": "PASS",
+      "detail": "5.4 МБ → 5.6 МБ (пик 5.6 МБ)"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: закрытие во время генерации не оставляет мусора",
+      "level": "PASS",
+      "detail": "{\"grids\": 0, \"canvases\": 0}"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: закрытие во время генерации без ошибок",
+      "level": "PASS",
+      "detail": "новых ошибок 0"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: устаревшие результаты не перезаписали новые",
+      "level": "PASS",
+      "detail": "seed в поле 222, совпало 9 из 9"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: первый Explore укладывается в бюджет",
+      "level": "PASS",
+      "detail": "779 мс"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: задержка UI при генерации ≤ 400 мс",
+      "level": "PASS",
+      "detail": "максимальная пауза setTimeout(0) 157 мс (9 вариантов за 779 мс)"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: 10 циклов Explore без деградации",
+      "level": "PASS",
+      "detail": "циклы [702, 515, 477, 549, 437, 484, 455, 465, 481, 492]"
+    },
+    {
+      "section": "perf",
+      "check": "1920×1080: heap после закрытия не растёт бесконечно",
+      "level": "PASS",
+      "detail": "5.6 МБ → 5.7 МБ (пик 5.7 МБ)"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: закрытие во время генерации не оставляет мусора",
+      "level": "PASS",
+      "detail": "{\"grids\": 0, \"canvases\": 0}"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: закрытие во время генерации без ошибок",
+      "level": "PASS",
+      "detail": "новых ошибок 0"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: устаревшие результаты не перезаписали новые",
+      "level": "PASS",
+      "detail": "seed в поле 222, совпало 9 из 9"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: первый Explore укладывается в бюджет",
+      "level": "PASS",
+      "detail": "923 мс"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: задержка UI при генерации ≤ 400 мс",
+      "level": "PASS",
+      "detail": "максимальная пауза setTimeout(0) 189 мс (9 вариантов за 923 мс)"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: 10 циклов Explore без деградации",
+      "level": "PASS",
+      "detail": "циклы [684, 548, 477, 574, 450, 486, 462, 455, 478, 556]"
+    },
+    {
+      "section": "perf",
+      "check": "3840×2160: heap после закрытия не растёт бесконечно",
+      "level": "PASS",
+      "detail": "5.7 МБ → 5.7 МБ (пик 5.7 МБ)"
+    },
+    {
+      "section": "palette",
+      "check": "палитра без NaN и битых hex",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "palette",
+      "check": "в палитре нет дублей",
+      "level": "PASS",
+      "detail": "проверено 56 наборов"
+    },
+    {
+      "section": "palette",
+      "check": "цветов не больше запрошенного",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "palette",
+      "check": "повторный запуск даёт ту же палитру",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "section": "palette",
+      "check": "на градиенте и сером цветов ровно сколько просили",
+      "level": "PASS",
+      "detail": "2…64 цвета"
+    },
+    {
+      "section": "palette",
+      "check": "alpha=0 не влияет на палитру",
+      "level": "PASS",
+      "detail": "прозрачная половина кадра белая — белого в палитре нет"
+    },
+    {
+      "section": "palette",
+      "check": "очень тёмный кадр даёт тёмную палитру",
+      "level": "PASS",
+      "detail": "все цвета темнее #5A"
+    },
+    {
+      "section": "palette",
+      "check": "очень светлый кадр даёт светлую палитру",
+      "level": "PASS",
+      "detail": "все цвета светлее #78"
+    },
+    {
+      "section": "palette",
+      "check": "доли цветов посчитаны (share) без NaN",
+      "level": "PASS",
+      "detail": "share ∈ [0,1]"
+    },
+    {
+      "section": "palette",
+      "check": "K-Means стабилен по seed",
+      "level": "PASS",
+      "detail": "тот же seed: ['#2D2428', '#5C233E', '#2B4B3A'], другой seed: ['#242725', '#502238', '#882454']"
+    },
+    {
+      "section": "palette_preview",
+      "check": "Lab: белый L≈100",
+      "level": "PASS",
+      "detail": "L*a*b* [100, -0.0, 0]"
+    },
+    {
+      "section": "palette_preview",
+      "check": "Lab: серый 128 L≈53.6",
+      "level": "PASS",
+      "detail": "L*a*b* [53.6, -0.0, 0]"
+    },
+    {
+      "section": "palette_preview",
+      "check": "Lab: красный a>0, b>0",
+      "level": "PASS",
+      "detail": "L*a*b* [53.2, 80.1, 67.2], ΔE(белый, серый) 46.4"
+    },
+    {
+      "section": "palette_preview",
+      "check": "Bayer и Floyd–Steinberg дают разные результаты",
+      "level": "PASS",
+      "detail": "bayer 521584582, floyd 4288753926, none 2134257826"
+    },
+    {
+      "section": "palette_preview",
+      "check": "дизеринг меняет узор, оставаясь в палитре",
+      "level": "PASS",
+      "detail": "уникальных: none 16, bayer 16, floyd 14"
+    },
+    {
+      "section": "palette_preview",
+      "check": "выбранная палитра",
+      "level": "INFO",
+      "detail": "16 цветов: ['#0F3267', '#861920', '#CB2135', '#C77C47', '#899D8F', '#8A9E91']"
+    },
+    {
+      "section": "palette_preview",
+      "check": "в Pipeline ушёл color.palette с custom_palette",
+      "level": "PASS",
+      "detail": "{\"effect\": \"color.palette\", \"palette\": \"custom\", \"custom\": \"#0F3267,#861920,#CB2135,#C77C47,#899D8F,#8A9E91,#94A38A,#97A385,#8FA496,#97A68D,#9AA688,#A"
+    },
+    {
+      "section": "palette_preview",
+      "check": "custom_palette совпадает с выбранной палитрой",
+      "level": "PASS",
+      "detail": "16 цветов в UI, 16 в шаге"
+    },
+    {
+      "section": "palette_preview",
+      "check": "движок свёл кадр ровно к палитре",
+      "level": "PASS",
+      "detail": "16 цветов при палитре 16 (512×512)"
+    },
+    {
+      "section": "palette_editor",
+      "check": "палитра из извлечения не пуста",
+      "level": "PASS",
+      "detail": "образцов 16"
+    },
+    {
+      "section": "palette_editor",
+      "check": "добавление цвета",
+      "level": "PASS",
+      "detail": "16 → 17, статус «Превью готово: 16 цветов в результате, Bayer 4×4»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "неверный HEX даёт понятную ошибку и не портит палитру",
+      "level": "PASS",
+      "detail": "статус «HEX не разобран: нужен #RRGGBB», в поле #123456"
+    },
+    {
+      "section": "palette_editor",
+      "check": "изменение HEX образца",
+      "level": "PASS",
+      "detail": "последние: ['#F1EAE0', '#F4EFE6', '#7A3E9D']"
+    },
+    {
+      "section": "palette_editor",
+      "check": "переименование образца (кириллица)",
+      "level": "PASS",
+      "detail": "подписи: ['Образец #7A3E9D, Тёплый розовый']"
+    },
+    {
+      "section": "palette_editor",
+      "check": "перестановка образца",
+      "level": "PASS",
+      "detail": "['#BFB9C6', '#C1BBC8', '#CBC6DA'] → ['#C1BBC8', '#BFB9C6', '#CBC6DA']"
+    },
+    {
+      "section": "palette_editor",
+      "check": "слияние похожих цветов (ΔE < 4)",
+      "level": "PASS",
+      "detail": "3 → 2, статус «Превью готово: 2 цвета в результате, Bayer 4×4»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "удаление образца",
+      "level": "PASS",
+      "detail": "3 → 2"
+    },
+    {
+      "section": "palette_editor",
+      "check": "палитра из одного цвета не ломает редактор",
+      "level": "PASS",
+      "detail": "образцов 1, удаление заблокировано: True"
+    },
+    {
+      "section": "palette_editor",
+      "check": "64 цвета принимаются, 65-й отклоняется",
+      "level": "PASS",
+      "detail": "образцов 64 → 64, статус «В палитре максимум 64 цветов»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "GPL экспортирован с шапкой и именами",
+      "level": "PASS",
+      "detail": "Name: Палитра «Приёмка»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "JSON экспортирован с именами",
+      "level": "PASS",
+      "detail": "цветов 3, имя «Палитра «Приёмка»»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "GPL round-trip сохраняет цвета и Unicode-имена",
+      "level": "PASS",
+      "detail": "['#A62B58', '#1F1519', '#E8D9C3'] / ['Тёплый розовый', 'Чернильный', 'Песочный «лён»']"
+    },
+    {
+      "section": "palette_editor",
+      "check": "JSON round-trip сохраняет цвета",
+      "level": "PASS",
+      "detail": "['#A62B58', '#1F1519', '#E8D9C3']"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт: пустой ввод — понятная ошибка без падения",
+      "level": "PASS",
+      "detail": "статус «Импорт: пустой текст»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт: битый GPL — понятная ошибка без падения",
+      "level": "PASS",
+      "detail": "статус «В .gpl не найдено ни одного цвета»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт: битый JSON — понятная ошибка без падения",
+      "level": "PASS",
+      "detail": "статус «JSON не разобран: Unexpected end of JSON input»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт: JSON без цветов — понятная ошибка без падения",
+      "level": "PASS",
+      "detail": "статус «В JSON нет поля colors со списком hex»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт: мусор — понятная ошибка без падения",
+      "level": "PASS",
+      "detail": "статус «Это не .gpl: нет шапки «GIMP Palette» и hex-цветов»"
+    },
+    {
+      "section": "palette_editor",
+      "check": "импорт файла .gpl через диалог",
+      "level": "PASS",
+      "detail": "образцов 3, статус «Превью готово: 1 цвет в результате, Bayer 4×4»"
+    },
+    {
+      "section": "palette_apply",
+      "check": "применение палитры дописывает шаг, не стирая стек",
+      "level": "PASS",
+      "detail": "2 → 3 шагов: ['color.tone', 'color.grayscale', 'color.palette']"
+    },
+    {
+      "section": "palette_apply",
+      "check": "шаг палитры несёт custom_palette",
+      "level": "PASS",
+      "detail": "{\"palette\": \"custom\", \"colors\": 16, \"custom_palette\": \"#0F3267,#861920,#CB2135,#C77C47,#899D8F,#8A9E91,#94A38A,#97A385,#8FA496,#97"
+    },
+    {
+      "section": "palette_apply",
+      "check": "Ctrl+Z убирает добавленный шаг",
+      "level": "PASS",
+      "detail": "['color.tone', 'color.grayscale']"
+    },
+    {
+      "section": "palette_apply",
+      "check": "«С дизерингом» добавляет dither.error_diffusion с той же палитрой",
+      "level": "PASS",
+      "detail": "{\"effect\": \"dither.error_diffusion\", \"palette\": \"custom\", \"custom\": 16, \"algorithm\": \"floyd_steinberg\"}"
+    },
+    {
+      "section": "palette_apply",
+      "check": "проект с палитрой сохранён",
+      "level": "PASS",
+      "detail": "470278"
+    },
+    {
+      "section": "palette_apply",
+      "check": "после F5 custom_palette сохранён",
+      "level": "PASS",
+      "detail": "шагов 3, палитровых шагов 1, первый custom_palette: #0F3267,#861920,#CB2135,#C77C47,#899D8F,#8A9E91,#94A38A,#97A"
+    },
+    {
+      "section": "boot",
+      "check": "консоль без ошибок за прогон",
+      "level": "PASS",
+      "detail": "ошибок 0: []"
+    },
+    {
+      "section": "boot",
+      "check": "неудавшихся запросов нет",
+      "level": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "tables": {
+    "Look Lab: девять вариантов": [
+      {
+        "кадр": "light",
+        "готово, мс": 210,
+        "уникальных хэшей": 9,
+        "mean min..max": "80.4..221.4",
+        "контраст min": "0.0656",
+        "превью, px": "460×460"
+      },
+      {
+        "кадр": "dark",
+        "готово, мс": 1857,
+        "уникальных хэшей": 9,
+        "mean min..max": "13.4..135.7",
+        "контраст min": "0.0238",
+        "превью, px": "460×460"
+      },
+      {
+        "кадр": "contrast",
+        "готово, мс": 389,
+        "уникальных хэшей": 9,
+        "mean min..max": "79.6..175.5",
+        "контраст min": "0.5919",
+        "превью, px": "460×460"
+      }
+    ],
+    "Contact Sheet": [
+      {
+        "план, px": "1048×970",
+        "файл, px": "1048×970",
+        "ячеек": 9,
+        "доля краски": [
+          0.801,
+          0.819,
+          0.82,
+          0.801,
+          0.764,
+          0.82,
+          0.807,
+          0.779,
+          0.686
+        ],
+        "тёмных px в заголовке": [
+          561,
+          706,
+          533,
+          605,
+          579,
+          572,
+          580,
+          508,
+          571
+        ]
+      }
+    ],
+    "Производительность Look Lab": [
+      {
+        "размер": "512×512",
+        "источник, мс": 399,
+        "первый Explore, мс": 1285,
+        "задержка UI (макс. пауза setTimeout(0)), мс": 233,
+        "9 вариантов по meta, мс": 1197,
+        "повторный Explore, мс": 23,
+        "Refresh карточки, мс": 230,
+        "Remix, мс": 0,
+        "Apply, мс": 61,
+        "10 циклов, мс": "9383 (макс 1159)",
+        "heap до, МБ": 5.4,
+        "heap после 9, МБ": 5.5,
+        "heap после 10 циклов, МБ": 5.6,
+        "heap после закрытия, МБ": 5.6
+      },
+      {
+        "размер": "1920×1080",
+        "источник, мс": 708,
+        "первый Explore, мс": 779,
+        "задержка UI (макс. пауза setTimeout(0)), мс": 157,
+        "9 вариантов по meta, мс": 700,
+        "повторный Explore, мс": 22,
+        "Refresh карточки, мс": 84,
+        "Remix, мс": 0,
+        "Apply, мс": 52,
+        "10 циклов, мс": "5057 (макс 702)",
+        "heap до, МБ": 5.6,
+        "heap после 9, МБ": 5.6,
+        "heap после 10 циклов, МБ": 5.7,
+        "heap после закрытия, МБ": 5.7
+      },
+      {
+        "размер": "3840×2160",
+        "источник, мс": 567,
+        "первый Explore, мс": 923,
+        "задержка UI (макс. пауза setTimeout(0)), мс": 189,
+        "9 вариантов по meta, мс": 817,
+        "повторный Explore, мс": 23,
+        "Refresh карточки, мс": 125,
+        "Remix, мс": 0,
+        "Apply, мс": 54,
+        "10 циклов, мс": "5170 (макс 684)",
+        "heap до, МБ": 5.7,
+        "heap после 9, МБ": 5.6,
+        "heap после 10 циклов, МБ": 5.7,
+        "heap после закрытия, МБ": 5.7
+      }
+    ],
+    "Извлечение палитры": [
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 16
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 12
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 8,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 15
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 16,
+        "получили": 16,
+        "дублей": 0,
+        "мс": 19
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 24,
+        "получили": 24,
+        "дублей": 0,
+        "мс": 18
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 32,
+        "получили": 32,
+        "дублей": 0,
+        "мс": 21
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "median-cut",
+        "просили": 64,
+        "получили": 64,
+        "дублей": 0,
+        "мс": 41
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 8,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 16,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 24,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 32,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "median-cut",
+        "просили": 64,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 8,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 16,
+        "получили": 16,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 24,
+        "получили": 24,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 32,
+        "получили": 32,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "gray",
+        "алгоритм": "median-cut",
+        "просили": 64,
+        "получили": 64,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 4,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 8,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 16,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 24,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 32,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "alpha",
+        "алгоритм": "median-cut",
+        "просили": 64,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 8,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 16,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 24,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 32,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verydark",
+        "алгоритм": "median-cut",
+        "просили": 64,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "verylight",
+        "алгоритм": "median-cut",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      }
+    ],
+    "Извлечение палитры: K-Means": [
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 18
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 14
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 8,
+        "получили": 8,
+        "дублей": 0,
+        "мс": 19
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 16,
+        "получили": 16,
+        "дублей": 0,
+        "мс": 28
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 24,
+        "получили": 24,
+        "дублей": 0,
+        "мс": 43
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 32,
+        "получили": 32,
+        "дублей": 0,
+        "мс": 62
+      },
+      {
+        "кадр": "gradient",
+        "алгоритм": "kmeans",
+        "просили": 64,
+        "получили": 64,
+        "дублей": 0,
+        "мс": 169
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 2,
+        "получили": 2,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 4,
+        "получили": 4,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 8,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 16,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 24,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 1
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 32,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      },
+      {
+        "кадр": "lowcolor",
+        "алгоритм": "kmeans",
+        "просили": 64,
+        "получили": 6,
+        "дублей": 0,
+        "мс": 0
+      }
+    ]
+  }
+}

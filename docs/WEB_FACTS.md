@@ -18,8 +18,8 @@
 | Темы оформления | 1 | `docs/app/app.js` (`const THEMES`) |
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
-| Модулей в `docs/app/index.html` | 28 | теги `<script src>` |
-| Файлов веб-тестов | 29 | `tests/web/*.test.cjs` |
+| Модулей в `docs/app/index.html` | 37 | теги `<script src>` |
+| Файлов веб-тестов | 41 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
@@ -138,6 +138,15 @@
 | `docs/app/storage.js` | локальное хранилище проектов и автосейвов. |
 | `docs/app/app.js` | интерфейс и оркестрация рендера. |
 | `docs/app/pro.js` | проекты, экспорт, пачки, маски и мобильные шторки. |
+| `docs/app/studio26.js` | каркас модулей 2.6. |
+| `docs/app/cmd-palette.js` | Command Palette (2.6). |
+| `docs/app/start-screen.js` | стартовый экран 2.6. |
+| `docs/app/look-lab.js` | Look Lab (2.6). |
+| `docs/app/palette-lab.js` | Smart Palette Lab (2.6). |
+| `docs/app/mask-brush.js` | Brush Mask Studio (2.6). |
+| `docs/app/snapshots.js` | Pipeline Snapshots (2.6). |
+| `docs/app/showcase.js` | 2.6: Project Showcase. |
+| `docs/app/i18n-studio26.js` | английские строки модулей 2.6 (Look Lab, Smart Palette Lab, Brush Mask Studio, Command Palette, Start Screen, Snapshots, Showcase). |
 
 ## Веб-тесты
 
@@ -147,6 +156,7 @@
 | `batch-model.test.cjs` | 11 | 40 | Пакетная обработка: очередь с добавлением, имена без потери кириллицы, отчёт и бюджет памяти. |
 | `cache.test.cjs` | 15 | 41 | Кэш префиксов pipeline: сколько шагов можно не пересчитывать. |
 | `chars.test.cjs` | 10 | 24 | «Печать символами» (pattern.chars) — глифы 5×7, плотность следует за тоном. |
+| `cmd-palette.test.cjs` | 20 | 66 | Command Palette: реестр команд, нечёткий поиск, недавние и сборка списка. |
 | `codec.test.cjs` | 20 | 144 | Node tests for the browser image codec in docs/app/codec.js. |
 | `compare.test.cjs` | 8 | 31 | Сравнение «до/после»: разница по каналам и статистика. |
 | `docs-facts.test.cjs` | 14 | 31 | Факты о веб-версии не должны расходиться с кодом и документацией. |
@@ -154,10 +164,18 @@
 | `effects-2_5.test.cjs` | 36 | 165 | Dither Studio Web 2.5 — эффекты «Печать», палитры, gradient/brush-маски. |
 | `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |
 | `export-plan.test.cjs` | 10 | 60 | План экспорта: матрица «формат × параметр», оценка размера, физический размер, предупреждения и SVG-пределы. |
+| `final-acceptance-look-palette.test.cjs` | 9 | 26 | Финальная приёмка 2.6.0: регрессии Look Lab и Smart Palette Lab. |
+| `final-acceptance-mask-project.test.cjs` | 35 | 119 | Финальная приёмка 2.6.0 — регрессия на чистых функциях: - выбор маски для правки (bound > active > first brush, без fallback у шага); - сериализация штрихов кис… |
+| `final-acceptance-project-masks.test.cjs` | 6 | 30 | Финальная приёмка 2.6.0: расширенные маски в формате .dstudio. |
+| `final-acceptance-ui.test.cjs` | 19 | 67 | Финальная приёмка UI 2.6: чистые функции без DOM. |
 | `histogram.test.cjs` | 17 | 47 | Гистограмма, автоуровни и эффект «Уровни». |
+| `i18n-studio26.test.cjs` | 11 | 25 | i18n модулей 2.6: полнота словаря docs/app/i18n-studio26.js. |
 | `layers.test.cjs` | 26 | 0 | Node tests for the step layers added to the web engine: opacity, blend modes, region masks and the wave/line distortion. No DOM, no npm |
+| `look-lab.test.cjs` | 13 | 32 | Look Lab: детерминированная генерация вариантов, разброс параметров в пределах реестра, Remix и геометрия контактного листа. Модель без DOM. |
+| `mask-brush.test.cjs` | 18 | 41 | Brush Mask Studio: штрихи, сглаживание, ручки градиентов и параметры непрозрачности/потока в движке масок. Модель без DOM. |
 | `masklib.test.cjs` | 31 | 90 | Библиотека масок: несколько масок, привязка к шагам, миграция проектов. |
 | `packs.test.cjs` | 11 | 38 | Паки пресетов: сборка, разбор, слияние и защита от мусора. |
+| `palette-lab.test.cjs` | 27 | 93 | Smart Palette Lab: цветовые преобразования Lab, извлечение палитры (median cut и k-means), слияние похожих, гармонии, GPL/JSON и квантизация с дизерингом. Модел… |
 | `palettes.test.cjs` | 16 | 45 | Палитры веб-версии: извлечение из изображения (median cut) и импорт GPL/hex. |
 | `parity.test.cjs` | 9 | 24 | Desktop/web parity guard. |
 | `pattern.test.cjs` | 10 | 29 | Штриховка (pattern.crosshatch) — первый эффект, которого пока нет в Windows-сборке. Проверяем не «не падает», а физику: белое — бумага, чёрное — сплошная краска… |
@@ -168,6 +186,9 @@
 | `project.test.cjs` | 15 | 189 | Node tests for the browser .dstudio project module (zip.js + project.js). |
 | `release-links.test.cjs` | 10 | 33 | Публичные ссылки на скачивание не должны расходиться с реальными релизами. |
 | `separations.test.cjs` | 16 | 59 | Разделение на каналы: CMYK (UCR/GCR/без чёрной) и RGB. |
+| `showcase.test.cjs` | 16 | 60 | Project Showcase 2.6: чистая модель карточки работы. |
+| `snapshots.test.cjs` | 18 | 107 | Pipeline Snapshots: модель снимков состояния Pipeline без DOM. Проверяем копирование состояния, детерминированную подпись, round-trip хранилища, безопасный разб… |
+| `start-screen.test.cjs` | 15 | 72 | Стартовый экран 2.6: чистая модель без DOM. |
 | `thumbs.test.cjs` | 9 | 25 | Миниатюры эффектов в веб-версии: демо-картинка, рендер, отсутствие пустых миниатюр у всех эффектов, различимость и детерминизм. |
 | `tint.test.cjs` | 6 | 14 | Global tint math in the browser build (docs/app/tint.js). |
 | `transform.test.cjs` | 39 | 101 | Геометрия кадра (docs/app/transform.js): обрезка, масштаб, отражение, поворот, перспектива. Проверяем числа, а не отсутствие исключений: границы пикселей, точны… |

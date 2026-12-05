@@ -36,6 +36,27 @@ def wait_for_server(port: int = PORT, timeout: float = 15.0) -> None:
     raise RuntimeError("local web server did not start")
 
 
+
+def dismiss_start_screen(page) -> None:
+    """2.6: стартовый экран перекрывает редактор — смоук проверяет редактор.
+
+    Экран показывается не мгновенно (boot приложения + отложенный показ),
+    поэтому ждём и пробуем дважды.
+    """
+    script = """() => {
+      if (window.DSA_START && window.DSA_START.isVisible && window.DSA_START.isVisible()) {
+        window.DSA_START.hide(true);
+        return true;
+      }
+      return false;
+    }"""
+    for _ in range(2):
+        page.wait_for_timeout(1200)
+        if page.evaluate(script):
+            page.wait_for_timeout(300)
+            return
+
+
 def canvas_signature(page) -> int:
     """Colour checksum of the visible canvas (catches tint changes)."""
 
@@ -91,6 +112,7 @@ def main() -> int:
                 else None,
             )
             page.goto(url, wait_until="networkidle")
+            dismiss_start_screen(page)
             page.wait_for_function(
                 "() => !document.querySelector('#exportBtn').disabled",
                 timeout=30_000,
@@ -207,6 +229,7 @@ def main() -> int:
             mobile_errors: list[str] = []
             mobile.on("pageerror", lambda error: mobile_errors.append(str(error)))
             mobile.goto(url, wait_until="networkidle")
+            dismiss_start_screen(mobile)
             mobile.wait_for_timeout(1_500)
             mobile.click('#tabbar [data-tab="library"]')
             mobile.wait_for_timeout(400)

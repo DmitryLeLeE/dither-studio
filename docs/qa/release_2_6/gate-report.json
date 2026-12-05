@@ -1,0 +1,262 @@
+[
+  {
+    "check": "модули 2.6 зарегистрированы",
+    "level": "PASS",
+    "detail": "start-screen, command-palette, look-lab, palette-lab, mask-studio, snapshots, showcase"
+  },
+  {
+    "check": "кнопка «Студия» в рейле",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "стартовый экран показан при загрузке",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "шесть демо-проектов на старте",
+    "level": "PASS",
+    "detail": "risograph-poster, vintage-newspaper, gameboy-portrait, stipple-illustration, experimental-glitch, engraving-landscape"
+  },
+  {
+    "check": "демо открывает кадр",
+    "level": "PASS",
+    "detail": "Risograph Poster.png"
+  },
+  {
+    "check": "демо применяет готовый стек",
+    "level": "PASS",
+    "detail": "print.riso_multi, color.tone, print.paper"
+  },
+  {
+    "check": "стартовый экран закрывается после выбора",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "Look Lab открывается",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "девять вариантов посчитаны",
+    "level": "PASS",
+    "detail": "готово: 9"
+  },
+  {
+    "check": "варианты визуально различаются",
+    "level": "PASS",
+    "detail": "уникальных: 9"
+  },
+  {
+    "check": "Lock держит карточку при Regenerate",
+    "level": "PASS",
+    "detail": "2187456821 → 2187456821"
+  },
+  {
+    "check": "обновление карточки меняет только её",
+    "level": "PASS",
+    "detail": "изменилось карточек: 1"
+  },
+  {
+    "check": "Apply to Pipeline меняет стек",
+    "level": "PASS",
+    "detail": "3 → 4 шагов"
+  },
+  {
+    "check": "Undo возвращает прежний стек",
+    "level": "PASS",
+    "detail": "3 шагов"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "Contact Sheet скачивается",
+    "level": "PASS",
+    "detail": "look-lab-sheet-1090740900.png"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "Smart Palette Lab открывается",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "палитра извлекается из кадра",
+    "level": "PASS",
+    "detail": "образцов: 16"
+  },
+  {
+    "check": "палитра применяется к Pipeline",
+    "level": "PASS",
+    "detail": "print.paper, color.palette"
+  },
+  {
+    "check": "шаг палитры",
+    "level": "INFO",
+    "detail": "{\"effect\": \"color.palette\", \"params\": {\"palette\": \"custom\", \"colors\": 16, \"custom_palette\": \"#4A4640,#32496E,#4E4A43,#4F4B44,#504C46,#56524B,#57534C,#5A564F,#5C5851,#66625A,#7B766E"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "Brush Mask Studio открывается",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "оверлей маски поверх холста",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "кисть оставляет штрихи в маске",
+    "level": "PASS",
+    "detail": "штрихов: 6"
+  },
+  {
+    "check": "маска привязана к шагу",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "Undo убирает мазок",
+    "level": "PASS",
+    "detail": "6 → 0"
+  },
+  {
+    "check": "градиентная маска включается",
+    "level": "PASS",
+    "detail": "linear"
+  },
+  {
+    "check": "Ctrl+K открывает палитру команд",
+    "level": "PASS",
+    "detail": "command-palette"
+  },
+  {
+    "check": "поиск находит Look Lab",
+    "level": "PASS",
+    "detail": "строк: 1"
+  },
+  {
+    "check": "Ctrl+K в поле не дублирует палитру",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "Enter выполняет команду",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "галерея пресетов показывает миниатюры",
+    "level": "PASS",
+    "detail": "плиток: 53"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "снимки Pipeline открываются",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "снимок создаётся",
+    "level": "PASS",
+    "detail": "снимков: 1"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "снимок восстанавливает стек",
+    "level": "PASS",
+    "detail": "5 → 4"
+  },
+  {
+    "check": "лончер «Студия» открывается",
+    "level": "PASS",
+    "detail": "карточек: 7"
+  },
+  {
+    "check": "Showcase открывается",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "Showcase рисует карточку",
+    "level": "PASS",
+    "detail": "[[1200, 800]]"
+  },
+  {
+    "check": "Showcase отдаёт PNG",
+    "level": "PASS",
+    "detail": "showcase-before_after-risograph-poster-1200x800.png"
+  },
+  {
+    "check": "нет ошибок консоли",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "нет упавших запросов приложения",
+    "level": "PASS",
+    "detail": ""
+  },
+  {
+    "check": "стартовый экран без горизонтального вылета (390)",
+    "level": "PASS",
+    "detail": "вылет: 0 px"
+  },
+  {
+    "check": "Look Lab считает варианты на телефоне",
+    "level": "PASS",
+    "detail": "готово: 9"
+  },
+  {
+    "check": "сетка Look Lab адаптируется (одна колонка)",
+    "level": "PASS",
+    "detail": "колонок: 1"
+  },
+  {
+    "check": "шапка Look Lab на телефоне компактна",
+    "level": "PASS",
+    "detail": "высота шапки: 130 px"
+  },
+  {
+    "check": "Look Lab без горизонтального вылета (390)",
+    "level": "PASS",
+    "detail": "вылет: 0 px"
+  },
+  {
+    "check": "панель маски влезает в телефон",
+    "level": "PASS",
+    "detail": "ширина: 390 px"
+  },
+  {
+    "check": "мобильная версия без ошибок JS",
+    "level": "PASS",
+    "detail": ""
+  }
+]

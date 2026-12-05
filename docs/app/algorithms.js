@@ -2159,6 +2159,10 @@
         if (!(radius > 0)) continue;
         const hardness = clamp(finiteOr(stroke.hardness, 1), 0, 1);
         const erase = Boolean(stroke.erase);
+        // 2.6: непрозрачность и поток штриха. Ноль/отсутствие — прежнее
+        // поведение (полная заливка), поэтому старые проекты считаются как
+        // раньше: opacity и flow по умолчанию равны 1.
+        const strength = clamp(finiteOr(stroke.opacity, 1), 0, 1) * clamp(finiteOr(stroke.flow, 1), 0, 1);
         const rampWidth = Math.max(1e-3, 1 - hardness);
         const px0 = clamp(nx0, 0, 1) * width;
         const py0 = clamp(ny0, 0, 1) * height;
@@ -2182,8 +2186,11 @@
             if (distance >= radius) continue;
             const coverage = smoothstep(clamp((1 - distance / radius) / rampWidth, 0, 1));
             const index = py * width + px;
-            if (erase) out[index] *= 1 - coverage;
-            else if (coverage > out[index]) out[index] = coverage;
+            if (erase) out[index] *= 1 - coverage * strength;
+            else {
+              const ink = coverage * strength;
+              if (ink > out[index]) out[index] = ink;
+            }
           }
         }
       }

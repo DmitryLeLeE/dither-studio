@@ -127,6 +127,19 @@ def open_app(page, url: str = URL, settle: int = 1500) -> None:
     """
     page.goto(url, wait_until="load")
     page.wait_for_timeout(settle)
+    # 2.6: при загрузке поверх редактора показывается стартовый экран и
+    # перехватывает клики. Приёмка 2.5 проверяет редактор, поэтому экран
+    # закрываем сразу — иначе проверки падают не из-за регрессии.
+    page.evaluate(
+        """() => {
+      if (window.DSA_START && window.DSA_START.isVisible && window.DSA_START.isVisible()) {
+        window.DSA_START.hide(true);
+        return true;
+      }
+      return false;
+    }"""
+    )
+    page.wait_for_timeout(250)
     closed = page.evaluate(
         """() => {
       const dialog = document.querySelector('#recoveryDialog');
@@ -1028,6 +1041,9 @@ def scenario_production(port: int, report: Report) -> None:
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(f"http://127.0.0.1:{port}/dither-studio/app/", wait_until="load")
+            page.wait_for_timeout(1500)
+            page.evaluate("() => { if (window.DSA_START && window.DSA_START.isVisible && window.DSA_START.isVisible()) window.DSA_START.hide(true); }")
+            page.wait_for_timeout(250)
             page.wait_for_timeout(2000)
             page.evaluate("() => window.DSAPP.openSample()")
             page.wait_for_selector("#canvas[data-ready]", timeout=20000)

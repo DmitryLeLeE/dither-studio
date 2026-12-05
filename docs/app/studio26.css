@@ -1,0 +1,556 @@
+/* Dither Studio Web — слой модулей 2.6 (Look Lab, Smart Palette Lab, Brush Mask
+ * Studio, Command Palette, Start Screen, браузер пресетов).
+ *
+ * Только токены design.css: новых цветов не появляется, поэтому модули 2.6
+ * выглядят частью приложения, а не набором вставок. Подключается после
+ * modules.css.
+ */
+
+/* ------------------------------------------------------------- рабочие области */
+.app-dialog.s26-ws {
+  width: min(1240px, calc(100vw - 48px));
+  height: min(860px, calc(100vh - 48px));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-lg);
+  box-shadow: var(--ds-shadow-3);
+}
+
+.app-dialog.s26-ws.is-full {
+  width: calc(100vw - 24px);
+  height: calc(100vh - 24px);
+}
+
+.s26-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-5);
+  margin: 0;
+  padding: var(--ds-5) var(--ds-6);
+  border-bottom: 1px solid var(--ds-line-soft);
+  background: linear-gradient(180deg, var(--ds-paper), var(--ds-paper-2));
+  flex: 0 0 auto;
+}
+
+.s26-head-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Крестик в шапке — та же высота, что у кнопок-действий (.btn): 32 px.
+ * Раньше icon-btn жил на --h-ctl (30 px), и строка шапки выглядела рваной. */
+.s26-head > .icon-btn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+}
+
+.s26-title {
+  margin: 0;
+  font: 600 var(--ds-fs-xl) / var(--ds-lh-tight) var(--ds-font);
+  letter-spacing: -0.01em;
+}
+
+.s26-sub {
+  margin: 2px 0 0;
+  color: var(--ds-ink-2);
+  font: var(--ds-fs-sm) / var(--ds-lh) var(--ds-font);
+}
+
+.s26-head-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-3);
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+
+.s26-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--ds-5) var(--ds-6) var(--ds-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-5);
+  overscroll-behavior: contain;
+}
+
+.s26-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-3);
+  padding: var(--ds-3) var(--ds-4);
+  border: 1px solid var(--ds-line-soft);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper-2);
+}
+
+.s26-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-4);
+  padding: var(--ds-3) var(--ds-6);
+  border-top: 1px solid var(--ds-line-soft);
+  background: var(--ds-paper-2);
+  font: var(--ds-fs-sm) / var(--ds-lh) var(--ds-font);
+  min-height: 40px;
+}
+
+.s26-status {
+  color: var(--ds-ink-2);
+  min-width: 0;
+}
+
+.s26-status.is-err {
+  color: var(--ds-danger);
+}
+
+.s26-hint {
+  color: var(--ds-ink-3);
+  font-size: var(--ds-fs-xs);
+}
+
+.s26-muted {
+  color: var(--ds-ink-2);
+  font-size: var(--ds-fs-sm);
+  line-height: var(--ds-lh);
+}
+
+.s26-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-3);
+}
+
+.s26-section-title {
+  margin: 0;
+  font: 600 var(--ds-fs-sm) / var(--ds-lh-tight) var(--ds-font);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ds-ink-3);
+}
+
+/* ---------------------------------------------------------------- лончер */
+.s26-launcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--ds-4);
+}
+
+.s26-launch-card {
+  display: flex;
+  gap: var(--ds-4);
+  align-items: flex-start;
+  text-align: left;
+  padding: var(--ds-5);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 88px;
+  transition: border-color .14s var(--ds-ease), box-shadow .14s var(--ds-ease), transform .14s var(--ds-ease);
+}
+
+.s26-launch-card:hover {
+  border-color: var(--ds-line-hover);
+  box-shadow: var(--ds-shadow-2);
+  transform: translateY(-1px);
+}
+
+.s26-launch-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+}
+
+.s26-launch-icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-rose-soft);
+  color: var(--ds-rose);
+  font-size: 17px;
+}
+
+.s26-launch-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.s26-launch-text strong {
+  font-size: var(--ds-fs-md);
+}
+
+/* -------------------------------------------------------------- карточки */
+.s26-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-4);
+}
+
+.s26-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-paper);
+  overflow: hidden;
+  transition: border-color .14s var(--ds-ease), box-shadow .14s var(--ds-ease);
+}
+
+.s26-card.is-selected {
+  border-color: var(--ds-rose);
+  box-shadow: 0 0 0 1px var(--ds-rose) inset;
+}
+
+.s26-card.is-locked .s26-card-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 0 0 2px var(--ds-rose) inset;
+  pointer-events: none;
+}
+
+.s26-card-media {
+  position: relative;
+  background: var(--ds-mat);
+  aspect-ratio: 4 / 3;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.s26-card-media canvas,
+.s26-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: auto;
+}
+
+.s26-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-2);
+  padding: var(--ds-3) var(--ds-4) var(--ds-4);
+  min-width: 0;
+}
+
+.s26-card-title {
+  margin: 0;
+  font: 600 var(--ds-fs-md) / var(--ds-lh-tight) var(--ds-font);
+}
+
+.s26-card-meta {
+  color: var(--ds-ink-2);
+  font: var(--ds-fs-xs) / var(--ds-lh) var(--ds-font);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.s26-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-2);
+  align-items: center;
+}
+
+.s26-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-rose-soft);
+  color: var(--ds-rose);
+  font: 600 var(--ds-fs-2xs) / 1.6 var(--ds-font);
+  letter-spacing: .02em;
+}
+
+.s26-badge.is-quiet {
+  background: var(--ds-paper-3);
+  color: var(--ds-ink-2);
+}
+
+.s26-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--h-ctl-sm);
+  padding: 0 var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-pill);
+  background: var(--ds-paper);
+  color: var(--ds-ink-2);
+  font: var(--ds-fs-xs) / 1 var(--ds-font);
+  cursor: pointer;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Ряд чипов: без явного flex чипы сжимались до нулевой ширины и вместо
+   подписей оставались тонкие скобки-рамки. */
+.s26-chips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ds-2);
+  flex: 0 0 auto;
+}
+
+.s26-chip[aria-pressed="true"] {
+  border-color: var(--ds-rose);
+  background: var(--ds-rose-soft);
+  color: var(--ds-rose);
+}
+
+.s26-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+}
+
+/* ----------------------------------------------------------------- поля */
+.s26-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-3);
+  font: var(--ds-fs-sm) / var(--ds-lh) var(--ds-font);
+  color: var(--ds-ink-2);
+}
+
+.s26-field > span {
+  white-space: nowrap;
+}
+
+.s26-field input[type="range"] {
+  width: 132px;
+  accent-color: var(--ds-rose);
+}
+
+.s26-field input[type="number"],
+.s26-field input[type="text"],
+.s26-field select {
+  min-height: var(--h-ctl);
+  padding: 0 var(--ds-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font: var(--ds-fs-sm) / var(--ds-lh) var(--ds-font);
+}
+
+.s26-field input:focus-visible,
+.s26-field select:focus-visible {
+  outline: none;
+  box-shadow: var(--ds-focus);
+}
+
+.s26-value {
+  min-width: 38px;
+  color: var(--ds-ink-2);
+  font: var(--ds-fs-xs) / 1 var(--ds-mono);
+  font-variant-numeric: var(--ds-num);
+}
+
+.s26-empty {
+  display: grid;
+  place-items: center;
+  gap: var(--ds-3);
+  padding: var(--ds-8);
+  border: 1px dashed var(--ds-line);
+  border-radius: var(--ds-r-md);
+  color: var(--ds-ink-2);
+  text-align: center;
+  font-size: var(--ds-fs-sm);
+}
+
+.s26-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  gap: var(--ds-5);
+  align-items: start;
+}
+
+/* ---------------------------------------------------------------- тосты */
+.s26-toasts {
+  position: fixed;
+  z-index: 300;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-2);
+  pointer-events: none;
+}
+
+.s26-toast {
+  max-width: 320px;
+  padding: var(--ds-3) var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-left: 3px solid var(--ds-rose);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-2);
+  font: var(--ds-fs-sm) / var(--ds-lh) var(--ds-font);
+  opacity: 1;
+  transition: opacity .2s var(--ds-ease), transform .2s var(--ds-ease);
+}
+
+.s26-toast.is-err {
+  border-left-color: var(--ds-danger);
+}
+
+.s26-toast.is-out {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+/* ------------------------------------------------------------- адаптация */
+@media (max-width: 900px) {
+  .app-dialog.s26-ws,
+  .app-dialog.s26-ws.is-full {
+    width: 100vw;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+
+  /* Шапка на телефоне: заголовок с крестиком в первой строке, действия —
+     горизонтальной прокруткой во второй. Пять кнопок в столбик съедали
+     пол-экрана, и до вариантов приходилось листать. */
+  .s26-head {
+    flex-wrap: wrap;
+    padding: var(--ds-4);
+    row-gap: var(--ds-3);
+  }
+
+  .s26-head-main {
+    order: 1;
+    flex: 1 1 60%;
+  }
+
+  .s26-head > .icon-btn {
+    order: 2;
+  }
+
+  .s26-head-acts {
+    order: 3;
+    width: 100%;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-bottom: 2px;
+  }
+
+  .s26-head-acts .btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  /* Крестик на телефоне — полноценный тап-таргет 44×44, а не 32 px. */
+  .s26-head > .icon-btn {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  .s26-body {
+    padding: var(--ds-4);
+  }
+
+  .s26-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .s26-toolbar > * {
+    flex: 0 0 auto;
+  }
+
+  .s26-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .s26-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .s26-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .s26-chip,
+  .s26-field select,
+  .s26-field input[type="number"] {
+    min-height: 44px;
+  }
+
+  /* Поля ввода в панелях модулей были 27–30 px: по ним трудно попасть
+   * пальцем. Цветовой свотч получает 44×44, остальные текстовые поля — 44 px
+   * по высоте; чекбоксы и диапазоны не растягиваем. */
+  .s26-field input[type="text"],
+  .s26-field input[type="search"],
+  .s26-field input:not([type]) {
+    min-height: 44px;
+  }
+
+  .s26-field input[type="color"] {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* Чекбокс в тулбаре сам по себе 13 px; кликабельная область — label
+   * .s26-field. Высота 44 px делает тап-таргет полноценным, не растягивая
+   * сам квадратик. */
+  .s26-toolbar .s26-field {
+    min-height: 44px;
+  }
+}
+
+/* Панель кистевой маски (mask-brush.js) на телефоне: селект и кнопки были
+ * 26–30 px, по ним сложно попасть пальцем. Панель живёт вне .s26-ws, поэтому
+ * правило адресное. */
+@media (max-width: 640px) {
+  #maskBrushPanel select,
+  #maskBrushPanel input[type="text"],
+  #maskBrushPanel input[type="number"] {
+    min-height: 44px;
+  }
+
+  #maskBrushPanel .btn {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,1156 @@
+{
+  "rows": [
+    {
+      "check": "стартовый экран показан сам при загрузке",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "стартовый экран не требует сетевой загрузки",
+      "level": "PASS",
+      "detail": "ресурсов 42, внешних 0"
+    },
+    {
+      "check": "Esc закрывает стартовый экран",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Esc не теряет документ",
+      "level": "PASS",
+      "detail": "demo · test card · шагов 3"
+    },
+    {
+      "check": "«В редактор» закрывает экран и сохраняет документ",
+      "level": "PASS",
+      "detail": "demo · test card · шагов 3"
+    },
+    {
+      "check": "в модели шесть демо",
+      "level": "PASS",
+      "detail": "Risograph Poster, Vintage Newspaper, Game Boy Portrait, Stipple Illustration, Experimental Glitch, Engraving"
+    },
+    {
+      "check": "на экране шесть карточек демо",
+      "level": "PASS",
+      "detail": "risograph-poster, vintage-newspaper, gameboy-portrait, stipple-illustration, experimental-glitch, engraving-landscape"
+    },
+    {
+      "check": "демо risograph-poster",
+      "level": "INFO",
+      "detail": "Risograph Poster.png · 900×675 · шагов 3 · контраст 85.5"
+    },
+    {
+      "check": "демо vintage-newspaper",
+      "level": "INFO",
+      "detail": "Vintage Newspaper.png · 900×675 · шагов 3 · контраст 75.2"
+    },
+    {
+      "check": "демо gameboy-portrait",
+      "level": "INFO",
+      "detail": "Game Boy Portrait.png · 900×675 · шагов 3 · контраст 88.9"
+    },
+    {
+      "check": "демо stipple-illustration",
+      "level": "INFO",
+      "detail": "Stipple Illustration.png · 900×675 · шагов 4 · контраст 61.8"
+    },
+    {
+      "check": "демо experimental-glitch",
+      "level": "INFO",
+      "detail": "Experimental Glitch.png · 900×675 · шагов 4 · контраст 83.5"
+    },
+    {
+      "check": "демо engraving-landscape",
+      "level": "INFO",
+      "detail": "Engraving.png · 900×675 · шагов 3 · контраст 72.8"
+    },
+    {
+      "check": "все шесть демо открывают кадр, валидный стек и непустое изображение",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "повторное открытие демо работает",
+      "level": "PASS",
+      "detail": "шагов 3, контраст 72.8"
+    },
+    {
+      "check": "скачан проект",
+      "level": "INFO",
+      "detail": "QA 2.6 roundtrip.dstudio → roundtrip.dstudio"
+    },
+    {
+      "check": "демо сохраняется в .dstudio",
+      "level": "PASS",
+      "detail": "934167 байт"
+    },
+    {
+      "check": "быстрый round-trip .dstudio: download + upload",
+      "level": "PASS",
+      "detail": "после очистки 'Нет изображения' → проект 'QA 2.6 roundtrip', кадр 'Risograph Poster.png', шагов 3"
+    },
+    {
+      "check": "проекты в IndexedDB",
+      "level": "INFO",
+      "detail": "[{'id': 'pmxa9pwfc', 'name': 'QA 2.6 roundtrip', 'steps': 3}]"
+    },
+    {
+      "check": "сохранённый проект появился в недавних",
+      "level": "PASS",
+      "detail": "QA 2.6 roundtrip3 шага · 900×675 · сегодня 14:26"
+    },
+    {
+      "check": "клик по недавнему открывает проект",
+      "level": "PASS",
+      "detail": "до клика 'Нет изображения' → проект 'QA 2.6 roundtrip', кадр 'Risograph Poster.png', шагов 3"
+    },
+    {
+      "check": "повторно открытый стартовый экран не закрывается сам при открытом документе",
+      "level": "PASS",
+      "detail": "документ: 'Risograph Poster.png'"
+    },
+    {
+      "check": "Explore показывает подключённые модули 2.6",
+      "level": "PASS",
+      "detail": "карточек: 6 — ['✦Look LabДевять вариантов кадра, Lock, Remix и контактный лист.', '◐Smart Palette LabПалитры, гармонии и порядок цветов под кадр.', '✎Brush Mask StudioКисть, контуры и заливка прямо на холсте.', '⌘Command PaletteCtrl+K — любое действие по имени, без поиска по меню.', '◫СнимкиСнимки стека: сохранить, сравнить и вернуть состояние.', '◨ShowcaseГотовые раскладки для показа работы.']"
+    },
+    {
+      "check": "карточка Smart Palette Lab открывает модуль palette-lab 2.6",
+      "level": "PASS",
+      "detail": "['palette-lab']"
+    },
+    {
+      "check": "подсказки показываются при первом заходе",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "шаги онбординга",
+      "level": "INFO",
+      "detail": "['Шаг 1 из 5', 'Шаг 2 из 5', 'Шаг 3 из 5', 'Шаг 4 из 5', 'Шаг 5 из 5']"
+    },
+    {
+      "check": "онбординг — пять шагов с нумерацией и кнопкой «Понятно» на последнем",
+      "level": "PASS",
+      "detail": "['Шаг 1 из 5', 'Шаг 2 из 5', 'Шаг 3 из 5', 'Шаг 4 из 5', 'Шаг 5 из 5'] · кнопка 'Понятно'"
+    },
+    {
+      "check": "завершение пишет ds.onboarding.done и прячет панель",
+      "level": "PASS",
+      "detail": "localStorage='1', hidden=True"
+    },
+    {
+      "check": "после завершения подсказки не появляются снова",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "есть кнопка «Показать подсказки» для повторного открытия",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "кнопка возвращает подсказки на первый шаг",
+      "level": "PASS",
+      "detail": "hidden=False, 'Шаг 1 из 5'"
+    },
+    {
+      "check": "«Пропустить» закрывает подсказки и пишет состояние",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Ctrl+K открывает палитру",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Esc закрывает палитру",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "Ctrl+K в текстовом поле не перехватывается",
+      "level": "PASS",
+      "detail": "target=searchInput, prevented=False"
+    },
+    {
+      "check": "Esc возвращает фокус на элемент, с которого открыли",
+      "level": "PASS",
+      "detail": "фокус: 'openBtn'"
+    },
+    {
+      "check": "палитра открывается поверх стартового экрана и не плодит слои",
+      "level": "PASS",
+      "detail": "{'dialogs': 1, 'startVisible': True, 'onTop': True}"
+    },
+    {
+      "check": "после Esc стартовый экран остаётся на месте",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "поиск RU «look» находит Look Lab",
+      "level": "PASS",
+      "detail": "первым: Look Lab; строк 1"
+    },
+    {
+      "check": "поиск RU «палитра» находит Palette Lab",
+      "level": "PASS",
+      "detail": "первым: Palette Lab; строк 2"
+    },
+    {
+      "check": "поиск RU «маск» находит Brush Mask Studio",
+      "level": "PASS",
+      "detail": "первым: Маски; строк 5"
+    },
+    {
+      "check": "поиск RU «снимк» находит Снимки",
+      "level": "PASS",
+      "detail": "первым: Снимки; строк 1"
+    },
+    {
+      "check": "поиск RU «экспорт» находит Экспорт",
+      "level": "PASS",
+      "detail": "первым: Экспорт PNG; строк 1"
+    },
+    {
+      "check": "not-found: пустое состояние вместо пустого списка",
+      "level": "PASS",
+      "detail": "count='0', empty=True"
+    },
+    {
+      "check": "поиск EN «look» находит Look Lab",
+      "level": "PASS",
+      "detail": "строки: ['Look Lab']"
+    },
+    {
+      "check": "поиск EN «palette» находит Palette Lab",
+      "level": "PASS",
+      "detail": "строки: ['Palette Lab', 'Palette']"
+    },
+    {
+      "check": "поиск EN «mask» находит Mask",
+      "level": "PASS",
+      "detail": "строки: ['Masks', 'Brush Mask Studio', 'CRT mask']"
+    },
+    {
+      "check": "поиск EN «snapshot» находит Snapshots",
+      "level": "PASS",
+      "detail": "строки: ['Snapshots']"
+    },
+    {
+      "check": "поиск EN «export» находит Export",
+      "level": "PASS",
+      "detail": "строки: ['Export PNG']"
+    },
+    {
+      "check": "рабочая область очищена",
+      "level": "PASS",
+      "detail": "документ: 'Нет изображения'"
+    },
+    {
+      "check": "без документа «Экспорт» недоступен с причиной",
+      "level": "PASS",
+      "detail": "строка: {'name': 'Экспорт PNG', 'cat': 'Документ', 'why': 'Нет изображения', 'off': True, 'active': True}"
+    },
+    {
+      "check": "Enter на недоступной команде не выполняет её",
+      "level": "PASS",
+      "detail": "палитра открыта=True, шагов 0"
+    },
+    {
+      "check": "строк при пустом запросе",
+      "level": "INFO",
+      "detail": "14"
+    },
+    {
+      "check": "фокус в поле поиска сразу после открытия",
+      "level": "PASS",
+      "detail": "cmdPalInput"
+    },
+    {
+      "check": "ArrowDown/ArrowUp двигают активную строку",
+      "level": "PASS",
+      "detail": "после ↓ активна [1], после ↑ — [0]"
+    },
+    {
+      "check": "Home/End прыгают в начало и конец",
+      "level": "PASS",
+      "detail": "End → [13], Home → [0]"
+    },
+    {
+      "check": "Tab листает строки и не уводит фокус из поля",
+      "level": "PASS",
+      "detail": "фокус=cmdPalInput, активна [1]"
+    },
+    {
+      "check": "клик по строке выполняет команду",
+      "level": "PASS",
+      "detail": "открыто: ['snapshots']"
+    },
+    {
+      "check": "команд всего",
+      "level": "INFO",
+      "detail": "126"
+    },
+    {
+      "check": "по категориям",
+      "level": "INFO",
+      "detail": "{'Эффекты': 49, 'Пресеты': 53, 'Документ': 6, 'Вид': 5, 'Страницы': 4, 'Модули': 7, 'Настройки': 2}"
+    },
+    {
+      "check": "эффектов в реестре",
+      "level": "INFO",
+      "detail": "49"
+    },
+    {
+      "check": "пресетов в реестре",
+      "level": "INFO",
+      "detail": "53"
+    },
+    {
+      "check": "модули на экране",
+      "level": "INFO",
+      "detail": "['start-screen', 'command-palette', 'look-lab', 'palette-lab', 'mask-studio', 'snapshots', 'showcase']"
+    },
+    {
+      "check": "команды модулей",
+      "level": "INFO",
+      "detail": "['module:look-lab', 'module:palette-lab', 'module:mask-studio', 'module:showcase', 'module:start-screen', 'module:snapshots', 'module:studio']"
+    },
+    {
+      "check": "id команд уникальны",
+      "level": "PASS",
+      "detail": "126 / 126"
+    },
+    {
+      "check": "нет дублей «название + действие»",
+      "level": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "у каждой команды есть категория и название",
+      "level": "PASS",
+      "detail": "без категории: [], без названия: []"
+    },
+    {
+      "check": "число эффектов-команд равно реестру",
+      "level": "PASS",
+      "detail": "49 / 49"
+    },
+    {
+      "check": "число пресетов-команд равно реестру",
+      "level": "PASS",
+      "detail": "53 / 53"
+    },
+    {
+      "check": "каждый подключённый модуль имеет команду в категории «Модули»",
+      "level": "PASS",
+      "detail": "нет команд для: []; есть: ['module:look-lab', 'module:mask-studio', 'module:palette-lab', 'module:showcase', 'module:snapshots', 'module:start-screen', 'module:studio']"
+    },
+    {
+      "check": "в палитре нет команд несуществующих модулей",
+      "level": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "счётчик в подвале считает строки и реестр, а не константу",
+      "level": "PASS",
+      "detail": "счётчик: '14 из 126', строк 14"
+    },
+    {
+      "check": "консоль без ошибок",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "нет упавших запросов",
+      "level": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "нет горизонтального вылета ни на одном размере и экране",
+      "level": "PASS",
+      "detail": "вылетов: 0"
+    },
+    {
+      "check": "ключевые кнопки видны и не перекрыты на всех размерах",
+      "level": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "нет наложения модальных слоёв",
+      "level": "PASS",
+      "detail": "наложений: 0 []"
+    },
+    {
+      "check": "тап-таргеты ≥44 px на ширине ≤430",
+      "level": "PASS",
+      "detail": "нарушений: 0"
+    },
+    {
+      "check": "токены",
+      "level": "INFO",
+      "detail": "{'--ds-r-xs': '4px', '--ds-r-sm': '6px', '--ds-r-md': '9px', '--ds-r-lg': '12px', '--ds-r-pill': '999px'}"
+    },
+    {
+      "check": "кнопки шапки look-lab",
+      "level": "INFO",
+      "detail": "[('Explore', 32), ('Regenerate', 32), ('Remix', 32), ('Save as Preset', 32), ('Contact Sheet', 32), ('✕', 32)]"
+    },
+    {
+      "check": "кнопки шапки palette-lab",
+      "level": "INFO",
+      "detail": "[('Применить к Pipeline', 32), ('С дизерингом', 32), ('Сохранить палитру', 32), ('Экспорт GPL', 32), ('Экспорт JSON', 32), ('Импорт', 32), ('✕', 32)]"
+    },
+    {
+      "check": "кнопки шапки mask-studio",
+      "level": "INFO",
+      "detail": "[]"
+    },
+    {
+      "check": "кнопки шапки command-palette",
+      "level": "INFO",
+      "detail": "[]"
+    },
+    {
+      "check": "кнопки шапки snapshots",
+      "level": "INFO",
+      "detail": "[('Создать снимок', 32), ('Импорт JSON', 32), ('✕', 32)]"
+    },
+    {
+      "check": "кнопки шапки showcase",
+      "level": "INFO",
+      "detail": "[('✕', 32)]"
+    },
+    {
+      "check": "высота кнопок в шапках модулей одинаковая",
+      "level": "PASS",
+      "detail": "высоты: [32] (по модулям {'look-lab': [32, 32, 32, 32, 32, 32], 'palette-lab': [32, 32, 32, 32, 32, 32, 32], 'mask-studio': [], 'command-palette': [], 'snapshots': [32, 32, 32], 'showcase': [32]})"
+    },
+    {
+      "check": "фоны кнопок и панелей — из набора токенов --ds-*",
+      "level": "PASS",
+      "detail": "вне токенов: []"
+    },
+    {
+      "check": "радиусы берутся из токенов --ds-r-*",
+      "level": "PASS",
+      "detail": "вне токенов: []"
+    },
+    {
+      "check": "скриншот start-ru.png",
+      "level": "PASS",
+      "detail": "337019 байт"
+    },
+    {
+      "check": "скриншот start-en.png",
+      "level": "PASS",
+      "detail": "331604 байт"
+    },
+    {
+      "check": "скриншот cmd-palette-ru.png",
+      "level": "PASS",
+      "detail": "395557 байт"
+    },
+    {
+      "check": "скриншот cmd-palette-en.png",
+      "level": "PASS",
+      "detail": "392356 байт"
+    },
+    {
+      "check": "скриншот mobile-workspace.png",
+      "level": "PASS",
+      "detail": "183208 байт"
+    },
+    {
+      "check": "скриншот mobile-looklab.png",
+      "level": "PASS",
+      "detail": "387863 байт"
+    },
+    {
+      "check": "скриншот mobile-mask.png",
+      "level": "PASS",
+      "detail": "43442 байт"
+    },
+    {
+      "check": "скриншот tablet-768.png",
+      "level": "PASS",
+      "detail": "269272 байт"
+    }
+  ],
+  "metrics": {
+    "commands": {
+      "total": 126,
+      "unique": 126,
+      "byCategory": {
+        "Эффекты": 49,
+        "Пресеты": 53,
+        "Документ": 6,
+        "Вид": 5,
+        "Страницы": 4,
+        "Модули": 7,
+        "Настройки": 2
+      },
+      "duplicates": [],
+      "noCategory": [],
+      "noTitle": [],
+      "effects": 49,
+      "presets": 53,
+      "appPresets": 53,
+      "effectIds": 49,
+      "modules": [
+        "start-screen",
+        "command-palette",
+        "look-lab",
+        "palette-lab",
+        "mask-studio",
+        "snapshots",
+        "showcase"
+      ],
+      "moduleCommands": [
+        "module:look-lab",
+        "module:palette-lab",
+        "module:mask-studio",
+        "module:showcase",
+        "module:start-screen",
+        "module:snapshots",
+        "module:studio"
+      ]
+    },
+    "layout": [
+      {
+        "viewport": "1920×1080",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {},
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 7,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 14,
+            "samples": []
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "1440×900",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {},
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 7,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 14,
+            "samples": []
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "1366×768",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {},
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 7,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 13,
+            "samples": [
+              "cmd-pal-row is-off перекрыт cmd-pal-foot"
+            ]
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "1024×768",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {},
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 7,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 13,
+            "samples": [
+              "cmd-pal-row is-off перекрыт cmd-pal-foot"
+            ]
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "768×1024",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {},
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 7,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 14,
+            "samples": []
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "430×932",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {
+          "look-lab": {
+            "count": 16,
+            "small": 0,
+            "worst": []
+          },
+          "palette-lab": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "mask-studio": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette": {
+            "count": 31,
+            "small": 0,
+            "worst": []
+          },
+          "snapshots": {
+            "count": 25,
+            "small": 0,
+            "worst": []
+          },
+          "showcase": {
+            "count": 18,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette-rows": {
+            "count": 14,
+            "small": 0,
+            "min": 44
+          }
+        },
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 9,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 13,
+            "samples": [
+              "cmd-pal-row перекрыт cmd-pal-foot"
+            ]
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "390×844",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {
+          "look-lab": {
+            "count": 16,
+            "small": 0,
+            "worst": []
+          },
+          "palette-lab": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "mask-studio": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette": {
+            "count": 31,
+            "small": 0,
+            "worst": []
+          },
+          "snapshots": {
+            "count": 25,
+            "small": 0,
+            "worst": []
+          },
+          "showcase": {
+            "count": 18,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette-rows": {
+            "count": 14,
+            "small": 0,
+            "min": 44
+          }
+        },
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 6,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 5,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 13,
+            "samples": [
+              "cmd-pal-row перекрыт cmd-pal-foot"
+            ]
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      },
+      {
+        "viewport": "360×800",
+        "overflow": {
+          "start": 0,
+          "look-lab": 0,
+          "palette-lab": 0,
+          "mask-studio": 0,
+          "command-palette": 0,
+          "snapshots": 0,
+          "showcase": 0
+        },
+        "tap": {
+          "look-lab": {
+            "count": 16,
+            "small": 0,
+            "worst": []
+          },
+          "palette-lab": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "mask-studio": {
+            "count": 17,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette": {
+            "count": 31,
+            "small": 0,
+            "worst": []
+          },
+          "snapshots": {
+            "count": 25,
+            "small": 0,
+            "worst": []
+          },
+          "showcase": {
+            "count": 18,
+            "small": 0,
+            "worst": []
+          },
+          "command-palette-rows": {
+            "count": 14,
+            "small": 0,
+            "min": 44
+          }
+        },
+        "layers": {
+          "start": 0,
+          "look-lab": 1,
+          "palette-lab": 1,
+          "mask-studio": 0,
+          "command-palette": 1,
+          "snapshots": 1,
+          "showcase": 1
+        },
+        "visible": {
+          "start": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "look-lab": {
+            "present": true,
+            "visible": 5,
+            "samples": []
+          },
+          "palette-lab": {
+            "present": true,
+            "visible": 4,
+            "samples": []
+          },
+          "mask-studio": {
+            "present": true,
+            "visible": 5,
+            "samples": []
+          },
+          "command-palette": {
+            "present": true,
+            "visible": 13,
+            "samples": [
+              "cmd-pal-row перекрыт cmd-pal-foot"
+            ]
+          },
+          "snapshots": {
+            "present": true,
+            "visible": 3,
+            "samples": []
+          },
+          "showcase": {
+            "present": true,
+            "visible": 1,
+            "samples": []
+          }
+        },
+        "startButtons": {
+          "present": true,
+          "visible": 4,
+          "samples": []
+        }
+      }
+    ]
+  }
+}

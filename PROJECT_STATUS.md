@@ -1,23 +1,30 @@
-# PROJECT STATUS — Dither Studio (Web 2.5.0, Windows 1.1.0)
+# PROJECT STATUS — Dither Studio (Web 2.6.0, Windows 1.1.0)
 
 Обновлено: 05.12.2026. Это честный срез: **Implemented** подтверждён тестом или
 реальным запуском, **Partially** — работает с названным ограничением,
 **Planned/DEFERRED** — отсутствует, а не замаскирован кнопкой. Веб и Windows
-релизятся независимо: 2.5.0 — версия веб-приложения, у настольной сборки свой
+релизятся независимо: 2.6.0 — версия веб-приложения, у настольной сборки свой
 цикл (опубликованные файлы 1.1.0, пакет `ditherstudio` 2.0.0).
+
+**Вердикт по Web 2.6.0: READY WITH LIMITATIONS.** Функции работают на реальных
+алгоритмах и существующем реестре, старые сценарии не сломаны, тесты и
+браузерный гейт зелёные, документация синхронна коду. Ограничения названы в
+разделах «Известные проблемы» и `WEB.md` → «Ограничения 2.6.0» и не мешают
+основным сценариям; полного 16-битного pipeline, ICC-управления и GIF/APNG
+по-прежнему нет.
 
 ## Сводка
 
 | Показатель | Значение |
 |---|---|
-| Версия Web | **2.5.0** (`docs/app/pro.js`); GitHub Release [v2.5.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v2.5.0) опубликован 05.12.2026 |
+| Версия Web | **2.6.0** (`docs/app/pro.js`); тег `v2.6.0` и Release — по итогам публикации |
 | Версия Desktop | **1.1.0** — опубликованные ZIP/установщик; пакет `ditherstudio` — **2.0.0** |
 | Эффектов | 32 (desktop), **49 (web)** в 8 категориях |
 | Встроенных палитр | 13 (desktop), **28 (web)** + адаптивная + своя |
 | Встроенных пресетов | 20 (desktop), **53 (web)** |
 | Автотестов Python | **729 passed** локально 05.12.2026 (Windows 10, Python 3.11.9, полный прогон); в CI 1.1 было 640 passed на своём коммите |
 | Время полного pytest | 661,78 с — локальный прогон 05.12.2026; 559,53 с — прогон 03.12.2026; 117,96 с — CI 1.1 |
-| Node-тесты веб-версии | 29 наборов, `node --test` → **68 pass, 0 fail** |
+| Node-тесты веб-версии | **75 наборов**, `node --test tests/web/*.cjs` → **75 pass, 0 fail** (05.12.2026) |
 | Бенчмарк 1080p Game Boy | 1,16 с обработка · 1,04 с preview · 1,93 с экспорт · 194,6 МБ peak |
 | Бенчмарк 1080p CMYK | 5,69 / 3,81 / 6,68 с · 252,9 МБ |
 | Бенчмарк 4K Game Boy | 5,54 / 1,38 / 5,88 с · 793,5 МБ |
@@ -26,8 +33,9 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker |
-| Приёмка веб-версии 2.5.0 | `tools/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
+| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker; с 2.6 — семь модулей студии (стартовый экран, Look Lab, Palette Lab, Brush Mask Studio, Command Palette, снимки Pipeline, Showcase) |
+| Приёмка веб-версии 2.6.0 | `tools/web_2_6_gate.py` — **51 PASS, 0 FAIL**; скриншоты `docs/qa/release_2_6/`, отчёт `docs/qa/release_2_6/gate-report.json` |
+| Приёмка веб-версии 2.5.0 (история) | `tools/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
 | Приёмка веб-версии (фаза 6, история) | `tools/web_phase6_check.py` — **83/83** на 2.0.0 |
 | Скорость веб-версии | 900×600, 3 шага: превью 272 мс, повтор из кэша 20 мс, правка 144 мс, полный рендер 284 мс |
 | GPU | не требуется и не используется |
@@ -92,6 +100,13 @@
 | Пресеты: единая модель, категории, избранное, паки (web) | Implemented (web) | `docs/app/presets-model.js`, `docs/app/packs.js`, `docs/app/app.js` | `tests/web/presets-model.test.cjs` (12), `packs.test.cjs` (11), `tools/web_phase4_check.py` | Только в браузере: localStorage и `.json`-паки, синхронизации между машинами нет |
 | Экспорт: матрица «формат × параметр», оценка, физический размер (web) | Implemented (web) | `docs/app/export-plan.js`, `docs/app/pro.js` | `tests/web/export-plan.test.cjs` (11), `tools/web_phase4_check.py` | Без PDF/X и профилей печати; оценка размера приблизительная |
 | Пачка: очередь, отчёт, повтор ошибок, отмена (web) | Implemented (web) | `docs/app/batch-model.js`, `docs/app/pro.js` | `tests/web/batch-model.test.cjs` (11), `tools/web_phase4_check.py` | Последовательно, 8 бит, один формат на пачку, до 200 файлов |
+| Look Lab: девять вариантов кадра (web 2.6) | Implemented (web) | `docs/app/look-lab.js`, `docs/app/studio26.js` | `tests/web/look-lab.test.cjs` (13 проверок), `tools/web_2_6_gate.py` | Считает в главном потоке порциями, без Worker; замеров 4K нет; 12 рецептов на существующих эффектах |
+| Smart Palette Lab (web 2.6) | Implemented (web) | `docs/app/palette-lab.js` | `tests/web/palette-lab.test.cjs` (27), `tools/web_2_6_gate.py` | Превью в CIE Lab, шаг пайплайна в Oklab — близко, не байт-в-байт; ASE/ACO не поддерживаются |
+| Brush Mask Studio (web 2.6) | Implemented (web) | `docs/app/mask-brush.js`, `docs/app/algorithms.js` (`maskAlphaField`) | `tests/web/mask-brush.test.cjs` (18), `tools/web_2_6_gate.py` | Нет luminance/color-range selection; кисть не правит маску-группу |
+| Command Palette (web 2.6) | Implemented (web) | `docs/app/cmd-palette.js` | `tests/web/cmd-palette.test.cjs` (20), `tools/web_2_6_gate.py` | Команды неподключённых модулей не создаются; тексты только на русском |
+| Стартовый экран и онбординг (web 2.6) | Implemented (web) | `docs/app/start-screen.js` | `tests/web/start-screen.test.cjs` (15), `tools/web_2_6_gate.py` | Показывается только когда документа нет; демо-кадр не делает документ изменённым |
+| Снимки Pipeline (web 2.6) | Implemented (web) | `docs/app/snapshots.js` | `tests/web/snapshots.test.cjs` (18), `tools/web_2_6_gate.py` | Application Preference в `localStorage`, в `.dstudio` не входят, лимит 20 |
+| Showcase: карточка работы (web 2.6) | Implemented (web) | `docs/app/showcase.js` | `tests/web/showcase.test.cjs` (16), `tools/web_2_6_gate.py` | Собирается только из текущих данных; подпись Dither Studio выключена по умолчанию |
 | Адаптивность, производительность, доступность (фаза 5) | Implemented (web) | `docs/app/app.css`, `docs/app/design.css`, `docs/app/app.js`, `docs/app/pro.js`, `docs/app/cache.js`, `docs/app/worker.js` | `tools/web_phase5_check.py` (123/123), 8 разрешений 375–1920 px | Отмена рендера только до старта шага; свайп шторок не сделан |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/i18n.js`, `docs/gallery/` | `visual_check` PASS 390/1440; Playwright EN-аудит | 12 карточек, исходник синтетический |
 | Английская локализация | Implemented | `gui/i18n.py`, `docs/i18n.js`, `docs/landing-i18n.js` | `test_i18n.py`, Playwright EN | web/лендинг: переключатель EN/RU; desktop требует перезапуска |
@@ -100,7 +115,32 @@
 
 ## Что проверено в этот раз
 
-### Веб-версия 2.5.0 (04–05.12.2026)
+### Веб-версия 2.6.0 (05.12.2026)
+
+1. `tools/web_2_6_gate.py` → **51 проверка, 0 провалов**: стартовый экран и шесть
+   демо-проектов, лончер «Студия» (7 карточек), Look Lab (девять вариантов, их
+   различие, Lock при Regenerate, обновление одной карточки, Apply to Pipeline и
+   Undo, Contact Sheet), Smart Palette Lab (извлечение цветов и применение),
+   Brush Mask Studio (штрихи, привязка к шагу, Undo, градиент), `Ctrl+K` и
+   выполнение команды, галерея пресетов (53 плитки), снимки (создание и
+   восстановление), Showcase (PNG), отсутствие ошибок консоли и упавших запросов,
+   мобильные 390×844. Отчёт — `docs/qa/release_2_6/gate-report.json`.
+2. `node --test tests/web/*.cjs` → **75 файлов, 75 pass, 0 fail** (было 68);
+   новые наборы: look-lab 13, mask-brush 18, palette-lab 27, cmd-palette 20,
+   start-screen 15, snapshots 18, showcase 16 проверок.
+3. `pytest tests` → **729 passed** (0 fail); `check_version.py`,
+   `check_doc_counts.py`, `docs_facts.cjs --check`, `gen_effects_doc.cjs --check` —
+   без расхождений.
+4. Визуальный QA: в `docs/qa/release_2_6/` 13 файлов — основной набор из 11
+   скриншотов просмотрен глазами (ещё два добавлены позже: пустая палитра и
+   загрузка Look Lab); по итогам исправлены закрытие Look Lab при Apply (иначе
+   блокировался `Ctrl+Z`), сжатые чипы профилей, шапка на телефоне и маска поверх
+   стартового экрана. Вылет на 390×844 — 0 px.
+5. Совместимость: схема `.dstudio` не менялась, маски 2.5 читаются как раньше,
+   новые поля штриха (`opacity`, `flow`) необязательны; round-trip проверен
+   `project.test.cjs`, `project-repair.test.cjs`, `masklib.test.cjs`.
+
+### Веб-версия 2.5.0 (04–05.12.2026, история)
 
 1. `tools/web_2_5_gate.py` → **105 проверок, 0 провалов**: 14 новых эффектов в
    рабочем процессе, инструменты кадра (обрезка, поворот, отражение, размер,
@@ -204,9 +244,33 @@
 12. **Живое превью в библиотеке — по наведению**: на тач-устройствах его нет,
     карточку нужно нажать, чтобы добавить шаг.
 13. **Визуальная проверка без эталонов**: сценарии в Chromium плюс просмотр
-    скриншотов `docs/qa/phase6/` и `docs/qa/release_2_5_final/`; пиксельного
-    сравнения с базой в CI нет. Экранные дикторы вручную (NVDA/VoiceOver) в этой
-    сессии не прогонялись.
+    скриншотов `docs/qa/phase6/`, `docs/qa/release_2_5_final/` и
+    `docs/qa/release_2_6/`; пиксельного сравнения с базой в CI нет. Экранные
+    дикторы вручную (NVDA/VoiceOver) в этой сессии не прогонялись.
+14. **Маски 2.6 — без luminance- и color-range selection.** Кисть, ластик и
+    градиенты рисуют область, но выделения по яркости или диапазону цвета нет:
+    в модели масок нет растровой маски. Кисть также не правит маску-группу —
+    нужно открыть исходную маску.
+15. **Look Lab считает варианты в главном потоке** порциями по одному на кадр:
+    интерфейс не блокируется, но девять вариантов на профиле High занимают
+    секунды; Worker'ы не использовались, замеров 4K нет.
+16. **Превью палитры и шаг пайплайна расходятся**: превью берёт ближайший цвет в
+    CIE Lab на уменьшенном кадре, движок шага считает в Oklab на полном —
+    результат близкий, но не байт-в-байт, узор дизеринга в превью мельче.
+17. **Тексты новых модулей 2.6 только на русском**: общий i18n переводит знакомые
+    строки, новые остаются русскими в английском режиме.
+18. **Снимки Pipeline — настройки рабочего места, а не документа**: лежат в
+    `localStorage` (`ds.snapshots.<project>`), в `.dstudio` не попадают и на
+    другую машину не переносятся. Showcase собирает карточку только из текущих
+    данных — файла-шаблона и облачной публикации нет.
+19. **Не вошли в 2.6**: группы эффектов в Pipeline, canvas toolkit (пипетка,
+    линейки, направляющие), пресеты рабочего пространства Essential/Creative/
+    Advanced, режимы Compact/List и сравнение двух пресетов в галерее. Это
+    перестройка модели Pipeline и оболочки, а не расширение; делать наполовину
+    хуже, чем не делать.
+20. **Один флейк изоляции**: `presets-model.test.cjs` один раз упал в параллельном
+    прогоне на старте работы над 2.6 и больше не повторялся; с изменениями релиза
+    не связан, но и причина не найдена.
 
 ## Что не делалось и почему
 

@@ -18,7 +18,7 @@
 
   var BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'soft_light', 'difference'];
   var TINT_MODES = ['multiply', 'screen', 'overlay', 'soft', 'color'];
-  var MASK_SHAPES = ['rect', 'ellipse', 'poly'];
+  var MASK_SHAPES = ['rect', 'ellipse', 'poly', 'linear', 'radial', 'brush'];
 
   var DEFAULT_TINT_COLOR = '#00D5FF';
   var DEFAULT_TINT_MODE = 'color';
@@ -33,6 +33,9 @@
   var MAX_SOURCE_BYTES = 200 * 1024 * 1024;
   var MAX_THUMBNAIL_BYTES = 4 * 1024 * 1024;
   var MAX_METADATA_BYTES = 2 * 1024 * 1024;
+  // Потолок штрихов кистевой маски: 20 000 капсул покрывают кадр плотно, но не
+  // дают манифесту расти до мегабайт и не превращают валидацию в тормоз.
+  var MAX_MASK_STROKES = 20000;
 
   var ALLOWED_ROOTS = {
     'manifest.json': true,
@@ -190,8 +193,12 @@
   }
 
   //: Mask clamps follow ditherstudio/core/mask.py::StepMask exactly.
-  function maskToObject(value) {
+  //: 2.6 adds web-only shapes (linear, radial, brush): the library block of the
+  //: manifest stores them precisely, while a step mask gets a conservative
+  //: bounding rect — desktop 2.0 reads step masks and does not know these shapes.
+  function maskToObject(value, options) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    var forStep = Boolean(options && options.forStep);
     if (value.shape === 'group' && Array.isArray(value.parts) && value.parts.length) {
       var unionParts = [];
       value.parts.forEach(function (part) {
@@ -232,6 +239,14 @@
       feather: round6(feather),
       invert: Boolean(value.invert)
     };
+    if (shape === 'linear' || shape === 'radial' || shape === 'brush') {
+      var extended = extendedMaskToObject(value, shape, result, forStep);
+      if (extended) return extended;
+      // Невалидная расширенная маска не должна превращаться в «всё изображение»:
+      // остаётся прежнее поведение — рамка.
+      result.shape = 'rect';
+      return result;
+    }
     if (shape === 'poly') {
       var points = [];
       if (Array.isArray(value.points)) {
@@ -266,6 +281,122 @@
     return result;
   }
 
+  /* Расширенные маски 2.6: штрихи кисти, линейный и радиальный градиент.
+   * Возвращает null, если данных для этой формы нет — вызывающий откатится к
+   * рамке, чтобы проект оставался открываемым. */
+  function extendedMaskToObject(value, shape, base, forStep) {
+    if (shape === 'linear') {
+      var x1 = clamp(numberOr(value.x1, 0), 0, 1);
+      var y1 = clamp(numberOr(value.y1, 0), 0, 1);
+      var x2 = clamp(numberOr(value.x2, 1), 0, 1);
+      var y2 = clamp(numberOr(value.y2, 0), 0, 1);
+      if (forStep) {
+        return boundingRect(base, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
+      }
+      return {
+        shape: 'linear',
+        x1: round6(x1),
+        y1: round6(y1),
+        x2: round6(x2),
+        y2: round6(y2),
+        x: round6(clamp(Math.min(x1, x2), 0, 0.999)),
+        y: round6(clamp(Math.min(y1, y2), 0, 0.999)),
+        w: round6(clamp(Math.abs(x2 - x1), 0.001, 1)),
+        h: round6(clamp(Math.abs(y2 - y1), 0.001, 1)),
+        feather: base.feather,
+        invert: base.invert
+      };
+    }
+    if (shape === 'radial') {
+      var cx = clamp(numberOr(value.x, 0.5), 0, 1);
+      var cy = clamp(numberOr(value.y, 0.5), 0, 1);
+      var rx = clamp(Math.abs(numberOr(value.rx, 0.4)), 0.001, 1);
+      var ry = clamp(Math.abs(numberOr(value.ry, rx)), 0.001, 1);
+      if (forStep) {
+        return boundingRect(base, cx - rx, cy - ry, cx + rx, cy + ry);
+      }
+      return {
+        shape: 'radial',
+        x: round6(cx),
+        y: round6(cy),
+        rx: round6(rx),
+        ry: round6(ry),
+        feather: base.feather,
+        invert: base.invert
+      };
+    }
+    // brush
+    var strokes = [];
+    var minX = 1;
+    var minY = 1;
+    var maxX = 0;
+    var maxY = 0;
+    var rawStrokes = Array.isArray(value.strokes) ? value.strokes : null;
+    if (!rawStrokes) return null;
+    rawStrokes.slice(0, MAX_MASK_STROKES).forEach(function (stroke) {
+      if (!stroke || typeof stroke !== 'object') return;
+      var sx0 = Number(stroke.x0);
+      var sy0 = Number(stroke.y0);
+      var sx1 = Number(stroke.x1);
+      var sy1 = Number(stroke.y1);
+      var radius = Number(stroke.r);
+      if (!Number.isFinite(sx0) || !Number.isFinite(sy0) || !Number.isFinite(sx1) || !Number.isFinite(sy1)) return;
+      if (!Number.isFinite(radius) || radius <= 0) return;
+      var clampedRadius = clamp(radius, 0.0005, 0.5);
+      strokes.push({
+        x0: round6(clamp(sx0, 0, 1)),
+        y0: round6(clamp(sy0, 0, 1)),
+        x1: round6(clamp(sx1, 0, 1)),
+        y1: round6(clamp(sy1, 0, 1)),
+        r: round6(clampedRadius),
+        hardness: round6(clamp(numberOr(stroke.hardness, 1), 0, 1)),
+        opacity: round6(clamp(numberOr(stroke.opacity, 1), 0, 1)),
+        flow: round6(clamp(numberOr(stroke.flow, 1), 0, 1)),
+        erase: Boolean(stroke.erase)
+      });
+      minX = Math.min(minX, Math.min(sx0, sx1) - clampedRadius);
+      minY = Math.min(minY, Math.min(sy0, sy1) - clampedRadius);
+      maxX = Math.max(maxX, Math.max(sx0, sx1) + clampedRadius);
+      maxY = Math.max(maxY, Math.max(sy0, sy1) + clampedRadius);
+    });
+    if (!strokes.length) return null;
+    if (forStep) {
+      return boundingRect(base, Math.max(0, minX), Math.max(0, minY), Math.min(1, maxX), Math.min(1, maxY));
+    }
+    var x0 = clamp(Math.min(minX, 1), 0, 0.999);
+    var y0 = clamp(Math.min(minY, 1), 0, 0.999);
+    var x1Box = clamp(Math.max(maxX, 0), 0, 1);
+    var y1Box = clamp(Math.max(maxY, 0), 0, 1);
+    return {
+      shape: 'brush',
+      x: round6(x0),
+      y: round6(y0),
+      w: round6(clamp(x1Box - x0, 0.001, 1)),
+      h: round6(clamp(y1Box - y0, 0.001, 1)),
+      feather: 0,
+      invert: base.invert,
+      strokes: strokes
+    };
+  }
+
+  /* Рамка вокруг расширенной маски: единственное, что безопасно показать
+   * desktop-версии в поле шага. */
+  function boundingRect(base, left, top, right, bottom) {
+    var x0 = clamp(left, 0, 0.999);
+    var y0 = clamp(top, 0, 0.999);
+    var x1 = clamp(right, 0, 1);
+    var y1 = clamp(bottom, 0, 1);
+    return {
+      shape: 'rect',
+      x: round6(x0),
+      y: round6(y0),
+      w: round6(clamp(x1 - x0, 0.001, 1 - x0)),
+      h: round6(clamp(y1 - y0, 0.001, 1 - y0)),
+      feather: base.feather,
+      invert: base.invert
+    };
+  }
+
   function normalizeStep(raw, index, used) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return { error: 'не объект JSON', effect: null };
@@ -284,7 +415,8 @@
       params: cloneParams(raw.params),
       opacity: round6(clamp(numberOr(raw.opacity, 1), 0, 1)),
       blend: BLENDS.indexOf(raw.blend) >= 0 ? raw.blend : 'normal',
-      mask: maskToObject(raw.mask)
+      // Шаг получает безопасную рамку для web-only форм (desktop не знает brush).
+      mask: maskToObject(raw.mask, { forStep: true })
     };
     // Подпись шага — расширение веб-версии: desktop игнорирует неизвестные
     // ключи шага (allowed в Step.from_dict), поэтому формат остаётся совместим.

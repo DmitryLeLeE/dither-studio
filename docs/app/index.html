@@ -9,7 +9,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Dither Studio Web — дизеринг, печать и глитч в браузере</title>
-  <meta name="description" content="Браузерная версия Dither Studio 2.5.0: 49 эффектов, печатная графика, инструменты кадра, слои и маски, проекты .dstudio, 16-битный контейнер PNG/TIFF, профиль sRGB и DPI, пакетная обработка. Работает локально, без сервера.">
+  <meta name="description" content="Браузерная версия Dither Studio 2.6.0: 49 эффектов, Look Lab с девятью вариантами кадра, палитры из изображения, кистевые и градиентные маски, команды Ctrl+K, снимки Pipeline, Showcase, печатная графика, слои, проекты .dstudio, 16-битный контейнер PNG/TIFF, профиль sRGB и DPI. Работает локально, без сервера.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/app/">
   <meta property="og:title" content="Dither Studio Web">
@@ -22,6 +22,9 @@
   <!-- Слой вторичных модулей (Timeline, Palette Studio): подключается после
        дизайн-системы, чтобы модули жили по её правилам, а не по своим. -->
   <link rel="stylesheet" href="modules.css">
+  <!-- Модули 2.6: общий слой каркаса и стили рабочих областей (Look Lab, палитры,
+       маски). Только токены design.css — вставок в оформление нет. -->
+  <link rel="stylesheet" href="studio26.css">
 </head>
 <body>
   <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -1000,5 +1003,17 @@
   <input type="file" id="packFileInput" accept=".json,application/json" hidden>
   <script src="app.js"></script>
   <script src="pro.js"></script>
+  <!-- Модули 2.6: каркас и рабочие области. Подключаются после pro.js, потому
+       что используют window.DSAPP и window.DSA_MASKS. -->
+  <script src="studio26.js"></script>
+  <script src="cmd-palette.js"></script>
+  <script src="start-screen.js"></script>
+  <script src="look-lab.js"></script>
+  <script src="palette-lab.js"></script>
+  <script src="mask-brush.js"></script>
+  <script src="snapshots.js"></script>
+  <script src="showcase.js"></script>
+  <!-- Английский словарь новых модулей 2.6: тот же механизм, что у i18n-modules.js. -->
+  <script src="i18n-studio26.js"></script>
 </body>
 </html>

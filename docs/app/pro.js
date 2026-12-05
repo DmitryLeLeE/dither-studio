@@ -17,8 +17,8 @@
   const PROJECT = window.DSPROJECT;
   const TINT = window.DS_TINT;
   // Версия веб-приложения. Не путать с версией Windows-сборки и пакета
-// ditherstudio: у веба свой релизный цикл (2.5.0 — расширение движка).
-const VERSION = '2.5.0';
+// ditherstudio: у веба свой релизный цикл (2.6.0 — модули студии, 05.12.2026).
+const VERSION = '2.6.0';
   const AUTOSAVE_MS = 30000;
   const MAX_BATCH = 200;
 

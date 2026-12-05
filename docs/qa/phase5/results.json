@@ -536,7 +536,7 @@
   {
    "name": "Perf: первое превью посчитано worker'ом",
    "ok": true,
-   "detail": "3 шага · 144 мс · Web Worker | 1200 × 800 | 64% | 144 мс | Web Worker | локально"
+   "detail": "3 шага · 164 мс · Web Worker | 1200 × 800 | 64% | 164 мс | Web Worker | локально"
   },
   {
    "name": "Perf: повторный рендер берёт весь кэш",
@@ -546,32 +546,32 @@
   {
    "name": "Perf: повторный рендер быстрее 120 мс",
    "ok": true,
-   "detail": "{'ms': 59}"
+   "detail": "{'ms': 61}"
   },
   {
    "name": "Perf: правка последнего параметра считает только хвост",
    "ok": true,
-   "detail": "3 шага · 13 мс · Web Worker · кэш: 2 из 3 шагов"
+   "detail": "3 шага · 14 мс · Web Worker · кэш: 2 из 3 шагов"
   },
   {
    "name": "Worker: шесть быстрых правок не считают шесть кадров",
    "ok": true,
-   "detail": "{'elapsed': 73, 'stamps': 2}"
+   "detail": "{'elapsed': 71, 'stamps': 2}"
   },
   {
    "name": "Perf: во время перетаскивания кадр обновляется",
    "ok": true,
-   "detail": "{'renders': 5, 'settle': 301}"
+   "detail": "{'renders': 5, 'settle': 263}"
   },
   {
    "name": "Perf: кэш работает и с глобальной маской",
    "ok": true,
-   "detail": "4 шага · 246 мс · Web Worker · кэш: 3 из 4 шагов | warm={'status': '4 шага · 631 мс · Web Worker', 'cache': {'size': 12, 'hits': 4, 'misses': 10, 'stored': 35, 'skipped': 0, 'evicted': 23, 'limit': 12, 'limitPixels': 32000000, 'bytes': 32640000}, 'mode': 'live', 'worker': True, 'steps': 4, 'mask': True}"
+   "detail": "4 шага · 243 мс · Web Worker · кэш: 3 из 4 шагов | warm={'status': '4 шага · 635 мс · Web Worker', 'cache': {'size': 12, 'hits': 4, 'misses': 10, 'stored': 35, 'skipped': 0, 'evicted': 23, 'limit': 12, 'limitPixels': 32000000, 'bytes': 32640000}, 'mode': 'live', 'worker': True, 'steps': 4, 'mask': True}"
   },
   {
    "name": "Perf: правка при маске быстрее 600 мс (время worker'а)",
    "ok": true,
-   "detail": "worker 246 мс, всего 287 мс"
+   "detail": "worker 243 мс, всего 285 мс"
   },
   {
    "name": "Perf: свёрнутая гистограмма не блокирует главный поток",
@@ -581,27 +581,27 @@
   {
    "name": "Large: 4000×3000 открывается и даёт превью",
    "ok": true,
-   "detail": "{'ms': 376, 'source': [4000, 3000], 'preview': [1600, 1200], 'heap': 199412262}"
+   "detail": "{'ms': 462, 'source': [4000, 3000], 'preview': [1600, 1200], 'heap': 214790135}"
   },
   {
    "name": "Large: открытие и первое превью быстрее 8 с",
    "ok": true,
-   "detail": "376 мс"
+   "detail": "462 мс"
   },
   {
    "name": "Large: пик JS-heap ниже 800 МБ",
    "ok": true,
-   "detail": "190 МБ"
+   "detail": "205 МБ"
   },
   {
    "name": "Large: полный рендер 12 Мп завершается",
    "ok": true,
-   "detail": "{'ms': 1911, 'size': [4000, 3000]}"
+   "detail": "{'ms': 2025, 'size': [4000, 3000]}"
   },
   {
    "name": "Memory: переключение изображений не растит heap",
    "ok": true,
-   "detail": "рост -58 МБ"
+   "detail": "рост -120 МБ"
   },
   {
    "name": "Memory: Blob URL освобождаются после экспорта",

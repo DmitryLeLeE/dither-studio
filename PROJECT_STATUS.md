@@ -103,7 +103,7 @@
 | Look Lab: девять вариантов кадра (web 2.6) | Implemented (web) | `docs/app/look-lab.js`, `docs/app/studio26.js` | `tests/web/look-lab.test.cjs` (13 проверок), `tools/web_2_6_gate.py` | Считает в главном потоке порциями, без Worker; замеров 4K нет; 12 рецептов на существующих эффектах |
 | Smart Palette Lab (web 2.6) | Implemented (web) | `docs/app/palette-lab.js` | `tests/web/palette-lab.test.cjs` (28), `tools/web_2_6_gate.py` | Превью и шаг считают ближайший цвет в Oklab (без дизеринга совпадают пиксель в пиксель), узор дизеринга в превью мельче; ASE/ACO не поддерживаются |
 | Brush Mask Studio (web 2.6) | Implemented (web) | `docs/app/mask-brush.js`, `docs/app/algorithms.js` (`maskAlphaField`) | `tests/web/mask-brush.test.cjs` (18), `tools/web_2_6_gate.py` | Нет luminance/color-range selection; кисть не правит маску-группу |
-| Command Palette (web 2.6) | Implemented (web) | `docs/app/cmd-palette.js` | `tests/web/cmd-palette.test.cjs` (20), `tools/web_2_6_gate.py` | Команды неподключённых модулей не создаются; тексты только на русском |
+| Command Palette (web 2.6) | Implemented (web) | `docs/app/cmd-palette.js` | `tests/web/cmd-palette.test.cjs` (20), `tools/web_2_6_gate.py` | Команды неподключённых модулей не создаются; подписи команд переведены (EN) |
 | Стартовый экран и онбординг (web 2.6) | Implemented (web) | `docs/app/start-screen.js` | `tests/web/start-screen.test.cjs` (15), `tools/web_2_6_gate.py` | Показывается только когда документа нет; демо-кадр не делает документ изменённым |
 | Снимки Pipeline (web 2.6) | Implemented (web) | `docs/app/snapshots.js` | `tests/web/snapshots.test.cjs` (18), `tools/web_2_6_gate.py` | Application Preference в `localStorage`, в `.dstudio` не входят, лимит 20 |
 | Showcase: карточка работы (web 2.6) | Implemented (web) | `docs/app/showcase.js` | `tests/web/showcase.test.cjs` (16), `tools/web_2_6_gate.py` | Собирается только из текущих данных; подпись Dither Studio выключена по умолчанию |
@@ -257,8 +257,9 @@
 16. **Превью палитры и шаг пайплайна расходятся**: превью берёт ближайший цвет в
     CIE Lab на уменьшенном кадре, движок шага считает в Oklab на полном —
     результат близкий, но не байт-в-байт, узор дизеринга в превью мельче.
-17. **Тексты новых модулей 2.6 только на русском**: общий i18n переводит знакомые
-    строки, новые остаются русскими в английском режиме.
+17. **Перевод новых модулей 2.6 почти полный** (`tests/web/i18n-studio26.test.cjs`):
+    исключения — мета-строка карточки и подпись Seed в Look Lab (переводятся не целиком) и
+    нативный `window.confirm()` при замене стека (остаётся русским).
 18. **Снимки Pipeline — настройки рабочего места, а не документа**: лежат в
     `localStorage` (`ds.snapshots.<project>`), в `.dstudio` не попадают и на
     другую машину не переносятся. Showcase собирает карточку только из текущих

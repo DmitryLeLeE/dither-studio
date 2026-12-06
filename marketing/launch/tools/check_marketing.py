@@ -45,6 +45,15 @@ MOJIBAKE = re.compile(
     "|\u0432\u0402|\u0402|\u0403|\u0452|\u00d0|\u00d1|\u00c2|\ufffd)"
 )
 
+# MP4 вынесены из git в GitHub Release (tools/export_media.py): их отсутствие
+# в рабочей копии — норма, а не ошибка. Проверка вернётся, как только архив
+# распакован в marketing/launch/video/.
+RELEASE_MEDIA = {
+    "video/dither-studio-demo-15s.mp4",
+    "video/dither-studio-demo-9x16.mp4",
+}
+
+
 REQUIRED = [
     "README.md",
     "STATUS.md",
@@ -150,6 +159,8 @@ def check_links(files: list[Path]) -> int:
                 continue
             resolved = (path.parent / local).resolve()
             if not resolved.exists():
+                if resolved.relative_to(LAUNCH.resolve()).as_posix() in RELEASE_MEDIA:
+                    continue
                 fail(f"{path}: link target missing: {target}")
                 bad += 1
     if not bad:
@@ -173,6 +184,8 @@ def check_pages() -> int:
                 bad += 1
     for required in REQUIRED:
         if not (LAUNCH / required).exists():
+            if required in RELEASE_MEDIA:
+                continue
             fail(f"missing deliverable {required}")
             bad += 1
     if not bad:
@@ -189,6 +202,8 @@ def check_manifest() -> int:
     for relative, entry in listed.items():
         path = LAUNCH / relative
         if not path.exists():
+            if relative in RELEASE_MEDIA:
+                continue
             fail(f"manifest lists a missing file: {relative}")
             bad += 1
             continue

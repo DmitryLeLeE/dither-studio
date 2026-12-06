@@ -24,3 +24,13 @@ Thumbs.db
 .ditherstudio-thumbs/
 # Рабочий якорь задачи агента (локальный, не часть продукта)
 CURRENT_TASK.md
+
+# Тяжёлое медиа живёт в GitHub Release (tools/export_media.py), не в git:
+# скриншоты QA каждый прогон проверок создаёт заново, видео — собирается отдельно.
+docs/qa/**/*.png
+docs/qa/**/*.webp
+docs/qa/*.png
+docs/qa/*.webp
+marketing/launch/video/*.mp4
+# axe-core для tools/web_a11y_check.py (npm install --no-save axe-core)
+node_modules/

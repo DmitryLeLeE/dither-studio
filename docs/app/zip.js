@@ -148,12 +148,21 @@
 
   /* --------------------------------------------------------------- streaming */
 
-  function collect(readable) {
+  /* limit — потолок размера результата в байтах (null — без потолка). Нужен
+   * при распаковке: central directory может заявлять маленький размер, а поток
+   * deflate — раздуваться до гигабайтов (zip-bomb). Поэтому поток обрывается
+   * сразу, как только данных стало больше заявленного, а не после сборки. */
+  function collect(readable, limit) {
     var reader = readable.getReader();
     var chunks = [];
     var total = 0;
     function pump() {
       return reader.read().then(function (result) {
+        if (!result.done && limit != null && total + result.value.length > limit) {
+          var overflow = new Error('ZIP: распакованные данные больше заявленного размера');
+          overflow.code = 'ZIP_SIZE_EXCEEDED';
+          return reader.cancel(overflow).then(function () { throw overflow; }, function () { throw overflow; });
+        }
         if (result.done) {
           var out = new Uint8Array(total);
           var offset = 0;
@@ -172,10 +181,12 @@
     return pump();
   }
 
-  function transform(data, stream) {
+  function transform(data, stream, limit) {
     var writer = stream.writable.getWriter();
-    var reading = collect(stream.readable);
+    var reading = collect(stream.readable, limit);
     var writing = writer.write(data).then(function () { return writer.close(); });
+    /* При обрыве по лимиту запись в поток падает вторым, но причина — в чтении. */
+    writing.catch(function () {});
     return Promise.all([reading, writing]).then(function (results) { return results[0]; });
   }
 
@@ -192,7 +203,7 @@
     return transform(data, stream);
   }
 
-  function inflateRaw(data) {
+  function inflateRaw(data, limit) {
     if (typeof DecompressionStream !== 'function') {
       return Promise.reject(new Error(
         'ZIP: среда не поддерживает DecompressionStream — сжатые записи прочитать нельзя'
@@ -204,7 +215,7 @@
     } catch (error) {
       return Promise.reject(new Error('ZIP: среда не поддерживает deflate-raw: ' + error.message));
     }
-    return transform(data, stream);
+    return transform(data, stream, limit);
   }
 
   /* ------------------------------------------------------------------- dates */
@@ -429,7 +440,7 @@
         return raw;
       }
       if (entry.method === METHOD_DEFLATE) {
-        var unpacked = await inflateRaw(raw);
+        var unpacked = await inflateRaw(raw, entry.size);
         if (unpacked.length !== entry.size) {
           throw new Error('ZIP: неверный размер распакованных данных: ' + name);
         }

@@ -408,6 +408,14 @@
   pointer-events: none;
 }
 
+/* На телефоне (≤900px) внизу нижняя панель вкладок и строка статуса: тост
+ * не должен их закрывать, иначе пропадают подписи вкладок на время показа. */
+@media (max-width: 900px) {
+  .s26-toasts {
+    bottom: calc(var(--tabbar-h, 58px) + env(safe-area-inset-bottom, 0px) + 36px);
+  }
+}
+
 .s26-toast {
   max-width: 320px;
   padding: var(--ds-3) var(--ds-4);

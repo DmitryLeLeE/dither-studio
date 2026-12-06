@@ -928,6 +928,7 @@
     'Понятно': 'Got it',
     'Обзор': 'Explore',
     'Демо: шесть демопроектов': 'Discover: six demo projects',
+    'Открыть демо-проект.': 'Open the demo project.',
     'Модули 2.6: показываются только подключённые': '2.6 modules: only the connected ones are listed',
     'Клик открывает кадр и сразу применяет стек — отменить можно кнопкой «Вернуть»': 'A click opens the frame and applies the stack — undo with “Revert”',
     'Esc или «В редактор» — вернуться к холсту. Демо не сохраняются: «Проект» → «Сохранить», если нужен файл .dstudio.':
@@ -1340,7 +1341,9 @@
     canvas.width = THUMB_WIDTH;
     canvas.height = THUMB_HEIGHT;
     canvas.setAttribute('role', 'img');
-    canvas.setAttribute('aria-label', 'Миниатюра демо «' + demo.title + '»');
+    canvas.setAttribute('aria-label', uiLanguage() === 'en'
+      ? 'Demo thumbnail “' + translateText(demo.title) + '”'
+      : 'Миниатюра демо «' + demo.title + '»');
     try {
       studio().imageToCanvas(demoImage(demo.id, THUMB_WIDTH, THUMB_HEIGHT), canvas);
     } catch (error) {
@@ -1357,7 +1360,7 @@
       class: 'ss-demo',
       type: 'button',
       dataset: { demo: demo.id },
-      'aria-label': demo.title + '. ' + demo.description + ' Открыть демо-проект.',
+      'aria-label': translateText(demo.title) + '. ' + translateText(demo.description) + ' ' + translateText('Открыть демо-проект.'),
       onclick: () => openDemo(demo)
     }, [
       el('span', { class: 'ss-demo-media' }, [canvas]),
@@ -1494,7 +1497,9 @@
         list.appendChild(studio().el('button', {
           class: 'ss-recent-item',
           type: 'button',
-          'aria-label': 'Открыть проект «' + row.name + '», ' + row.meta,
+          'aria-label': uiLanguage() === 'en'
+            ? 'Open project “' + row.name + '”, ' + translateText(row.meta)
+            : 'Открыть проект «' + row.name + '», ' + row.meta,
           onclick: () => openRecent(row.id)
         }, [
           thumb,
@@ -1609,7 +1614,7 @@
       list.appendChild(el('button', {
         class: 'ss-explore-card',
         type: 'button',
-        'aria-label': card.title + ': ' + card.description,
+        'aria-label': translateText(card.title) + ': ' + translateText(card.description),
         onclick: () => {
           hide(false);
           card.run();

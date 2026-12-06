@@ -3578,6 +3578,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const group = document.createElement('div');
       group.className = 'library-group';
       const heading = document.createElement('h3');
+      heading.setAttribute('aria-level', '2'); // после h1 панели «Библиотека»: без пропуска уровня
       heading.style.setProperty('--cat', categoryColor(category));
       heading.innerHTML = `<i></i>${escapeHtml(T(title))}`;
       group.appendChild(heading);

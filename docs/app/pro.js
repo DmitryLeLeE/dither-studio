@@ -574,6 +574,7 @@ const VERSION = '2.6.0';
     const shapeRow = el('div', 'opt-row');
     shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
     const shape = document.createElement('select');
+    shape.setAttribute('aria-label', 'Форма маски');
     [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс'], ['poly', 'Произвольная форма']].forEach(([value, label]) => {
       const option = document.createElement('option');
       option.value = value;

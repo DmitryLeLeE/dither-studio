@@ -2218,7 +2218,7 @@
       const search = ensureNodes().search;
       if (search && search.value !== state.query) search.value = state.query;
       if (!palettes.length) {
-        list.appendChild(el('p', {
+        list.appendChild(el('li', {
           class: 's26-muted',
           text: state.store.palettes.length
             ? 'Ничего не найдено по фильтру.'

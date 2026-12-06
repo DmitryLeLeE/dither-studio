@@ -317,6 +317,53 @@ check('пошаговый квантизатор даёт тот же резул
   assert.deepEqual(Array.from(stepped.data), Array.from(full.data));
 });
 
+check('превью без дизеринга совпадает с шагом color.palette (Oklab) пиксель в пиксель', () => {
+  /* Превью Palette Lab и применённый шаг обязаны выбирать одни и те же цвета:
+   * движок ищет ближайший цвет в Oklab, значит и превью считает в Oklab. */
+  const engineContext = { console };
+  engineContext.self = engineContext;
+  vm.createContext(engineContext);
+  vm.runInContext(
+    fs.readFileSync(path.join(root, 'docs', 'app', 'algorithms.js'), 'utf8'),
+    engineContext,
+    { filename: 'algorithms.js' }
+  );
+  const DSA = engineContext.DSA;
+  /* Детерминированный «шум» + плавные переходы: много пограничных пикселей
+   * между близкими цветами палитры, где CIE Lab и Oklab расходятся. */
+  let seed = 12345;
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const image = makeImage(96, 96, (x, y) => [
+    Math.round(255 * ((x / 95) * 0.7 + rand() * 0.3)),
+    Math.round(255 * ((y / 95) * 0.7 + rand() * 0.3)),
+    Math.round(255 * (((x + y) / 190) * 0.6 + rand() * 0.4)),
+    255
+  ]);
+  const colors = ['#1B2A41', '#324A5F', '#0C1821', '#CCC9DC', '#7A9E9F', '#C75146', '#EAD2AC', '#4F5D75'];
+  const preview = P.quantize(image, colors, { dither: 'none' });
+  const step = {
+    effect: 'color.palette',
+    params: { palette: 'custom', custom_palette: colors.join(','), space: 'oklab' }
+  };
+  const engine = DSA.applyPipeline(
+    { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) },
+    [step],
+    {}
+  );
+  let mismatches = 0;
+  for (let i = 0; i < image.data.length; i += 4) {
+    if (
+      preview.data[i] !== engine.data[i]
+      || preview.data[i + 1] !== engine.data[i + 1]
+      || preview.data[i + 2] !== engine.data[i + 2]
+    ) mismatches += 1;
+  }
+  assert.equal(mismatches, 0, `${mismatches} из ${image.width * image.height} пикселей превью отличаются от шага`);
+});
+
 check('хранилище: палитры, избранное, поиск, дублирование', () => {
   let store = P.emptyStore();
   store = P.addPalette(store, { name: 'Кино', colors: ['#1F1519', '#FCFAFB'], category: 'Кино' });

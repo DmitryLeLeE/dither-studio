@@ -159,6 +159,30 @@
     return xyzToLab(rgbToXyz(r, g, b));
   }
 
+  /* Oklab — то же пространство, в котором движок (algorithms.js, параметр
+   * space: 'oklab') ищет ближайший цвет палитры. Превью квантизации обязано
+   * считать так же, иначе оно расходится с результатом применённого шага.
+   * Константы совпадают с rgbToOklab из algorithms.js. Кластеризация и ΔE
+   * остаются в CIE Lab: там нужна метрика, а не совпадение с шагом. */
+  function srgbChannelToLinear(value) {
+    const v = value / 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  }
+
+  function rgbToOklab(r, g, b) {
+    const lr = srgbChannelToLinear(r);
+    const lg = srgbChannelToLinear(g);
+    const lb = srgbChannelToLinear(b);
+    const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+    const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+    const sv = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * sv,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * sv,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * sv
+    ];
+  }
+
   function labToRgb(lab) {
     return xyzToRgb(labToXyz(lab));
   }
@@ -1130,7 +1154,7 @@
     const source = image.data;
     const out = new Uint8ClampedArray(width * height * 4);
     const paletteRgb = palette.map((hex) => hexToRgb(hex));
-    const paletteLab = paletteRgb.map((rgb) => rgbToLab(rgb[0], rgb[1], rgb[2]));
+    const paletteOk = paletteRgb.map((rgb) => rgbToOklab(rgb[0], rgb[1], rgb[2]));
     const dither = opts.dither === 'bayer' || opts.dither === 'floyd' ? opts.dither : 'none';
     const alphaFloor = opts.alphaFloor == null ? 1 : clamp(Math.round(Number(opts.alphaFloor)), 0, 255);
     const spread = opts.strength == null ? 1 : clamp(Number(opts.strength) || 0, 0, 1);
@@ -1148,11 +1172,11 @@
       const key = (rr << 16) | (gg << 8) | bb;
       const cached = cache.get(key);
       if (cached !== undefined) return cached;
-      const lab = rgbToLab(rr, gg, bb);
+      const lab = rgbToOklab(rr, gg, bb);
       let best = 0;
       let bestDistance = Infinity;
-      for (let i = 0; i < paletteLab.length; i += 1) {
-        const d = labDist2(lab, paletteLab[i]);
+      for (let i = 0; i < paletteOk.length; i += 1) {
+        const d = labDist2(lab, paletteOk[i]);
         if (d < bestDistance) {
           bestDistance = d;
           best = i;
@@ -1296,6 +1320,7 @@
     xyzToLab,
     labToXyz,
     rgbToLab,
+    rgbToOklab,
     labToRgb,
     normalizeHex,
     hexToRgb,

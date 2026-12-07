@@ -385,7 +385,7 @@
       const count = (tracks[key] || []).length;
       // Очистка трека — разрушающее действие: спрашиваем, если есть что терять.
       if (count && typeof window.confirm === 'function'
-        && !window.confirm(`Удалить ключевые кадры трека (${count})?`)) return;
+        && !window.confirm(T(`Удалить ключевые кадры трека (${count})?`))) return;
       delete tracks[key];
       syncKfInput();
       renderAt(current);

@@ -516,7 +516,7 @@ function main() {
   const check = process.argv.includes('--check');
   const markdown = buildMarkdown();
   if (check) {
-    const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8') : '';
+    const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8').replace(/\r\n/g, '\n') : '';
     if (current !== markdown) {
       console.error('docs/WEB_FACTS.md устарел: запустите node tools/docs_facts.cjs');
       return 1;

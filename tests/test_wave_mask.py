@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
 from ditherstudio.core.effects import get_effect
 from ditherstudio.core.effects.base import RenderContext
@@ -103,6 +104,7 @@ def test_wave_line_position_moves_distortion():
     assert not np.allclose(result.rgb, shifted.rgb)
 
 
+@pytest.mark.gui
 def test_preview_mask_drag_emits_changed(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtGui import QImage
@@ -130,6 +132,7 @@ def test_preview_mask_drag_emits_changed(qapp):
     assert seen[-1]["w"] < 0.5
 
 
+@pytest.mark.gui
 def test_preview_wave_guide_drag_emits_position(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtGui import QImage
@@ -156,6 +159,7 @@ def test_preview_wave_guide_drag_emits_position(qapp):
     assert seen[-1] > 0.5
 
 
+@pytest.mark.gui
 def test_preview_corner_handle_resizes_both_axes(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtGui import QImage
@@ -184,6 +188,7 @@ def test_preview_corner_handle_resizes_both_axes(qapp):
     assert seen[-1]["h"] > 0.6
 
 
+@pytest.mark.gui
 def test_preview_lasso_draws_polygon(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtGui import QImage
@@ -222,6 +227,7 @@ def test_preview_lasso_draws_polygon(qapp):
     assert len(polygon["points"]) >= 3
 
 
+@pytest.mark.gui
 def test_mask_panel_switches_to_polygon_and_edits_pixels(qapp):
     from ditherstudio.core.pipeline import Step
     from ditherstudio.gui.params_panel import ParamsPanel
@@ -248,6 +254,7 @@ def test_mask_panel_switches_to_polygon_and_edits_pixels(qapp):
     panel.deleteLater()
 
 
+@pytest.mark.gui
 def test_preview_polygon_edge_inserts_vertex(qapp):
     from PySide6.QtCore import QPoint, QPointF, Qt
     from PySide6.QtGui import QImage
@@ -285,6 +292,7 @@ def test_preview_polygon_edge_inserts_vertex(qapp):
     assert seen[-1]["y"] < polygon["y"]
 
 
+@pytest.mark.gui
 def test_preview_draw_hides_existing_mask(qapp):
     from PySide6.QtCore import QPoint, Qt
     from PySide6.QtGui import QImage
@@ -311,6 +319,7 @@ def test_preview_draw_hides_existing_mask(qapp):
     assert not preview._draw_hide_mask
 
 
+@pytest.mark.gui
 def test_mask_controls_emit_half_and_feather(qapp):
     from ditherstudio.core.pipeline import Step
     from ditherstudio.gui.params_panel import ParamsPanel

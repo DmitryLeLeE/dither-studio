@@ -65,10 +65,11 @@ class Report:
 
 
 def wait_server(url: str, timeout: float = 12.0) -> None:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     start = time.time()
     while time.time() - start < timeout:
         try:
-            urllib.request.urlopen(url, timeout=1)
+            opener.open(url, timeout=1)
             return
         except Exception:
             time.sleep(0.25)

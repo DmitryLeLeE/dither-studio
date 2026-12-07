@@ -51,7 +51,7 @@ function scanCounts(file, pattern) {
 }
 
 check('docs/WEB_FACTS.md совпадает с генератором (нет расхождений)', () => {
-  const current = fs.readFileSync(path.join(ROOT, 'docs', 'WEB_FACTS.md'), 'utf8');
+  const current = fs.readFileSync(path.join(ROOT, 'docs', 'WEB_FACTS.md'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(current, markdown, 'docs/WEB_FACTS.md устарел: node tools/docs_facts.cjs');
 });
 

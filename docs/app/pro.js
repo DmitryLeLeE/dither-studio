@@ -2698,7 +2698,7 @@ const VERSION = '2.6.0';
       const preflight = planModule.svgPreflight(plan);
       if (preflight && preflight.level === 'warn') {
         const proceed = typeof window.confirm === 'function'
-          ? window.confirm(`${preflight.text}\n\nПродолжить экспорт SVG?`)
+          ? window.confirm(`${T(preflight.text)}\n\n${T('Продолжить экспорт SVG?')}`)
           : true;
         if (!proceed) return;
       }
@@ -3000,7 +3000,7 @@ const VERSION = '2.6.0';
     const webOnly = webOnlySteps();
     if (webOnly.length) {
       const names = webOnly.map((id) => A.effects[id].name).join(', ');
-      const proceed = window.confirm(`В проекте есть эффекты только для веб-версии: ${names}.\nWindows-сборка их не откроет — шаги с ними будут пропущены.\n\nСохранить проект?`);
+      const proceed = window.confirm(T(`В проекте есть эффекты только для веб-версии: ${names}.\nWindows-сборка их не откроет — шаги с ними будут пропущены.\n\nСохранить проект?`));
       if (!proceed) return;
     }
     const nameInput = $('#projectNameInput');

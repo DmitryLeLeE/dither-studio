@@ -29,7 +29,7 @@ const markdown = generator.buildMarkdown();
 const { A, ordered } = generator.collect();
 
 check('справочник совпадает с реестром (нет расхождений)', () => {
-  const current = fs.readFileSync(path.join(ROOT, 'docs', 'EFFECTS.md'), 'utf8');
+  const current = fs.readFileSync(path.join(ROOT, 'docs', 'EFFECTS.md'), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(current, markdown, 'docs/EFFECTS.md устарел: node tools/gen_effects_doc.cjs');
 });
 

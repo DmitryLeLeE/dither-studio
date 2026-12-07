@@ -773,7 +773,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         chip.className = 'theme-chip';
         chip.dataset.themeChoice = theme.id;
         chip.setAttribute('aria-pressed', String(state.themeChoice === theme.id));
-        chip.innerHTML = `<span class="dots">${theme.dots.map((color) => `<i style="background:${color}"></i>`).join('')}</span><span>${escapeHtml(theme.label)}</span>`;
+        chip.innerHTML = `<span class="dots">${theme.dots.map((color) => `<i style="background:${escapeHtml(color)}"></i>`).join('')}</span><span>${escapeHtml(theme.label)}</span>`;
         host.appendChild(chip);
       });
       const plain = document.createElement('button');
@@ -5238,7 +5238,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       button.style.flex = '1';
       button.dataset.preset = key;
       button.setAttribute('aria-pressed', String(key === active));
-      const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${color}"></i>`).join('');
+      const colors = presetColors(preset).slice(0, 5).map((color) => `<i style="background:${escapeHtml(color)}"></i>`).join('');
       button.innerHTML = `
         <span class="preset-text">
           <span class="preset-name">${escapeHtml(preset.label)}</span>

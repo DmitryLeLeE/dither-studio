@@ -9,6 +9,7 @@ Requires the optional Playwright Python package and Chromium:
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import tempfile
 import time
@@ -25,15 +26,31 @@ URL = f"http://127.0.0.1:{PORT}/app/"
 
 
 def wait_for_server(port: int = PORT, timeout: float = 15.0) -> None:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.time() + timeout
     while time.time() < deadline:
         try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
+            with opener.open(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
                 if response.status == 200:
                     return
         except Exception:
             time.sleep(0.25)
     raise RuntimeError("local web server did not start")
+
+
+def _find_chromium(explicit: str) -> str:
+    if explicit:
+        return explicit
+    cache = Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"
+    if cache.is_dir():
+        candidates = sorted(
+            cache.glob("chromium-*/chrome-win64/chrome.exe"),
+            key=lambda path: path.stat().st_mtime,
+            reverse=True,
+        )
+        if candidates:
+            return str(candidates[0])
+    return ""
 
 
 
@@ -100,8 +117,9 @@ def main() -> int:
         wait_for_server(port=port)
         with sync_playwright() as playwright:
             launch = {"headless": True}
-            if args.chromium:
-                launch["executable_path"] = args.chromium
+            chromium = _find_chromium(args.chromium)
+            if chromium:
+                launch["executable_path"] = chromium
             browser = playwright.chromium.launch(**launch)
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))

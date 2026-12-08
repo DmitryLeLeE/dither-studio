@@ -14,9 +14,14 @@
    * маленьким JSON, а альфа-поле считается из штрихов в algorithms.js. */
   const GEOMETRY_KEYS = [
     'shape', 'x', 'y', 'w', 'h', 'feather', 'invert', 'points', 'parts',
-    'x1', 'y1', 'x2', 'y2', 'rx', 'ry', 'strokes'
+    'x1', 'y1', 'x2', 'y2', 'rx', 'ry', 'strokes',
+    'op', 'blur', 'black', 'white', 'gamma', 'contrast', 'scale', 'angle',
+    'colors', 'color', 'tolerance', 'hue_range', 'sat_range', 'luma_range', 'strength', 'threshold'
   ];
-  const SINGLE_SHAPES = ['rect', 'ellipse', 'poly', 'linear', 'radial', 'brush'];
+  const SINGLE_SHAPES = [
+    'rect', 'ellipse', 'poly', 'linear', 'radial', 'angular', 'reflected',
+    'brush', 'luminance', 'color_range', 'edge'
+  ];
 
   function MaskError(message) {
     const error = new Error(message);
@@ -35,6 +40,10 @@
     if (Array.isArray(geometry.points)) geometry.points = geometry.points.map((point) => Object.assign({}, point));
     if (Array.isArray(geometry.parts)) geometry.parts = geometry.parts.map((part) => geometryOf(part));
     if (Array.isArray(geometry.strokes)) geometry.strokes = geometry.strokes.map((stroke) => Object.assign({}, stroke));
+    if (Array.isArray(geometry.colors)) geometry.colors = geometry.colors.slice();
+    if (Array.isArray(geometry.hue_range)) geometry.hue_range = geometry.hue_range.slice();
+    if (Array.isArray(geometry.sat_range)) geometry.sat_range = geometry.sat_range.slice();
+    if (Array.isArray(geometry.luma_range)) geometry.luma_range = geometry.luma_range.slice();
     return geometry;
   }
 
@@ -111,18 +120,33 @@
   /* Объединённая маска: один эффект работает во всех выбранных областях.
    * Части хранятся копиями, `sourceIds` помнят, из каких масок собрана
    * группа, — по ним она обновляется, когда исходную маску правят. */
-  function combineMasks(masks, ids, name) {
+  function combineMasks(masks, ids, name, op) {
     const wanted = (ids || []).map((id) => Number(id));
-    const selected = (masks || []).filter((mask) => wanted.includes(mask.id));
+    const mode = ['union', 'subtract', 'intersect', 'difference'].includes(op) ? op : 'union';
+    let selected;
+    if (mode === 'union') {
+      selected = (masks || []).filter((mask) => wanted.includes(mask.id));
+    } else {
+      selected = [];
+      for (const wid of wanted) {
+        const found = (masks || []).find((mask) => mask.id === wid);
+        if (found) selected.push(found);
+      }
+    }
     if (selected.length < 2) throw MaskError('combineMasks: нужно минимум две маски');
     const parts = [];
-    for (const mask of selected) parts.push(...partsOf(mask));
+    if (mode === 'union') {
+      for (const mask of selected) parts.push(...partsOf(mask));
+    } else {
+      for (const mask of selected) parts.push(geometryOf(mask));
+    }
     const box = boundingBox(parts);
     return Object.assign(
       {
         id: nextId(masks),
         name: name || uniqueName(masks, 'Объединённая'),
         shape: 'group',
+        op: mode,
         feather: 0,
         invert: false,
         parts,
@@ -215,17 +239,25 @@
     return target;
   }
 
+  function walkPipelineSteps(pipeline, fn) {
+    for (const step of pipeline || []) {
+      if (!step) continue;
+      fn(step);
+      if (Array.isArray(step.children)) walkPipelineSteps(step.children, fn);
+    }
+  }
+
   /* Правка библиотечной маски расходится по всем шагам, которые на неё
    * ссылаются. Возвращает число обновлённых шагов. */
   function syncFromLibrary(masks, pipeline, id) {
     const entry = findMask(masks, id);
     if (!entry) return 0;
     let updated = 0;
-    for (const step of pipeline || []) {
-      if (!step || step.maskId !== entry.id) continue;
+    walkPipelineSteps(pipeline, (step) => {
+      if (step.maskId !== entry.id) return;
       assignToStep(step, entry);
       updated += 1;
-    }
+    });
     return updated;
   }
 
@@ -244,7 +276,11 @@
 
   /* Шаги, которые используют маску. */
   function stepsUsing(pipeline, id) {
-    return (pipeline || []).filter((step) => step && step.maskId === Number(id));
+    const out = [];
+    walkPipelineSteps(pipeline, (step) => {
+      if (step.maskId === Number(id)) out.push(step);
+    });
+    return Array.isArray(pipeline) ? pipeline.slice(0, 0).concat(out) : out;
   }
 
   /* Удалить маску из библиотеки: шаги, которые её использовали, теряют маску. */
@@ -268,11 +304,11 @@
     }
     Object.assign(entry, geometryOf(author.mask), { id: entry.id, name: entry.name });
     let updated = 0;
-    for (const step of pipeline || []) {
-      if (!step || step === author || step.maskId !== entry.id) continue;
+    walkPipelineSteps(pipeline, (step) => {
+      if (step === author || step.maskId !== entry.id) return;
       step.mask = geometryOf(entry);
       updated += 1;
-    }
+    });
     return updated;
   }
 

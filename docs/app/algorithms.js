@@ -1983,16 +1983,143 @@
     return { width, height, data: out };
   }
 
+  // --------------------------------------------------------------- политика цвета (D1.2)
+  const COLOR_POLICIES = Object.freeze({
+    LEGACY_SRGB: 'legacy-srgb',
+    LINEAR_COMPOSITING: 'linear-compositing',
+    HIGH_PRECISION: 'high-precision',
+    LINEAR_HIGH_PRECISION: 'linear-high-precision'
+  });
+
+  function resolveColorPolicy(opts) {
+    if (!opts) return { id: COLOR_POLICIES.LEGACY_SRGB, linear: false, highPrecision: false };
+    const raw = typeof opts === 'string' ? opts : (opts.colorPolicy || opts.policy);
+    let linear = raw === COLOR_POLICIES.LINEAR_COMPOSITING || raw === COLOR_POLICIES.LINEAR_HIGH_PRECISION;
+    let highPrecision = raw === COLOR_POLICIES.HIGH_PRECISION || raw === COLOR_POLICIES.LINEAR_HIGH_PRECISION;
+    if (typeof opts === 'object') {
+      if (opts.linear === true) linear = true;
+      if (opts.highPrecision === true) highPrecision = true;
+    }
+    let id = COLOR_POLICIES.LEGACY_SRGB;
+    if (linear && highPrecision) id = COLOR_POLICIES.LINEAR_HIGH_PRECISION;
+    else if (linear) id = COLOR_POLICIES.LINEAR_COMPOSITING;
+    else if (highPrecision) id = COLOR_POLICIES.HIGH_PRECISION;
+    return { id, linear, highPrecision };
+  }
+
+  let _fallbackU8Lut = null;
+  function getColorOps() {
+    if (root && root.DSA_COLOR) return root.DSA_COLOR;
+    if (!_fallbackU8Lut) {
+      _fallbackU8Lut = new Float32Array(256);
+      for (let i = 0; i < 256; i += 1) {
+        const v = i / 255;
+        _fallbackU8Lut[i] = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      }
+    }
+    const linToSrgb = (v) => {
+      if (!Number.isFinite(v)) return v;
+      if (v <= 0) return v < 0 ? -linToSrgb(-v) : 0;
+      if (v === 1) return 1;
+      return v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+    };
+    const srgbToLin = (v) => {
+      if (!Number.isFinite(v)) return v;
+      if (v === 0) return 0;
+      if (v < 0) return -srgbToLin(-v);
+      return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const clamp01 = (v) => (Number.isNaN(v) || v <= 0 ? 0 : v >= 1 ? 1 : v);
+    const qU8 = (v) => Math.round(clamp01(v) * 255);
+    const qU16 = (v) => Math.round(clamp01(v) * 65535);
+    return {
+      srgbToLinear: srgbToLin,
+      linearToSrgb: linToSrgb,
+      getSrgbU8ToLinearLut: () => _fallbackU8Lut,
+      clamp01,
+      quantizeToU8: qU8,
+      quantizeToU16: qU16,
+      linearLuminanceSRGB: (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b,
+      srgbU8ToLinearFloat32(input, out) {
+        const dst = out || new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 4) {
+          dst[i] = _fallbackU8Lut[input[i] & 0xff];
+          dst[i + 1] = _fallbackU8Lut[input[i + 1] & 0xff];
+          dst[i + 2] = _fallbackU8Lut[input[i + 2] & 0xff];
+          dst[i + 3] = (input[i + 3] & 0xff) / 255;
+        }
+        return dst;
+      },
+      linearFloat32ToSrgbU8(input, out) {
+        const dst = out || new Uint8ClampedArray(input.length);
+        for (let i = 0; i < input.length; i += 4) {
+          dst[i] = qU8(linToSrgb(input[i]));
+          dst[i + 1] = qU8(linToSrgb(input[i + 1]));
+          dst[i + 2] = qU8(linToSrgb(input[i + 2]));
+          dst[i + 3] = qU8(input[i + 3]);
+        }
+        return dst;
+      },
+      srgbU16ToLinearFloat32(input, out) {
+        const dst = out || new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 4) {
+          dst[i] = srgbToLin(input[i] / 65535);
+          dst[i + 1] = srgbToLin(input[i + 1] / 65535);
+          dst[i + 2] = srgbToLin(input[i + 2] / 65535);
+          dst[i + 3] = input[i + 3] / 65535;
+        }
+        return dst;
+      },
+      linearFloat32ToSrgbU16(input, out) {
+        const dst = out || new Uint16Array(input.length);
+        for (let i = 0; i < input.length; i += 4) {
+          dst[i] = qU16(linToSrgb(input[i]));
+          dst[i + 1] = qU16(linToSrgb(input[i + 1]));
+          dst[i + 2] = qU16(linToSrgb(input[i + 2]));
+          dst[i + 3] = qU16(input[i + 3]);
+        }
+        return dst;
+      },
+      u8ToFloat32(input, out) {
+        const dst = out || new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 1) dst[i] = (input[i] & 0xff) / 255;
+        return dst;
+      },
+      float32ToU8(input, out) {
+        const dst = out || new Uint8ClampedArray(input.length);
+        for (let i = 0; i < input.length; i += 1) dst[i] = qU8(input[i]);
+        return dst;
+      },
+      u16ToFloat32(input, out) {
+        const dst = out || new Float32Array(input.length);
+        for (let i = 0; i < input.length; i += 1) dst[i] = (input[i] & 0xffff) / 65535;
+        return dst;
+      },
+      float32ToU16(input, out) {
+        const dst = out || new Uint16Array(input.length);
+        for (let i = 0; i < input.length; i += 1) dst[i] = qU16(input[i]);
+        return dst;
+      }
+    };
+  }
+
   // --------------------------------------------------------------- слои шага
-  // Математика повторяет ditherstudio/core/pipeline.py: смешивание идёт в
-  // sRGB-пространстве по формуле W3C, альфа берётся из результата эффекта.
+  // В режиме legacy-srgb математика повторяет ditherstudio/core/pipeline.py: смешивание
+  // идёт в sRGB-пространстве по формуле W3C, альфа берётся из результата эффекта.
+  // В режиме linear-compositing смешивание и Alpha Compositing выполняются в линейном свете.
   const BLEND_MODES = [
     ['normal', 'Обычный'],
     ['multiply', 'Умножение'],
     ['screen', 'Экран'],
     ['overlay', 'Перекрытие'],
     ['soft_light', 'Мягкий свет'],
-    ['difference', 'Разница']
+    ['hard_light', 'Жёсткий свет'],
+    ['darken', 'Затемнение'],
+    ['lighten', 'Осветление'],
+    ['difference', 'Разница'],
+    ['exclusion', 'Исключение'],
+    ['color_dodge', 'Осветление основы'],
+    ['color_burn', 'Затемнение основы']
   ];
   const BLEND_KEYS = new Set(BLEND_MODES.map(([key]) => key));
 
@@ -2000,28 +2127,244 @@
     if (mode === 'multiply') return a * b;
     if (mode === 'screen') return 1 - (1 - a) * (1 - b);
     if (mode === 'overlay') return a <= 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b);
+    if (mode === 'hard_light') return b <= 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b);
     if (mode === 'soft_light') {
       const low = a - (1 - 2 * b) * a * (1 - a);
       const d = a <= 0.25 ? ((16 * a - 12) * a + 4) * a : Math.sqrt(Math.max(a, 0));
       const high = a + (2 * b - 1) * (d - a);
       return b <= 0.5 ? low : high;
     }
+    if (mode === 'darken') return a < b ? a : b;
+    if (mode === 'lighten') return a > b ? a : b;
     if (mode === 'difference') return Math.abs(a - b);
+    if (mode === 'exclusion') return a + b - 2 * a * b;
+    if (mode === 'color_dodge') return a <= 0 ? 0 : (b >= 1 ? 1 : Math.min(1, a / Math.max(1e-6, 1 - b)));
+    if (mode === 'color_burn') return a >= 1 ? 1 : (b <= 0 ? 0 : Math.max(0, 1 - (1 - a) / Math.max(1e-6, b)));
     return b;
   }
 
-  function blendImage(base, top, mode, opacity) {
-    const out = new Uint8ClampedArray(base.data.length);
-    const amount = clamp(Number(opacity) == null || Number.isNaN(Number(opacity)) ? 1 : Number(opacity), 0, 1);
+  function blendFloat32(bData, tData, mode, opacity, options, out) {
+    const dst = out || new Float32Array(bData.length);
+    const numOp = Number(opacity);
+    const amount = clamp(opacity == null || Number.isNaN(numOp) ? 1 : numOp, 0, 1);
     const blend = BLEND_KEYS.has(mode) ? mode : 'normal';
-    for (let i = 0; i < base.data.length; i += 4) {
-      for (let c = 0; c < 3; c += 1) {
-        const a = base.data[i + c] / 255;
-        const b = top.data[i + c] / 255;
-        const mixed = blend === 'normal' ? b : blendValue(a, b, blend);
-        out[i + c] = Math.round((a * (1 - amount) + mixed * amount) * 255);
+    const preserveAlpha = Boolean(options && options.preserveAlpha);
+    for (let i = 0; i < bData.length; i += 4) {
+      const ba = clamp(bData[i + 3], 0, 1);
+      const ta = clamp(tData[i + 3], 0, 1);
+      const effA = ta * amount;
+      if (preserveAlpha && Math.abs(ba - ta) <= 1e-6) {
+        if (ba <= 1e-6) {
+          dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
+        } else {
+          for (let c = 0; c < 3; c += 1) {
+            const la = bData[i + c];
+            const lb = tData[i + c];
+            const mixed = blend === 'normal' ? lb : blendValue(la, lb, blend);
+            dst[i + c] = la * (1 - amount) + mixed * amount;
+          }
+          dst[i + 3] = ba;
+        }
+      } else {
+        const outA = ba + effA * (1 - ba);
+        if (outA <= 1e-6) {
+          dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
+        } else {
+          const invOutA = 1 / outA;
+          const wMix = ba * effA * invOutA;
+          const wBase = ba * (1 - effA) * invOutA;
+          const wTop = effA * (1 - ba) * invOutA;
+          for (let c = 0; c < 3; c += 1) {
+            const la = bData[i + c];
+            const lb = tData[i + c];
+            const mixed = blend === 'normal' ? lb : blendValue(la, lb, blend);
+            dst[i + c] = la * wBase + lb * wTop + mixed * wMix;
+          }
+          dst[i + 3] = outA;
+        }
       }
-      out[i + 3] = top.data[i + 3];
+    }
+    return dst;
+  }
+
+  function blendImageLinear(base, top, mode, opacity, options) {
+    const colorOps = getColorOps();
+    const isU16 = base.data instanceof Uint16Array || top.data instanceof Uint16Array;
+    const out = isU16 ? new Uint16Array(base.data.length) : new Uint8ClampedArray(base.data.length);
+    const numOp = Number(opacity);
+    const amount = clamp(opacity == null || Number.isNaN(numOp) ? 1 : numOp, 0, 1);
+    const blend = BLEND_KEYS.has(mode) ? mode : 'normal';
+    const preserveAlpha = Boolean(options && options.preserveAlpha);
+    const bData = base.data;
+    const tData = top.data;
+    const bIsU16 = bData instanceof Uint16Array;
+    const tIsU16 = tData instanceof Uint16Array;
+    const lut8 = !bIsU16 || !tIsU16 ? colorOps.getSrgbU8ToLinearLut() : null;
+    const quantize = isU16 ? colorOps.quantizeToU16 : colorOps.quantizeToU8;
+    const linToSrgb = colorOps.linearToSrgb;
+    const srgbToLin = colorOps.srgbToLinear;
+    const bInvMax = bIsU16 ? 1 / 65535 : 1 / 255;
+    const tInvMax = tIsU16 ? 1 / 65535 : 1 / 255;
+
+    for (let i = 0; i < bData.length; i += 4) {
+      const ba = bData[i + 3] * bInvMax;
+      const ta = tData[i + 3] * tInvMax;
+      const effA = ta * amount;
+      if (preserveAlpha && Math.abs(ba - ta) <= 1e-6) {
+        if (ba <= 1e-6) {
+          out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0;
+        } else {
+          for (let c = 0; c < 3; c += 1) {
+            const la = bIsU16 ? srgbToLin(bData[i + c] * bInvMax) : lut8[bData[i + c] & 0xff];
+            const lb = tIsU16 ? srgbToLin(tData[i + c] * tInvMax) : lut8[tData[i + c] & 0xff];
+            const mixed = blend === 'normal' ? lb : blendValue(la, lb, blend);
+            out[i + c] = quantize(linToSrgb(la * (1 - amount) + mixed * amount));
+          }
+          out[i + 3] = isU16 ? (bIsU16 ? bData[i + 3] : Math.round(ba * 65535)) : (bIsU16 ? Math.round(ba * 255) : bData[i + 3]);
+        }
+      } else {
+        const outA = ba + effA * (1 - ba);
+        if (outA <= 1e-6) {
+          out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0;
+        } else {
+          const invOutA = 1 / outA;
+          const wMix = ba * effA * invOutA;
+          const wBase = ba * (1 - effA) * invOutA;
+          const wTop = effA * (1 - ba) * invOutA;
+          for (let c = 0; c < 3; c += 1) {
+            const la = bIsU16 ? srgbToLin(bData[i + c] * bInvMax) : lut8[bData[i + c] & 0xff];
+            const lb = tIsU16 ? srgbToLin(tData[i + c] * tInvMax) : lut8[tData[i + c] & 0xff];
+            const mixed = blend === 'normal' ? lb : blendValue(la, lb, blend);
+            const straightLin = la * wBase + lb * wTop + mixed * wMix;
+            out[i + c] = quantize(linToSrgb(straightLin));
+          }
+          out[i + 3] = quantize(outA);
+        }
+      }
+    }
+    return { width: base.width, height: base.height, data: out };
+  }
+
+  function boxBlurRGBA(img, radius, options) {
+    const r = Math.max(0, Math.round(Number(radius) || 0));
+    if (r <= 0) {
+      const CopyCtor = img.data instanceof Uint16Array ? Uint16Array : Uint8ClampedArray;
+      return { width: img.width, height: img.height, data: new CopyCtor(img.data) };
+    }
+    const width = img.width;
+    const height = img.height;
+    const total = width * height;
+    const policy = resolveColorPolicy(options);
+    const src = img.data;
+    const isU16 = src instanceof Uint16Array;
+    const out = isU16 ? new Uint16Array(src.length) : new Uint8ClampedArray(src.length);
+    const planeR = new Float32Array(total);
+    const planeG = new Float32Array(total);
+    const planeB = new Float32Array(total);
+    const planeA = new Float32Array(total);
+    const invMax = isU16 ? 1 / 65535 : 1 / 255;
+
+    if (!policy.linear) {
+      for (let p = 0, i = 0; p < total; p += 1, i += 4) {
+        planeR[p] = src[i] * invMax;
+        planeG[p] = src[i + 1] * invMax;
+        planeB[p] = src[i + 2] * invMax;
+        planeA[p] = src[i + 3] * invMax;
+      }
+      const br = boxBlurPlane(planeR, width, height, r);
+      const bg = boxBlurPlane(planeG, width, height, r);
+      const bb = boxBlurPlane(planeB, width, height, r);
+      const ba = boxBlurPlane(planeA, width, height, r);
+      const maxOut = isU16 ? 65535 : 255;
+      for (let p = 0, i = 0; p < total; p += 1, i += 4) {
+        out[i] = Math.round(clamp(br[p], 0, 1) * maxOut);
+        out[i + 1] = Math.round(clamp(bg[p], 0, 1) * maxOut);
+        out[i + 2] = Math.round(clamp(bb[p], 0, 1) * maxOut);
+        out[i + 3] = Math.round(clamp(ba[p], 0, 1) * maxOut);
+      }
+      return { width, height, data: out };
+    }
+
+    const colorOps = getColorOps();
+    const lut8 = !isU16 ? colorOps.getSrgbU8ToLinearLut() : null;
+    const srgbToLin = colorOps.srgbToLinear;
+    const linToSrgb = colorOps.linearToSrgb;
+    const quantize = isU16 ? colorOps.quantizeToU16 : colorOps.quantizeToU8;
+    for (let p = 0, i = 0; p < total; p += 1, i += 4) {
+      const a = src[i + 3] * invMax;
+      planeA[p] = a;
+      if (a <= 0) {
+        planeR[p] = 0;
+        planeG[p] = 0;
+        planeB[p] = 0;
+      } else {
+        const lr = isU16 ? srgbToLin(src[i] * invMax) : lut8[src[i] & 0xff];
+        const lg = isU16 ? srgbToLin(src[i + 1] * invMax) : lut8[src[i + 1] & 0xff];
+        const lb = isU16 ? srgbToLin(src[i + 2] * invMax) : lut8[src[i + 2] & 0xff];
+        planeR[p] = lr * a;
+        planeG[p] = lg * a;
+        planeB[p] = lb * a;
+      }
+    }
+    const br = boxBlurPlane(planeR, width, height, r);
+    const bg = boxBlurPlane(planeG, width, height, r);
+    const bb = boxBlurPlane(planeB, width, height, r);
+    const ba = boxBlurPlane(planeA, width, height, r);
+    for (let p = 0, i = 0; p < total; p += 1, i += 4) {
+      const a = ba[p];
+      if (a <= 1e-6) {
+        out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0;
+      } else {
+        const invA = 1 / a;
+        out[i] = quantize(linToSrgb(br[p] * invA));
+        out[i + 1] = quantize(linToSrgb(bg[p] * invA));
+        out[i + 2] = quantize(linToSrgb(bb[p] * invA));
+        out[i + 3] = quantize(a);
+      }
+    }
+    return { width, height, data: out };
+  }
+
+  function blendImage(base, top, mode, opacity, options) {
+    if (resolveColorPolicy(options).linear) {
+      return blendImageLinear(base, top, mode, opacity, options);
+    }
+    const out = new Uint8ClampedArray(base.data.length);
+    const numOp = Number(opacity);
+    const amount = clamp(opacity == null || Number.isNaN(numOp) ? 1 : numOp, 0, 1);
+    const blend = BLEND_KEYS.has(mode) ? mode : 'normal';
+    const preserveAlpha = Boolean(options && options.preserveAlpha);
+    const bData = base.data;
+    const tData = top.data;
+    for (let i = 0; i < bData.length; i += 4) {
+      const ba = bData[i + 3] / 255;
+      const ta = tData[i + 3] / 255;
+      const effA = ta * amount;
+      if (preserveAlpha && bData[i + 3] === tData[i + 3]) {
+        for (let c = 0; c < 3; c += 1) {
+          const a = bData[i + c] / 255;
+          const b = tData[i + c] / 255;
+          const mixed = blend === 'normal' ? b : blendValue(a, b, blend);
+          out[i + c] = Math.round((a * (1 - amount) + mixed * amount) * 255);
+        }
+        out[i + 3] = bData[i + 3];
+      } else {
+        const outA = ba + effA * (1 - ba);
+        if (outA <= 1e-5) {
+          out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0;
+        } else {
+          const wMix = (ba * effA) / outA;
+          const wBase = (ba * (1 - effA)) / outA;
+          const wTop = (effA * (1 - ba)) / outA;
+          for (let c = 0; c < 3; c += 1) {
+            const a = bData[i + c] / 255;
+            const b = tData[i + c] / 255;
+            const mixed = blend === 'normal' ? b : blendValue(a, b, blend);
+            out[i + c] = Math.round((a * wBase + b * wTop + mixed * wMix) * 255);
+          }
+          out[i + 3] = Math.round(outA * 255);
+        }
+      }
     }
     return { width: base.width, height: base.height, data: out };
   }
@@ -2068,37 +2411,105 @@
     return alpha;
   }
 
-  function maskAlphaField(mask, width, height) {
-    //: Объединённая маска: альфа — максимум по частям, поэтому эффект
-    //: действует во всех выбранных областях одновременно. Инверсия группы
-    //: применяется после объединения, инверсия части — внутри её частной альфы.
-    if (mask && mask.shape === 'group' && Array.isArray(mask.parts) && mask.parts.length) {
-      const union = new Float32Array(width * height);
-      for (const part of mask.parts) {
-        const partAlpha = maskAlphaField(part, width, height);
-        for (let i = 0; i < union.length; i += 1) {
-          if (partAlpha[i] > union[i]) union[i] = partAlpha[i];
+  function postprocessMaskAlpha(alpha, mask, width, height, skipTone) {
+    const blur = clamp(finiteOr(mask && mask.blur, 0), 0, 1);
+    if (blur > 0) {
+      const blurPx = blur * Math.min(width, height) * 0.15;
+      if (blurPx >= 0.5) {
+        const r = Math.max(1, Math.round(blurPx / 2));
+        alpha = boxBlurPlane(boxBlurPlane(alpha, width, height, r), width, height, r);
+      }
+    }
+    if (!skipTone && mask) {
+      const hasBlack = mask.black !== undefined && Number(mask.black) !== 0;
+      const hasWhite = mask.white !== undefined && Number(mask.white) !== 1;
+      const hasGamma = mask.gamma !== undefined && Number(mask.gamma) !== 1;
+      const hasContrast = mask.contrast !== undefined && Number(mask.contrast) !== 0;
+      if (hasBlack || hasWhite || hasGamma || hasContrast) {
+        const black = clamp(finiteOr(mask.black, 0), 0, 0.99);
+        const white = clamp(finiteOr(mask.white, 1), black + 0.01, 1);
+        const gamma = clamp(finiteOr(mask.gamma, 1), 0.1, 4);
+        const contrast = clamp(finiteOr(mask.contrast, 0), -1, 1);
+        const span = Math.max(1e-4, white - black);
+        const cFactor = contrast >= 0 ? 1 + contrast * 3 : 1 / (1 - contrast * 0.75);
+        for (let i = 0; i < alpha.length; i += 1) {
+          let v = clamp((alpha[i] - black) / span, 0, 1);
+          if (gamma !== 1) v = Math.pow(v, 1 / gamma);
+          if (contrast !== 0) v = clamp((v - 0.5) * cFactor + 0.5, 0, 1);
+          alpha[i] = v;
         }
       }
-      if (mask.invert) {
-        for (let i = 0; i < union.length; i += 1) union[i] = 1 - union[i];
+    }
+    if (mask && mask.invert) {
+      for (let i = 0; i < alpha.length; i += 1) alpha[i] = 1 - alpha[i];
+    }
+    return alpha;
+  }
+
+  function parseMaskColor(c) {
+    if (Array.isArray(c) && c.length >= 3) {
+      return [clamp(Number(c[0]) || 0, 0, 255), clamp(Number(c[1]) || 0, 0, 255), clamp(Number(c[2]) || 0, 0, 255)];
+    }
+    if (typeof c === 'string') {
+      const hex = c.trim().replace(/^#/, '');
+      if (hex.length === 6) {
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) return [r, g, b];
       }
-      return union;
+    }
+    return null;
+  }
+
+  function rgbToHsl01(r, g, b) {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) * 0.5;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h;
+    if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    return [h / 6, s, l];
+  }
+
+  function maskAlphaField(mask, width, height, srcImage) {
+    //: Объединённая маска: поддерживает булевы операции union, subtract,
+    //: intersect, difference. Инверсия, размытие и уровни группы применяются после.
+    if (mask && mask.shape === 'group' && Array.isArray(mask.parts) && mask.parts.length) {
+      const op = String(mask.op || 'union');
+      const out = maskAlphaField(mask.parts[0], width, height, srcImage);
+      for (let idx = 1; idx < mask.parts.length; idx += 1) {
+        const partAlpha = maskAlphaField(mask.parts[idx], width, height, srcImage);
+        if (op === 'subtract') {
+          for (let i = 0; i < out.length; i += 1) out[i] = Math.max(0, out[i] - partAlpha[i]);
+        } else if (op === 'intersect') {
+          for (let i = 0; i < out.length; i += 1) out[i] = Math.min(out[i], partAlpha[i]);
+        } else if (op === 'difference') {
+          for (let i = 0; i < out.length; i += 1) out[i] = Math.abs(out[i] - partAlpha[i]);
+        } else {
+          for (let i = 0; i < out.length; i += 1) {
+            if (partAlpha[i] > out[i]) out[i] = partAlpha[i];
+          }
+        }
+      }
+      return postprocessMaskAlpha(out, mask, width, height, false);
     }
     const x = clamp(Number(mask.x) || 0, 0, 0.999);
     const y = clamp(Number(mask.y) || 0, 0, 0.999);
     const w = clamp(Number(mask.w) || 0.001, 0.001, 1 - x);
     const h = clamp(Number(mask.h) || 0.001, 0.001, 1 - y);
     const feather = clamp(Number(mask.feather) || 0, 0, 1);
-    const invert = Boolean(mask.invert);
     const ellipse = mask.shape === 'ellipse';
     const poly = mask.shape === 'poly' && Array.isArray(mask.points) && mask.points.length >= 3;
     const fadePx = feather * Math.min(width, height) * 0.5;
-    // --- 2.5: линейная, радиальная и растровая маски ----------------------
-    // Все три отдают такой же Float32Array(width*height) с альфой 0..1, как
-    // rect/ellipse/poly, поэтому пайплайн и маски-слои их не различают.
-    // Геометрия читается с самой маски (как у rect), но принимается и вложенный
-    // объект geometry — на случай импорта из проекта новой версии.
+    // --- 2.5 / C5: градиентные, растровые и процедурные маски -------------
     const geo = mask.geometry && typeof mask.geometry === 'object' ? mask.geometry : mask;
     if (mask.shape === 'linear') {
       // Градиент: t — проекция пикселя на вектор p1→p2 (0..1).
@@ -2116,11 +2527,50 @@
         for (let px = 0; px < width; px += 1) {
           const nx = (px + 0.5) / width - x1;
           const t = lengthSq > 1e-9 ? (nx * dx + ny * dy) / lengthSq : 0;
-          const ramp = smoothstep(clamp((t - 0.5 + rampWidth / 2) / rampWidth, 0, 1));
-          out[py * width + px] = invert ? 1 - ramp : ramp;
+          out[py * width + px] = smoothstep(clamp((t - 0.5 + rampWidth / 2) / rampWidth, 0, 1));
         }
       }
-      return out;
+      return postprocessMaskAlpha(out, mask, width, height, false);
+    }
+    if (mask.shape === 'reflected') {
+      // Отражённый градиент: 1 на оси центра (0.5 между p1 и p2) и спадает в обе стороны.
+      const x1 = finiteOr(geo.x1, 0);
+      const y1 = finiteOr(geo.y1, 0.5);
+      const x2 = finiteOr(geo.x2, 1);
+      const y2 = finiteOr(geo.y2, 0.5);
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const lengthSq = dx * dx + dy * dy;
+      const rampWidth = Math.max(clamp(finiteOr(mask.feather, 0.4), 0, 1), 1e-4);
+      const out = new Float32Array(width * height);
+      for (let py = 0; py < height; py += 1) {
+        const ny = (py + 0.5) / height - y1;
+        for (let px = 0; px < width; px += 1) {
+          const nx = (px + 0.5) / width - x1;
+          const t = lengthSq > 1e-9 ? (nx * dx + ny * dy) / lengthSq : 0.5;
+          const dist = Math.abs(t - 0.5) * 2;
+          out[py * width + px] = smoothstep(clamp(1 - dist / rampWidth, 0, 1));
+        }
+      }
+      return postprocessMaskAlpha(out, mask, width, height, false);
+    }
+    if (mask.shape === 'angular') {
+      // Угловой градиент вокруг (cx, cy) с начальным углом angle (в градусах).
+      const cx = finiteOr(geo.x, 0.5);
+      const cy = finiteOr(geo.y, 0.5);
+      const startRad = (finiteOr(geo.angle, 0) * Math.PI) / 180;
+      const out = new Float32Array(width * height);
+      const twoPi = Math.PI * 2;
+      for (let py = 0; py < height; py += 1) {
+        const dy = (py + 0.5) / height - cy;
+        for (let px = 0; px < width; px += 1) {
+          const dx = (px + 0.5) / width - cx;
+          let ang = Math.atan2(dy, dx) - startRad;
+          ang = ((ang % twoPi) + twoPi) % twoPi;
+          out[py * width + px] = ang / twoPi;
+        }
+      }
+      return postprocessMaskAlpha(out, mask, width, height, false);
     }
     if (mask.shape === 'radial') {
       // Эллипс с растушёвкой в долях радиуса: внутри 1, снаружи 0.
@@ -2135,11 +2585,120 @@
         for (let px = 0; px < width; px += 1) {
           const nx = (px + 0.5) / width;
           const distance = Math.sqrt(((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2);
-          const value = smoothstep(clamp((1 - distance) / rampWidth, 0, 1));
-          out[py * width + px] = invert ? 1 - value : value;
+          out[py * width + px] = smoothstep(clamp((1 - distance) / rampWidth, 0, 1));
         }
       }
-      return out;
+      return postprocessMaskAlpha(out, mask, width, height, false);
+    }
+    if (mask.shape === 'luminance') {
+      // Маска по яркости исходного изображения с порогами black/white, gamma, contrast и feather.
+      const out = new Float32Array(width * height);
+      const black = clamp(finiteOr(geo.black, 0.2), 0, 0.99);
+      const white = clamp(finiteOr(geo.white, 0.8), black + 0.01, 1);
+      const gamma = clamp(finiteOr(geo.gamma, 1), 0.1, 4);
+      const contrast = clamp(finiteOr(geo.contrast, 0), -1, 1);
+      const span = Math.max(1e-4, white - black);
+      const cFactor = contrast >= 0 ? 1 + contrast * 3 : 1 / (1 - contrast * 0.75);
+      const soft = clamp(finiteOr(mask.feather, 0.1), 0, 1);
+      const data = srcImage && srcImage.data;
+      for (let p = 0, i = 0; p < out.length; p += 1, i += 4) {
+        const luma = data ? (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255 : 0.5;
+        let v = clamp((luma - black) / span, 0, 1);
+        if (soft > 0) v = smoothstep(v);
+        if (gamma !== 1) v = Math.pow(v, 1 / gamma);
+        if (contrast !== 0) v = clamp((v - 0.5) * cFactor + 0.5, 0, 1);
+        out[p] = v;
+      }
+      return postprocessMaskAlpha(out, mask, width, height, true);
+    }
+    if (mask.shape === 'color_range') {
+      // Маска по цветовому диапазону: по списку цветов (пипетка) и/или диапазону Hue/Sat/Luma.
+      const out = new Float32Array(width * height);
+      const data = srcImage && srcImage.data;
+      if (!data) return postprocessMaskAlpha(out, mask, width, height, false);
+      const rawColors = Array.isArray(geo.colors) ? geo.colors : (geo.color ? [geo.color] : []);
+      const targets = rawColors.map(parseMaskColor).filter(Boolean);
+      const tol = clamp(finiteOr(geo.tolerance, 0.2), 0.005, 1);
+      const soft = Math.max(0.01, clamp(finiteOr(mask.feather, 0.15), 0, 1));
+      const hueRange = Array.isArray(geo.hue_range) && geo.hue_range.length === 2 ? geo.hue_range : null;
+      const satRange = Array.isArray(geo.sat_range) && geo.sat_range.length === 2 ? geo.sat_range : null;
+      const lumaRange = Array.isArray(geo.luma_range) && geo.luma_range.length === 2 ? geo.luma_range : null;
+      const maxDist = tol * 441.67295593; // sqrt(255^2 * 3)
+      const softDist = soft * maxDist;
+      for (let p = 0, i = 0; p < out.length; p += 1, i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+        let score = 1;
+        if (targets.length) {
+          let best = Infinity;
+          for (let t = 0; t < targets.length; t += 1) {
+            const dr = r - targets[t][0];
+            const dg = g - targets[t][1];
+            const db = b - targets[t][2];
+            const d = Math.sqrt(dr * dr + dg * dg + db * db);
+            if (d < best) best = d;
+          }
+          if (best <= maxDist - softDist) score = 1;
+          else if (best >= maxDist + softDist) score = 0;
+          else score = smoothstep(1 - (best - (maxDist - softDist)) / Math.max(1e-4, 2 * softDist));
+        }
+        if (score > 0 && (hueRange || satRange || lumaRange)) {
+          const hsl = rgbToHsl01(r, g, b);
+          if (hueRange) {
+            const h0 = ((Number(hueRange[0]) || 0) % 360 + 360) % 360 / 360;
+            const h1 = ((Number(hueRange[1]) || 360) % 360 + 360) % 360 / 360;
+            const inside = h0 <= h1 ? (hsl[0] >= h0 && hsl[0] <= h1) : (hsl[0] >= h0 || hsl[0] <= h1);
+            if (!inside) score = 0;
+          }
+          if (score > 0 && satRange) {
+            const s0 = clamp(Number(satRange[0]) || 0, 0, 1);
+            const s1 = clamp(Number(satRange[1]) ?? 1, 0, 1);
+            if (hsl[1] < s0 || hsl[1] > s1) score = 0;
+          }
+          if (score > 0 && lumaRange) {
+            const l0 = clamp(Number(lumaRange[0]) || 0, 0, 1);
+            const l1 = clamp(Number(lumaRange[1]) ?? 1, 0, 1);
+            if (hsl[2] < l0 || hsl[2] > l1) score = 0;
+          }
+        }
+        out[p] = score;
+      }
+      return postprocessMaskAlpha(out, mask, width, height, false);
+    }
+    if (mask.shape === 'edge') {
+      // Маска по границам (Sobel): выделяет контуры и детали.
+      const out = new Float32Array(width * height);
+      const data = srcImage && srcImage.data;
+      if (!data) return postprocessMaskAlpha(out, mask, width, height, false);
+      const lum = new Float32Array(width * height);
+      for (let p = 0, i = 0; p < lum.length; p += 1, i += 4) {
+        lum[p] = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+      }
+      const strength = clamp(finiteOr(geo.strength, 1.8), 0.1, 10);
+      const threshold = clamp(finiteOr(geo.threshold, 0.08), 0, 0.95);
+      const soft = Math.max(0.02, clamp(finiteOr(mask.feather, 0.15), 0, 1));
+      for (let py = 0; py < height; py += 1) {
+        const ym = Math.max(0, py - 1);
+        const yp = Math.min(height - 1, py + 1);
+        for (let px = 0; px < width; px += 1) {
+          const xm = Math.max(0, px - 1);
+          const xp = Math.min(width - 1, px + 1);
+          const tl = lum[ym * width + xm];
+          const tc = lum[ym * width + px];
+          const tr = lum[ym * width + xp];
+          const ml = lum[py * width + xm];
+          const mr = lum[py * width + xp];
+          const bl = lum[yp * width + xm];
+          const bc = lum[yp * width + px];
+          const br = lum[yp * width + xp];
+          const gx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
+          const gy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
+          const mag = Math.sqrt(gx * gx + gy * gy) * strength;
+          out[py * width + px] = smoothstep(clamp((mag - threshold) / soft, 0, 1));
+        }
+      }
+      return postprocessMaskAlpha(out, mask, width, height, false);
     }
     if (mask.shape === 'brush') {
       // Кистевая маска: штрихи-капсулы. Красим max-ом, стираем умножением на
@@ -2194,10 +2753,7 @@
           }
         }
       }
-      if (invert) {
-        for (let i = 0; i < out.length; i += 1) out[i] = 1 - out[i];
-      }
-      return out;
+      return postprocessMaskAlpha(out, mask, width, height, false);
     }
     let alpha;
     if (poly) {
@@ -2229,21 +2785,70 @@
           let value;
           if (fadePx <= 0) value = edgePx >= 0 ? 1 : 0;
           else value = smoothstep(clamp(edgePx / fadePx, 0, 1));
-          alpha[py * width + px] = invert ? 1 - value : value;
+          alpha[py * width + px] = value;
         }
       }
-      return alpha;
+      return postprocessMaskAlpha(alpha, mask, width, height, false);
     }
-    if (invert) {
-      for (let i = 0; i < alpha.length; i += 1) alpha[i] = 1 - alpha[i];
-    }
-    return alpha;
+    return postprocessMaskAlpha(alpha, mask, width, height, false);
   }
 
-  function maskedStep(base, top, mask, opacity, blend) {
-    const alpha = maskAlphaField(mask, base.width, base.height);
-    const mixed = blendImage(base, top, blend, 1);
+  function maskedStep(base, top, mask, opacity, blend, options) {
+    const alpha = maskAlphaField(mask, base.width, base.height, base);
+    const mixed = blendImage(base, top, blend, 1, options);
     const amount = clamp(Number(opacity) == null || Number.isNaN(Number(opacity)) ? 1 : Number(opacity), 0, 1);
+    const policy = resolveColorPolicy(options);
+    if (policy.linear) {
+      const colorOps = getColorOps();
+      const isU16 = base.data instanceof Uint16Array || mixed.data instanceof Uint16Array;
+      const out = isU16 ? new Uint16Array(base.data.length) : new Uint8ClampedArray(base.data.length);
+      const bIsU16 = base.data instanceof Uint16Array;
+      const mIsU16 = mixed.data instanceof Uint16Array;
+      const bInvMax = bIsU16 ? 1 / 65535 : 1 / 255;
+      const mInvMax = mIsU16 ? 1 / 65535 : 1 / 255;
+      const lut8 = !bIsU16 || !mIsU16 ? colorOps.getSrgbU8ToLinearLut() : null;
+      const srgbToLin = colorOps.srgbToLinear;
+      const linToSrgb = colorOps.linearToSrgb;
+      const quantize = isU16 ? colorOps.quantizeToU16 : colorOps.quantizeToU8;
+      for (let p = 0, i = 0; p < alpha.length; p += 1, i += 4) {
+        const a = alpha[p] * amount;
+        if (a <= 0) {
+          if (isU16 && !bIsU16) {
+            out[i] = base.data[i] * 257;
+            out[i + 1] = base.data[i + 1] * 257;
+            out[i + 2] = base.data[i + 2] * 257;
+            out[i + 3] = base.data[i + 3] * 257;
+          } else {
+            out[i] = base.data[i];
+            out[i + 1] = base.data[i + 1];
+            out[i + 2] = base.data[i + 2];
+            out[i + 3] = base.data[i + 3];
+          }
+        } else if (a >= 1) {
+          out[i] = mixed.data[i];
+          out[i + 1] = mixed.data[i + 1];
+          out[i + 2] = mixed.data[i + 2];
+          out[i + 3] = mixed.data[i + 3];
+        } else {
+          const ba = base.data[i + 3] * bInvMax;
+          const ma = mixed.data[i + 3] * mInvMax;
+          const outA = ba * (1 - a) + ma * a;
+          if (outA <= 1e-6) {
+            out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0;
+          } else {
+            const wB = (ba * (1 - a)) / outA;
+            const wM = (ma * a) / outA;
+            for (let c = 0; c < 3; c += 1) {
+              const lb = bIsU16 ? srgbToLin(base.data[i + c] * bInvMax) : lut8[base.data[i + c] & 0xff];
+              const lm = mIsU16 ? srgbToLin(mixed.data[i + c] * mInvMax) : lut8[mixed.data[i + c] & 0xff];
+              out[i + c] = quantize(linToSrgb(lb * wB + lm * wM));
+            }
+            out[i + 3] = quantize(outA);
+          }
+        }
+      }
+      return { width: base.width, height: base.height, data: out };
+    }
     const out = new Uint8ClampedArray(base.data.length);
     for (let p = 0, i = 0; p < alpha.length; p += 1, i += 4) {
       const a = alpha[p] * amount;
@@ -2251,16 +2856,18 @@
         out[i] = base.data[i];
         out[i + 1] = base.data[i + 1];
         out[i + 2] = base.data[i + 2];
+        out[i + 3] = base.data[i + 3];
       } else if (a >= 1) {
         out[i] = mixed.data[i];
         out[i + 1] = mixed.data[i + 1];
         out[i + 2] = mixed.data[i + 2];
+        out[i + 3] = mixed.data[i + 3];
       } else {
         out[i] = Math.round(base.data[i] * (1 - a) + mixed.data[i] * a);
         out[i + 1] = Math.round(base.data[i + 1] * (1 - a) + mixed.data[i + 1] * a);
         out[i + 2] = Math.round(base.data[i + 2] * (1 - a) + mixed.data[i + 2] * a);
+        out[i + 3] = Math.round(base.data[i + 3] * (1 - a) + mixed.data[i + 3] * a);
       }
-      out[i + 3] = top.data[i + 3];
     }
     return { width: base.width, height: base.height, data: out };
   }
@@ -3614,6 +4221,1694 @@
     return { width, height, data: out };
   }
 
+  function parseSingleColor(hex, fallback) {
+    const parsed = parseHexList(hex);
+    return parsed.length ? parsed[0] : fallback;
+  }
+
+  /* ---------- C1: 5 новых алгоритмов Glitch и Halftone ---------- */
+
+  function glitchSyncTear(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const amp = clamp(Number(params.amplitude) || 0, 0, 200);
+    const freq = clamp(Number(params.frequency) || 4, 0.5, 48);
+    const tearProb = clamp(Number(params.tear_prob) || 0, 0, 1);
+    const tearH = Math.max(1, Math.round(Number(params.tear_height) || 14));
+    const roll = clamp(Number(params.roll) || 0, 0, 1);
+    const blanking = clamp(Number(params.blanking) || 0, 0, 1);
+    const lumaJitter = clamp(Number(params.luma_jitter) || 0, 0, 1);
+    const phase = Number(params.phase) || 0;
+    const wrap = params.wrap !== false;
+    const rng = makeRng((Number(params.seed) || 42) + Math.round(phase * 100));
+
+    const rollOffset = Math.round(roll * h);
+    const blankH = roll > 0.001 && blanking > 0.001 ? Math.max(1, Math.round(h * 0.02 * blanking)) : 0;
+    const freqStep = (freq * Math.PI * 2) / Math.max(1, h);
+    const ampWave = amp * 0.45;
+    const ampBand = amp * 1.4;
+
+    let bandLeft = 0;
+    let bandShift = 0;
+    let bandNoise = 0;
+
+    for (let y = 0; y < h; y += 1) {
+      if (bandLeft <= 0) {
+        bandLeft = Math.max(1, Math.round(tearH * (0.4 + rng() * 1.2)));
+        if (rng() < tearProb) {
+          bandShift = (rng() * 2 - 1) * ampBand;
+          bandNoise = (rng() * 2 - 1) * lumaJitter * 255;
+        } else {
+          bandShift = 0;
+          bandNoise = (rng() * 2 - 1) * lumaJitter * 45;
+        }
+      }
+      bandLeft -= 1;
+
+      const srcY = (y + rollOffset) % h;
+      const srcRow = srcY * w;
+      const dstRow = y * w;
+
+      if (blankH > 0 && y < blankH) {
+        for (let x = 0; x < w; x += 1) {
+          const di = (dstRow + x) * 4;
+          out[di] = 10;
+          out[di + 1] = 8;
+          out[di + 2] = 12;
+          out[di + 3] = src[(srcRow + x) * 4 + 3];
+        }
+        continue;
+      }
+
+      const dx = Math.round(Math.sin(y * freqStep + phase) * ampWave + bandShift);
+      const n0 = bandNoise;
+      const n1 = bandNoise * 0.85;
+      const n2 = bandNoise * 1.1;
+
+      if (wrap) {
+        let shift = dx % w;
+        if (shift < 0) shift += w;
+        const split = w - shift;
+        for (let x = 0; x < split; x += 1) {
+          const di = (dstRow + x) * 4;
+          const si = (srcRow + x + shift) * 4;
+          out[di] = src[si] + n0;
+          out[di + 1] = src[si + 1] + n1;
+          out[di + 2] = src[si + 2] + n2;
+          out[di + 3] = src[si + 3];
+        }
+        for (let x = split; x < w; x += 1) {
+          const di = (dstRow + x) * 4;
+          const si = (srcRow + x - split) * 4;
+          out[di] = src[si] + n0;
+          out[di + 1] = src[si + 1] + n1;
+          out[di + 2] = src[si + 2] + n2;
+          out[di + 3] = src[si + 3];
+        }
+      } else {
+        const xStart = Math.max(0, -dx);
+        const xEnd = Math.min(w, w - dx);
+        for (let x = xStart; x < xEnd; x += 1) {
+          const di = (dstRow + x) * 4;
+          const si = (srcRow + x + dx) * 4;
+          out[di] = src[si] + n0;
+          out[di + 1] = src[si + 1] + n1;
+          out[di + 2] = src[si + 2] + n2;
+          out[di + 3] = src[si + 3];
+        }
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function glitchRgbSplit(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const phase = Number(params.phase) || 0;
+    const cosP = Math.cos(phase);
+    const sinP = Math.sin(phase);
+
+    const rawRx = Number(params.rx) || 0;
+    const rawRy = Number(params.ry) || 0;
+    const rawGx = Number(params.gx) || 0;
+    const rawGy = Number(params.gy) || 0;
+    const rawBx = Number(params.bx) || 0;
+    const rawBy = Number(params.by) || 0;
+
+    const rx = rawRx * cosP - rawRy * sinP;
+    const ry = rawRx * sinP + rawRy * cosP;
+    const gx = rawGx;
+    const gy = rawGy;
+    const bx = rawBx * cosP - rawBy * sinP;
+    const by = rawBx * sinP + rawBy * cosP;
+
+    const prism = clamp(Number(params.prism) || 0, -0.25, 0.25);
+    const mode = params.blend_mode || 'replace';
+    const mix = clamp(params.mix == null ? 1 : Number(params.mix), 0, 1);
+    const cx = w * 0.5;
+    const cy = h * 0.5;
+    const wm1 = w - 1;
+    const hm1 = h - 1;
+    const invMix = 1 - mix;
+    const isScreen = mode === 'screen';
+    const isAdd = mode === 'add';
+    const isDiff = mode === 'difference';
+
+    for (let y = 0; y < h; y += 1) {
+      const dy = y - cy;
+      const gy0 = y - gy;
+      const igy = gy0 <= 0 ? 0 : (gy0 >= hm1 ? hm1 : (gy0 + 0.5) | 0);
+      const ryBase = y - ry - dy * prism;
+      const byBase = y - by + dy * prism;
+      for (let x = 0; x < w; x += 1) {
+        const dx = x - cx;
+        const di = (y * w + x) * 4;
+
+        const rxs = x - rx - dx * prism;
+        const irx = rxs <= 0 ? 0 : (rxs >= wm1 ? wm1 : (rxs + 0.5) | 0);
+        const iry = ryBase <= 0 ? 0 : (ryBase >= hm1 ? hm1 : (ryBase + 0.5) | 0);
+        const sr = src[(iry * w + irx) * 4];
+
+        const gxs = x - gx;
+        const igx = gxs <= 0 ? 0 : (gxs >= wm1 ? wm1 : (gxs + 0.5) | 0);
+        const sg = src[(igy * w + igx) * 4 + 1];
+
+        const bxs = x - bx + dx * prism;
+        const ibx = bxs <= 0 ? 0 : (bxs >= wm1 ? wm1 : (bxs + 0.5) | 0);
+        const iby = byBase <= 0 ? 0 : (byBase >= hm1 ? hm1 : (byBase + 0.5) | 0);
+        const sb = src[(iby * w + ibx) * 4 + 2];
+
+        const br = src[di];
+        const bg = src[di + 1];
+        const bb = src[di + 2];
+        let nr = sr;
+        let ng = sg;
+        let nb = sb;
+
+        if (isScreen) {
+          nr = 255 - ((255 - br) * (255 - sr)) / 255;
+          ng = 255 - ((255 - bg) * (255 - sg)) / 255;
+          nb = 255 - ((255 - bb) * (255 - sb)) / 255;
+        } else if (isAdd) {
+          nr = br * 0.4 + sr; if (nr > 255) nr = 255;
+          ng = bg * 0.4 + sg; if (ng > 255) ng = 255;
+          nb = bb * 0.4 + sb; if (nb > 255) nb = 255;
+        } else if (isDiff) {
+          nr = br > sr ? br - sr : sr - br;
+          ng = bg > sg ? bg - sg : sg - bg;
+          nb = bb > sb ? bb - sb : sb - bb;
+        }
+
+        out[di] = (br * invMix + nr * mix + 0.5) | 0;
+        out[di + 1] = (bg * invMix + ng * mix + 0.5) | 0;
+        out[di + 2] = (bb * invMix + nb * mix + 0.5) | 0;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function glitchBitCorrupt(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src);
+    const block = Math.max(2, Math.round(Number(params.block) || 16));
+    const density = clamp(Number(params.density) || 0, 0, 1);
+    const mode = params.mode || 'xor';
+    const maskBits = clamp(Math.round(Number(params.mask_bits) || 85), 1, 255);
+    const intensity = clamp(params.intensity == null ? 0.8 : Number(params.intensity), 0, 1);
+    const phase = Number(params.phase) || 0;
+    const rng = makeRng((Number(params.seed) || 77) + Math.round(phase * 100));
+
+    for (let by = 0; by < h; by += block) {
+      const yEnd = Math.min(h, by + block);
+      for (let bx = 0; bx < w; bx += block) {
+        if (rng() >= density) continue;
+        const xEnd = Math.min(w, bx + block);
+        const opRoll = rng();
+        const chMask = (Math.floor(rng() * 255) ^ maskBits) & 255;
+
+        if (mode === 'chroma_bleed') {
+          let sumR = 0;
+          let sumG = 0;
+          let sumB = 0;
+          let count = 0;
+          for (let y = by; y < yEnd; y += 1) {
+            for (let x = bx; x < xEnd; x += 1) {
+              const i = (y * w + x) * 4;
+              sumR += src[i];
+              sumG += src[i + 1];
+              sumB += src[i + 2];
+              count += 1;
+            }
+          }
+          const avgR = sumR / Math.max(1, count);
+          const avgG = sumG / Math.max(1, count);
+          const avgB = sumB / Math.max(1, count);
+          for (let y = by; y < yEnd; y += 1) {
+            for (let x = bx; x < xEnd; x += 1) {
+              const i = (y * w + x) * 4;
+              const luma = 0.299 * src[i] + 0.587 * src[i + 1] + 0.114 * src[i + 2];
+              const avgL = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB;
+              const cr = luma + (avgR - avgL) * 1.6;
+              const cg = luma + (avgG - avgL) * 1.6;
+              const cb = luma + (avgB - avgL) * 1.6;
+              out[i] = clamp(Math.round(src[i] * (1 - intensity) + cr * intensity), 0, 255);
+              out[i + 1] = clamp(Math.round(src[i + 1] * (1 - intensity) + cg * intensity), 0, 255);
+              out[i + 2] = clamp(Math.round(src[i + 2] * (1 - intensity) + cb * intensity), 0, 255);
+            }
+          }
+          continue;
+        }
+
+        for (let y = by; y < yEnd; y += 1) {
+          for (let x = bx; x < xEnd; x += 1) {
+            const i = (y * w + x) * 4;
+            let r = src[i];
+            let g = src[i + 1];
+            let b = src[i + 2];
+            if (mode === 'quantize') {
+              const step = Math.max(16, Math.round((maskBits / 255) * 96));
+              r = Math.round(r / step) * step;
+              g = Math.round(g / step) * step;
+              b = Math.round(b / step) * step;
+            } else if (mode === 'plane_swap') {
+              if (opRoll < 0.33) { const t = r; r = g; g = b; b = t; }
+              else if (opRoll < 0.66) { const t = r; r = b; b = g; g = t; }
+              else { r = 255 - r; b = b ^ (maskBits & 192); }
+            } else {
+              r = r ^ chMask;
+              g = g ^ ((chMask >> 1) | (maskBits & 64));
+              b = b ^ ((chMask << 1) & 255);
+            }
+            out[i] = Math.round(src[i] * (1 - intensity) + r * intensity);
+            out[i + 1] = Math.round(src[i + 1] * (1 - intensity) + g * intensity);
+            out[i + 2] = Math.round(src[i + 2] * (1 - intensity) + b * intensity);
+          }
+        }
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function halftoneConcentric(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const pattern = params.pattern || 'concentric';
+    const period = clamp(Number(params.period) || 9, 2, 80);
+    const invPeriod = 1 / period;
+    const angleRad = ((Number(params.angle) || 0) * Math.PI) / 180;
+    const cosA = Math.cos(angleRad);
+    const sinA = Math.sin(angleRad);
+    const cx = clamp(params.center_x == null ? 0.5 : Number(params.center_x), 0, 1) * w;
+    const cy = clamp(params.center_y == null ? 0.5 : Number(params.center_y), 0, 1) * h;
+    const minW = clamp(Number(params.min_width) || 0, 0, 1);
+    const maxW = clamp(params.max_width == null ? 0.92 : Number(params.max_width), minW, 1);
+    const spanW = maxW - minW;
+    const gamma = clamp(Number(params.contrast) || 1.1, 0.2, 4);
+    const phase = Number(params.phase) || 0;
+    const ink = parseSingleColor(params.ink, [25, 19, 24]);
+    const paper = parseSingleColor(params.paper, [250, 244, 246]);
+    const paper0 = paper[0];
+    const paper1 = paper[1];
+    const paper2 = paper[2];
+    const dInk0 = ink[0] - paper0;
+    const dInk1 = ink[1] - paper1;
+    const dInk2 = ink[2] - paper2;
+    const invAa = Math.max(2, period);
+
+    // 1024-уровневый LUT для нелинейного тона: убирает Math.pow на каждый пиксель.
+    const halfLut = new Float32Array(1024);
+    for (let i = 0; i < 1024; i += 1) {
+      halfLut[i] = minW + spanW * Math.pow(i / 1023, gamma);
+    }
+
+    const modeCode = pattern === 'spiral' ? 1 : (pattern === 'wave_lines' ? 2 : (pattern === 'diamond_grid' ? 3 : 0));
+    const invTwoPi = 1 / (Math.PI * 2);
+    const waveAmp = period * 0.6;
+
+    for (let y = 0; y < h; y += 1) {
+      const dy = y - cy;
+      const dy2 = dy * dy;
+      let rx = -cx * cosA - dy * sinA;
+      let ry = -cx * sinA + dy * cosA;
+      let pIdx = y * w;
+      let di = pIdx * 4;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        let waveDist;
+        if (modeCode === 0) {
+          const dx = x - cx;
+          const u = Math.sqrt(dx * dx + dy2) * invPeriod + phase;
+          const f = u - Math.floor(u) - 0.5;
+          waveDist = (f < 0 ? -f : f) * 2;
+        } else if (modeCode === 1) {
+          const dx = x - cx;
+          const u = Math.sqrt(dx * dx + dy2) * invPeriod + Math.atan2(dy, dx) * invTwoPi * 2 + phase;
+          const f = u - Math.floor(u) - 0.5;
+          waveDist = (f < 0 ? -f : f) * 2;
+        } else if (modeCode === 2) {
+          const u = (rx + Math.sin(ry * 0.08) * waveAmp) * invPeriod + phase;
+          const f = u - Math.floor(u) - 0.5;
+          waveDist = (f < 0 ? -f : f) * 2;
+          rx += cosA;
+          ry += sinA;
+        } else {
+          const ux = rx * invPeriod + phase;
+          const uy = ry * invPeriod + phase;
+          const fx = ux - Math.floor(ux) - 0.5;
+          const fy = uy - Math.floor(uy) - 0.5;
+          const vx = (fx < 0 ? -fx : fx) * 2;
+          const vy = (fy < 0 ? -fy : fy) * 2;
+          waveDist = vx < vy ? vx : vy;
+          rx += cosA;
+          ry += sinA;
+        }
+
+        const d = 1 - luma[pIdx];
+        const lIdx = d <= 0 ? 0 : (d >= 1 ? 1023 : (d * 1023 + 0.5) | 0);
+        const rawEdge = (halfLut[lIdx] - waveDist) * invAa + 0.5;
+        const edge = rawEdge <= 0 ? 0 : (rawEdge >= 1 ? 1 : rawEdge);
+
+        out[di] = (paper0 + dInk0 * edge + 0.5) | 0;
+        out[di + 1] = (paper1 + dInk1 * edge + 0.5) | 0;
+        out[di + 2] = (paper2 + dInk2 * edge + 0.5) | 0;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function halftoneMultilayer(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const cell1 = clamp(Number(params.cell1) || 8, 2, 48);
+    const angle1 = ((Number(params.angle1) || 15) * Math.PI) / 180;
+    const shape1 = params.shape1 || 'round';
+    const ink1 = parseSingleColor(params.ink1, [28, 22, 48]);
+
+    const cell2 = clamp(Number(params.cell2) || 9, 2, 48);
+    const angle2 = ((Number(params.angle2) || 60) * Math.PI) / 180;
+    const shape2 = params.shape2 || 'line';
+    const ink2 = parseSingleColor(params.ink2, [217, 74, 124]);
+
+    const offX = Number(params.offset_x) || 0;
+    const offY = Number(params.offset_y) || 0;
+    const layer3 = clamp(Number(params.layer3) || 0, 0, 1);
+    const hasL3 = layer3 > 0.01;
+    const dotGain = clamp(Number(params.dot_gain) || 0.08, 0, 0.45);
+    const paper = parseSingleColor(params.paper, [251, 247, 242]);
+
+    const invC1 = 1 / cell1;
+    const invC2 = 1 / cell2;
+    const invC3 = 1 / ((cell1 + cell2) * 0.5);
+
+    const c1 = Math.cos(angle1) * invC1;
+    const s1 = Math.sin(angle1) * invC1;
+    const c2 = Math.cos(angle2) * invC2;
+    const s2 = Math.sin(angle2) * invC2;
+    const angle3 = ((Number(params.angle1) + Number(params.angle2)) * 0.5 + 30) * (Math.PI / 180);
+    const c3 = Math.cos(angle3) * invC3;
+    const s3 = Math.sin(angle3) * invC3;
+
+    const pR = paper[0] / 255;
+    const pG = paper[1] / 255;
+    const pB = paper[2] / 255;
+    const i1R = ink1[0] / 255;
+    const i1G = ink1[1] / 255;
+    const i1B = ink1[2] / 255;
+    const i2R = ink2[0] / 255;
+    const i2G = ink2[1] / 255;
+    const i2B = ink2[2] / 255;
+
+    function shapeCode(name) {
+      if (name === 'square') return 1;
+      if (name === 'diamond') return 2;
+      if (name === 'line') return 3;
+      if (name === 'ellipse') return 4;
+      if (name === 'cross') return 5;
+      return 0;
+    }
+    const sc1 = shapeCode(shape1);
+    const sc2 = shapeCode(shape2);
+
+    // 1024-уровневый LUT для радиусов: убирает Math.sqrt на каждый пиксель (×3 слоя).
+    const rad1Lut = new Float32Array(1024);
+    const rad2Lut = new Float32Array(1024);
+    const rad3Lut = new Float32Array(1024);
+    for (let i = 0; i < 1024; i += 1) {
+      const dark = i / 1023;
+      const d1 = dark > 0.15 ? (dark - 0.15) * 1.18 : 0;
+      const g1 = d1 + dotGain * d1 * (1 - d1) * 2;
+      rad1Lut[i] = Math.sqrt(g1 > 1.35 ? 1.35 : g1);
+      const d2 = dark * 0.95;
+      const g2 = d2 + dotGain * d2 * (1 - d2) * 2;
+      rad2Lut[i] = Math.sqrt(g2 > 1.35 ? 1.35 : g2);
+      if (hasL3) {
+        const d3 = dark * layer3;
+        const g3 = d3 + dotGain * d3 * (1 - d3) * 2;
+        rad3Lut[i] = Math.sqrt(g3 > 1.35 ? 1.35 : g3);
+      }
+    }
+
+    const baseOx3 = offX * 0.5;
+    const baseOy3 = -offY * 0.5;
+
+    for (let y = 0; y < h; y += 1) {
+      let u1 = -y * s1;
+      let v1 = y * c1;
+      let u2 = -offX * c2 - (y - offY) * s2;
+      let v2 = -offX * s2 + (y - offY) * c2;
+      let u3 = baseOx3 * c3 - (y + baseOy3) * s3;
+      let v3 = baseOx3 * s3 + (y + baseOy3) * c3;
+      let pIdx = y * w;
+      let di = pIdx * 4;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const d = 1 - luma[pIdx];
+        const lIdx = d <= 0 ? 0 : (d >= 1 ? 1023 : (d * 1023 + 0.5) | 0);
+
+        const fx1 = (u1 - Math.floor(u1) - 0.5) * 2;
+        const fy1 = (v1 - Math.floor(v1) - 0.5) * 2;
+        const r1 = rad1Lut[lIdx];
+        let cov1;
+        if (sc1 === 0) cov1 = fx1 * fx1 + fy1 * fy1 <= r1 * r1 ? 1 : 0;
+        else if (sc1 === 1) cov1 = (fx1 < 0 ? -fx1 : fx1) <= r1 && (fy1 < 0 ? -fy1 : fy1) <= r1 ? 1 : 0;
+        else if (sc1 === 2) cov1 = (fx1 < 0 ? -fx1 : fx1) + (fy1 < 0 ? -fy1 : fy1) <= r1 * 1.15 ? 1 : 0;
+        else if (sc1 === 3) cov1 = (fy1 < 0 ? -fy1 : fy1) <= r1 * 0.32 ? 1 : 0;
+        else if (sc1 === 4) cov1 = (fx1 * fx1) / 1.45 + fy1 * fy1 <= r1 * r1 ? 1 : 0;
+        else cov1 = ((fx1 < 0 ? -fx1 : fx1) <= r1 * 0.34 || (fy1 < 0 ? -fy1 : fy1) <= r1 * 0.34) ? 1 : 0;
+
+        const fx2 = (u2 - Math.floor(u2) - 0.5) * 2;
+        const fy2 = (v2 - Math.floor(v2) - 0.5) * 2;
+        const r2 = rad2Lut[lIdx];
+        let cov2;
+        if (sc2 === 0) cov2 = fx2 * fx2 + fy2 * fy2 <= r2 * r2 ? 1 : 0;
+        else if (sc2 === 1) cov2 = (fx2 < 0 ? -fx2 : fx2) <= r2 && (fy2 < 0 ? -fy2 : fy2) <= r2 ? 1 : 0;
+        else if (sc2 === 2) cov2 = (fx2 < 0 ? -fx2 : fx2) + (fy2 < 0 ? -fy2 : fy2) <= r2 * 1.15 ? 1 : 0;
+        else if (sc2 === 3) cov2 = (fy2 < 0 ? -fy2 : fy2) <= r2 * 0.32 ? 1 : 0;
+        else if (sc2 === 4) cov2 = (fx2 * fx2) / 1.45 + fy2 * fy2 <= r2 * r2 ? 1 : 0;
+        else cov2 = ((fx2 < 0 ? -fx2 : fx2) <= r2 * 0.34 || (fy2 < 0 ? -fy2 : fy2) <= r2 * 0.34) ? 1 : 0;
+
+        let r = pR;
+        let g = pG;
+        let b = pB;
+        if (cov1) { r *= i1R; g *= i1G; b *= i1B; }
+        if (cov2) { r *= i2R; g *= i2G; b *= i2B; }
+        if (hasL3) {
+          const fx3 = (u3 - Math.floor(u3) - 0.5) * 2;
+          const fy3 = (v3 - Math.floor(v3) - 0.5) * 2;
+          const r3 = rad3Lut[lIdx];
+          if ((fx3 < 0 ? -fx3 : fx3) + (fy3 < 0 ? -fy3 : fy3) <= r3 * 1.15) {
+            r *= 0.55; g *= 0.55; b *= 0.55;
+          }
+          u3 += c3;
+          v3 += s3;
+        }
+
+        out[di] = (r * 255 + 0.5) | 0;
+        out[di + 1] = (g * 255 + 0.5) | 0;
+        out[di + 2] = (b * 255 + 0.5) | 0;
+        out[di + 3] = src[di + 3];
+
+        u1 += c1;
+        v1 += s1;
+        u2 += c2;
+        v2 += s2;
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  /* ---------- C2: Общий движок материала (бумаги) и spot-красок ---------- */
+
+  const PAPER_CACHE_MAX_ENTRIES = 6;
+  const PAPER_CACHE_MAX_BYTES = 96 * 1024 * 1024;
+  const paperFieldCache = new Map();
+  let paperFieldCacheBytes = 0;
+
+  // Детерминированное поле волокон и шероховатости бумаги [0..1] (0.5 — нейтрально).
+  // При paperInfluence <= 0 не строится и не влияет на результат.
+  // Использует тригонометрическую факторизацию по X/Y и ограниченный LRU-кэш.
+  function buildPaperField(w, h, seed, fiberScale, roughness) {
+    const seedNum = Number(seed) || 19;
+    const scale = clamp(Number(fiberScale) || 1, 0.3, 6);
+    const rough = clamp(Number(roughness) || 0.4, 0, 1);
+    const cacheKey = `${w}x${h}|${seedNum}|${scale.toFixed(4)}|${rough.toFixed(4)}`;
+    const cached = paperFieldCache.get(cacheKey);
+    if (cached) {
+      paperFieldCache.delete(cacheKey);
+      paperFieldCache.set(cacheKey, cached);
+      return cached;
+    }
+
+    const len = w * h;
+    const field = new Float32Array(len);
+    let rngVal = (seedNum + 313) >>> 0;
+    const nextRand = () => {
+      rngVal += 0x6D2B79F5;
+      let t = rngVal;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+
+    const f1 = 0.09 / scale;
+    const f2 = 0.23 / scale;
+    const ph1 = nextRand() * Math.PI * 2;
+    const ph2 = nextRand() * Math.PI * 2;
+
+    const sinX1 = new Float64Array(w);
+    const cosX1 = new Float64Array(w);
+    const sinX2 = new Float64Array(w);
+    const cosX2 = new Float64Array(w);
+    for (let x = 0; x < w; x += 1) {
+      const a1 = x * f1;
+      const a2 = x * f2;
+      sinX1[x] = Math.sin(a1);
+      cosX1[x] = Math.cos(a1);
+      sinX2[x] = Math.sin(a2);
+      cosX2[x] = Math.cos(a2);
+    }
+
+    for (let y = 0; y < h; y += 1) {
+      const sy = Math.sin(y * f1 + ph1);
+      const cy = Math.cos(y * f2 + ph2);
+      const syArg = sy * 1.4;
+      const cSy = 0.25 * Math.cos(syArg);
+      const sSy = 0.25 * Math.sin(syArg);
+      const y2Arg = y * f2 + cy;
+      const cY2 = 0.15 * Math.cos(y2Arg);
+      const sY2 = 0.15 * Math.sin(y2Arg);
+      const row = y * w;
+      for (let x = 0; x < w; x += 1) {
+        const fiber = 0.5 + sinX1[x] * cSy + cosX1[x] * sSy + cosX2[x] * cY2 - sinX2[x] * sY2;
+        rngVal += 0x6D2B79F5;
+        let t = rngVal;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        const grain = (((t ^ (t >>> 14)) >>> 0) / 4294967296 - 0.5) * rough;
+        const v = fiber + grain;
+        field[row + x] = v < 0 ? 0 : (v > 1 ? 1 : v);
+      }
+    }
+
+    if (field.byteLength <= PAPER_CACHE_MAX_BYTES) {
+      while (
+        paperFieldCache.size >= PAPER_CACHE_MAX_ENTRIES ||
+        (paperFieldCacheBytes + field.byteLength > PAPER_CACHE_MAX_BYTES && paperFieldCache.size > 0)
+      ) {
+        const oldestKey = paperFieldCache.keys().next().value;
+        const oldest = paperFieldCache.get(oldestKey);
+        paperFieldCache.delete(oldestKey);
+        paperFieldCacheBytes -= oldest ? oldest.byteLength : 0;
+      }
+      paperFieldCache.set(cacheKey, field);
+      paperFieldCacheBytes += field.byteLength;
+    }
+    return field;
+  }
+
+  // Субтрактивно-прозрачное нанесение spot-краски на основу с учётом overprint.
+  function mixSpotInk(baseR, baseG, baseB, inkR, inkG, inkB, cov, opacity, overprint) {
+    const a = cov * opacity;
+    if (a <= 0.001) return [baseR, baseG, baseB];
+    const multR = baseR * inkR;
+    const multG = baseG * inkG;
+    const multB = baseB * inkB;
+    const overR = baseR * (1 - a) + multR * a;
+    const overG = baseG * (1 - a) + multG * a;
+    const overB = baseB * (1 - a) + multB * a;
+    const opqR = baseR * (1 - a) + inkR * a;
+    const opqG = baseG * (1 - a) + inkG * a;
+    const opqB = baseB * (1 - a) + inkB * a;
+    return [
+      opqR * (1 - overprint) + overR * overprint,
+      opqG * (1 - overprint) + overG * overprint,
+      opqB * (1 - overprint) + overB * overprint
+    ];
+  }
+
+  /* ---------- C2: 4 новых алгоритма Printmaking Studio ---------- */
+
+  function printScreenPrint(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const meshFreq = clamp(Number(params.mesh_freq) || 6, 2, 32);
+    const meshAngle = ((Number(params.mesh_angle) || 22) * Math.PI) / 180;
+    const density = clamp(params.ink_density == null ? 0.9 : Number(params.ink_density), 0, 1.5);
+    const opacity = clamp(params.ink_opacity == null ? 0.92 : Number(params.ink_opacity), 0, 1);
+    const edgeSoft = clamp(Number(params.edge_softness) || 0.25, 0.02, 1);
+    const spread = clamp(Number(params.ink_spread) || 0.15, 0, 0.8);
+    const covVar = clamp(Number(params.coverage_var) || 0.2, 0, 1);
+    const sqDir = params.squeegee_dir || 'horizontal';
+    const sqPress = clamp(params.squeegee_pressure == null ? 0.75 : Number(params.squeegee_pressure), 0.1, 1);
+    const paperInf = clamp(params.paper_influence == null ? 0.35 : Number(params.paper_influence), 0, 1);
+    const spot = parseSingleColor(params.spot_color, [217, 74, 124]);
+    const spot2 = parseSingleColor(params.spot_color2, [26, 30, 54]);
+    const paper = parseSingleColor(params.paper, [249, 244, 238]);
+    const seed = Number(params.seed) || 101;
+
+    const paperField = paperInf > 0.01 ? buildPaperField(w, h, seed, 1.2, covVar * 0.6) : null;
+    const rng = makeRng(seed + 7);
+    const invMesh = 1 / meshFreq;
+    const cA = Math.cos(meshAngle) * invMesh;
+    const sA = Math.sin(meshAngle) * invMesh;
+
+    const pR = paper[0] / 255;
+    const pG = paper[1] / 255;
+    const pB = paper[2] / 255;
+    const s1R = spot[0] / 255;
+    const s1G = spot[1] / 255;
+    const s1B = spot[2] / 255;
+    const s2R = spot2[0] / 255;
+    const s2G = spot2[1] / 255;
+    const s2B = spot2[2] / 255;
+
+    // Профиль давления ракеля вдоль хода прохода (имитация неравномерного прохода)
+    const sqLen = sqDir === 'vertical' ? w : h;
+    const sqProfile = new Float32Array(sqLen);
+    let sqAcc = 0;
+    for (let i = 0; i < sqLen; i += 1) {
+      sqAcc = sqAcc * 0.88 + (rng() - 0.5) * 0.24;
+      sqProfile[i] = clamp(sqPress + sqAcc * covVar, 0.15, 1.15);
+    }
+
+    const invSoft = 1 / Math.max(0.04, edgeSoft);
+    for (let y = 0; y < h; y += 1) {
+      let u = -y * sA;
+      let v = y * cA;
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      const sqY = sqDir === 'horizontal' ? sqProfile[y] : 1;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const dark = 1 - luma[pIdx];
+        const sq = sqDir === 'vertical' ? sqProfile[x] : sqY;
+        const pTex = paperField ? (paperField[pIdx] - 0.5) * paperInf * 0.45 : 0;
+
+        // Сетка трафарета: пропуск краски через ячейки сетки
+        const fu = u - Math.floor(u) - 0.5;
+        const fv = v - Math.floor(v) - 0.5;
+        const absU = fu < 0 ? -fu : fu;
+        const absV = fv < 0 ? -fv : fv;
+        const meshHole = 1 - (absU > absV ? absU : absV) * (1.2 - spread * 0.6);
+        const rawMask = (meshHole + spread * 0.45) * sq + pTex;
+        const meshMask = rawMask <= 0 ? 0 : (rawMask >= 1 ? 1 : rawMask);
+
+        // Двухступенчатое трафаретное разделение: светло-средние -> spot1, глубокие тени -> spot2
+        const raw1 = (dark - 0.18) * invSoft * density * meshMask;
+        const cov1 = raw1 <= 0 ? 0 : (raw1 >= 1 ? 1 : raw1);
+        const raw2 = (dark - 0.55) * invSoft * density * meshMask;
+        const cov2 = raw2 <= 0 ? 0 : (raw2 >= 1 ? 1 : raw2);
+
+        let r = pR;
+        let g = pG;
+        let b = pB;
+        if (cov1 > 0.002) {
+          const a1 = cov1 * opacity;
+          r = r * (1 - a1) + s1R * a1;
+          g = g * (1 - a1) + s1G * a1;
+          b = b * (1 - a1) + s1B * a1;
+        }
+        if (cov2 > 0.002) {
+          const a2 = cov2 * opacity;
+          const mR = r * s2R;
+          const mG = g * s2G;
+          const mB = b * s2B;
+          r = r * (1 - a2) + mR * a2;
+          g = g * (1 - a2) + mG * a2;
+          b = b * (1 - a2) + mB * a2;
+        }
+        if (paperField) {
+          const texTint = 1 + (paperField[pIdx] - 0.5) * paperInf * 0.14;
+          r *= texTint;
+          g *= texTint;
+          b *= texTint;
+        }
+
+        out[di] = (r * 255 + 0.5) | 0;
+        out[di + 1] = (g * 255 + 0.5) | 0;
+        out[di + 2] = (b * 255 + 0.5) | 0;
+        out[di + 3] = src[di + 3];
+        u += cA;
+        v += sA;
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function printEtching(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const bite = clamp(params.acid_bite == null ? 0.65 : Number(params.acid_bite), 0.1, 1.5);
+    const spacing = clamp(Number(params.line_spacing) || 5, 2, 24);
+    const contourWeight = clamp(params.contour_follow == null ? 0.65 : Number(params.contour_follow), 0, 1);
+    const aquatint = clamp(params.aquatint == null ? 0.35 : Number(params.aquatint), 0, 1);
+    const crossThresh = clamp(params.cross_threshold == null ? 0.45 : Number(params.cross_threshold), 0.05, 0.95);
+    const paperInf = clamp(params.paper_influence == null ? 0.3 : Number(params.paper_influence), 0, 1);
+    const ink = parseSingleColor(params.ink, [30, 24, 22]);
+    const paper = parseSingleColor(params.paper, [246, 240, 228]);
+    const seed = Number(params.seed) || 55;
+
+    const paperField = paperInf > 0.01 ? buildPaperField(w, h, seed, 1.0, 0.35) : null;
+    let rngVal = (seed + 19) >>> 0;
+    const useAquatint = aquatint > 0.01;
+    const aqMul = aquatint * 0.85;
+    const aqVal = aquatint * 0.65;
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const invSp = 1 / spacing;
+    const c1 = Math.cos(Math.PI / 6) * invSp;
+    const s1 = Math.sin(Math.PI / 6) * invSp;
+    const c2 = Math.cos(-Math.PI / 3) * invSp;
+    const s2 = Math.sin(-Math.PI / 3) * invSp;
+
+    for (let y = 0; y < h; y += 1) {
+      const ym = y > 0 ? y - 1 : 0;
+      const yp = y < h - 1 ? y + 1 : h - 1;
+      const row = y * w;
+      const rowM = ym * w;
+      const rowP = yp * w;
+      let u1 = -y * s1;
+      let u2 = -y * s2;
+      let pIdx = row;
+      let di = pIdx * 4;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const gx = luma[row + xp] - luma[row + xm];
+        const gy = luma[rowP + x] - luma[rowM + x];
+        const grad = Math.sqrt(gx * gx + gy * gy);
+        const rawDark = (1 - luma[pIdx]) * bite;
+        const dark = rawDark <= 0 ? 0 : (rawDark >= 1 ? 1 : rawDark);
+
+        // Контурное травление краёв + два перекрёстных штриха + зерно акватинты
+        const edgeInk = grad * 2.8 * contourWeight;
+        const fu1 = u1 - Math.floor(u1) - 0.5;
+        const f1 = (fu1 < 0 ? -fu1 : fu1) * 2;
+        const h1 = f1 < dark * 0.85 ? 1 : 0;
+
+        let h2 = 0;
+        if (dark > crossThresh) {
+          const fu2 = u2 - Math.floor(u2) - 0.5;
+          const f2 = (fu2 < 0 ? -fu2 : fu2) * 2;
+          if (f2 < (dark - crossThresh) * 1.4) h2 = 1;
+        }
+
+        let aq = 0;
+        if (useAquatint) {
+          rngVal += 0x6D2B79F5;
+          let t = rngVal;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          const rv = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          if (rv < dark * aqMul) aq = aqVal;
+        }
+        const pMod = paperField ? (paperField[pIdx] - 0.5) * paperInf * 0.25 : 0;
+        const hMix = h1 * 0.72 + h2 * 0.45;
+        let rawCov = edgeInk > hMix ? edgeInk : hMix;
+        if (aq > rawCov) rawCov = aq;
+        rawCov -= pMod;
+        const cov = rawCov <= 0 ? 0 : (rawCov >= 1 ? 1 : rawCov);
+
+        out[di] = (p0 + d0 * cov + 0.5) | 0;
+        out[di + 1] = (p1 + d1 * cov + 0.5) | 0;
+        out[di + 2] = (p2 + d2 * cov + 0.5) | 0;
+        out[di + 3] = src[di + 3];
+        u1 += c1;
+        u2 += c2;
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function printLinocut(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const mode = params.carve_mode || 'linocut';
+    const thresh = clamp(params.threshold == null ? 0.5 : Number(params.threshold), 0.1, 0.9);
+    const angleRad = ((Number(params.carving_dir) || 35) * Math.PI) / 180;
+    const detail = clamp(params.detail == null ? 0.65 : Number(params.detail), 0.1, 1);
+    const rough = clamp(params.edge_roughness == null ? 0.35 : Number(params.edge_roughness), 0, 1);
+    const strokeW = clamp(Number(params.stroke_width) || 5, 2, 24);
+    const coverage = clamp(params.ink_coverage == null ? 0.92 : Number(params.ink_coverage), 0.1, 1);
+    const contrast = clamp(params.contrast == null ? 1.25 : Number(params.contrast), 0.5, 2.5);
+    const paperInf = clamp(params.paper_influence == null ? 0.3 : Number(params.paper_influence), 0, 1);
+    const ink = parseSingleColor(params.ink, [20, 18, 22]);
+    const paper = parseSingleColor(params.paper, [247, 242, 234]);
+    const seed = Number(params.seed) || 33;
+
+    const paperField = buildPaperField(w, h, seed, 1.1, 0.45);
+    const invStroke = 1 / strokeW;
+    const cA = Math.cos(angleRad) * invStroke;
+    const sA = Math.sin(angleRad) * invStroke;
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const detailMul = detail * 2.2;
+    const gougeStrength = mode === 'experimental_carving' ? 0.55 : (mode === 'woodcut_gouge' ? 0.35 : 0.22);
+    const isRoughRelief = mode === 'rough_relief';
+    const paperMul = paperInf * 0.16;
+
+    for (let y = 0; y < h; y += 1) {
+      const ym = y > 0 ? y - 1 : 0;
+      const yp = y < h - 1 ? y + 1 : h - 1;
+      const row = y * w;
+      const rowM = ym * w;
+      const rowP = yp * w;
+      let u = -y * sA;
+      let pIdx = row;
+      let di = pIdx * 4;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const lCenter = luma[pIdx];
+        const localAvg = (luma[rowM + x] + luma[rowP + x] + luma[row + xm] + luma[row + xp]) * 0.25;
+        const highPass = (lCenter - localAvg) * detailMul;
+        const rawVal = (lCenter - 0.5) * contrast + 0.5 + highPass;
+        const val = rawVal <= 0 ? 0 : (rawVal >= 1 ? 1 : rawVal);
+
+        // Направленные следы резца (gouge grooves) в светлых вырезанных участках
+        const pTex = paperField[pIdx];
+        let inkAmt = 0;
+
+        if (val <= thresh) {
+          const edgeDist = thresh - val;
+          const jitter = (pTex - 0.5) * rough * 0.25;
+          const rawInk = (edgeDist + 0.08 + jitter) * 8;
+          inkAmt = (rawInk <= 0 ? 0 : (rawInk >= 1 ? 1 : rawInk)) * coverage;
+          if (isRoughRelief && pTex <= 0.28) {
+            inkAmt *= 0.45;
+          }
+        } else {
+          // Остаточные следы резца на вырезанном фоне
+          const rawNear = 1 - (val - thresh) * 3.2;
+          const nearTone = rawNear <= 0 ? 0 : (rawNear >= 1 ? 1 : rawNear);
+          const cutLimit = nearTone * gougeStrength + (pTex - 0.5) * rough * 0.25;
+          if (cutLimit > 0) {
+            const gougeWave = Math.sin(u * 6.283185307179586 + pTex * 3.5) * 0.5 + 0.5;
+            if (gougeWave < cutLimit) {
+              inkAmt = coverage * 0.78;
+            }
+          }
+        }
+
+        const pMod = 1 + (pTex - 0.5) * paperMul;
+        const rOut = (p0 + d0 * inkAmt) * pMod;
+        const gOut = (p1 + d1 * inkAmt) * pMod;
+        const bOut = (p2 + d2 * inkAmt) * pMod;
+        out[di] = rOut <= 0 ? 0 : (rOut >= 255 ? 255 : rOut);
+        out[di + 1] = gOut <= 0 ? 0 : (gOut >= 255 ? 255 : gOut);
+        out[di + 2] = bOut <= 0 ? 0 : (bOut >= 255 ? 255 : bOut);
+        out[di + 3] = src[di + 3];
+        u += cA;
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function printLetterpress(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+
+    const pressure = clamp(params.pressure == null ? 0.75 : Number(params.pressure), 0.1, 1.5);
+    const pressVar = clamp(params.pressure_var == null ? 0.25 : Number(params.pressure_var), 0, 1);
+    const deboss = clamp(params.deboss == null ? 0.65 : Number(params.deboss), 0, 1.5);
+    const edgeHalo = clamp(params.edge_halo == null ? 0.5 : Number(params.edge_halo), 0, 1);
+    const thresh = clamp(params.threshold == null ? 0.52 : Number(params.threshold), 0.15, 0.9);
+    const paperInf = clamp(params.paper_influence == null ? 0.45 : Number(params.paper_influence), 0, 1);
+    const ink = parseSingleColor(params.ink, [34, 24, 28]);
+    const paper = parseSingleColor(params.paper, [247, 241, 232]);
+    const seed = Number(params.seed) || 88;
+
+    const paperField = (paperInf > 0.01 || pressVar > 0.01)
+      ? buildPaperField(w, h, seed, 1.4, 0.35 + pressVar * 0.3)
+      : null;
+    const pR = paper[0] / 255;
+    const pG = paper[1] / 255;
+    const pB = paper[2] / 255;
+    const dR = ink[0] / 255 - pR;
+    const dG = ink[1] / 255 - pG;
+    const dB = ink[2] / 255 - pB;
+    const debossMul = deboss * 0.22;
+    const haloMul = edgeHalo * 0.65;
+    const pressVarMul = pressVar * 0.8;
+    const paperInkMul = paperInf * 0.2;
+    const paperShadeMul = paperInf * 0.14;
+
+    for (let y = 0; y < h; y += 1) {
+      const ym = y > 0 ? y - 1 : 0;
+      const yp = y < h - 1 ? y + 1 : h - 1;
+      const rowM = ym * w;
+      const rowP = yp * w;
+      let pIdx = y * w;
+      let di = pIdx * 4;
+
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const pTex = paperField ? paperField[pIdx] : 0.5;
+        const pDiff = pTex - 0.5;
+
+        // Маска печатной формы (клише) и градиент её края для тиснения (deboss)
+        const rF = (thresh - luma[pIdx]) * 6.5;
+        const form = rF <= 0 ? 0 : (rF >= 1 ? 1 : rF);
+        const rTL = (thresh - luma[rowM + xm]) * 6.5;
+        const formTL = rTL <= 0 ? 0 : (rTL >= 1 ? 1 : rTL);
+        const rBR = (thresh - luma[rowP + xp]) * 6.5;
+        const formBR = rBR <= 0 ? 0 : (rBR >= 1 ? 1 : rBR);
+        const relief = (formTL - formBR) * debossMul;
+
+        // Выдавливание краски к краям клише (squash / edge halo)
+        const edgeBand = form * (1 - form) * 4;
+        const rLP = pressure + pDiff * pressVarMul;
+        const localPress = rLP <= 0.05 ? 0.05 : (rLP >= 1.3 ? 1.3 : rLP);
+        const rCov = form * (0.78 * localPress + edgeBand * haloMul) - pDiff * paperInkMul;
+        const inkCov = rCov <= 0 ? 0 : (rCov >= 1 ? 1 : rCov);
+
+        const r = pR + dR * inkCov;
+        const g = pG + dG * inkCov;
+        const b = pB + dB * inkCov;
+
+        const shade255 = (1 + relief + pDiff * paperShadeMul) * 255;
+        out[di] = r * shade255;
+        out[di + 1] = g * shade255;
+        out[di + 2] = b * shade255;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  /* ---------- C3: Общая система Stroke Field и 5 алгоритмов Illustration Studio ---------- */
+
+  const STROKE_CACHE_MAX_ENTRIES = 2;
+  const STROKE_CACHE_MAX_BYTES = 256 * 1024 * 1024;
+  const strokeFieldCache = new Map();
+  let strokeFieldCacheBytes = 0;
+
+  // 2048-элементная LUT таблица для sin(2*PI*t) в [0..1) — ускоряет генерацию штрихов в C3.
+  const SIN_LUT_2048 = (() => {
+    const arr = new Float32Array(2048);
+    const step = (Math.PI * 2) / 2048;
+    for (let i = 0; i < 2048; i += 1) arr[i] = Math.sin(i * step);
+    return arr;
+  })();
+
+  function fastSinTurns(turns) {
+    const idx = ((turns - Math.floor(turns)) * 2048) | 0;
+    return SIN_LUT_2048[idx & 2047];
+  }
+
+  // Быстрый 1D сепарабельный box-blur с O(1) на пиксель (используется для многомасштабного анализа и тензора структуры).
+  function boxBlurSeparable(src, w, h, radius, tmpOut, dstOut) {
+    const r = Math.max(1, radius | 0);
+    const inv = 1 / (2 * r + 1);
+    const wm1 = w - 1;
+    const hm1 = h - 1;
+
+    for (let y = 0; y < h; y += 1) {
+      const row = y * w;
+      let acc = src[row] * (r + 1);
+      for (let k = 1; k <= r; k += 1) {
+        acc += src[row + (k < w ? k : wm1)];
+      }
+      for (let x = 0; x < w; x += 1) {
+        tmpOut[row + x] = acc * inv;
+        const xAdd = x + r + 1;
+        const xSub = x - r;
+        acc += src[row + (xAdd < w ? xAdd : wm1)] - src[row + (xSub >= 0 ? xSub : 0)];
+      }
+    }
+
+    for (let x = 0; x < w; x += 1) {
+      let acc = tmpOut[x] * (r + 1);
+      for (let k = 1; k <= r; k += 1) {
+        acc += tmpOut[(k < h ? k : hm1) * w + x];
+      }
+      for (let y = 0; y < h; y += 1) {
+        dstOut[y * w + x] = acc * inv;
+        const yAdd = y + r + 1;
+        const ySub = y - r;
+        acc += tmpOut[(yAdd < h ? yAdd : hm1) * w + x] - tmpOut[(ySub >= 0 ? ySub : 0) * w + x];
+      }
+    }
+  }
+
+  function lumaSignature(luma, len) {
+    let h1 = 2166136261 >>> 0;
+    let h2 = 3359036143 >>> 0;
+    if (typeof Uint32Array !== 'undefined' && (luma.byteOffset & 3) === 0) {
+      const u32 = new Uint32Array(luma.buffer, luma.byteOffset, len);
+      for (let i = 0; i < len; i += 1) {
+        const v = u32[i];
+        h1 = Math.imul(h1 ^ v, 16777619) >>> 0;
+        h2 = Math.imul(h2 ^ ((v >>> 16) ^ i), 2246822519) >>> 0;
+      }
+    } else {
+      for (let i = 0; i < len; i += 1) {
+        const v = (luma[i] * 65535) | 0;
+        h1 = Math.imul(h1 ^ v, 16777619) >>> 0;
+        h2 = Math.imul(h2 ^ (v + i), 2246822519) >>> 0;
+      }
+    }
+    return `${len}:${h1}:${h2}`;
+  }
+
+  function clearAlgorithmCaches() {
+    paperFieldCache.clear();
+    paperFieldCacheBytes = 0;
+    strokeFieldCache.clear();
+    strokeFieldCacheBytes = 0;
+  }
+
+  function getAlgorithmCacheStats() {
+    return {
+      paperEntries: paperFieldCache.size,
+      paperBytes: paperFieldCacheBytes,
+      strokeEntries: strokeFieldCache.size,
+      strokeBytes: strokeFieldCacheBytes
+    };
+  }
+
+  // Вычисляет структуру изображения: многомасштабное сглаживание (lumaSmall, lumaMid),
+  // градиент Собеля (gradMag) и касательное поле ориентации (dirX, dirY, coherence) из тензора структуры.
+  function computeStrokeField(luma, w, h) {
+    const len = w * h;
+    const key = `${w}x${h}|${lumaSignature(luma, len)}`;
+    const cached = strokeFieldCache.get(key);
+    if (cached) {
+      strokeFieldCache.delete(key);
+      strokeFieldCache.set(key, cached);
+      return cached;
+    }
+
+    const tmp = new Float32Array(len);
+    const lumaSmall = new Float32Array(len);
+    const lumaMid = new Float32Array(len);
+    const gradMag = new Float32Array(len);
+    const dirX = new Float32Array(len);
+    const dirY = new Float32Array(len);
+    const coherence = new Float32Array(len);
+
+    if (w >= 2 && h >= 2) {
+      boxBlurSeparable(luma, w, h, 1, tmp, lumaSmall);
+      boxBlurSeparable(luma, w, h, 4, tmp, lumaMid);
+    } else {
+      lumaSmall.set(luma);
+      lumaMid.set(luma);
+    }
+
+    const jxx = new Float32Array(len);
+    const jxy = new Float32Array(len);
+    const jyy = new Float32Array(len);
+
+    for (let y = 0; y < h; y += 1) {
+      const ym = y > 0 ? y - 1 : 0;
+      const yp = y < h - 1 ? y + 1 : h - 1;
+      const rowM = ym * w;
+      const row = y * w;
+      const rowP = yp * w;
+      for (let x = 0; x < w; x += 1) {
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const p = row + x;
+        const gx = (
+          (lumaSmall[rowM + xp] - lumaSmall[rowM + xm]) +
+          2 * (lumaSmall[row + xp] - lumaSmall[row + xm]) +
+          (lumaSmall[rowP + xp] - lumaSmall[rowP + xm])
+        ) * 0.25;
+        const gy = (
+          (lumaSmall[rowP + xm] - lumaSmall[rowM + xm]) +
+          2 * (lumaSmall[rowP + x] - lumaSmall[rowM + x]) +
+          (lumaSmall[rowP + xp] - lumaSmall[rowM + xp])
+        ) * 0.25;
+        gradMag[p] = Math.sqrt(gx * gx + gy * gy);
+        jxx[p] = gx * gx;
+        jxy[p] = gx * gy;
+        jyy[p] = gy * gy;
+      }
+    }
+
+    const sxx = new Float32Array(len);
+    const sxy = new Float32Array(len);
+    const syy = new Float32Array(len);
+    if (w >= 2 && h >= 2) {
+      boxBlurSeparable(jxx, w, h, 3, tmp, sxx);
+      boxBlurSeparable(jxy, w, h, 3, tmp, sxy);
+      boxBlurSeparable(jyy, w, h, 3, tmp, syy);
+    } else {
+      sxx.set(jxx);
+      sxy.set(jxy);
+      syy.set(jyy);
+    }
+
+    for (let i = 0; i < len; i += 1) {
+      const a = sxx[i];
+      const b = sxy[i];
+      const c = syy[i];
+      const diff = a - c;
+      const disc = Math.sqrt(diff * diff + 4 * b * b);
+      const sum = a + c;
+      coherence[i] = sum > 1e-6 ? disc / (sum + 1e-5) : 0;
+      if (disc > 1e-7) {
+        // Аналитический касательный вектор (без atan2/cos/sin)
+        const tx = diff >= 0 ? -2 * b : (diff - disc);
+        const ty = diff >= 0 ? (diff + disc) : 2 * b;
+        const n = Math.sqrt(tx * tx + ty * ty);
+        if (n > 1e-8) {
+          dirX[i] = tx / n;
+          dirY[i] = ty / n;
+        } else {
+          dirX[i] = 0.70710678;
+          dirY[i] = 0.70710678;
+        }
+      } else {
+        dirX[i] = 0.70710678;
+        dirY[i] = 0.70710678;
+      }
+    }
+
+    const entry = { lumaSmall, lumaMid, gradMag, dirX, dirY, coherence };
+    const entryBytes = len * 24;
+    if (entryBytes <= STROKE_CACHE_MAX_BYTES) {
+      while (
+        strokeFieldCache.size >= STROKE_CACHE_MAX_ENTRIES ||
+        (strokeFieldCacheBytes + entryBytes > STROKE_CACHE_MAX_BYTES && strokeFieldCache.size > 0)
+      ) {
+        const oldestKey = strokeFieldCache.keys().next().value;
+        const oldest = strokeFieldCache.get(oldestKey);
+        strokeFieldCache.delete(oldestKey);
+        strokeFieldCacheBytes -= oldest ? oldest.lumaSmall.byteLength * 6 : 0;
+      }
+      strokeFieldCache.set(key, entry);
+      strokeFieldCacheBytes += entryBytes;
+    }
+    return entry;
+  }
+
+  function smoothStep01(edge0, edge1, x) {
+    const t = (x - edge0) / (edge1 - edge0);
+    return t <= 0 ? 0 : (t >= 1 ? 1 : t * t * (3 - 2 * t));
+  }
+
+  function illustrationPenInk(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+    const sf = computeStrokeField(luma, w, h);
+
+    const style = params.style || 'fine_pen';
+    const lineWeight = clamp(params.line_weight == null ? 1.15 : Number(params.line_weight), 0.3, 3.5);
+    const contourStr = clamp(params.contour_strength == null ? 0.8 : Number(params.contour_strength), 0, 1.5);
+    const detailLvl = clamp(params.detail_level == null ? 0.65 : Number(params.detail_level), 0, 1);
+    const edgeSens = clamp(params.edge_sensitivity == null ? 0.55 : Number(params.edge_sensitivity), 0.05, 1);
+    const localCon = clamp(params.local_contrast == null ? 0.5 : Number(params.local_contrast), 0, 1.5);
+    const strokeDens = clamp(params.stroke_density == null ? 0.6 : Number(params.stroke_density), 0, 1.5);
+    const irreg = clamp(params.line_irregularity == null ? 0.25 : Number(params.line_irregularity), 0, 1);
+    const inkOpacity = clamp(params.ink_opacity == null ? 0.94 : Number(params.ink_opacity), 0.1, 1);
+    const paperInf = clamp(params.paper_influence == null ? 0.25 : Number(params.paper_influence), 0, 1);
+    const ink = parseSingleColor(params.ink, [22, 18, 20]);
+    const paper = parseSingleColor(params.paper, [250, 246, 238]);
+    const seed = Number(params.seed) || 141;
+
+    const paperField = (paperInf > 0.01 || irreg > 0.01) ? buildPaperField(w, h, seed, 1.15, 0.35 + irreg * 0.35) : null;
+
+    const isTech = style === 'technical_ink';
+    const isComic = style === 'comic_ink';
+    const isLoose = style === 'loose_illustration';
+
+    const styleWeight = isComic ? 1.38 : (isTech ? 0.92 : (isLoose ? 1.1 : 0.85));
+    const spacing = isTech ? 5.5 : (isComic ? 7.0 : (isLoose ? 6.5 : 4.8));
+    const invSp = 1 / Math.max(2.2, spacing / (0.65 + strokeDens * 0.55));
+    const sensScale = 0.8 + edgeSens * 3.4;
+
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const lSmall = sf.lumaSmall;
+    const lMid = sf.lumaMid;
+    const gMag = sf.gradMag;
+    const dirX = sf.dirX;
+    const dirY = sf.dirY;
+    const coh = sf.coherence;
+
+    const techAngle = 0.610865; // ~35 deg
+    const tCos = Math.cos(techAngle);
+    const tSin = Math.sin(techAngle);
+
+    for (let y = 0; y < h; y += 1) {
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const l0 = luma[pIdx];
+        const lM = lMid[pIdx];
+        const pTex = paperField ? paperField[pIdx] : 0.5;
+        const pNoise = (pTex - 0.5) * irreg;
+
+        // 1. Primary contours (DoG + градиент + вариация толщины пера по тону и шуму)
+        const dog = Math.max(0, lM - lSmall[pIdx]);
+        const grad = gMag[pIdx];
+        const rawEdge = (grad * sensScale + dog * (1.8 + localCon * 2.2)) * contourStr;
+        const edgeThresh = 0.24 - lineWeight * styleWeight * 0.045 + pNoise * 0.12;
+        const primary = smoothStep01(edgeThresh, edgeThresh + (isComic ? 0.08 : 0.18), rawEdge);
+
+        // 2. Secondary internal details (тонкие внутренние линии из локального контраста)
+        const detailBoost = (lM - l0) * (1.5 + localCon * 2.4) + dog * 1.4;
+        const secondary = detailLvl > 0.01
+          ? smoothStep01(0.11, 0.28, detailBoost * detailLvl * (0.7 + lineWeight * 0.3)) * 0.72
+          : 0;
+
+        // 3. Shading lines (штриховка пером вдоль формы или под фиксированным углом в technical_ink)
+        const tone = clamp(1 - (l0 + (l0 - lM) * localCon * 0.55), 0, 1);
+        let shade = 0;
+        if (strokeDens > 0.01 && tone > 0.16) {
+          const cVal = isTech ? 0 : coh[pIdx] * (isLoose ? 0.65 : 0.88);
+          const ux = tCos * (1 - cVal) + dirX[pIdx] * cVal;
+          const uy = tSin * (1 - cVal) + dirY[pIdx] * cVal;
+          const phase = (x * ux + y * uy) * invSp + pNoise * 1.35;
+          const frac = phase - Math.floor(phase) - 0.5;
+          const dist = frac < 0 ? -frac : frac;
+          const targetW = clamp((tone - 0.14) * strokeDens * 0.55 * lineWeight * styleWeight, 0.02, 0.44);
+          const lineHit = 1 - smoothStep01(targetW * 0.65, targetW + 0.06, dist);
+          const gapBreak = isLoose ? (pTex > 0.28 ? 1 : 0.25) : (pTex > 0.18 ? 1 : 0.55);
+          shade = lineHit * gapBreak * clamp((tone - 0.14) * 1.4, 0, 1);
+        }
+
+        // 4. Texture strokes (перекрёстные штрихи тушью в глубоких тенях)
+        let texStroke = 0;
+        if (strokeDens > 0.01 && tone > 0.56) {
+          const phase2 = (x * -tSin + y * tCos) * invSp * 1.18 - pNoise * 1.1;
+          const frac2 = phase2 - Math.floor(phase2) - 0.5;
+          const dist2 = frac2 < 0 ? -frac2 : frac2;
+          const w2 = clamp((tone - 0.54) * strokeDens * 0.65 * lineWeight, 0.02, 0.42);
+          texStroke = (1 - smoothStep01(w2 * 0.6, w2 + 0.06, dist2)) * 0.85;
+        }
+
+        const inkCov = clamp(
+          Math.max(primary, secondary, shade, texStroke) * inkOpacity - (pTex - 0.5) * paperInf * 0.18,
+          0,
+          1
+        );
+        out[di] = p0 + d0 * inkCov;
+        out[di + 1] = p1 + d1 * inkCov;
+        out[di + 2] = p2 + d2 * inkCov;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function illustrationCrosshatching(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+    const sf = computeStrokeField(luma, w, h);
+
+    const mode = params.hatch_mode || 'contour';
+    const angle1 = ((Number(params.hatch_angle) || 35) * Math.PI) / 180;
+    const angle2 = ((Number(params.secondary_angle) || -50) * Math.PI) / 180;
+    const curvature = clamp(params.curvature == null ? 0.55 : Number(params.curvature), 0, 1.5);
+    const spacing = clamp(Number(params.line_spacing) || 6, 2.5, 24);
+    const lineWidth = clamp(params.line_width == null ? 0.42 : Number(params.line_width), 0.1, 1);
+    const toneResp = clamp(params.tone_response == null ? 1.1 : Number(params.tone_response), 0.4, 2.2);
+    const density = clamp(params.density == null ? 0.85 : Number(params.density), 0.1, 1.5);
+    const crossStr = clamp(params.crosshatch_strength == null ? 0.72 : Number(params.crosshatch_strength), 0, 1);
+    const edgePres = clamp(params.edge_preservation == null ? 0.65 : Number(params.edge_preservation), 0, 1);
+    const irreg = clamp(params.irregularity == null ? 0.2 : Number(params.irregularity), 0, 1);
+    const ink = parseSingleColor(params.ink, [20, 18, 22]);
+    const paper = parseSingleColor(params.paper, [249, 245, 236]);
+    const seed = Number(params.seed) || 212;
+
+    const paperField = irreg > 0.01 ? buildPaperField(w, h, seed, 1.25, 0.35 + irreg * 0.4) : null;
+
+    const c1 = Math.cos(angle1);
+    const s1 = Math.sin(angle1);
+    const c2 = Math.cos(angle2);
+    const s2 = Math.sin(angle2);
+    const invSp = 1 / spacing;
+
+    const isParallel = mode === 'parallel';
+    const isContour = mode === 'contour';
+    const isCurved = mode === 'curved';
+    const isDense = mode === 'dense_shading';
+    const isLoose = mode === 'loose_sketch';
+
+    const dirX = sf.dirX;
+    const dirY = sf.dirY;
+    const coh = sf.coherence;
+    const gMag = sf.gradMag;
+    const lMid = sf.lumaMid;
+
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const formFollowWeight = isParallel ? 0 : (isContour || isCurved ? 0.92 : (isLoose ? 0.65 : 0.78));
+
+    for (let y = 0; y < h; y += 1) {
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const dark = Math.pow(clamp(1 - luma[pIdx], 0, 1), toneResp) * density;
+        const pTex = paperField ? paperField[pIdx] : 0.5;
+        const pShift = (pTex - 0.5) * irreg;
+
+        // Вектор направления формы: плавная интерполяция между базовым углом и касательной тензора структуры
+        const wForm = formFollowWeight * coh[pIdx];
+        let ux = c1 * (1 - wForm) + dirX[pIdx] * wForm;
+        let uy = s1 * (1 - wForm) + dirY[pIdx] * wForm;
+        const uLen = Math.sqrt(ux * ux + uy * uy) || 1;
+        ux /= uLen;
+        uy /= uLen;
+
+        // Искривление по локальной форме и кривизне (anti-moire: плавная фаза)
+        const curveBend = isCurved || isContour
+          ? (lMid[pIdx] - 0.5) * curvature * 2.2
+          : (isLoose ? pShift * 1.4 : 0);
+
+        const coord1 = (x * ux + y * uy) * invSp + curveBend + pShift * 0.9;
+        const f1 = coord1 - Math.floor(coord1) - 0.5;
+        const dist1 = f1 < 0 ? -f1 : f1;
+        const w1 = clamp((dark - 0.08) * lineWidth * 1.15, 0.01, 0.46);
+        const h1 = dark > 0.08 ? (1 - smoothStep01(w1 * 0.6, w1 + 0.07, dist1)) : 0;
+
+        let h2 = 0;
+        if (!isParallel && crossStr > 0.01 && dark > 0.34) {
+          const vx = c2 * (1 - wForm * 0.6) - dirY[pIdx] * (wForm * 0.6);
+          const vy = s2 * (1 - wForm * 0.6) + dirX[pIdx] * (wForm * 0.6);
+          const coord2 = (x * vx + y * vy) * invSp - curveBend * 0.7 - pShift * 0.8;
+          const f2 = coord2 - Math.floor(coord2) - 0.5;
+          const dist2 = f2 < 0 ? -f2 : f2;
+          const w2 = clamp((dark - 0.34) * lineWidth * 1.1, 0.01, 0.44);
+          h2 = (1 - smoothStep01(w2 * 0.6, w2 + 0.07, dist2)) * crossStr;
+        }
+
+        let h3 = 0;
+        if ((isDense || crossStr > 0.55) && dark > 0.62) {
+          const coord3 = (x * 0.9659 + y * 0.2588) * invSp * 1.25 + pShift;
+          const f3 = coord3 - Math.floor(coord3) - 0.5;
+          const dist3 = f3 < 0 ? -f3 : f3;
+          const w3 = clamp((dark - 0.62) * lineWidth * 1.2, 0.01, 0.44);
+          h3 = (1 - smoothStep01(w3 * 0.6, w3 + 0.08, dist3)) * (isDense ? 0.9 : 0.65);
+        }
+
+        const edgeInk = edgePres > 0.01 ? clamp(gMag[pIdx] * 2.6 * edgePres, 0, 1) * 0.88 : 0;
+        const looseMask = isLoose ? (pTex > 0.26 ? 1 : 0.35) : 1;
+        const cov = clamp(Math.max(edgeInk, (h1 * 0.85 + h2 * 0.55 + h3 * 0.45) * looseMask), 0, 1);
+
+        out[di] = p0 + d0 * cov;
+        out[di + 1] = p1 + d1 * cov;
+        out[di + 2] = p2 + d2 * cov;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function illustrationGraphite(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+    const sf = computeStrokeField(luma, w, h);
+
+    const style = params.pencil_style || 'soft_graphite';
+    const hardness = clamp(params.pencil_hardness == null ? 0.45 : Number(params.pencil_hardness), 0, 1);
+    const pressure = clamp(params.pressure == null ? 0.78 : Number(params.pressure), 0.1, 1.5);
+    const strokeScale = clamp(Number(params.stroke_scale) || 3.5, 1, 12);
+    const strokeDir = ((Number(params.stroke_direction) || 38) * Math.PI) / 180;
+    const density = clamp(params.graphite_density == null ? 0.82 : Number(params.graphite_density), 0.1, 1.5);
+    const smudge = clamp(params.smudge == null ? 0.42 : Number(params.smudge), 0, 1);
+    const grainAmt = clamp(params.grain == null ? 0.45 : Number(params.grain), 0, 1);
+    const detailAmt = clamp(params.detail == null ? 0.65 : Number(params.detail), 0, 1);
+    const paperInf = clamp(params.paper_influence == null ? 0.45 : Number(params.paper_influence), 0, 1);
+    const ink = parseSingleColor(params.ink, [44, 44, 48]);
+    const paper = parseSingleColor(params.paper, [247, 244, 238]);
+    const seed = Number(params.seed) || 307;
+
+    const isHard = style === 'hard_pencil';
+    const isSoft = style === 'soft_graphite';
+    const isSketch = style === 'sketch';
+    const isDetailed = style === 'detailed';
+    const isLoose = style === 'loose';
+
+    const paperField = buildPaperField(w, h, seed, 0.8 + grainAmt * 0.6, 0.3 + grainAmt * 0.5);
+    const cD = Math.cos(strokeDir);
+    const sD = Math.sin(strokeDir);
+    const invStroke = 1 / strokeScale;
+
+    const gamma = 0.75 + hardness * 0.95 + (isHard ? 0.3 : (isSoft ? -0.15 : 0));
+    const maxTone = clamp(pressure * density * (isHard ? 0.68 : (isSoft ? 1.05 : 0.9)), 0.15, 1);
+    const powLut = new Float32Array(513);
+    for (let i = 0; i <= 512; i += 1) powLut[i] = Math.pow(i / 512, gamma);
+
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const lMid = sf.lumaMid;
+    const gMag = sf.gradMag;
+    const dirX = sf.dirX;
+    const dirY = sf.dirY;
+    const coh = sf.coherence;
+    const formMul = isSketch || isDetailed ? 0.55 : 0.25;
+    const smudgeW = smudge * 0.55;
+    const paperToothW = paperInf * 0.75 + grainAmt * 0.45;
+    const edgeMul = (1.2 + detailAmt * 2.2) * (isHard || isDetailed ? 1.15 : 0.7) * 0.55;
+    const paperShadeMul = paperInf * 0.1;
+
+    for (let y = 0; y < h; y += 1) {
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const l0 = luma[pIdx];
+        const lM = lMid[pIdx];
+        const pTex = paperField[pIdx];
+
+        // Сохранение светлых бликов (чистая бумага на ярких участках)
+        const blendedLuma = l0 * (1 - smudgeW) + lM * smudgeW;
+        const rawD = 1 - blendedLuma;
+        const dClamped = rawD <= 0 ? 0 : (rawD >= 1 ? 1 : rawD);
+        const dark = powLut[(dClamped * 512 + 0.5) | 0];
+        const highlightMask = smoothStep01(0.05, 0.16, dark);
+
+        // Направленные штрихи грифеля с учётом формы в sketch/detailed
+        const formW = formMul * coh[pIdx];
+        const ux = cD * (1 - formW) + dirX[pIdx] * formW;
+        const uy = sD * (1 - formW) + dirY[pIdx] * formW;
+        const uCoord = (x * ux + y * uy) * invStroke + (pTex - 0.5) * 0.85;
+        const vCoord = (x * -uy + y * ux) * invStroke * 0.18;
+        const strokeWave = fastSinTurns(uCoord + fastSinTurns(vCoord * 0.5) * 0.1114) * 0.5 + 0.5;
+
+        // Графитовое зерно и взаимодействие с вершинами микрорельефа бумаги
+        const tooth = 1 - (1 - pTex) * paperToothW;
+        const strokeMod = isDetailed ? (0.65 + 0.35 * strokeWave) : (isLoose ? (0.35 + 0.65 * strokeWave) : (0.5 + 0.5 * strokeWave));
+        const edgePencil = gMag[pIdx] * edgeMul;
+
+        // Растушёванная база + слои штрихов + контурная проработка
+        const smudgeLayer = dark * smudge * (0.65 + 0.35 * pTex);
+        const strokeLayer = dark * strokeMod * tooth;
+        const rawCov = ((smudgeLayer > strokeLayer ? smudgeLayer : strokeLayer) + edgePencil) * highlightMask * maxTone;
+        const graphiteCov = rawCov <= 0 ? 0 : (rawCov >= 1 ? 1 : rawCov);
+
+        const paperShade = 1 + (pTex - 0.5) * paperShadeMul;
+        out[di] = (p0 + d0 * graphiteCov) * paperShade;
+        out[di + 1] = (p1 + d1 * graphiteCov) * paperShade;
+        out[di + 2] = (p2 + d2 * graphiteCov) * paperShade;
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function illustrationCharcoal(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+    const sf = computeStrokeField(luma, w, h);
+
+    const style = params.charcoal_style || 'rough_charcoal';
+    const strokeSize = clamp(Number(params.stroke_size) || 9, 3, 28);
+    const strokeDens = clamp(params.stroke_density == null ? 0.85 : Number(params.stroke_density), 0.1, 1.5);
+    const darkness = clamp(params.darkness == null ? 1.15 : Number(params.darkness), 0.3, 1.8);
+    const pressure = clamp(params.pressure == null ? 0.85 : Number(params.pressure), 0.1, 1.5);
+    const smudgeRad = clamp(params.smudge_radius == null ? 0.65 : Number(params.smudge_radius), 0, 1);
+    const grainScale = clamp(Number(params.grain_scale) || 1.8, 0.5, 5);
+    const grainInt = clamp(params.grain_intensity == null ? 0.65 : Number(params.grain_intensity), 0, 1);
+    const paperTex = clamp(params.paper_texture == null ? 0.55 : Number(params.paper_texture), 0, 1);
+    const highlightPres = clamp(params.highlight_preservation == null ? 0.45 : Number(params.highlight_preservation), 0, 1);
+    const ink = parseSingleColor(params.ink, [18, 16, 18]);
+    const paper = parseSingleColor(params.paper, [244, 238, 228]);
+    const seed = Number(params.seed) || 409;
+
+    const isSoft = style === 'soft_charcoal';
+    const isRough = style === 'rough_charcoal';
+    const isSketch = style === 'charcoal_sketch';
+    const isExpressive = style === 'expressive';
+
+    // Два масштаба фактуры: крупное зерно угля + текстура бумаги
+    const coarseField = buildPaperField(w, h, seed, grainScale * 1.6, 0.55 + grainInt * 0.4);
+    const fineField = buildPaperField(w, h, seed + 97, 0.8, 0.4 + paperTex * 0.45);
+
+    const invStroke = 1 / strokeSize;
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const lMid = sf.lumaMid;
+    const gMag = sf.gradMag;
+    const dirX = sf.dirX;
+    const dirY = sf.dirY;
+
+    const smudgeMix = clamp(smudgeRad * (isSoft ? 0.85 : 0.65), 0, 0.92);
+
+    for (let y = 0; y < h; y += 1) {
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const l0 = luma[pIdx];
+        const lM = lMid[pIdx];
+        const cTex = coarseField[pIdx];
+        const fTex = fineField[pIdx];
+
+        // Субтрактивное сохранение бликов (клячка) + плотные тональные массы
+        const tonalBase = l0 * (1 - smudgeMix) + lM * smudgeMix;
+        const rawDark = clamp((1 - tonalBase) * darkness, 0, 1.4);
+        const hiCutoff = 0.08 + highlightPres * 0.24;
+        const hiMask = smoothStep01(hiCutoff * 0.5, hiCutoff + 0.14, 1 - tonalBase);
+
+        // Широкие неоднородные мазки угля вдоль формы с разрывом края
+        const uCoord = (x * dirX[pIdx] + y * dirY[pIdx]) * invStroke + (cTex - 0.5) * 1.6;
+        const broadStroke = fastSinTurns(uCoord) * 0.5 + 0.5;
+        const edgeBreak = (cTex * 0.65 + fTex * 0.35 - 0.5) * (isRough || isExpressive ? 0.55 : 0.3);
+
+        const charcoalTooth = 1 - (1 - fTex) * paperTex * 0.72 - (1 - cTex) * grainInt * 0.42;
+        const strokeWeight = isSketch ? (0.4 + 0.6 * broadStroke) : (isSoft ? 0.85 : (0.58 + 0.42 * broadStroke));
+        const edgeMass = gMag[pIdx] * (isExpressive || isSketch ? 2.1 : 1.1) * (0.6 + cTex * 0.8);
+
+        const mass = clamp((rawDark * pressure * strokeDens * strokeWeight + edgeMass * 0.45 + edgeBreak) * charcoalTooth, 0, 1);
+        const cov = clamp(mass * hiMask, 0, 1);
+
+        const paperShade = 1 + (fTex - 0.5) * paperTex * 0.12;
+        out[di] = clamp((p0 + d0 * cov) * paperShade, 0, 255);
+        out[di + 1] = clamp((p1 + d1 * cov) * paperShade, 0, 255);
+        out[di + 2] = clamp((p2 + d2 * cov) * paperShade, 0, 255);
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
+  function illustrationLithography(img, params) {
+    const w = img.width;
+    const h = img.height;
+    const src = img.data;
+    const out = new Uint8ClampedArray(src.length);
+    const luma = lumaPlane(img);
+    const sf = computeStrokeField(luma, w, h);
+
+    const crayonTex = clamp(params.crayon_texture == null ? 0.65 : Number(params.crayon_texture), 0, 1);
+    const grainAmt = clamp(params.grain == null ? 0.55 : Number(params.grain), 0, 1);
+    const tuscheInt = clamp(params.tusche_intensity == null ? 0.6 : Number(params.tusche_intensity), 0, 1);
+    const tonalRange = clamp(params.tonal_range == null ? 1.05 : Number(params.tonal_range), 0.4, 2);
+    const strokeWeight = clamp(params.stroke_weight == null ? 1.0 : Number(params.stroke_weight), 0.3, 2.5);
+    const edgeSoft = clamp(params.edge_softness == null ? 0.45 : Number(params.edge_softness), 0, 1);
+    const stoneGrain = clamp(params.stone_grain == null ? 0.55 : Number(params.stone_grain), 0, 1);
+    const inkDens = clamp(params.ink_density == null ? 0.92 : Number(params.ink_density), 0.1, 1.5);
+    const ink = parseSingleColor(params.ink, [26, 24, 30]);
+    const paper = parseSingleColor(params.paper, [246, 241, 232]);
+    const seed = Number(params.seed) || 521;
+
+    // Известняковая микрогрануляция камня + текстура жирного мелка
+    const stoneField = buildPaperField(w, h, seed, 0.55 + stoneGrain * 0.45, 0.45 + grainAmt * 0.5);
+    const washField = buildPaperField(w, h, seed + 173, 2.6, 0.3);
+
+    const p0 = paper[0];
+    const p1 = paper[1];
+    const p2 = paper[2];
+    const d0 = ink[0] - p0;
+    const d1 = ink[1] - p1;
+    const d2 = ink[2] - p2;
+
+    const lMid = sf.lumaMid;
+    const gMag = sf.gradMag;
+    const dirX = sf.dirX;
+    const dirY = sf.dirY;
+
+    for (let y = 0; y < h; y += 1) {
+      let pIdx = y * w;
+      let di = pIdx * 4;
+      for (let x = 0; x < w; x += 1, pIdx += 1, di += 4) {
+        const l0 = luma[pIdx];
+        const lM = lMid[pIdx];
+        const sTex = stoneField[pIdx];
+        const wTex = washField[pIdx];
+
+        const softLuma = l0 * (1 - edgeSoft * 0.45) + lM * (edgeSoft * 0.45);
+        const dark = Math.pow(clamp(1 - softLuma, 0, 1), 1 / tonalRange);
+
+        // Жирный литографский мелок цепляется за вершины известняка (пороговое удержание краски)
+        const stonePeak = sTex * (0.45 + stoneGrain * 0.55);
+        const crayonHold = smoothStep01(0.18, 0.85, dark * (0.85 + crayonTex * 0.5) + (stonePeak - 0.42) * (0.35 + grainAmt * 0.55));
+        const greaseLine = gMag[pIdx] * 1.9 * strokeWeight * (0.65 + sTex * 0.35);
+
+        // Мягкие тушевые размывки (tusche washes) с плавными переходами и ореолами
+        const tuscheWash = dark * tuscheInt * (0.7 + wTex * 0.55) * (1 - edgeSoft * 0.12);
+        const crayonStroke = fastSinTurns((x * dirX[pIdx] + y * dirY[pIdx]) / (3.5 * strokeWeight) + sTex * 2.1) * 0.5 + 0.5;
+        const crayonCov = crayonHold * (1 - crayonTex * 0.35 + crayonTex * 0.35 * crayonStroke);
+
+        const inkCov = clamp(Math.max(crayonCov, tuscheWash, greaseLine) * inkDens, 0, 1);
+        const stoneTint = 1 + (sTex - 0.5) * stoneGrain * 0.08;
+        out[di] = clamp((p0 + d0 * inkCov) * stoneTint, 0, 255);
+        out[di + 1] = clamp((p1 + d1 * inkCov) * stoneTint, 0, 255);
+        out[di + 2] = clamp((p2 + d2 * inkCov) * stoneTint, 0, 255);
+        out[di + 3] = src[di + 3];
+      }
+    }
+    return { width: w, height: h, data: out };
+  }
+
   const effects = {
     'dither.error_diffusion': {
       name: 'Диффузия ошибки',
@@ -4271,10 +6566,267 @@
         { key: 'seed', label: 'Зерно', type: 'int', default: 13, min: 0, max: 2147483647, step: 1 }
       ],
       apply: displacement
+    },
+    'glitch.sync_tear': {
+      name: 'Срыв синхронизации', category: 'Glitch', webOnly: true,
+      description: 'Потеря H/V-синхронизации сигнала: волновое и полосовое смещение строк, сдвиг кадра и гасящая полоса.',
+      params: [
+        { key: 'amplitude', label: 'Амплитуда срыва, px', type: 'range', default: 22, min: 0, max: 120, step: 1, group: 'Синхронизация' },
+        { key: 'frequency', label: 'Частота волн', type: 'range', default: 4, min: 0.5, max: 24, step: 0.5, group: 'Синхронизация' },
+        { key: 'tear_prob', label: 'Вероятность разрыва', type: 'range', default: 0.25, min: 0, max: 1, step: 0.01, group: 'Синхронизация' },
+        { key: 'tear_height', label: 'Высота полосы, px', type: 'int', default: 14, min: 2, max: 80, step: 1, group: 'Синхронизация' },
+        { key: 'roll', label: 'Сдвиг кадра (V-sync)', type: 'range', default: 0, min: 0, max: 1, step: 0.01, group: 'Развёртка' },
+        { key: 'blanking', label: 'Полоса гашения', type: 'range', default: 0.5, min: 0, max: 1, step: 0.05, group: 'Развёртка' },
+        { key: 'luma_jitter', label: 'Шум яркости', type: 'range', default: 0.15, min: 0, max: 0.6, step: 0.01, group: 'Помехи' },
+        { key: 'phase', label: 'Фаза', type: 'range', default: 0, min: 0, max: 6.28, step: 0.05, group: 'Помехи' },
+        { key: 'wrap', label: 'Заворот краёв', type: 'bool', default: true, group: 'Помехи' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 42, min: 0, max: 2147483647, step: 1, group: 'Помехи' }
+      ],
+      apply: glitchSyncTear
+    },
+    'glitch.rgb_split': {
+      name: 'Расслоение RGB', category: 'Glitch', webOnly: true,
+      description: 'Независимое смещение каналов R, G и B, призматический масштаб и фазовое вращение.',
+      params: [
+        { key: 'rx', label: 'Сдвиг R X, px', type: 'range', default: 12, min: -60, max: 60, step: 1, group: 'Канал R' },
+        { key: 'ry', label: 'Сдвиг R Y, px', type: 'range', default: 0, min: -60, max: 60, step: 1, group: 'Канал R' },
+        { key: 'gx', label: 'Сдвиг G X, px', type: 'range', default: 0, min: -60, max: 60, step: 1, group: 'Канал G' },
+        { key: 'gy', label: 'Сдвиг G Y, px', type: 'range', default: 0, min: -60, max: 60, step: 1, group: 'Канал G' },
+        { key: 'bx', label: 'Сдвиг B X, px', type: 'range', default: -12, min: -60, max: 60, step: 1, group: 'Канал B' },
+        { key: 'by', label: 'Сдвиг B Y, px', type: 'range', default: 4, min: -60, max: 60, step: 1, group: 'Канал B' },
+        { key: 'prism', label: 'Призма (масштаб)', type: 'range', default: 0.03, min: -0.15, max: 0.15, step: 0.005, group: 'Оптика' },
+        { key: 'phase', label: 'Фаза вращения', type: 'range', default: 0, min: 0, max: 6.28, step: 0.05, group: 'Оптика' },
+        { key: 'blend_mode', label: 'Режим смешивания', type: 'choice', default: 'replace', options: [['replace', 'Замена'], ['screen', 'Экран'], ['add', 'Сложение'], ['difference', 'Разница']], group: 'Вывод' },
+        { key: 'mix', label: 'Интенсивность', type: 'range', default: 1, min: 0, max: 1, step: 0.01, group: 'Вывод' }
+      ],
+      apply: glitchRgbSplit
+    },
+    'glitch.bit_corrupt': {
+      name: 'Битовая коррупция', category: 'Glitch', webOnly: true,
+      description: 'Цифровая порча макроблоков: побитовый XOR, квантование, перестановка плоскостей и chroma bleed.',
+      params: [
+        { key: 'block', label: 'Размер блока, px', type: 'int', default: 16, min: 4, max: 64, step: 1, group: 'Блоки' },
+        { key: 'density', label: 'Плотность сбоев', type: 'range', default: 0.35, min: 0, max: 1, step: 0.01, group: 'Блоки' },
+        { key: 'mode', label: 'Тип коррупции', type: 'choice', default: 'xor', options: [['xor', 'Битовый XOR'], ['quantize', 'Квантование'], ['plane_swap', 'Перестановка RGB'], ['chroma_bleed', 'Chroma Bleed']], group: 'Повреждение' },
+        { key: 'mask_bits', label: 'Битовая маска', type: 'int', default: 85, min: 1, max: 255, step: 1, group: 'Повреждение' },
+        { key: 'intensity', label: 'Интенсивность', type: 'range', default: 0.8, min: 0, max: 1, step: 0.01, group: 'Повреждение' },
+        { key: 'phase', label: 'Фаза', type: 'range', default: 0, min: 0, max: 10, step: 0.1, group: 'Повреждение' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 77, min: 0, max: 2147483647, step: 1, group: 'Повреждение' }
+      ],
+      apply: glitchBitCorrupt
+    },
+    'halftone.concentric': {
+      name: 'Волновой и кольцевой растр', category: 'Растр', webOnly: true,
+      description: 'Непрерывный полутоновый растр с концентрической, спиральной, волновой или ромбовой решёткой.',
+      params: [
+        { key: 'pattern', label: 'Геометрия растра', type: 'choice', default: 'concentric', options: [['concentric', 'Кольца'], ['spiral', 'Спираль'], ['wave_lines', 'Волновые линии'], ['diamond_grid', 'Ромбовая сетка']], group: 'Паттерн' },
+        { key: 'period', label: 'Шаг растра, px', type: 'range', default: 9, min: 3, max: 40, step: 0.5, group: 'Паттерн' },
+        { key: 'angle', label: 'Угол, °', type: 'range', default: 15, min: -180, max: 180, step: 1, group: 'Паттерн' },
+        { key: 'center_x', label: 'Центр X', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01, group: 'Паттерн' },
+        { key: 'center_y', label: 'Центр Y', type: 'range', default: 0.5, min: 0, max: 1, step: 0.01, group: 'Паттерн' },
+        { key: 'min_width', label: 'Мин. толщина', type: 'range', default: 0.06, min: 0, max: 0.8, step: 0.01, group: 'Тон' },
+        { key: 'max_width', label: 'Макс. толщина', type: 'range', default: 0.92, min: 0.1, max: 1, step: 0.01, group: 'Тон' },
+        { key: 'contrast', label: 'Контраст (гамма)', type: 'range', default: 1.1, min: 0.4, max: 2.5, step: 0.05, group: 'Тон' },
+        { key: 'phase', label: 'Фаза', type: 'range', default: 0, min: 0, max: 1, step: 0.01, group: 'Тон' },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#191318', group: 'Цвет' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#FAF4F6', group: 'Цвет' }
+      ],
+      apply: halftoneConcentric
+    },
+    'halftone.multilayer': {
+      name: 'Многослойный растр', category: 'Растр', webOnly: true,
+      description: '2–3 независимых растровых слоя с раздельными углами, частотами, формой точек и сдвигом приводки.',
+      params: [
+        { key: 'cell1', label: 'Шаг слоя 1, px', type: 'range', default: 8, min: 3, max: 40, step: 0.5, group: 'Слой 1' },
+        { key: 'angle1', label: 'Угол слоя 1, °', type: 'range', default: 15, min: -180, max: 180, step: 1, group: 'Слой 1' },
+        { key: 'shape1', label: 'Форма слоя 1', type: 'choice', default: 'round', options: SHAPES, group: 'Слой 1' },
+        { key: 'ink1', label: 'Краска 1', type: 'color', default: '#1C1630', group: 'Слой 1' },
+        { key: 'cell2', label: 'Шаг слоя 2, px', type: 'range', default: 9, min: 3, max: 40, step: 0.5, group: 'Слой 2' },
+        { key: 'angle2', label: 'Угол слоя 2, °', type: 'range', default: 60, min: -180, max: 180, step: 1, group: 'Слой 2' },
+        { key: 'shape2', label: 'Форма слоя 2', type: 'choice', default: 'line', options: SHAPES, group: 'Слой 2' },
+        { key: 'ink2', label: 'Краска 2', type: 'color', default: '#D94A7C', group: 'Слой 2' },
+        { key: 'offset_x', label: 'Приводка X, px', type: 'range', default: 2, min: -20, max: 20, step: 0.5, group: 'Регистрация' },
+        { key: 'offset_y', label: 'Приводка Y, px', type: 'range', default: -1, min: -20, max: 20, step: 0.5, group: 'Регистрация' },
+        { key: 'layer3', label: 'Третий слой (муар)', type: 'range', default: 0, min: 0, max: 1, step: 0.05, group: 'Регистрация' },
+        { key: 'dot_gain', label: 'Растискивание', type: 'range', default: 0.08, min: 0, max: 0.35, step: 0.01, group: 'Печать' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#FBF7F2', group: 'Печать' }
+      ],
+      apply: halftoneMultilayer
+    },
+    'print.screen_print': {
+      name: 'Шелкография', category: 'Печать', webOnly: true,
+      description: 'Трафаретная печать через сетку: 2 spot-краски, проход ракеля, давление, растекание и фактура бумаги.',
+      params: [
+        { key: 'mesh_freq', label: 'Шаг сетки, px', type: 'range', default: 6, min: 2, max: 28, step: 0.5, group: 'Сетка' },
+        { key: 'mesh_angle', label: 'Угол сетки, °', type: 'range', default: 22, min: -90, max: 90, step: 1, group: 'Сетка' },
+        { key: 'ink_density', label: 'Плотность краски', type: 'range', default: 0.9, min: 0.2, max: 1.5, step: 0.02, group: 'Краска' },
+        { key: 'ink_opacity', label: 'Непрозрачность', type: 'range', default: 0.92, min: 0.1, max: 1, step: 0.02, group: 'Краска' },
+        { key: 'edge_softness', label: 'Мягкость краёв', type: 'range', default: 0.25, min: 0.02, max: 1, step: 0.02, group: 'Краска' },
+        { key: 'ink_spread', label: 'Растекание', type: 'range', default: 0.15, min: 0, max: 0.8, step: 0.02, group: 'Краска' },
+        { key: 'squeegee_dir', label: 'Ход ракеля', type: 'choice', default: 'horizontal', options: [['horizontal', 'Горизонтально'], ['vertical', 'Вертикально']], group: 'Ракель' },
+        { key: 'squeegee_pressure', label: 'Давление ракеля', type: 'range', default: 0.75, min: 0.1, max: 1, step: 0.02, group: 'Ракель' },
+        { key: 'coverage_var', label: 'Неоднородность', type: 'range', default: 0.2, min: 0, max: 1, step: 0.02, group: 'Ракель' },
+        { key: 'paper_influence', label: 'Влияние бумаги', type: 'range', default: 0.35, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'spot_color', label: 'Краска 1', type: 'color', default: '#D94A7C', group: 'Материал' },
+        { key: 'spot_color2', label: 'Краска 2 (тени)', type: 'color', default: '#1A1E36', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F9F4EE', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 101, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: printScreenPrint
+    },
+    'print.etching': {
+      name: 'Офорт и акватинта', category: 'Печать', webOnly: true,
+      description: 'Контурное травление, перекрёстные штрихи глубоких теней и тоновая акватинта.',
+      params: [
+        { key: 'acid_bite', label: 'Глубина травления', type: 'range', default: 0.65, min: 0.1, max: 1.5, step: 0.02, group: 'Травление' },
+        { key: 'line_spacing', label: 'Шаг штрихов, px', type: 'range', default: 5, min: 2, max: 24, step: 0.5, group: 'Травление' },
+        { key: 'contour_follow', label: 'Контурные линии', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Травление' },
+        { key: 'cross_threshold', label: 'Порог перекрёста', type: 'range', default: 0.45, min: 0.05, max: 0.95, step: 0.02, group: 'Штриховка' },
+        { key: 'aquatint', label: 'Зерно акватинты', type: 'range', default: 0.35, min: 0, max: 1, step: 0.02, group: 'Штриховка' },
+        { key: 'paper_influence', label: 'Влияние бумаги', type: 'range', default: 0.3, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#1E1816', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F6F0E4', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 55, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: printEtching
+    },
+    'print.linocut': {
+      name: 'Линогравюра и рельеф', category: 'Печать', webOnly: true,
+      description: 'Рельефная печать с направленными следами резца, рваной кромкой и текстурой материала.',
+      params: [
+        { key: 'carve_mode', label: 'Режим резьбы', type: 'choice', default: 'linocut', options: [['linocut', 'Линогравюра'], ['woodcut_gouge', 'Резец по дереву'], ['rough_relief', 'Грубый оттиск'], ['experimental_carving', 'Экспериментальная']], group: 'Резьба' },
+        { key: 'threshold', label: 'Порог рельефа', type: 'range', default: 0.5, min: 0.1, max: 0.9, step: 0.01, group: 'Резьба' },
+        { key: 'carving_dir', label: 'Угол резца, °', type: 'range', default: 35, min: -180, max: 180, step: 1, group: 'Резьба' },
+        { key: 'stroke_width', label: 'Шаг резца, px', type: 'range', default: 5, min: 2, max: 24, step: 0.5, group: 'Резьба' },
+        { key: 'detail', label: 'Детализация', type: 'range', default: 0.65, min: 0.1, max: 1, step: 0.02, group: 'Резьба' },
+        { key: 'contrast', label: 'Контраст', type: 'range', default: 1.25, min: 0.5, max: 2.5, step: 0.05, group: 'Тон' },
+        { key: 'edge_roughness', label: 'Неровность края', type: 'range', default: 0.35, min: 0, max: 1, step: 0.02, group: 'Оттиск' },
+        { key: 'ink_coverage', label: 'Покрытие краской', type: 'range', default: 0.92, min: 0.1, max: 1, step: 0.02, group: 'Оттиск' },
+        { key: 'paper_influence', label: 'Влияние бумаги', type: 'range', default: 0.3, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#141216', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F2EA', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 33, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: printLinocut
+    },
+    'print.letterpress': {
+      name: 'Высокая печать (Letterpress)', category: 'Печать', webOnly: true,
+      description: 'Тиснение печатной формы в бумагу: рельеф оттиска, выдавливание краски по контуру и давление пресса.',
+      params: [
+        { key: 'threshold', label: 'Порог формы', type: 'range', default: 0.52, min: 0.15, max: 0.9, step: 0.01, group: 'Форма' },
+        { key: 'pressure', label: 'Давление пресса', type: 'range', default: 0.75, min: 0.1, max: 1.5, step: 0.02, group: 'Пресс' },
+        { key: 'pressure_var', label: 'Неравномерность', type: 'range', default: 0.25, min: 0, max: 1, step: 0.02, group: 'Пресс' },
+        { key: 'deboss', label: 'Глубина тиснения', type: 'range', default: 0.65, min: 0, max: 1.5, step: 0.02, group: 'Пресс' },
+        { key: 'edge_halo', label: 'Ореол краски', type: 'range', default: 0.5, min: 0, max: 1, step: 0.02, group: 'Краска' },
+        { key: 'paper_influence', label: 'Влияние бумаги', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#22181C', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F1E8', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 88, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: printLetterpress
+    },
+    'illustration.pen_ink': {
+      name: 'Перо и тушь', category: 'Иллюстрация', webOnly: true,
+      description: 'Многослойная графика пером и тушью: первичные контуры, внутренние детали и адаптивная штриховка по форме.',
+      params: [
+        { key: 'style', label: 'Стиль пера', type: 'choice', default: 'fine_pen', options: [['fine_pen', 'Тонкое перо'], ['technical_ink', 'Техническая тушь'], ['comic_ink', 'Комикс-тушь'], ['loose_illustration', 'Свободная графика']], group: 'Линии' },
+        { key: 'line_weight', label: 'Толщина пера', type: 'range', default: 1.15, min: 0.3, max: 3.5, step: 0.05, group: 'Линии' },
+        { key: 'contour_strength', label: 'Сила контура', type: 'range', default: 0.8, min: 0, max: 1.5, step: 0.05, group: 'Линии' },
+        { key: 'edge_sensitivity', label: 'Чувствительность краёв', type: 'range', default: 0.55, min: 0.05, max: 1, step: 0.02, group: 'Линии' },
+        { key: 'detail_level', label: 'Внутренние детали', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Детали и тон' },
+        { key: 'local_contrast', label: 'Локальный контраст', type: 'range', default: 0.5, min: 0, max: 1.5, step: 0.05, group: 'Детали и тон' },
+        { key: 'stroke_density', label: 'Плотность штрихов', type: 'range', default: 0.6, min: 0, max: 1.5, step: 0.05, group: 'Детали и тон' },
+        { key: 'line_irregularity', label: 'Неровность линии', type: 'range', default: 0.25, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink_opacity', label: 'Плотность туши', type: 'range', default: 0.94, min: 0.1, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'paper_influence', label: 'Влияние бумаги', type: 'range', default: 0.25, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink', label: 'Тушь', type: 'color', default: '#161214', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#FAF6EE', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 141, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: illustrationPenInk
+    },
+    'illustration.crosshatching': {
+      name: 'Контурная штриховка', category: 'Иллюстрация', webOnly: true,
+      description: 'Направленная штриховка на основе тензора структуры: линии следуют геометрии и кривизне объекта без муара.',
+      params: [
+        { key: 'hatch_mode', label: 'Режим штриховки', type: 'choice', default: 'contour', options: [['parallel', 'Параллельная'], ['crosshatch', 'Перекрёстная'], ['contour', 'По форме'], ['curved', 'Изогнутая'], ['dense_shading', 'Плотная тень'], ['loose_sketch', 'Свободный набросок']], group: 'Геометрия' },
+        { key: 'hatch_angle', label: 'Основной угол, °', type: 'range', default: 35, min: -180, max: 180, step: 1, group: 'Геометрия' },
+        { key: 'secondary_angle', label: 'Второй угол, °', type: 'range', default: -50, min: -180, max: 180, step: 1, group: 'Геометрия' },
+        { key: 'curvature', label: 'Кривизна штриха', type: 'range', default: 0.55, min: 0, max: 1.5, step: 0.05, group: 'Геометрия' },
+        { key: 'line_spacing', label: 'Шаг штриха, px', type: 'range', default: 6, min: 2.5, max: 24, step: 0.5, group: 'Штрих и тон' },
+        { key: 'line_width', label: 'Ширина штриха', type: 'range', default: 0.42, min: 0.1, max: 1, step: 0.02, group: 'Штрих и тон' },
+        { key: 'tone_response', label: 'Отклик тона', type: 'range', default: 1.1, min: 0.4, max: 2.2, step: 0.05, group: 'Штрих и тон' },
+        { key: 'density', label: 'Плотность теней', type: 'range', default: 0.85, min: 0.1, max: 1.5, step: 0.05, group: 'Штрих и тон' },
+        { key: 'crosshatch_strength', label: 'Перекрёстный слой', type: 'range', default: 0.72, min: 0, max: 1, step: 0.02, group: 'Штрих и тон' },
+        { key: 'edge_preservation', label: 'Сохранение краёв', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'irregularity', label: 'Живость штриха', type: 'range', default: 0.2, min: 0, max: 1, step: 0.02, group: 'Материал' },
+        { key: 'ink', label: 'Краска', type: 'color', default: '#141216', group: 'Материал' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F9F5EC', group: 'Материал' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 212, min: 0, max: 2147483647, step: 1, group: 'Материал' }
+      ],
+      apply: illustrationCrosshatching
+    },
+    'illustration.graphite': {
+      name: 'Графитный карандаш', category: 'Иллюстрация', webOnly: true,
+      description: 'Имитация графита: направленные штрихи, нажим, слои тона, мягкое растушёвывание и зерно бумаги.',
+      params: [
+        { key: 'pencil_style', label: 'Тип карандаша', type: 'choice', default: 'soft_graphite', options: [['hard_pencil', 'Твёрдый H'], ['soft_graphite', 'Мягкий графит 4B'], ['sketch', 'Набросок'], ['detailed', 'Детальный рисунок'], ['loose', 'Свободный графит']], group: 'Карандаш' },
+        { key: 'pencil_hardness', label: 'Твёрдость грифеля', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Карандаш' },
+        { key: 'pressure', label: 'Нажим', type: 'range', default: 0.78, min: 0.1, max: 1.5, step: 0.02, group: 'Карандаш' },
+        { key: 'stroke_scale', label: 'Размер штриха, px', type: 'range', default: 3.5, min: 1, max: 12, step: 0.25, group: 'Штрих и растушёвка' },
+        { key: 'stroke_direction', label: 'Направление, °', type: 'range', default: 38, min: -180, max: 180, step: 1, group: 'Штрих и растушёвка' },
+        { key: 'graphite_density', label: 'Насыщенность графита', type: 'range', default: 0.82, min: 0.1, max: 1.5, step: 0.02, group: 'Штрих и растушёвка' },
+        { key: 'smudge', label: 'Растушёвка', type: 'range', default: 0.42, min: 0, max: 1, step: 0.02, group: 'Штрих и растушёвка' },
+        { key: 'grain', label: 'Зернистость', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Бумага' },
+        { key: 'detail', label: 'Детализация', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Бумага' },
+        { key: 'paper_influence', label: 'Фактура бумаги', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Бумага' },
+        { key: 'ink', label: 'Графит', type: 'color', default: '#2C2C30', group: 'Бумага' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F7F4EE', group: 'Бумага' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 307, min: 0, max: 2147483647, step: 1, group: 'Бумага' }
+      ],
+      apply: illustrationGraphite
+    },
+    'illustration.charcoal': {
+      name: 'Уголь', category: 'Иллюстрация', webOnly: true,
+      description: 'Рисунок углём: широкие неоднородные мазки, крупное зерно, глубокие тени, растушёвка и вычитание бликов.',
+      params: [
+        { key: 'charcoal_style', label: 'Техника угля', type: 'choice', default: 'rough_charcoal', options: [['soft_charcoal', 'Мягкий уголь'], ['rough_charcoal', 'Грубый уголь'], ['charcoal_sketch', 'Угольный набросок'], ['expressive', 'Экспрессивный уголь']], group: 'Уголь' },
+        { key: 'stroke_size', label: 'Ширина мазка, px', type: 'range', default: 9, min: 3, max: 28, step: 0.5, group: 'Уголь' },
+        { key: 'stroke_density', label: 'Плотность мазка', type: 'range', default: 0.85, min: 0.1, max: 1.5, step: 0.02, group: 'Уголь' },
+        { key: 'darkness', label: 'Глубина тона', type: 'range', default: 1.15, min: 0.3, max: 1.8, step: 0.02, group: 'Уголь' },
+        { key: 'pressure', label: 'Нажим', type: 'range', default: 0.85, min: 0.1, max: 1.5, step: 0.02, group: 'Уголь' },
+        { key: 'smudge_radius', label: 'Растушёвка', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Растушёвка и зерно' },
+        { key: 'grain_scale', label: 'Масштаб зерна', type: 'range', default: 1.8, min: 0.5, max: 5, step: 0.1, group: 'Растушёвка и зерно' },
+        { key: 'grain_intensity', label: 'Интенсивность зерна', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Растушёвка и зерно' },
+        { key: 'paper_texture', label: 'Зерно бумаги', type: 'range', default: 0.55, min: 0, max: 1, step: 0.02, group: 'Бумага' },
+        { key: 'highlight_preservation', label: 'Сохранение бликов', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Бумага' },
+        { key: 'ink', label: 'Уголь', type: 'color', default: '#121012', group: 'Бумага' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F4EEE4', group: 'Бумага' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 409, min: 0, max: 2147483647, step: 1, group: 'Бумага' }
+      ],
+      apply: illustrationCharcoal
+    },
+    'illustration.lithography': {
+      name: 'Литография', category: 'Иллюстрация', webOnly: true,
+      description: 'Литографский камень: жирный мелок на известняковом зерне и мягкие тушевые размывки (tusche wash).',
+      params: [
+        { key: 'crayon_texture', label: 'Фактура мелка', type: 'range', default: 0.65, min: 0, max: 1, step: 0.02, group: 'Мелок и тушь' },
+        { key: 'tusche_intensity', label: 'Размывка тушью', type: 'range', default: 0.6, min: 0, max: 1, step: 0.02, group: 'Мелок и тушь' },
+        { key: 'stroke_weight', label: 'Жирность контура', type: 'range', default: 1, min: 0.3, max: 2.5, step: 0.05, group: 'Мелок и тушь' },
+        { key: 'tonal_range', label: 'Тональный диапазон', type: 'range', default: 1.05, min: 0.4, max: 2, step: 0.05, group: 'Тон' },
+        { key: 'edge_softness', label: 'Мягкость переходов', type: 'range', default: 0.45, min: 0, max: 1, step: 0.02, group: 'Тон' },
+        { key: 'ink_density', label: 'Плотность краски', type: 'range', default: 0.92, min: 0.1, max: 1.5, step: 0.02, group: 'Тон' },
+        { key: 'grain', label: 'Зерно мелка', type: 'range', default: 0.55, min: 0, max: 1, step: 0.02, group: 'Камень' },
+        { key: 'stone_grain', label: 'Зерно камня', type: 'range', default: 0.55, min: 0, max: 1, step: 0.02, group: 'Камень' },
+        { key: 'ink', label: 'Тушь / мелок', type: 'color', default: '#1A181E', group: 'Камень' },
+        { key: 'paper', label: 'Бумага', type: 'color', default: '#F6F1E8', group: 'Камень' },
+        { key: 'seed', label: 'Зерно', type: 'int', default: 521, min: 0, max: 2147483647, step: 1, group: 'Камень' }
+      ],
+      apply: illustrationLithography
     }
   };
 
-  const categories = ['Дизеринг', 'Растр', 'Печать', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort'];
+  const categories = ['Дизеринг', 'Растр', 'Печать', 'Иллюстрация', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort'];
   const effectIds = Object.keys(effects);
 
   const LEGACY_EFFECTS = { 'color.palette_map': 'color.palette' };
@@ -4300,50 +6852,477 @@
     return result;
   }
 
-  //: Global ("canvas") mask: everything outside stays as the untouched source,
-  //: so every step of the pipeline works only inside the mask.
-  function applyGlobalMask(original, processed, mask) {
-    if (!mask) return processed;
-    return maskedStep(original, processed, mask, 1, 'normal');
+  // --------------------------------------------------- High-Precision Float32 color.* (D1.2)
+  function compileCurveEval(points, interpolation) {
+    const n = points.length;
+    if (n < 2) return (x) => clamp(x, 0, 1);
+    if (interpolation === 'linear') {
+      return function evalLinear(x) {
+        const cx = clamp(x, 0, 1);
+        let k = 0;
+        while (k + 2 < n && cx > points[k + 1][0]) k += 1;
+        const span = Math.max(1e-9, points[k + 1][0] - points[k][0]);
+        const t = clamp((cx - points[k][0]) / span, 0, 1);
+        return clamp(mix(points[k][1], points[k + 1][1], t), 0, 1);
+      };
+    }
+    const delta = new Float32Array(n - 1);
+    const slope = new Float32Array(n);
+    for (let i = 0; i < n - 1; i += 1) {
+      delta[i] = (points[i + 1][1] - points[i][1]) / Math.max(1e-9, points[i + 1][0] - points[i][0]);
+    }
+    slope[0] = delta[0];
+    slope[n - 1] = delta[n - 2];
+    for (let i = 1; i < n - 1; i += 1) slope[i] = (delta[i - 1] + delta[i]) / 2;
+    for (let i = 0; i < n - 1; i += 1) {
+      if (Math.abs(delta[i]) < 1e-9) {
+        slope[i] = 0;
+        slope[i + 1] = 0;
+        continue;
+      }
+      const a = slope[i] / delta[i];
+      const b = slope[i + 1] / delta[i];
+      const magnitude = a * a + b * b;
+      if (magnitude > 9) {
+        const scale = 3 / Math.sqrt(magnitude);
+        slope[i] = scale * a * delta[i];
+        slope[i + 1] = scale * b * delta[i];
+      }
+    }
+    return function evalMonotone(x) {
+      const cx = clamp(x, 0, 1);
+      let k = 0;
+      while (k + 2 < n && cx > points[k + 1][0]) k += 1;
+      const x0 = points[k][0];
+      const y0 = points[k][1];
+      const x1 = points[k + 1][0];
+      const y1 = points[k + 1][1];
+      const h = Math.max(1e-9, x1 - x0);
+      const t = clamp((cx - x0) / h, 0, 1);
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const value = (2 * t3 - 3 * t2 + 1) * y0
+        + (t3 - 2 * t2 + t) * h * slope[k]
+        + (-2 * t3 + 3 * t2) * y1
+        + (t3 - t2) * h * slope[k + 1];
+      return clamp(value, 0, 1);
+    };
   }
 
-  function applyPipeline(image, steps, ctx) {
+  function evalGradient01(stops, smooth, t, outRgb) {
+    const ct = clamp(t, 0, 1);
+    let seg = 0;
+    while (seg + 2 < stops.length && ct > stops[seg + 1].pos) seg += 1;
+    const a = stops[seg];
+    const b = stops[Math.min(seg + 1, stops.length - 1)];
+    const span = Math.max(1e-6, b.pos - a.pos);
+    let k = clamp((ct - a.pos) / span, 0, 1);
+    if (smooth) k = smoothstep(k);
+    outRgb[0] = mix(a.rgb[0], b.rgb[0], k) / 255;
+    outRgb[1] = mix(a.rgb[1], b.rgb[1], k) / 255;
+    outRgb[2] = mix(a.rgb[2], b.rgb[2], k) / 255;
+  }
+
+  const FLOAT32_COLOR_OPS = {
+    'color.levels': function (src, dst, params) {
+      const black = clamp(Number(params.black != null ? params.black : 0), 0, 0.95);
+      const white = clamp(Number(params.white != null ? params.white : 1), 0.05, 1);
+      const gamma = clamp(Number(params.gamma != null ? params.gamma : 1), 0.2, 5);
+      const invGamma = 1 / gamma;
+      const span = Math.max(1e-6, white - black);
+      const channel = params.channel || 'all';
+      const doR = channel === 'all' || channel === 'r';
+      const doG = channel === 'all' || channel === 'g';
+      const doB = channel === 'all' || channel === 'b';
+      for (let i = 0; i < src.length; i += 4) {
+        dst[i] = doR ? Math.pow(clamp((src[i] - black) / span, 0, 1), invGamma) : src[i];
+        dst[i + 1] = doG ? Math.pow(clamp((src[i + 1] - black) / span, 0, 1), invGamma) : src[i + 1];
+        dst[i + 2] = doB ? Math.pow(clamp((src[i + 2] - black) / span, 0, 1), invGamma) : src[i + 2];
+        dst[i + 3] = src[i + 3];
+      }
+    },
+
+    'color.grayscale': function (src, dst, params, isLinear) {
+      const method = params.method || 'luminance';
+      const colorOps = getColorOps();
+      const lumaFn = isLinear
+        ? colorOps.linearLuminanceSRGB
+        : (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i];
+        const g = src[i + 1];
+        const b = src[i + 2];
+        let v;
+        if (method === 'average') v = (r + g + b) / 3;
+        else if (method === 'max') v = Math.max(r, g, b);
+        else v = lumaFn(r, g, b);
+        dst[i] = v;
+        dst[i + 1] = v;
+        dst[i + 2] = v;
+        dst[i + 3] = src[i + 3];
+      }
+    },
+
+    'color.tone': function (src, dst, params, isLinear) {
+      const exposure = Math.pow(2, Number(params.exposure) || 0);
+      const contrast = Number(params.contrast) || 0;
+      const gamma = Math.max(0.1, Number(params.gamma) || 1);
+      const invGamma = 1 / gamma;
+      const saturation = Math.max(0, params.saturation === undefined ? 1 : Number(params.saturation));
+      const colorOps = getColorOps();
+      const lumaFn = isLinear
+        ? colorOps.linearLuminanceSRGB
+        : (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const pivot = isLinear ? 0.18 : 0.5;
+      for (let i = 0; i < src.length; i += 4) {
+        let r = src[i] * exposure;
+        let g = src[i + 1] * exposure;
+        let b = src[i + 2] * exposure;
+        if (contrast !== 0) {
+          r = (r - pivot) * (1 + contrast) + pivot;
+          g = (g - pivot) * (1 + contrast) + pivot;
+          b = (b - pivot) * (1 + contrast) + pivot;
+        }
+        if (gamma !== 1) {
+          r = r > 0 ? Math.pow(r, invGamma) : 0;
+          g = g > 0 ? Math.pow(g, invGamma) : 0;
+          b = b > 0 ? Math.pow(b, invGamma) : 0;
+        }
+        if (saturation !== 1) {
+          const l = lumaFn(r, g, b);
+          r = l + (r - l) * saturation;
+          g = l + (g - l) * saturation;
+          b = l + (b - l) * saturation;
+        }
+        dst[i] = r;
+        dst[i + 1] = g;
+        dst[i + 2] = b;
+        dst[i + 3] = src[i + 3];
+      }
+    },
+
+    'color.gradient_map': function (src, dst, params, isLinear) {
+      const stops = parseGradientStops(params.gradient);
+      const smooth = (params.interpolation || 'smooth') !== 'linear';
+      const blend = clamp(finiteOr(params.blend, 1), 0, 1);
+      const contrast = clamp(finiteOr(params.contrast, 0), -1, 1);
+      const brightness = clamp(finiteOr(params.brightness, 0), -0.5, 0.5);
+      const reverse = Boolean(params.reverse);
+      const colorOps = getColorOps();
+      const lumaFn = isLinear
+        ? colorOps.linearLuminanceSRGB
+        : (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const rgb = [0, 0, 0];
+      for (let i = 0; i < src.length; i += 4) {
+        const sr = src[i];
+        const sg = src[i + 1];
+        const sb = src[i + 2];
+        let light = lumaFn(sr, sg, sb);
+        light = clamp((light - 0.5) * (1 + contrast * 1.5) + 0.5 + brightness, 0, 1);
+        if (reverse) light = 1 - light;
+        evalGradient01(stops, smooth, light, rgb);
+        const tr = isLinear ? colorOps.srgbToLinear(rgb[0]) : rgb[0];
+        const tg = isLinear ? colorOps.srgbToLinear(rgb[1]) : rgb[1];
+        const tb = isLinear ? colorOps.srgbToLinear(rgb[2]) : rgb[2];
+        dst[i] = mix(sr, tr, blend);
+        dst[i + 1] = mix(sg, tg, blend);
+        dst[i + 2] = mix(sb, tb, blend);
+        dst[i + 3] = src[i + 3];
+      }
+    },
+
+    'color.curves': function (src, dst, params) {
+      let curve = params.curve;
+      if (typeof curve === 'string') {
+        try { curve = JSON.parse(curve); } catch (error) { curve = null; }
+      }
+      if (!curve || typeof curve !== 'object') curve = {};
+      const interp = params.interpolation === 'linear' ? 'linear' : 'monotone';
+      const strength = clamp(finiteOr(params.strength, 1), 0, 1);
+      if (strength <= 0) {
+        dst.set(src);
+        return;
+      }
+      const evalM = compileCurveEval(parseCurvePoints(curve.rgb), interp);
+      const evalR = compileCurveEval(parseCurvePoints(curve.r), interp);
+      const evalG = compileCurveEval(parseCurvePoints(curve.g), interp);
+      const evalB = compileCurveEval(parseCurvePoints(curve.b), interp);
+      const LUT_N = 4096;
+      const LUT_MAX = LUT_N - 1;
+      const lutR = new Float32Array(LUT_N);
+      const lutG = new Float32Array(LUT_N);
+      const lutB = new Float32Array(LUT_N);
+      for (let k = 0; k < LUT_N; k += 1) {
+        const m = evalM(k / LUT_MAX);
+        lutR[k] = evalR(m);
+        lutG[k] = evalG(m);
+        lutB[k] = evalB(m);
+      }
+      const sampleLut = (lut, v) => {
+        if (v <= 0) return lut[0];
+        if (v >= 1) return lut[LUT_MAX];
+        const pos = v * LUT_MAX;
+        const idx = pos | 0;
+        const frac = pos - idx;
+        return lut[idx] + (lut[idx + 1] - lut[idx]) * frac;
+      };
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i];
+        const g = src[i + 1];
+        const b = src[i + 2];
+        dst[i] = mix(r, sampleLut(lutR, r), strength);
+        dst[i + 1] = mix(g, sampleLut(lutG, g), strength);
+        dst[i + 2] = mix(b, sampleLut(lutB, b), strength);
+        dst[i + 3] = src[i + 3];
+      }
+    },
+
+    'color.hsl': function (src, dst, params, isLinear) {
+      const hueShift = clamp(finiteOr(params.hue, 0), -180, 180);
+      const saturationShift = clamp(finiteOr(params.saturation, 0), -1, 1);
+      const lightnessShift = clamp(finiteOr(params.lightness, 0), -1, 1);
+      if (hueShift === 0 && saturationShift === 0 && lightnessShift === 0) {
+        dst.set(src);
+        return;
+      }
+      const target = params.target || 'red';
+      const all = target === 'all';
+      const centre = all ? 0 : (HSL_TARGETS[target] != null ? HSL_TARGETS[target] : 0);
+      const inner = clamp(finiteOr(params.range_width, 0.5), 0, 1) * 180;
+      const feather = Math.max(clamp(finiteOr(params.feathering, 0.3), 0, 1) * 180, 1e-3);
+      const preserve = params.preserve_luma !== false;
+      const colorOps = getColorOps();
+      const lumaFn = isLinear
+        ? colorOps.linearLuminanceSRGB
+        : (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const hsl = [0, 0, 0];
+      const rgb = [0, 0, 0];
+      for (let i = 0; i < src.length; i += 4) {
+        const r = src[i];
+        const g = src[i + 1];
+        const b = src[i + 2];
+        const sr = isLinear ? colorOps.linearToSrgb(clamp(r, 0, 1)) : clamp(r, 0, 1);
+        const sg = isLinear ? colorOps.linearToSrgb(clamp(g, 0, 1)) : clamp(g, 0, 1);
+        const sb = isLinear ? colorOps.linearToSrgb(clamp(b, 0, 1)) : clamp(b, 0, 1);
+        rgbToHsl(sr * 255, sg * 255, sb * 255, hsl);
+        let weight = 1;
+        if (!all) {
+          let delta = Math.abs(hsl[0] - centre);
+          if (delta > 180) delta = 360 - delta;
+          weight = 1 - smoothstep(clamp((delta - inner) / feather, 0, 1));
+          if (weight <= 0) {
+            dst[i] = r;
+            dst[i + 1] = g;
+            dst[i + 2] = b;
+            dst[i + 3] = src[i + 3];
+            continue;
+          }
+        }
+        const hue = hsl[0] + hueShift * weight;
+        const sat = clamp(hsl[1] * (1 + saturationShift * weight), 0, 1);
+        const lig = clamp(hsl[2] + lightnessShift * weight * 0.5, 0, 1);
+        hslToRgb(hue, sat, lig, rgb);
+        let nr = rgb[0] / 255;
+        let ng = rgb[1] / 255;
+        let nb = rgb[2] / 255;
+        if (isLinear) {
+          nr = colorOps.srgbToLinear(nr);
+          ng = colorOps.srgbToLinear(ng);
+          nb = colorOps.srgbToLinear(nb);
+        }
+        if (preserve) {
+          const before = lumaFn(r, g, b);
+          const after = lumaFn(nr, ng, nb);
+          if (after > before + 1e-5) {
+            const gain = before / after;
+            nr *= gain;
+            ng *= gain;
+            nb *= gain;
+          } else if (after < before - 1e-5) {
+            const amount = (before - after) / Math.max(1e-5, 1 - after);
+            nr += (1 - nr) * amount;
+            ng += (1 - ng) * amount;
+            nb += (1 - nb) * amount;
+          }
+        }
+        dst[i] = nr;
+        dst[i + 1] = ng;
+        dst[i + 2] = nb;
+        dst[i + 3] = src[i + 3];
+      }
+    }
+  };
+
+  //: Global ("canvas") mask: everything outside stays as the untouched source,
+  //: so every step of the pipeline works only inside the mask.
+  function applyGlobalMask(original, processed, mask, options) {
+    if (!mask) return processed;
+    return maskedStep(original, processed, mask, 1, 'normal', options);
+  }
+
+  const MAX_GROUP_DEPTH = 4;
+
+  function writeFloatChunkToOut(f32Chunk, outSlice, isLinear, targetBitDepth) {
+    const colorOps = getColorOps();
+    if (targetBitDepth === 16) {
+      if (isLinear) colorOps.linearFloat32ToSrgbU16(f32Chunk, outSlice);
+      else colorOps.float32ToU16(f32Chunk, outSlice);
+    } else if (isLinear) {
+      colorOps.linearFloat32ToSrgbU8(f32Chunk, outSlice);
+    } else {
+      colorOps.float32ToU8(f32Chunk, outSlice);
+    }
+  }
+
+  function liftChunkToFloat32(srcSlice, isLinear, reusedOut) {
+    const colorOps = getColorOps();
+    const isU16 = srcSlice instanceof Uint16Array;
+    if (isLinear) {
+      return isU16
+        ? colorOps.srgbU16ToLinearFloat32(srcSlice, reusedOut)
+        : colorOps.srgbU8ToLinearFloat32(srcSlice, reusedOut);
+    }
+    return isU16
+      ? colorOps.u16ToFloat32(srcSlice, reusedOut)
+      : colorOps.u8ToFloat32(srcSlice, reusedOut);
+  }
+
+  function applyStepsSequence(image, steps, context, depth, visited) {
+    const policy = resolveColorPolicy(context);
+    const outBitDepth = context && context.outputBitDepth === 16
+      ? 16
+      : (image.data instanceof Uint16Array ? 16 : 8);
+    const CopyCtor = image.data instanceof Uint16Array ? Uint16Array : Uint8ClampedArray;
     let current = {
       width: image.width,
       height: image.height,
-      data: new Uint8ClampedArray(image.data)
+      data: new CopyCtor(image.data)
     };
-    const context = Object.assign({ scale: 1 }, ctx || {});
-    const globalMask = context.globalMask || null;
-    const original = globalMask
-      ? { width: image.width, height: image.height, data: new Uint8ClampedArray(image.data) }
-      : null;
-    // startIndex > 0 — первые шаги уже посчитаны и лежат в кэше префиксов.
-    const startIndex = Math.max(0, Math.min(steps.length, Number(context.startIndex) || 0));
+    const startIndex = depth === 0
+      ? Math.max(0, Math.min(steps.length, Number(context.startIndex) || 0))
+      : 0;
+
+    // Чанкирование для High-Precision Float32: макс. 65536 пикселей (2 МиБ на пару буферов даже для 8K)
+    const CHUNK_FLOATS = 65536 * 4;
+    const blendOpts = policy.linear
+      ? { preserveAlpha: true, colorPolicy: policy.id }
+      : { preserveAlpha: true };
+
     for (let index = startIndex; index < steps.length; index += 1) {
       const step = steps[index];
-      if (step.enabled === false) {
-        if (context.onStep) context.onStep(index, current);
+      if (!step || step.enabled === false) {
+        if (depth === 0 && context.onStep) context.onStep(index, current);
         continue;
       }
-      const effectId = resolveEffect(step.effect);
-      const definition = effects[effectId];
-      if (!definition) continue;
-      const base = current;
-      const result = definition.apply(base, normalizeParams(effectId, step.params), context);
+
+      // Собираем максимальную серию подряд идущих FLOAT32_COLOR_OPS без маски (если не нужен пошаговый onStep)
+      if (policy.highPrecision && !(depth === 0 && context.onStep)) {
+        const chain = [];
+        let scan = index;
+        while (scan < steps.length) {
+          const s = steps[scan];
+          if (!s || s.enabled === false) {
+            scan += 1;
+            continue;
+          }
+          const sGroup = s.kind === 'group' || (Array.isArray(s.children) && !s.effect);
+          if (sGroup || s.mask) break;
+          const eid = resolveEffect(s.effect);
+          const f32Op = FLOAT32_COLOR_OPS[eid];
+          if (!f32Op) break;
+          chain.push({
+            op: f32Op,
+            params: normalizeParams(eid, s.params),
+            opacity: s.opacity == null ? 1 : clamp(Number(s.opacity), 0, 1),
+            blend: BLEND_KEYS.has(s.blend) ? s.blend : 'normal'
+          });
+          scan += 1;
+        }
+        if (chain.length > 0) {
+          const totalLen = current.data.length;
+          const chunkLen = Math.min(totalLen, CHUNK_FLOATS);
+          const bufA = new Float32Array(chunkLen);
+          const bufB = new Float32Array(chunkLen);
+          const needConvertOut = outBitDepth === 16 && !(current.data instanceof Uint16Array);
+          const outData = needConvertOut ? new Uint16Array(totalLen) : current.data;
+          for (let offset = 0; offset < totalLen; offset += chunkLen) {
+            const end = Math.min(totalLen, offset + chunkLen);
+            const sliceLen = end - offset;
+            const srcSlice = current.data.subarray(offset, end);
+            const outSlice = outData.subarray(offset, end);
+            let fA = sliceLen === chunkLen ? bufA : bufA.subarray(0, sliceLen);
+            let fB = sliceLen === chunkLen ? bufB : bufB.subarray(0, sliceLen);
+            liftChunkToFloat32(srcSlice, policy.linear, fA);
+            let active = fA;
+            let scratch = fB;
+            for (let k = 0; k < chain.length; k += 1) {
+              const item = chain[k];
+              item.op(active, scratch, item.params, policy.linear);
+              if (item.opacity < 0.999 || item.blend !== 'normal') {
+                blendFloat32(active, scratch, item.blend, item.opacity, { preserveAlpha: true }, active);
+              } else {
+                const tmp = active;
+                active = scratch;
+                scratch = tmp;
+              }
+            }
+            writeFloatChunkToOut(active, outSlice, policy.linear, outBitDepth);
+          }
+          if (needConvertOut) {
+            current = { width: image.width, height: image.height, data: outData };
+          }
+          if (depth === 0 && context.onProgress) context.onProgress(scan, steps.length);
+          index = scan - 1;
+          continue;
+        }
+      }
+
+      const isGroup = step.kind === 'group' || (Array.isArray(step.children) && !step.effect);
       const opacity = step.opacity == null ? 1 : clamp(Number(step.opacity), 0, 1);
       const blend = BLEND_KEYS.has(step.blend) ? step.blend : 'normal';
+      const base = current;
+      let result = null;
+      if (isGroup) {
+        if (depth >= MAX_GROUP_DEPTH || visited.has(step) || !Array.isArray(step.children) || !step.children.length) {
+          if (depth === 0 && context.onStep) context.onStep(index, current);
+          continue;
+        }
+        visited.add(step);
+        result = applyStepsSequence(base, step.children, context, depth + 1, visited);
+        visited.delete(step);
+      } else {
+        const effectId = resolveEffect(step.effect);
+        const definition = effects[effectId];
+        if (!definition) continue;
+        result = definition.apply(base, normalizeParams(effectId, step.params), context);
+      }
+
       if (step.mask) {
-        current = maskedStep(base, result, step.mask, opacity, blend);
+        current = maskedStep(base, result, step.mask, opacity, blend, blendOpts);
       } else if (opacity < 0.999 || blend !== 'normal') {
-        current = blendImage(base, result, blend, opacity);
+        current = blendImage(base, result, blend, opacity, blendOpts);
       } else {
         current = result;
       }
-      if (context.onStep) context.onStep(index, current);
-      if (context.onProgress) context.onProgress(index + 1, steps.length);
+      if (depth === 0 && context.onStep) context.onStep(index, current);
+      if (depth === 0 && context.onProgress) context.onProgress(index + 1, steps.length);
     }
-    if (globalMask) current = applyGlobalMask(original, current, globalMask);
+    return current;
+  }
+
+  function applyPipeline(image, steps, ctx) {
+    const context = Object.assign({ scale: 1 }, ctx || {});
+    const policy = resolveColorPolicy(context);
+    const globalMask = context.globalMask || null;
+    const CopyCtor = image.data instanceof Uint16Array ? Uint16Array : Uint8ClampedArray;
+    const original = globalMask
+      ? { width: image.width, height: image.height, data: new CopyCtor(image.data) }
+      : null;
+    let current = applyStepsSequence(image, steps || [], context, 0, new Set());
+    if (globalMask) {
+      const maskOpts = policy.linear ? { colorPolicy: policy.id } : undefined;
+      current = applyGlobalMask(original, current, globalMask, maskOpts);
+    }
     current.elapsed = current.elapsed || 0;
     return current;
   }
@@ -4356,12 +7335,19 @@
     paletteLabels: PALETTE_LABELS,
     paletteOptions: PALETTE_OPTIONS,
     blendModes: BLEND_MODES,
+    COLOR_POLICIES,
+    resolveColorPolicy,
     defaults,
     normalizeParams,
     resolveEffect,
     applyPipeline,
     applyGlobalMask,
     maskAlphaField,
+    blendImage,
+    blendFloat32,
+    boxBlurRGBA,
+    clearAlgorithmCaches,
+    getAlgorithmCacheStats,
     hasEffect: (id) => Boolean(effects[resolveEffect(id)])
   };
 })(typeof self !== 'undefined' ? self : this);

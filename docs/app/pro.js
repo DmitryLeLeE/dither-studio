@@ -281,6 +281,14 @@ const VERSION = '2.6.0';
   function maskShapeLabel(shape) {
     if (shape === 'poly') return T('Произвольная форма');
     if (shape === 'ellipse') return T('Эллипс');
+    if (shape === 'linear') return T('Линейный градиент');
+    if (shape === 'radial') return T('Радиальный градиент');
+    if (shape === 'angular') return T('Угловой градиент');
+    if (shape === 'reflected') return T('Отражённый градиент');
+    if (shape === 'brush') return T('Кисть');
+    if (shape === 'luminance') return T('По яркости');
+    if (shape === 'color_range') return T('По цвету');
+    if (shape === 'edge') return T('По границам');
     if (shape === 'group') return T('Объединённая');
     return T('Прямоугольник');
   }
@@ -575,7 +583,19 @@ const VERSION = '2.6.0';
     shapeRow.appendChild(el('span', 'opt-label', 'Форма'));
     const shape = document.createElement('select');
     shape.setAttribute('aria-label', 'Форма маски');
-    [['rect', 'Прямоугольник'], ['ellipse', 'Эллипс'], ['poly', 'Произвольная форма']].forEach(([value, label]) => {
+    [
+      ['rect', 'Прямоугольник'],
+      ['ellipse', 'Эллипс'],
+      ['poly', 'Произвольная форма'],
+      ['linear', 'Линейный градиент'],
+      ['radial', 'Радиальный градиент'],
+      ['angular', 'Угловой градиент'],
+      ['reflected', 'Отражённый градиент'],
+      ['brush', 'Кисть'],
+      ['luminance', 'По яркости (Luminance)'],
+      ['color_range', 'По цвету (Color Range)'],
+      ['edge', 'По границам (Edge)']
+    ].forEach(([value, label]) => {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = label;
@@ -585,8 +605,34 @@ const VERSION = '2.6.0';
     shape.addEventListener('change', () => {
       const nextShape = shape.value;
       const patch = { shape: nextShape };
-      if (nextShape === 'poly') {
-        patch.points = [];
+      if (nextShape === 'poly') patch.points = [];
+      if (nextShape === 'linear' || nextShape === 'reflected') {
+        patch.x1 = host.mask.x1 ?? 0;
+        patch.y1 = host.mask.y1 ?? (nextShape === 'reflected' ? 0.5 : 0);
+        patch.x2 = host.mask.x2 ?? 1;
+        patch.y2 = host.mask.y2 ?? (nextShape === 'reflected' ? 0.5 : 0);
+      } else if (nextShape === 'radial') {
+        patch.x = 0.5;
+        patch.y = 0.5;
+        patch.rx = 0.4;
+        patch.ry = 0.4;
+      } else if (nextShape === 'angular') {
+        patch.x = 0.5;
+        patch.y = 0.5;
+        patch.angle = host.mask.angle ?? 0;
+      } else if (nextShape === 'brush') {
+        patch.strokes = Array.isArray(host.mask.strokes) ? host.mask.strokes : [];
+      } else if (nextShape === 'luminance') {
+        patch.black = host.mask.black ?? 0.2;
+        patch.white = host.mask.white ?? 0.8;
+        patch.gamma = host.mask.gamma ?? 1;
+        patch.contrast = host.mask.contrast ?? 0;
+      } else if (nextShape === 'color_range') {
+        patch.colors = Array.isArray(host.mask.colors) && host.mask.colors.length ? host.mask.colors : ['#FFFFFF'];
+        patch.tolerance = host.mask.tolerance ?? 0.25;
+      } else if (nextShape === 'edge') {
+        patch.strength = host.mask.strength ?? 1.8;
+        patch.threshold = host.mask.threshold ?? 0.08;
       }
       host.mask = clampMask(Object.assign({}, host.mask, patch));
       polyPending = [];
@@ -597,6 +643,11 @@ const VERSION = '2.6.0';
         state.maskEditMode = 'poly';
         if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
         announce('Обведите область мышью или расставьте точки, Enter — замкнуть');
+      } else if (nextShape === 'brush') {
+        maskLassoArmed = false;
+        maskDrawHide = false;
+        state.maskEditMode = 'brush';
+        if (window.DSPRO && window.DSPRO.applyMaskTool) window.DSPRO.applyMaskTool('brush');
       } else {
         maskLassoArmed = false;
         maskDrawHide = false;
@@ -608,6 +659,61 @@ const VERSION = '2.6.0';
     });
     shapeRow.appendChild(shape);
     card.appendChild(shapeRow);
+
+    function addMaskRangeParam(labelText, key, min, max, stepSize, fallback, fmt) {
+      const rRow = el('div', 'opt-row');
+      rRow.appendChild(el('span', 'opt-label', labelText));
+      const rWrap = el('div');
+      const inp = document.createElement('input');
+      inp.type = 'range';
+      inp.min = String(min);
+      inp.max = String(max);
+      inp.step = String(stepSize);
+      const cur = host.mask[key] != null ? Number(host.mask[key]) : fallback;
+      inp.value = String(cur);
+      const valSpan = el('span', 'opt-value', fmt ? fmt(cur) : String(cur));
+      rWrap.append(inp, valSpan);
+      rRow.appendChild(rWrap);
+      inp.addEventListener('input', () => {
+        const v = Number(inp.value);
+        host.mask = Object.assign({}, host.mask, { [key]: v });
+        valSpan.textContent = fmt ? fmt(v) : String(v);
+        APP.scheduleRender('auto');
+      });
+      inp.addEventListener('change', () => {
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+      });
+      card.appendChild(rRow);
+    }
+
+    if (host.mask.shape === 'luminance') {
+      addMaskRangeParam('Чёрный (Black)', 'black', 0, 0.95, 0.01, 0.2, (v) => `${Math.round(v * 100)}%`);
+      addMaskRangeParam('Белый (White)', 'white', 0.05, 1, 0.01, 0.8, (v) => `${Math.round(v * 100)}%`);
+      addMaskRangeParam('Гамма (Midtone)', 'gamma', 0.2, 3, 0.05, 1, (v) => v.toFixed(2));
+    } else if (host.mask.shape === 'color_range') {
+      addMaskRangeParam('Допуск (Tolerance)', 'tolerance', 0.02, 1, 0.01, 0.25, (v) => `${Math.round(v * 100)}%`);
+      const colRow = el('div', 'opt-row');
+      colRow.appendChild(el('span', 'opt-label', 'Цвет'));
+      const colInp = document.createElement('input');
+      colInp.type = 'color';
+      const colorsArr = Array.isArray(host.mask.colors) && host.mask.colors.length ? host.mask.colors : ['#FFFFFF'];
+      colInp.value = String(colorsArr[0]).startsWith('#') ? colorsArr[0] : '#FFFFFF';
+      colInp.addEventListener('change', () => {
+        host.mask = Object.assign({}, host.mask, { colors: [colInp.value] });
+        APP.pushHistory();
+        APP.scheduleRender('commit');
+      });
+      colRow.appendChild(colInp);
+      card.appendChild(colRow);
+    } else if (host.mask.shape === 'edge') {
+      addMaskRangeParam('Усиление', 'strength', 0.2, 6, 0.1, 1.8, (v) => v.toFixed(1));
+      addMaskRangeParam('Порог', 'threshold', 0, 0.8, 0.01, 0.08, (v) => `${Math.round(v * 100)}%`);
+    } else if (host.mask.shape === 'angular') {
+      addMaskRangeParam('Угол', 'angle', 0, 360, 1, 0, (v) => `${Math.round(v)}°`);
+    }
+    addMaskRangeParam('Размытие (Blur)', 'blur', 0, 1, 0.01, 0, (v) => `${Math.round(v * 100)}%`);
+    addMaskRangeParam('Контраст', 'contrast', -1, 1, 0.02, 0, (v) => `${Math.round(v * 100)}%`);
 
     const image = imageSize();
     const geometry = el('div', 'mask-geometry');
@@ -950,17 +1056,74 @@ const VERSION = '2.6.0';
     const tools = el('div', 'mask-tools');
     tools.setAttribute('role', 'group');
     tools.setAttribute('aria-label', T('Инструмент маски'));
-    [['select', 'Перемещение'], ['rect', 'Рамка'], ['ellipse', 'Эллипс'], ['poly', 'Контур']]
+    [['select', 'Перемещение'], ['rect', 'Рамка'], ['ellipse', 'Эллипс'], ['poly', 'Контур'], ['brush', 'Кисть']]
       .forEach(([mode, label]) => {
         const button = el('button', 'btn tiny mask-tool', T(label));
         button.type = 'button';
         button.dataset.maskTool = mode;
         button.setAttribute('aria-pressed', String((state.maskEditMode || 'select') === mode));
         button.disabled = group && mode !== 'select';
-        button.addEventListener('click', () => APP.setMaskEditMode(mode));
+        button.addEventListener('click', () => {
+          if (mode === 'brush' && entry.shape !== 'brush' && !group) {
+            entry.shape = 'brush';
+            if (!Array.isArray(entry.strokes)) entry.strokes = [];
+            APP.pushHistory();
+          }
+          APP.setMaskEditMode(mode);
+        });
         tools.appendChild(button);
       });
     panel.appendChild(tools);
+
+    // Явное назначение маски объекту (Документ, Слой или Группа).
+    const targetBox = el('div', 'mask-target-row');
+    targetBox.appendChild(el('span', 'opt-label', 'Назначение маски'));
+    const targetSelect = document.createElement('select');
+    targetSelect.setAttribute('aria-label', 'Назначение маски');
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = 'Не назначена';
+    targetSelect.appendChild(noneOpt);
+    const docOpt = document.createElement('option');
+    docOpt.value = 'global';
+    docOpt.textContent = 'Весь документ (Global)';
+    targetSelect.appendChild(docOpt);
+    const flatNodes = typeof APP.flattenSteps === 'function' ? APP.flattenSteps() : (state.pipeline || []).map((s) => ({ step: s, depth: 0 }));
+    flatNodes.forEach(({ step: node, depth }) => {
+      const opt = document.createElement('option');
+      opt.value = `step:${node.uid}`;
+      const indent = depth ? '↳ '.repeat(depth) : '';
+      const isGrp = node.kind === 'group' || (Array.isArray(node.children) && !node.effect);
+      const nodeLabel = isGrp ? `Группа: ${node.name || 'Группа'}` : `Слой: ${node.label || (A.effects[node.effect] ? A.effects[node.effect].name : node.effect)}`;
+      opt.textContent = `${indent}${nodeLabel}`;
+      targetSelect.appendChild(opt);
+    });
+    const boundNode = flatNodes.find(({ step: node }) => node.maskId === entry.id);
+    if (state.maskSession && state.global && state.global.enabled) {
+      targetSelect.value = 'global';
+    } else if (boundNode) {
+      targetSelect.value = `step:${boundNode.step.uid}`;
+    } else {
+      targetSelect.value = '';
+    }
+    targetSelect.addEventListener('change', () => {
+      const val = targetSelect.value;
+      if (val === 'global') {
+        APP.enterMaskSession(entry);
+      } else if (val.startsWith('step:')) {
+        const uidVal = Number(val.slice(5));
+        if (state.maskSession) APP.exitMaskSession({ silent: true });
+        APP.assignMaskToStep(entry.id, uidVal);
+      } else {
+        if (state.maskSession) APP.exitMaskSession({ silent: true });
+        flatNodes.forEach(({ step: node }) => {
+          if (node.maskId === entry.id) APP.assignMaskToStep(null, node.uid);
+        });
+      }
+      renderMaskPage();
+    });
+    targetBox.appendChild(targetSelect);
+    panel.appendChild(targetBox);
 
     const card = buildMaskCard(activeMaskHost(), {
       title: `Маска «${entry.name}»`,
@@ -1071,8 +1234,11 @@ const VERSION = '2.6.0';
   function renderStepOptions(panel, step) {
     // После undo/redo шаги пересоздаются с новыми uid: ссылка на старый
     // «редактируемый шаг» иначе навсегда остаётся мёртвой и маску не сдвинуть.
+    const flatAll = typeof APP.flattenSteps === 'function'
+      ? APP.flattenSteps().map((n) => n.step)
+      : (state.pipeline || []);
     if (maskEditUid && maskEditUid !== 'global' && String(maskEditUid).indexOf('mask:') !== 0 &&
-        !(state.pipeline || []).some((entry) => entry.uid === maskEditUid)) {
+        !flatAll.some((entry) => entry.uid === maskEditUid)) {
       maskEditUid = null;
     }
     // Маска из библиотеки могла исчезнуть через undo или удаление.
@@ -1085,7 +1251,7 @@ const VERSION = '2.6.0';
 
     /* --- слой: непрозрачность и режим смешивания ------------------------ */
     const layer = el('section', 'step-card');
-    layer.appendChild(el('h3', '', 'Шаг стека'));
+    layer.appendChild(el('h3', '', step.kind === 'group' ? 'Группа слоёв' : 'Шаг стека'));
     const opacityRow = el('div', 'opt-row');
     opacityRow.appendChild(el('span', 'opt-label', 'Непрозрачность'));
     const opacityWrap = el('div');
@@ -2490,8 +2656,8 @@ const VERSION = '2.6.0';
       const exif = codec.exifOrientation1();
       segments.push(concatBytes([[0xFF, 0xE1], u16Big(exif.length + 8), ascii('Exif\u0000\u0000'), exif]));
     }
-    if (options.icc && codec && codec.srgbICC) {
-      const profile = codec.srgbICC();
+    if (options.icc && (options.icc instanceof Uint8Array || (codec && codec.srgbICC))) {
+      const profile = options.icc instanceof Uint8Array ? options.icc : codec.srgbICC();
       const chunkSize = 65519;
       const count = Math.ceil(profile.length / chunkSize);
       for (let index = 0; index < count; index += 1) {
@@ -2575,20 +2741,32 @@ const VERSION = '2.6.0';
   }
 
   function encodePrepared(prepared, plan) {
-    const { width, height, data, hasAlpha } = prepared;
+    const { width, height, hasAlpha } = prepared;
+    let data = prepared.data;
     const dpi = plan.dpi;
+    const cState = state.color || {};
+    const workSpace = cState.workingSpace === 'display-p3' ? 'display-p3' : 'srgb';
+    const outSpace = cState.outputSpace === 'display-p3' ? 'display-p3' : 'srgb';
+    if (workSpace !== outSpace && window.DSA_COLOR && typeof window.DSA_COLOR.convertRgbaBuffer === 'function') {
+      data = window.DSA_COLOR.convertRgbaBuffer(data, workSpace, outSpace, { gamutMap: 'luma-preserve' });
+    }
+    const exportIcc = plan.icc
+      ? (outSpace === 'display-p3' && codec && codec.displayP3ICC
+        ? codec.displayP3ICC()
+        : (codec && codec.srgbICC ? codec.srgbICC() : true))
+      : false;
     if (plan.format === 'png') {
       return codec.encodePNG({
         width, height, data, alpha: hasAlpha, bitDepth: plan.depth,
         dpi,
-        icc: plan.icc,
+        icc: exportIcc,
         exif: plan.exif
       }).then((bytes) => ({ bytes, mime: 'image/png', ext: 'png' }));
     }
     if (plan.format === 'tiff') {
       const bytes = codec.encodeTIFF({
         width, height, data, alpha: hasAlpha && plan.depth === 8, bitDepth: plan.depth,
-        dpi, icc: plan.icc
+        dpi, icc: exportIcc
       });
       return Promise.resolve({ bytes, mime: 'image/tiff', ext: 'tif' });
     }
@@ -2597,9 +2775,9 @@ const VERSION = '2.6.0';
       return Promise.resolve({ bytes, mime: 'image/bmp', ext: 'bmp' });
     }
     if (plan.format === 'pdf') {
-      return encodePdf(prepared, plan).then((bytes) => ({ bytes, mime: 'application/pdf', ext: 'pdf' }));
+      return encodePdf(Object.assign({}, prepared, { data }), plan).then((bytes) => ({ bytes, mime: 'application/pdf', ext: 'pdf' }));
     }
-    const canvas = canvasFromResult(prepared);
+    const canvas = canvasFromResult(Object.assign({}, prepared, { data }));
     const mime = mimeFor(plan.format);
     return new Promise((resolve, reject) => {
       canvas.toBlob((blob) => {
@@ -2614,7 +2792,7 @@ const VERSION = '2.6.0';
           if (plan.format === 'jpeg') {
             bytes = jpegMetadata(bytes, {
               dpi,
-              icc: plan.icc,
+              icc: exportIcc,
               exif: plan.exif
             });
           }
@@ -2827,12 +3005,19 @@ const VERSION = '2.6.0';
     const sourceBytes = APP.sourceBytesForSave
       ? await APP.sourceBytesForSave()
       : state.sourceBytes;
+    const tlState = window.DSA_TIMELINE && typeof window.DSA_TIMELINE.exportState === 'function'
+      && typeof window.DSA_TIMELINE.hasData === 'function' && window.DSA_TIMELINE.hasData()
+      ? window.DSA_TIMELINE.exportState()
+      : null;
     const built = await PROJECT.build({
       pipeline: APP.serializePipeline(),
       tint: state.tint,
       globalMask: APP.serializeGlobalMask(),
       masks: APP.serializeMasks ? APP.serializeMasks() : [],
       maskBindings: APP.maskBindings ? APP.maskBindings() : [],
+      timeline: tlState,
+      color: state.color || null,
+      colorPolicy: (state.color && state.color.policy) || 'legacy-srgb',
       sourceBytes,
       sourceName: state.sourceName,
       name: projectName,
@@ -2851,26 +3036,85 @@ const VERSION = '2.6.0';
 
   async function decodeToCanvas(bytes, name, type) {
     const kind = codec && codec.sniff ? codec.sniff(bytes) : null;
+    const colorCore = window.DSA_COLOR;
+    const p3Supported = APP.supportsDisplayP3Canvas ? APP.supportsDisplayP3Canvas() : false;
     let decoded = null;
-    if (kind === 'tiff') decoded = await codec.decodeTIFF(bytes);
-    else if (kind === 'bmp') decoded = codec.decodeBMP(bytes);
-    else if (kind === 'png' && bytes.length > 25 && bytes[24] === 16) decoded = await codec.decodePNG(bytes);
+    let iccBytes = null;
+    let iccInfo = null;
+    if (kind === 'tiff') {
+      decoded = await codec.decodeTIFF(bytes);
+      iccBytes = decoded.icc || null;
+    } else if (kind === 'bmp') {
+      decoded = codec.decodeBMP(bytes);
+    } else if (kind === 'png') {
+      try {
+        const pngDec = await codec.decodePNG(bytes);
+        iccBytes = pngDec.icc || null;
+        if (iccBytes && colorCore) {
+          iccInfo = colorCore.inspectICC(iccBytes);
+          if (iccInfo.recognizedSpace === 'display-p3' || (bytes.length > 25 && bytes[24] === 16)) {
+            decoded = pngDec;
+          }
+        } else if (bytes.length > 25 && bytes[24] === 16) {
+          decoded = pngDec;
+        }
+      } catch (_e) { /* fallback */ }
+    } else if (kind === 'jpeg' && colorCore) {
+      iccBytes = colorCore.extractJpegICC(bytes);
+    }
+    if (iccBytes && !iccInfo && colorCore) {
+      iccInfo = colorCore.inspectICC(iccBytes);
+    }
+    let detectedSourceSpace = 'srgb';
+    let iccStatus = 'none';
+    let iccDescription = '';
+    if (iccInfo && iccInfo.valid) {
+      iccDescription = iccInfo.description || '';
+      if (iccInfo.recognizedSpace === 'display-p3') {
+        detectedSourceSpace = 'display-p3';
+        iccStatus = 'display-p3';
+      } else if (iccInfo.recognizedSpace === 'srgb') {
+        detectedSourceSpace = 'srgb';
+        iccStatus = 'srgb';
+      } else {
+        iccStatus = 'unsupported';
+      }
+    }
+
     if (decoded) {
       const canvas = document.createElement('canvas');
       canvas.width = decoded.width;
       canvas.height = decoded.height;
-      canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(decoded.data), decoded.width, decoded.height), 0, 0);
+      const useP3Ctx = detectedSourceSpace === 'display-p3' && p3Supported;
+      const ctx = useP3Ctx
+        ? canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently: true })
+        : canvas.getContext('2d', { willReadFrequently: true });
+      let putPixels = decoded.data;
+      if (detectedSourceSpace === 'display-p3' && !useP3Ctx && colorCore) {
+        putPixels = colorCore.convertRgbaBuffer(decoded.data, 'display-p3', 'srgb', { gamutMap: 'luma-preserve' });
+        detectedSourceSpace = 'srgb';
+      }
+      const imgData = useP3Ctx
+        ? new ImageData(new Uint8ClampedArray(putPixels), decoded.width, decoded.height, { colorSpace: 'display-p3' })
+        : new ImageData(new Uint8ClampedArray(putPixels), decoded.width, decoded.height);
+      ctx.putImageData(imgData, 0, 0);
       canvas.dpi = decoded.dpi || null;
+      canvas._colorMeta = { sourceSpace: useP3Ctx ? 'display-p3' : 'srgb', iccStatus, iccDescription, iccBytes };
       return canvas;
     }
     const mime = type || sourceMime(bytes, name);
+    const useP3Import = detectedSourceSpace === 'display-p3' && p3Supported;
     if ('createImageBitmap' in window) {
       const bitmap = await createImageBitmap(new Blob([bytes], { type: mime }));
       try {
         const canvas = document.createElement('canvas');
         canvas.width = bitmap.width;
         canvas.height = bitmap.height;
-        canvas.getContext('2d').drawImage(bitmap, 0, 0);
+        const ctx = useP3Import
+          ? canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently: true })
+          : canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        canvas._colorMeta = { sourceSpace: useP3Import ? 'display-p3' : 'srgb', iccStatus, iccDescription, iccBytes };
         return canvas;
       } finally {
         if (typeof bitmap.close === 'function') bitmap.close();
@@ -2884,7 +3128,11 @@ const VERSION = '2.6.0';
         const canvas = document.createElement('canvas');
         canvas.width = image.width;
         canvas.height = image.height;
-        canvas.getContext('2d').drawImage(image, 0, 0);
+        const ctx = useP3Import
+          ? canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently: true })
+          : canvas.getContext('2d');
+        ctx.drawImage(image, 0, 0);
+        canvas._colorMeta = { sourceSpace: useP3Import ? 'display-p3' : 'srgb', iccStatus, iccDescription, iccBytes };
         resolve(canvas);
       };
       image.onerror = () => {
@@ -2895,7 +3143,7 @@ const VERSION = '2.6.0';
     });
   }
 
-  function applyProjectSteps(parsed) {
+  function applyProjectSteps(parsed, uidMap) {
     const raw = Array.isArray(parsed.pipeline) ? parsed.pipeline : [];
     const steps = [];
     raw.forEach((entry) => {
@@ -2903,6 +3151,7 @@ const VERSION = '2.6.0';
       const effectId = A.resolveEffect ? A.resolveEffect(entry.effect) : entry.effect;
       if (!A.effects[effectId]) return;
       const step = APP.makeStep(effectId, Object.assign({}, entry.params || {}));
+      if (uidMap && entry.uid != null) uidMap[String(entry.uid)] = String(step.uid);
       step.enabled = entry.enabled !== false;
       step.opacity = entry.opacity == null ? 1 : clamp(Number(entry.opacity), 0, 1);
       step.blend = entry.blend || 'normal';
@@ -2932,7 +3181,8 @@ const VERSION = '2.6.0';
     // Проект без встроенного изображения (старый JSON) применяется к текущему
     // холсту, как пресет: pipeline меняется, картинка остаётся. Об этом
     // сообщаем в announce, чтобы не выдавать чужой кадр за содержимое проекта.
-    const steps = applyProjectSteps(parsed);
+    const uidMap = {};
+    const steps = applyProjectSteps(parsed, uidMap);
     const rawSteps = Array.isArray(parsed.pipeline) ? parsed.pipeline.length : 0;
     const skippedParsed = Array.isArray(parsed.skipped) ? parsed.skipped : [];
     const skipped = Math.max(0, rawSteps - steps.length);
@@ -2967,6 +3217,19 @@ const VERSION = '2.6.0';
       APP.applyCanvasMat(parsed.workspace.mat, true);
     }
     if (parsed.tint) APP.setTint(parsed.tint, { history: false });
+    if (APP.setColorState) {
+      const baseColor = Object.assign({}, parsed.color || { policy: parsed.colorPolicy || 'legacy-srgb' });
+      if (canvas && canvas._colorMeta) {
+        baseColor.sourceSpace = canvas._colorMeta.sourceSpace;
+        baseColor.iccStatus = canvas._colorMeta.iccStatus;
+        baseColor.iccDescription = canvas._colorMeta.iccDescription;
+        baseColor.iccBytes = canvas._colorMeta.iccBytes;
+      } else if (baseColor.iccSha256 && (!hasSource || !baseColor.iccBytes)) {
+        // По SHA-256 хешу сам ICC-профиль восстановить нельзя — честно предупреждаем
+        baseColor.iccStatus = 'missing';
+      }
+      APP.setColorState(baseColor, { silent: true });
+    }
     state.projectName = opts.name || parsed.name || String(parsed.sourceName || 'project').replace(/\.[^.]+$/, '');
     state.projectCreated = parsed.created || nowIso();
     state.projectId = opts.id || null;
@@ -2974,6 +3237,9 @@ const VERSION = '2.6.0';
     state.selectedMasks = [];
     state.maskPrimary = null;
     if (APP.applyMaskBindings) APP.applyMaskBindings(state.pipeline, parsed.maskBindings);
+    if (window.DSA_TIMELINE && typeof window.DSA_TIMELINE.importState === 'function') {
+      window.DSA_TIMELINE.importState(parsed.timeline || null, uidMap);
+    }
     APP.pushHistory();
     // pushHistory отмечает правку временем «сейчас»; открытый проект считается
     // сохранённым, поэтому флаг несохранённых изменений сбрасываем после него.
@@ -3187,6 +3453,9 @@ const VERSION = '2.6.0';
     state.projectCreated = nowIso();
     state.savedAt = 0;
     APP.setTint(TINT.DEFAULT);
+    if (window.DSA_TIMELINE && typeof window.DSA_TIMELINE.importState === 'function') {
+      window.DSA_TIMELINE.importState(null);
+    }
     if (typeof APP.clearWorkspace === 'function') APP.clearWorkspace();
     renderRecent();
     announce('Создан пустой проект');

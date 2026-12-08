@@ -45,6 +45,17 @@
   /* Устойчивое описание шага: порядок ключей не влияет на результат. */
   function stepSignature(step) {
     if (!step) return 'x';
+    if (step.kind === 'group' || (Array.isArray(step.children) && !step.effect)) {
+      const childrenSig = Array.isArray(step.children) ? step.children.map(stepSignature).join('>') : '';
+      return [
+        'group',
+        step.enabled === false ? 'off' : 'on',
+        step.opacity == null ? 1 : step.opacity,
+        step.blend || 'normal',
+        step.mask ? fnv1a(stableStringify(step.mask)) : 'nm',
+        fnv1a(childrenSig)
+      ].join('|');
+    }
     const params = step.params && typeof step.params === 'object' ? step.params : {};
     const sorted = Object.keys(params).sort().map((key) => `${key}=${JSON.stringify(params[key])}`);
     return [

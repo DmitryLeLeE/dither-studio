@@ -252,6 +252,7 @@
     const raw = new Uint8Array((rowBytes + 1) * height);
     let position = 0;
 
+    const isU16 = data instanceof Uint16Array;
     for (let y = 0; y < height; y += 1) {
       raw[position] = 0; // filter type None: the simplest valid choice
       position += 1;
@@ -259,26 +260,48 @@
       for (let x = 0; x < width; x += 1) {
         const source = rowStart + x * 4;
         if (bitDepth === 16) {
-          // v * 257 === (v << 8) | v, and PNG stores samples big-endian.
-          raw[position] = data[source];
-          raw[position + 1] = data[source];
-          raw[position + 2] = data[source + 1];
-          raw[position + 3] = data[source + 1];
-          raw[position + 4] = data[source + 2];
-          raw[position + 5] = data[source + 2];
-          position += 6;
-          if (alpha) {
-            raw[position] = data[source + 3];
-            raw[position + 1] = data[source + 3];
-            position += 2;
+          if (isU16) {
+            const r = data[source] & 0xffff;
+            const g = data[source + 1] & 0xffff;
+            const b = data[source + 2] & 0xffff;
+            raw[position] = r >> 8;
+            raw[position + 1] = r & 0xff;
+            raw[position + 2] = g >> 8;
+            raw[position + 3] = g & 0xff;
+            raw[position + 4] = b >> 8;
+            raw[position + 5] = b & 0xff;
+            position += 6;
+            if (alpha) {
+              const a = data[source + 3] & 0xffff;
+              raw[position] = a >> 8;
+              raw[position + 1] = a & 0xff;
+              position += 2;
+            }
+          } else {
+            // v * 257 === (v << 8) | v, and PNG stores samples big-endian.
+            raw[position] = data[source];
+            raw[position + 1] = data[source];
+            raw[position + 2] = data[source + 1];
+            raw[position + 3] = data[source + 1];
+            raw[position + 4] = data[source + 2];
+            raw[position + 5] = data[source + 2];
+            position += 6;
+            if (alpha) {
+              raw[position] = data[source + 3];
+              raw[position + 1] = data[source + 3];
+              position += 2;
+            }
           }
         } else {
-          raw[position] = data[source];
-          raw[position + 1] = data[source + 1];
-          raw[position + 2] = data[source + 2];
+          const r = isU16 ? Math.round((data[source] * 255) / 65535) : data[source];
+          const g = isU16 ? Math.round((data[source + 1] * 255) / 65535) : data[source + 1];
+          const b = isU16 ? Math.round((data[source + 2] * 255) / 65535) : data[source + 2];
+          raw[position] = r;
+          raw[position + 1] = g;
+          raw[position + 2] = b;
           position += 3;
           if (alpha) {
-            raw[position] = data[source + 3];
+            raw[position] = isU16 ? Math.round((data[source + 3] * 255) / 65535) : data[source + 3];
             position += 1;
           }
         }
@@ -296,8 +319,15 @@
 
     if (settings.icc) {
       const compressed = await deflateBytes(settings.icc);
-      const name = new Uint8Array(6);
-      name.set([0x73, 0x52, 0x47, 0x42, 0x00, 0x00], 0); // 'sRGB' + NUL + method 0
+      let iccName = 'sRGB';
+      if (root.DSA_COLOR && typeof root.DSA_COLOR.inspectICC === 'function') {
+        const info = root.DSA_COLOR.inspectICC(settings.icc);
+        if (info.recognizedSpace === 'display-p3') iccName = 'Display P3';
+        else if (info.recognizedSpace !== 'srgb') iccName = 'ICC Profile';
+      }
+      const name = new Uint8Array(iccName.length + 2);
+      for (let i = 0; i < iccName.length; i += 1) name[i] = iccName.charCodeAt(i) & 0x7f;
+      // NUL + compression method 0 уже равны 0
       chunks.push(pngChunk('iCCP', concatBytes([name, compressed])));
     }
     if (settings.dpi) {
@@ -397,7 +427,7 @@
     }
   }
 
-  async function decodePNG(input) {
+  async function decodePNG(input, options) {
     const bytes = toBytes(input, 'PNG');
     if (bytes.length < 8 + 12 + 13) fail('PNG: файл слишком короткий');
     for (let i = 0; i < PNG_SIGNATURE.length; i += 1) {
@@ -477,12 +507,16 @@
     const width = header.width;
     const height = header.height;
     const bitDepth = header.bitDepth;
+    const preserve16 = Boolean(options && options.preserveBitDepth) && bitDepth === 16;
     const inflated = await inflateBytes(concatBytes(idat));
     const unfiltered = unfilterPNG(inflated, width, height, channels, bitDepth);
     const sample = makeSampleReader(unfiltered.pixels, unfiltered.stride, channels, bitDepth);
     const maximum = (1 << bitDepth) - 1;
-    const scale = bitDepth === 8 ? (value) => value : (value) => Math.round((value * 255) / maximum);
-    const rgba = new Uint8ClampedArray(width * height * 4);
+    const scale = preserve16
+      ? (value) => value
+      : (bitDepth === 8 ? (value) => value : (value) => Math.round((value * 255) / maximum));
+    const maxAlpha = preserve16 ? 65535 : 255;
+    const rgba = preserve16 ? new Uint16Array(width * height * 4) : new Uint8ClampedArray(width * height * 4);
 
     let transparentGray = -1;
     let transparentRGB = null;
@@ -506,7 +540,7 @@
           rgba[target] = gray;
           rgba[target + 1] = gray;
           rgba[target + 2] = gray;
-          rgba[target + 3] = sample(y, x, 0) === transparentGray ? 0 : 255;
+          rgba[target + 3] = sample(y, x, 0) === transparentGray ? 0 : maxAlpha;
         } else if (header.colorType === 2) {
           const r = sample(y, x, 0);
           const g = sample(y, x, 1);
@@ -514,7 +548,7 @@
           rgba[target] = scale(r);
           rgba[target + 1] = scale(g);
           rgba[target + 2] = scale(b);
-          rgba[target + 3] = transparentRGB && r === transparentRGB[0] && g === transparentRGB[1] && b === transparentRGB[2] ? 0 : 255;
+          rgba[target + 3] = transparentRGB && r === transparentRGB[0] && g === transparentRGB[1] && b === transparentRGB[2] ? 0 : maxAlpha;
         } else if (header.colorType === 3) {
           const index = sample(y, x, 0);
           const at = index * 3;
@@ -638,26 +672,40 @@
     const rowBytes = width * samples * bytesPerSample;
     const pixels = new Uint8Array(rowBytes * height);
     let position = 0;
+    const isU16 = data instanceof Uint16Array;
     for (let y = 0; y < height; y += 1) {
       const rowStart = y * width * 4;
       for (let x = 0; x < width; x += 1) {
         const source = rowStart + x * 4;
         if (bits === 16) {
-          // Little-endian 16-bit samples, widened 8-bit values (v * 257).
-          pixels[position] = data[source];
-          pixels[position + 1] = data[source];
-          pixels[position + 2] = data[source + 1];
-          pixels[position + 3] = data[source + 1];
-          pixels[position + 4] = data[source + 2];
-          pixels[position + 5] = data[source + 2];
-          position += 6;
+          if (isU16) {
+            const r = data[source] & 0xffff;
+            const g = data[source + 1] & 0xffff;
+            const b = data[source + 2] & 0xffff;
+            pixels[position] = r & 0xff;
+            pixels[position + 1] = r >> 8;
+            pixels[position + 2] = g & 0xff;
+            pixels[position + 3] = g >> 8;
+            pixels[position + 4] = b & 0xff;
+            pixels[position + 5] = b >> 8;
+            position += 6;
+          } else {
+            // Little-endian 16-bit samples, widened 8-bit values (v * 257).
+            pixels[position] = data[source];
+            pixels[position + 1] = data[source];
+            pixels[position + 2] = data[source + 1];
+            pixels[position + 3] = data[source + 1];
+            pixels[position + 4] = data[source + 2];
+            pixels[position + 5] = data[source + 2];
+            position += 6;
+          }
         } else {
-          pixels[position] = data[source];
-          pixels[position + 1] = data[source + 1];
-          pixels[position + 2] = data[source + 2];
+          pixels[position] = isU16 ? Math.round((data[source] * 255) / 65535) : data[source];
+          pixels[position + 1] = isU16 ? Math.round((data[source + 1] * 255) / 65535) : data[source + 1];
+          pixels[position + 2] = isU16 ? Math.round((data[source + 2] * 255) / 65535) : data[source + 2];
           position += 3;
           if (samples === 4) {
-            pixels[position] = data[source + 3];
+            pixels[position] = isU16 ? Math.round((data[source + 3] * 255) / 65535) : data[source + 3];
             position += 1;
           }
         }
@@ -916,7 +964,7 @@
     return null;
   }
 
-  async function decodeTIFF(input) {
+  async function decodeTIFF(input, options) {
     const bytes = toBytes(input, 'TIFF');
     if (bytes.length < 8) fail('TIFF: файл слишком короткий');
     const order = ascii(bytes, 0, 2);
@@ -995,14 +1043,18 @@
     const extraSamples = numbers(338) || [];
     if (photometric === 3 && !colormap) fail('TIFF: палитровый файл без ColorMap');
     const maximum = (1 << bitDepth) - 1;
-    const scale = bitDepth === 8 ? (value) => value : (value) => Math.round((value * 255) / 65535);
+    const preserve16 = Boolean(options && options.preserveBitDepth) && bitDepth === 16;
+    const scale = preserve16
+      ? (value) => value
+      : (bitDepth === 8 ? (value) => value : (value) => Math.round((value * 255) / 65535));
+    const maxAlpha = preserve16 ? 65535 : 255;
 
     function sampleAt(row, index) {
       if (bitDepth === 16) return rawView.getUint16(row * rowBytes + index * 2, little);
       return raw[row * rowBytes + index];
     }
 
-    const rgba = new Uint8ClampedArray(width * height * 4);
+    const rgba = preserve16 ? new Uint16Array(width * height * 4) : new Uint8ClampedArray(width * height * 4);
     const hasAlpha = samples === 4 || (samples === 2 && (photometric === 0 || photometric === 1));
     const premultiplied = extraSamples.length > 0 && extraSamples[0] === 1;
 
@@ -1012,22 +1064,22 @@
         if (photometric === 0 || photometric === 1) {
           const base = x * samples;
           let gray = scale(sampleAt(y, base));
-          if (photometric === 0) gray = 255 - gray; // WhiteIsZero
+          if (photometric === 0) gray = maxAlpha - gray; // WhiteIsZero
           rgba[out] = gray;
           rgba[out + 1] = gray;
           rgba[out + 2] = gray;
-          rgba[out + 3] = hasAlpha ? scale(sampleAt(y, base + 1)) : 255;
+          rgba[out + 3] = hasAlpha ? scale(sampleAt(y, base + 1)) : maxAlpha;
         } else if (photometric === 2) {
           let r = scale(sampleAt(y, x * samples));
           let g = scale(sampleAt(y, x * samples + 1));
           let b = scale(sampleAt(y, x * samples + 2));
-          let a = 255;
+          let a = maxAlpha;
           if (samples === 4) {
             a = scale(sampleAt(y, x * samples + 3));
             if (premultiplied) {
-              r = a === 0 ? 0 : Math.min(255, Math.round((r * 255) / a));
-              g = a === 0 ? 0 : Math.min(255, Math.round((g * 255) / a));
-              b = a === 0 ? 0 : Math.min(255, Math.round((b * 255) / a));
+              r = a === 0 ? 0 : Math.min(maxAlpha, Math.round((r * maxAlpha) / a));
+              g = a === 0 ? 0 : Math.min(maxAlpha, Math.round((g * maxAlpha) / a));
+              b = a === 0 ? 0 : Math.min(maxAlpha, Math.round((b * maxAlpha) / a));
             }
           }
           rgba[out] = r;
@@ -1290,6 +1342,121 @@
     return null;
   }
 
+  let displayP3Cache = null;
+
+  function writeU32BE(buf, offset, value) {
+    buf[offset] = (value >>> 24) & 0xff;
+    buf[offset + 1] = (value >>> 16) & 0xff;
+    buf[offset + 2] = (value >>> 8) & 0xff;
+    buf[offset + 3] = value & 0xff;
+  }
+
+  function writeS15Fixed16(buf, offset, value) {
+    const fixed = Math.round(value * 65536);
+    writeU32BE(buf, offset, fixed >>> 0);
+  }
+
+  function writeAsciiTag(buf, offset, text) {
+    for (let i = 0; i < text.length; i += 1) {
+      buf[offset + i] = text.charCodeAt(i) & 0x7f;
+    }
+  }
+
+  function buildDisplayP3ICC() {
+    // Валидный ICC v2.4 Display P3 (D65 -> D50 Bradford primaries + 256-entry sRGB TRC)
+    const tags = [];
+    function addTag(sig, payload) {
+      const paddedLen = (payload.length + 3) & ~3;
+      const buf = new Uint8Array(paddedLen);
+      buf.set(payload);
+      tags.push({ sig, data: buf, size: payload.length });
+    }
+
+    // desc
+    const descStr = 'Display P3\u0000';
+    const descBuf = new Uint8Array(12 + descStr.length + 78);
+    writeAsciiTag(descBuf, 0, 'desc');
+    writeU32BE(descBuf, 8, descStr.length);
+    writeAsciiTag(descBuf, 12, descStr);
+    addTag('desc', descBuf);
+
+    // cprt
+    const cprtStr = 'Dither Studio Display P3\u0000';
+    const cprtBuf = new Uint8Array(8 + cprtStr.length);
+    writeAsciiTag(cprtBuf, 0, 'text');
+    writeAsciiTag(cprtBuf, 8, cprtStr);
+    addTag('cprt', cprtBuf);
+
+    // wtpt (D50), rXYZ, gXYZ, bXYZ
+    function xyzTag(x, y, z) {
+      const b = new Uint8Array(20);
+      writeAsciiTag(b, 0, 'XYZ ');
+      writeS15Fixed16(b, 8, x);
+      writeS15Fixed16(b, 12, y);
+      writeS15Fixed16(b, 16, z);
+      return b;
+    }
+    addTag('wtpt', xyzTag(0.9642029, 1.0, 0.8249054));
+    addTag('rXYZ', xyzTag(0.515121, 0.241196, -0.001053));
+    addTag('gXYZ', xyzTag(0.291977, 0.692245, 0.041885));
+    addTag('bXYZ', xyzTag(0.157104, 0.066574, 0.784073));
+
+    // curv (256-entry 16-bit sRGB TRC)
+    const curv = new Uint8Array(12 + 256 * 2);
+    writeAsciiTag(curv, 0, 'curv');
+    writeU32BE(curv, 8, 256);
+    for (let i = 0; i < 256; i += 1) {
+      const v = i / 255;
+      const lin = v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      const u16 = Math.max(0, Math.min(65535, Math.round(lin * 65535)));
+      curv[12 + i * 2] = (u16 >> 8) & 0xff;
+      curv[13 + i * 2] = u16 & 0xff;
+    }
+    addTag('rTRC', curv);
+    addTag('gTRC', curv);
+    addTag('bTRC', curv);
+
+    const headerSize = 128;
+    const tableSize = 4 + tags.length * 12;
+    let totalSize = headerSize + tableSize;
+    const offsets = [];
+    for (const tag of tags) {
+      offsets.push(totalSize);
+      totalSize += tag.data.length;
+    }
+
+    const icc = new Uint8Array(totalSize);
+    writeU32BE(icc, 0, totalSize);
+    writeAsciiTag(icc, 4, 'DITH');
+    icc[8] = 2; icc[9] = 0x40; // v2.4.0
+    writeAsciiTag(icc, 12, 'mntr');
+    writeAsciiTag(icc, 16, 'RGB ');
+    writeAsciiTag(icc, 20, 'XYZ ');
+    writeAsciiTag(icc, 36, 'acsp');
+    writeAsciiTag(icc, 40, 'APPL');
+    writeS15Fixed16(icc, 68, 0.9642029);
+    writeS15Fixed16(icc, 72, 1.0);
+    writeS15Fixed16(icc, 76, 0.8249054);
+    writeU32BE(icc, 128, tags.length);
+    for (let i = 0; i < tags.length; i += 1) {
+      const at = 132 + i * 12;
+      writeAsciiTag(icc, at, tags[i].sig);
+      writeU32BE(icc, at + 4, offsets[i]);
+      writeU32BE(icc, at + 8, tags[i].size);
+      icc.set(tags[i].data, offsets[i]);
+    }
+    return icc;
+  }
+
+  function displayP3ICC() {
+    if (!displayP3Cache) {
+      displayP3Cache = buildDisplayP3ICC();
+    }
+    const copy = new Uint8Array(displayP3Cache.length);
+    copy.set(displayP3Cache);
+    return copy;
+  }
+
   function srgbICC() {
     if (!srgbCache) {
       const profile = new Uint8Array(base64ToBytes(SRGB_ICC_BASE64));
@@ -1336,6 +1503,7 @@
   root.DSCODEC = {
     sniff,
     srgbICC,
+    displayP3ICC,
     encodePNG,
     encodeTIFF,
     encodeBMP,

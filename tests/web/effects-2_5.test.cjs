@@ -137,11 +137,15 @@ function assertFinite(img, label) {
 }
 
 // ---------------------------------------------------------------- 1. реестр ---
-check('реестр: 49 эффектов, 8 категорий в документированном порядке', () => {
-  assert.equal(A.effectIds.length, 49, `эффектов ${A.effectIds.length}`);
+const { execFileSync } = require('node:child_process');
+const FACTS = JSON.parse(execFileSync(process.execPath, [path.join(root, 'tools', 'docs_facts.cjs'), '--json'], { encoding: 'utf8' }));
+
+check(`реестр: ${FACTS.web.effects} эффектов, ${FACTS.web.categories} категорий в документированном порядке`, () => {
+  assert.equal(A.effectIds.length, FACTS.web.effects, `эффектов ${A.effectIds.length}`);
+  assert.equal(A.categories.length, FACTS.web.categories, `категорий ${A.categories.length}`);
   assert.deepEqual(
     Array.from(A.categories),
-    ['Дизеринг', 'Растр', 'Печать', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']
+    ['Дизеринг', 'Растр', 'Печать', 'Иллюстрация', 'Узор', 'Retro', 'Glitch', 'Цвет', 'Distort']
   );
   assert.equal(new Set(A.effectIds).size, A.effectIds.length);
 });

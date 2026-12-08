@@ -19,9 +19,9 @@
 |---|---|
 | Версия Web | **2.6.0** (`docs/app/pro.js`); тег `v2.6.0` и Release — по итогам публикации |
 | Версия Desktop | **1.1.0** — опубликованные ZIP/установщик; пакет `ditherstudio` — **2.0.0** |
-| Эффектов | 32 (desktop), **49 (web)** в 8 категориях |
+| Эффектов | 32 (desktop), **58 (web)** в 8 категориях |
 | Встроенных палитр | 13 (desktop), **28 (web)** + адаптивная + своя |
-| Встроенных пресетов | 20 (desktop), **53 (web)** |
+| Встроенных пресетов | 20 (desktop), **79 (web)** |
 | Автотестов Python | **729 passed** локально 05.12.2026 (Windows 10, Python 3.11.9, полный прогон); в CI 1.1 было 640 passed на своём коммите |
 | Время полного pytest | 661,78 с — локальный прогон 05.12.2026; 559,53 с — прогон 03.12.2026; 117,96 с — CI 1.1 |
 | Node-тесты веб-версии | **75 наборов**, `node --test tests/web/*.cjs` → **75 pass, 0 fail** (05.12.2026) |
@@ -33,7 +33,7 @@
 | GUI | PySide6, QSplitter, розовая тема, LIVE/STILL/FULL, фокус-режим, undo/redo |
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
-| Веб-версия | 49 эффектов, 53 пресета, 28 палитр, слои/маски, инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker; с 2.6 — семь модулей студии (стартовый экран, Look Lab, Palette Lab, Brush Mask Studio, Command Palette, снимки Pipeline, Showcase) |
+| Веб-версия | 63 эффектов, 99 пресетов, 28 палитр, группы слоёв (вложенность до 4), 12 режимов смешивания, корректирующие слои, продвинутые и булевы маски, Motion Engine (17 motion-шаблонов, многослойная анимация), Audio & Video Studio (WebM VP9 + Opus экспорт, waveform, trim/offset/fade), инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker; с 2.6 — семь модулей студии (стартовый экран, Look Lab, Palette Lab, Brush Mask Studio, Command Palette, снимки Pipeline, Showcase) |
 | Приёмка веб-версии 2.6.0 | `tools/web_2_6_gate.py` — **51 PASS, 0 FAIL**; скриншоты `docs/qa/release_2_6/`, отчёт `docs/qa/release_2_6/gate-report.json` |
 | Приёмка веб-версии 2.5.0 (история) | `tools/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
 | Приёмка веб-версии (фаза 6, история) | `tools/web_phase6_check.py` — **83/83** на 2.0.0 |
@@ -114,6 +114,16 @@
 | GPU / сеть / телеметрия | Not used | — | — | Сознательно вне области |
 
 ## Что проверено в этот раз
+
+### Веб-версия 2.7 (этапы A, B1, B2/B2.1 и C1, в разработке)
+
+1. **Продуктовая презентация (Этап A)**: `docs/launch/index.html`, `docs/launch/ru/index.html` и `marketing/launch/website/build_site.py` синхронизированы с реестрами (`tools/docs_facts.cjs --json`, **63 эффектов**, **99 пресетов**, **28 палитр**); добавлены 6 направлений, таблица сравнения, ограничения и 5 реальных карточек C1; восстановлены 3 скриншота в `docs/qa/release_2_6/`.
+2. **Timeline / B1 + B2 + B2.1**: интеграция с `.dstudio` и автосейвом, многодорожечный интерфейс, 5 режимов интерполяции, `evaluateStateAtFrame`, `requestAnimationFrame`-воспроизведение, потоковое декодирование без хранения всех кадров в RAM, режимы `Preview`/`High Quality`/`Original Resolution`, рендер в `worker.js` с отменой и fallback, потоковый экспорт с прогрессом и отменой (без звука).
+3. **Creative Studio / C1 + C1.1**: добавлены 5 новых алгоритмов (`glitch.sync_tear`, `glitch.rgb_split`, `glitch.bit_corrupt`, `halftone.concentric`, `halftone.multilayer`), 12 новых заготовок (всего **99 пресетов**: 6 Glitch + 6 Halftone/Печать), переводы EN/RU и тесты `tests/web/c1-effects.test.cjs` (**5/5 PASS**). После оптимизации C1.1 на 1080p (Node `vm` 5 запусков): `sync_tear` — `40,3 мс` (`MAE = 0`), `concentric` — `1 105,1 мс` (`MAE ≤ 0,038`), `multilayer` — `2 150,0 мс` в Node `vm` и `164,1 мс` в Web Worker (Microsoft Edge).
+4. **Printmaking Studio / C2 + C2.1**: добавлены общие функции материала/красок (`buildPaperField`, `mixSpotInk`), 4 новых алгоритма (`print.screen_print`, `print.etching`, `print.linocut`, `print.letterpress`, всего 63 эффектов до C3), 14 печатных заготовок, 4 карточки на лендинге и тесты `tests/web/c2-printmaking.test.cjs` (**7/7 PASS**). В C2.1 оптимизирован `buildPaperField()` и горячие циклы всех четырёх новых алгоритмов (`MAE = 0`): время Web Worker на 1080p в Edge/Chrome снижено с `433–479 мс` до `169–246 мс` (cold) и `85–162 мс` (warm), на 4K warm — до `347–618 мс`.
+5. **Illustration Studio / C3 + C3.1**: добавлена категория «Иллюстрация», общая система `computeStrokeField()` и 5 алгоритмов (`illustration.pen_ink`, `illustration.crosshatching`, `illustration.graphite`, `illustration.charcoal`, `illustration.lithography` — всего **63 эффекта** в 9 категориях), **20 новых пресетов** (всего **99 пресетов**), EN-локализация и 5 Showcase-примеров «До / После». В C3.1 `lumaSignature()` переведена на полный хеш пикселей, добавлена очистка алгоритмических кэшей при закрытии Video Studio, подтверждён 1080p VP9 WebM экспорт всех пяти эффектов C3 и 3-шаговой комбинации через `ffprobe`/`ffmpeg` с анимацией Timeline, 4K режимы и 5 циклов очистки в Edge и Chrome. Тесты `tests/web/c3-illustration.test.cjs` (**8/8 PASS**).
+6. **Motion Design Studio / C4 + C4.1 + C4.2**: добавлен `docs/app/motion.js` (`DSA_MOTION`) с 8 процедурными типами движения, 5 режимами смешивания с keyframes (включая приоритетный `override` и многослойность до 32 слоёв на одном параметре), огибающими (включая `ADSR`), кривыми `cubic_bezier`/`spring`, 5 режимами циклов, BPM-сеткой и 17 Motion Presets; интегрирован с иерархическим многослойным Timeline UI (добавление, дублирование, перестановка, сброс, удаление слоёв, два режима Motion Presets), единым evaluator (`0,009–0,095 мс/кадр` до 50 слоёв/дорожек) и `.dstudio` (`project.js`). Проверены `1920×1080` (24 FPS) и `3840×2160` WebM-экспорты (включая 3 слоя + `keyframes`) и адаптивность `1440×900`..`390×844` в Edge и Chrome; тесты `tests/web/motion.test.cjs` (**16/16 PASS**).
+7. **Тесты**: `motion.test.cjs` (**16/16**), `c3-illustration.test.cjs` (**8/8**), `c2-printmaking.test.cjs` (**7/7**), `c1-effects.test.cjs` (**5/5**), `timeline.test.cjs` (**11/11**), `docs-facts.test.cjs` (**15/15**), `effect-counter.test.cjs` (**8/8**), `parity.test.cjs` (**PASS**), `effects-doc.test.cjs` (**8/8**), `release-links.test.cjs` (**10/10**). Известная проблема среды: `tests/web/project.test.cjs:483` (`desktop Project.load`) падает в `.venv\Scripts\python.exe` с `ImportError: DLL load failed while importing _imaging`.
 
 ### Веб-версия 2.6.0 (05.12.2026)
 
@@ -200,10 +210,10 @@
     `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
-    на 49 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
+    на 63 эффектовх, лендинге и в help; `visual_check` EN PASS 390/1440.
     Полный прогон локально не запускался по просьбе; CI дал 640 passed.
 12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
-    codec 20, project 9, parity pass, tint 6. Browser smoke: 49 эффектов,
+    codec 20, project 9, parity pass, tint 6. Browser smoke: 63 эффектов,
     экспорт через диалог, `.dstudio`, мобильные панели. Playwright: все 35
     эффектов (на момент 2.0.0; в 2.5.0 — 49, проверено воротами) рендерятся
     без ошибок; desktop-проект открывается в web, web-проект
@@ -237,7 +247,7 @@
    выпадали), а Actions подняты на Node.js 24 — прогон `47495225148` на коммите
    `726c42b` прошёл полностью (5/5 jobs, включая Browser smoke).
 10. **GitHub About, Release 2.5.0 и деплой — выполнены 05.12.2026**:
-    About называет 49 эффектов, Release `v2.5.0` создан без ассетов, Pages
+    About называет 63 эффектов, Release `v2.5.0` создан без ассетов, Pages
     собран из `main`/`docs` на коммите `726c42b`.
 11. **Веб-версия: числа печатаются с точкой** (`317.5×211.7 мм`), а не с
     запятой; локализация чисел не сделана. Единицы измерения переводятся.

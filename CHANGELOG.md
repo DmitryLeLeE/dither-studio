@@ -5,6 +5,94 @@ SemVer. Даты — локальные.
 
 ## Не выпущено
 
+### Добавлено (этапы A, B1, B2, C1–C6)
+
+- **C6.3 WebM Container Finalization (`docs/app/webm-muxer.js`, `docs/app/timeline.js`, `tests/web/c6-audio.test.cjs`).**
+  - В `DSA_WEBM_MUXER` добавлены `SeekHead` (ссылки на `Info`, `Tracks`, `Cues`) и индекс `Cues`/`CuePoint` (`CueTime` и `CueClusterPosition`) для ключевых видеокадров.
+  - Экспорт без аудио при доступном `WebCodecs VideoEncoder` переведён на точный timestamp-driven `DSA_WEBM_MUXER` (`audio: null`) вместо wall-clock `MediaRecorder`.
+  - Пройден регрессионный экспорт A–D (`1080p 5с @ 30 FPS`, `1080p 60с @ 24 FPS`, `4K 5с @ 24 FPS`, `1080p 5с` без звука) в Chrome и Edge с 5-точечным native seeking и строгим декодированием `ffmpeg -err_detect explode`.
+- **C6.1 Audio Engine Hardening, WebM Muxer Validation & Long-Form A/V Export (`docs/app/webm-muxer.js`, `docs/app/audio.js`, `docs/app/timeline.js`, `tests/web/c6-audio.test.cjs`).**
+  - Устранён дефект порядка кластеров в `DSA_WEBM_MUXER`: добавлены сортировка и монотонный интерливинг видео- и аудио-блоков по времени в `buildClusters()`, поддержка 8-байтовых VINT и `metadata.decoderConfig.description` / `inputSampleRate` для `OpusHead` (`CodecDelay` по фактическому `pre-skip`).
+  - Добавлена оценка памяти несжатого PCM (`estimateAudioMemoryBytes`, пороги `120 МБ` warning / `350 МБ` limit) до вызова `decodeAudioData()`, поднят лимит длительности в UI `tlMaxSec` до `180 с` и добавлена явная проверка несовпадения имени/размера при перепривязке медиафайла к `.dstudio`.
+  - Проведены 60-секундные `1080p` (`3001` аудиопакет) и `4K` (`3840×2160`) A/V-экспорты в Chrome и Edge, воспроизведение готового WebM в `<video>` и замер импульсной синхронизации через `ffmpeg` (погрешность `7.0 мс`, 0 мс дрейфа на 60 с).
+- **C6 Audio & Video Integration (`docs/app/audio.js`, `docs/app/webm-muxer.js`, `docs/app/timeline.js`, `docs/app/project.js`, `docs/app/index.html`, `docs/app/modules.css`, `docs/app/i18n-modules.js`).**
+  - Реализованы обнаружение и инспекция аудиодорожек из MP4 (AAC, Opus, MP3) и WebM (Opus, Vorbis, AAC) через `DSA_AUDIO`, компактная пиковая waveform (`<= 512` бинов), синхронизированное аудио-превью (`AudioContext` + `AudioBufferSourceNode` + `GainNode`), управление `Mute`, громкостью, смещением (`offsetSec`), обрезкой (`trimStart`/`trimEnd`), `Fade In`/`Fade Out` и анимацией `__audio:gain` в Timeline.
+  - Реализован timestamp-driven A/V экспорт WebM (`VP9` + `Opus` 48 кГц) через WebCodecs `VideoEncoder` + `AudioEncoder` и самодостаточный EBML/WebM муксер `DSA_WEBM_MUXER`, с безопасным `MediaRecorder` fallback без звука при недоступности WebCodecs/Opus.
+  - Сериализация `timeline.audio` в `.dstudio` (настройки клипа, waveform-метаданные, имя/размер источника для перепривязки), тесты `tests/web/c6-audio.test.cjs` и кросс-браузерный FFmpeg QA в Chrome и Edge (5 фикстур, контрольные импульсы без A/V дрейфа).
+- **C5.1 Compositing Reliability, Alpha Accuracy & Integration Hardening (`docs/app/algorithms.js`, `docs/app/app.js`, `tests/web/c5-hardening.test.cjs`, `tests/web/effects-2_5.test.cjs`, `tests/web/preset-gallery.test.cjs`).**
+  - Разделены Porter-Duff Source-Over (`blendImage` по умолчанию) и Alpha-Preserving обработка эффектов (`{ preserveAlpha: true }` в `applyStepsSequence`), исправлены W3C-граничные случаи `color_dodge(0, 1) -> 0` и `color_burn(1, 0) -> 1`.
+  - Исправлена инициализация `strokes: []` и дефолтных полей при создании масок через `createMaskRecord(shape)`.
+  - Добавлен набор математических и интеграционных тестов `tests/web/c5-hardening.test.cjs`, а `effects-2_5.test.cjs` и `preset-gallery.test.cjs` переведены на актуальные счётчики из `tools/docs_facts.cjs --json`.
+  - Проверен реальный WebM-экспорт (`vp9`) сложного анимированного группового стека в Chrome (`1920×1080` и `3840×2160`) и Edge (`1920×1080`) с независимой валидацией через `ffprobe` и `ffmpeg`.
+- **C5 Advanced Compositing Studio (`docs/app/algorithms.js`, `docs/app/cache.js`, `docs/app/masklib.js`, `docs/app/project.js`, `docs/app/timeline.js`, `docs/app/app.js`, `docs/app/pro.js`, `docs/app/i18n-app.js`, `docs/app/modules.css`).**
+  - Расширены режимы смешивания с 6 до 12 (`normal`, `multiply`, `screen`, `overlay`, `soft_light`, `hard_light`, `darken`, `lighten`, `difference`, `exclusion`, `color_dodge`, `color_burn`) с корректным Porter-Duff straight-alpha композитингом полупрозрачных пикселей.
+  - Реализованы неразрушающие группы слоёв (вложенность до 4 уровней, защита от циклов, собственные `opacity`, `blend`, `mask`, `enabled`, сворачивание и перетаскивание), корректирующие слои (`+ Коррекция` на базе `color.*`), а также кэширование префиксов `DSA_CACHE` и анимация параметров/непрозрачности групп в Motion Engine (`DSA_TIMELINE`).
+  - Добавлены генераторы масок (`luminance`, `color_range`, `edge`, `angular`, `reflected`), булевы операции (`union`, `subtract`, `intersect`, `difference`), постобработка (`blur`, `black`/`white`/`gamma`, `contrast`, `invert`), мгновенный переход в редактирование новой маски и явное назначение объекту (Документ, Слой или Группа).
+  - Тесты `tests/web/c5-compositing.test.cjs` и кросс-браузерная проверка в Chrome и Edge (`1440×900`, `1366×768`, `1024×768`, `390×844` + `1080p`/`4K` рендер).
+
+- **Синхронизация продуктовой презентации (`docs/launch/`, `marketing/launch/website/build_site.py`).**
+  Страницы запуска переведены на живые счётчики из `tools/docs_facts.cjs --json` и
+  версию из `docs/app/pro.js` (49 эффектов в 8 категориях, 53 пресета, 28 палитр,
+  модули 2.6.0, 6 разделов направлений, таблица сравнения Web/Windows и честные
+  ограничения). В `tests/web/docs-facts.test.cjs` добавлена проверка синхронности
+  `docs/launch/`.
+- **Video Studio 2.0 / B1 (`docs/app/timeline.js`, `docs/app/project.js`, `docs/app/pro.js`, `docs/app/app.js`, `docs/app/modules.css`).**
+  - Интеграция Timeline с проектами `.dstudio` (необязательный блок `timeline` в
+    `manifest.json` v2, ремаппинг `step.uid`, автосейв/восстановление, стабильные `uid`
+    при Undo/Redo и обратная совместимость со старыми проектами).
+  - Многодорожечная временная шкала с линейкой секунд и кадров, перетаскиванием и
+    редактированием ключевых кадров, дублированием и удалением, 5 режимами интерполяции
+    (`linear`, `ease_in`, `ease_out`, `ease_in_out`, `hold`).
+  - Неразрушающее вычисление параметров (`evaluateStateAtFrame`) для числовых параметров
+    эффектов, `step.opacity` и `tint.opacity` без мутации `state.pipeline` и Undo;
+    стабильное воспроизведение на `requestAnimationFrame` с покадровой навигацией и
+    кнопкой «Стоп».
+  - Спецификация `docs/implementation/VIDEO_STUDIO_2_0.md` и тесты `tests/web/timeline.test.cjs`.
+- **Video Studio 2.0 / B2 (`docs/app/timeline.js`, `docs/app/worker.js`, `docs/app/modules.css`).**
+  - Потоковое декодирование кадров по одному с ограниченным LRU-кэшем превью (24 кадра / 48 МБ) вместо хранения всех кадров в RAM.
+  - Три режима качества предпросмотра (`Preview` 360 px, `High Quality` 960 px, `Original Resolution`) и пресеты разрешения экспорта (`Original`, `1080p`, `720p`) без искажения пропорций.
+  - Расширен `worker.js` (`importScripts('tint.js')`, `render-frame` с Transferable и отменой устаревших `id`, fallback на главный поток).
+  - Потоковый экспорт WebM/MP4 (по доступности `MediaRecorder.isTypeSupported`) через `captureStream(0)` + `requestFrame()`, с прогрессом, ETA, оценкой памяти/размера и кнопкой отмены.
+- **Video Studio 2.0 / B2.1 (`docs/app/timeline.js`, `tests/web/timeline.test.cjs`).**
+  - Исправлен `resolveExportDimensions` при `scale >= 1` (исключена потеря 1 пикселя на нечётных размерах без даунскейла), добавлено освобождение `clearSource()` (`URL.revokeObjectURL` + сброс `<video>`) в `dlg.onclose` и явное уведомление при fallback на основной поток.
+  - Проведены тесты на 5 видеофайлах (до 4K `3840×2160` и 60 с), стресс-тест отмены и повреждённого файла, проверка экспорта через `ffprobe`/`ffmpeg` в Edge и Chrome.
+- **Creative Studio / C1 (`docs/app/algorithms.js`, `docs/app/app.js`, `docs/app/i18n-app.js`, `docs/launch/`).**
+  - Добавлены 5 новых алгоритмов (`webOnly`): `glitch.sync_tear` («Срыв синхронизации»), `glitch.rgb_split` («Расслоение RGB»), `glitch.bit_corrupt` («Битовая коррупция»), `halftone.concentric` («Волновой и кольцевой растр»), `halftone.multilayer` («Многослойный растр»). Общее число эффектов в веб-версии — 54.
+  - Добавлены 12 выразительных пресетов (6 Glitch + 6 Halftone/Печать; общее число пресетов — 65), EN-локализация и 5 реальных превью-карточек для страницы запуска (`docs/launch/img/fx-*.webp`).
+  - Автотесты `tests/web/c1-effects.test.cjs` и оптимизация цикла `glitch.rgb_split` (ускорение с `10 066 мс` до `95,5 мс` на 1080p в Node `vm`).
+- **Printmaking Studio / C2 (`docs/app/algorithms.js`, `docs/app/app.js`, `docs/app/i18n-app.js`, `docs/launch/`).**
+  - Созданы общие функции материала и красок (`buildPaperField`, `mixSpotInk`) с детерминированным `seed` и отключаемым `paper_influence`.
+  - Добавлены 4 новых печатных алгоритма (`webOnly`, категория «Печать»): `print.screen_print` («Шелкография»), `print.etching` («Офорт и акватинта»), `print.linocut` («Линогравюра и рельеф»), `print.letterpress` («Высокая печать (Letterpress)»). Всего эффектов в вебе — 58.
+  - Добавлены 14 печатных пресетов (всего 79), EN-переводы, 4 реальные карточки в `docs/launch/img/fx-*.webp` и тесты `tests/web/c2-printmaking.test.cjs`.
+- **Printmaking Engine Optimization / C2.1 (`docs/app/algorithms.js`, `tests/web/c2-printmaking.test.cjs`).**
+  - Оптимизирован `buildPaperField()`: тригонометрическая факторизация по X/Y (сокращение с `2·w·h` до `4·w + 4·h` вызовов `sin`/`cos`), встроенный Mulberry32 и ограниченный LRU-кэш (до 6 записей / 96 МБ); добавлен пропуск `buildPaperField()` в `print.letterpress` при `paper_influence <= 0.01 && pressure_var <= 0.01`, устранены вызовы `clamp()` и `Math.round()` в горячих циклах 4 эффектов.
+  - Визуальная точность: `MAE = 0`, `maxChannelErr = 0`, `changedPct = 0%` по 13 контрольным режимам (`256×256` RGBA эталоны); альфа-канал сохранён без изменений.
+  - Реальные браузерные замеры (Web Worker `render-frame`, 1080p, медиана): в Microsoft Edge — с `436,7–455,5 мс` до `170,1–232,6 мс` (cold) и `85,3–154,4 мс` (warm); в Google Chrome — с `432,8–479,4 мс` до `169,4–246,0 мс` (cold) и `89,1–161,8 мс` (warm). На 4K (`3840×2160`) — с `1715,1–1930,4 мс` до `346,6–617,8 мс` (warm).
+  - Расширен `tests/web/c2-printmaking.test.cjs` (**7/7 PASS**): добавлены проверки `paper_influence = 0` на `1×1`/`37×29` и LRU-вытеснения кэша бумаги.
+- **Illustration Studio / C3 (`docs/app/algorithms.js`, `docs/app/app.js`, `docs/app/i18n-app.js`, `docs/launch/`).**
+  - Реализована общая система `computeStrokeField()` (сепарабельный многомасштабный анализ `boxBlurSeparable`, градиенты Собеля, тензор структуры с аналитическим касательным вектором и ограниченный LRU-кэш на 2 записи / 256 МБ).
+  - Добавлена новая категория «Иллюстрация» (`webOnly`) и 5 алгоритмов (всего **63 эффекта**): `illustration.pen_ink` («Перо и тушь», 4 режима), `illustration.crosshatching` («Штриховка по форме», 6 режимов без муара), `illustration.graphite` («Графитный карандаш», 5 режимов), `illustration.charcoal` («Уголь», 4 режима) и `illustration.lithography` («Литография»).
+  - Добавлены 20 пресетов в категорию «Иллюстрация» (всего **99 пресетов**), EN-переводы, 5 реальных Showcase-примеров «До / После» (`docs/launch/img/fx-*.webp`) и автотесты `tests/web/c3-illustration.test.cjs`.
+  - Реальные браузерные замеры (Web Worker `render-frame`, медиана): на `1920×1080` в Microsoft Edge — `684,7–838,7 мс` (cold) и `173,8–379,8 мс` (warm); в Google Chrome — `752,8–990,9 мс` (cold) и `211,0–546,7 мс` (warm); на `3840×2160` (warm) — `703,3–1483,8 мс` в Edge и `706,9–1471,6 мс` в Chrome.
+- **Illustration Video Integration & Cache Validation / C3.1 (`docs/app/algorithms.js`, `docs/app/worker.js`, `docs/app/timeline.js`, `tests/web/c3-illustration.test.cjs`).**
+  - Исправлен ключ `strokeFieldCache` (`lumaSignature()` переведена на полный 64-битный хеш по всем пикселям `luma` через `Uint32Array`), добавлены `DSA.clearAlgorithmCaches()` и `DSA.getAlgorithmCacheStats()`, подключённые к `'clear-cache'` в `worker.js` и `clearSource()` в `timeline.js`.
+  - Проверен реальный 1080p VP9 WebM экспорт с ключевыми кадрами Timeline для всех 5 эффектов C3 (36 кадров, 12 fps) и 3-шаговой комбинации (`pen_ink + halftone.am + print.paper`) с независимой проверкой `ffprobe`/`ffmpeg`, без утечек Undo.
+  - Проверены 4K режимы (`Preview` 190–193 мс, `High Quality` 358–373 мс, `Original` 3,0 с) и 5 циклов очистки памяти в Edge и Chrome; расширен `tests/web/c3-illustration.test.cjs` (**8/8 PASS**).
+- **Motion Design Studio / C4 (`docs/app/motion.js`, `docs/app/timeline.js`, `docs/app/project.js`, `docs/app/modules.css`, `docs/app/index.html`, `tests/web/motion.test.cjs`).**
+  - Создан детерминированный процедурный движок анимации (`DSA_MOTION`): 8 типов движения (`sine`, `triangle`, `sawtooth`, `pulse`, `bounce`, `smooth_noise`, `stepped_random`, `hold`), 5 режимов сочетания с ключевыми кадрами (`replace`, `add`, `multiply`, `modulate`, `override`), 6 огибающих (включая `adsr`), кривые `cubic_bezier` и `spring`, 5 режимов повторения (`once`, `loop`, `ping_pong`, `repeat_delay`, `infinite`), ручная BPM-сетка (`snapFrameToBpm`) и 17 Motion Presets.
+  - Интегрировано в UI Timeline (`KF` / `PROC` / `KF+PROC` дорожки, SVG-кривая Безье, выбор шаблона, единый evaluator для Preview и Export) и `.dstudio` (обратная совместимость сохранена).
+  - Проверены 4 сценария экспорта WebM + индивидуальный 1080p-экспорт `graphite`/`charcoal`/`lithography` в Chrome через `ffprobe`/`ffmpeg`, адаптивность на `1440×900`..`390×844` в Edge и Chrome (`0` переполнений, `0,021–0,050 мс/кадр` evaluator на 1–20 дорожках) и тесты `tests/web/motion.test.cjs` (**9/9 PASS**).
+- **Motion Engine Hardening & High Resolution Export / C4.1 (`docs/app/motion.js`, `docs/app/timeline.js`, `tests/web/motion.test.cjs`).**
+  - Разделена семантика `replace` и приоритетного `override` (поддержка нескольких процедурных слоёв на одном параметре), усилена защита от `NaN`/`Infinity` в `mapLoopTime()` и `evalCubicBezier()` (12 итераций Ньютона + бисекция), оптимизирован пропуск пустых дорожек в `evaluateStateAtFrame()`.
+  - Проверены все 10 сценариев Motion Engine на `1920×1080` (24 FPS) в Edge и 4 контрольных + 4K (`3840×2160`, 24 FPS, `11,7–13,5 с`) в Edge и Chrome с декодированием `ffprobe`/`ffmpeg` и отменой; evaluator на 50 дорожках занимает `0,064–0,095 мс/кадр`.
+  - Расширен `tests/web/motion.test.cjs` (**14/14 PASS**): контрольные математические точки, крайние значения, `Override` vs `Replace`, режимы `Spring`, обратный порядок кадров, 50 дорожек и битые поля `.dstudio`.
+- **Multi-Layer Motion Tracks & Timeline UX / C4.2 (`docs/app/motion.js`, `docs/app/timeline.js`, `docs/app/modules.css`, `tests/web/motion.test.cjs`).**
+  - Реализовано полноценное UI- и API-управление несколькими процедурными слоями на одном параметре (`getProcLayers`, `addProcLayer`, `duplicateProcLayer`, `removeProcLayer`, `moveProcLayer`, `resetProcLayer`, лимит `32` слоя на параметр, имя слоя `name`), иерархия дорожек (`Keyframes` + `Procedural Layer 1..N` со сворачиванием и индикацией `override`/`disabled`) и два режима `Motion Presets` («К слою» и «+ Как слой»).
+  - Проверены 4 разрешения (`1440×900`..`390×844`, 0 переполнений), evaluator на 1–50 слоях (`0,009–0,012 мс/кадр`), `1920×1080` и `3840×2160` WebM-экспорт с 3 слоями и `Motion Preset + слой` через `ffprobe`/`ffmpeg` и тесты `tests/web/motion.test.cjs` (**16/16 PASS**).
+- **Creative Engine Optimization / C1.1 (`docs/app/algorithms.js`).**
+  - Оптимизированы `glitch.sync_tear` (предвычисление сдвига строки без `%`, прямая запись в `Uint8ClampedArray` — `40,3 мс` на 1080p, ускорение **73,7×**, `MAE = 0`), `halftone.concentric` (`Math.sqrt` вместо `Math.hypot`, 1024-уровневый LUT для `Math.pow`, инкрементальный поворот — `1 105,1 мс` на 1080p, **4,8×**, `MAE ≤ 0,038`), `halftone.multilayer` (1024-уровневый LUT для радиусов без `Math.sqrt` в цикле, инкрементальный поворот, инлайн `dotMask` — `2 150,0 мс` в Node `vm` и `164,1 мс` в V8 Worker Microsoft Edge на 1080p).
+- Восстановлены три реальных скриншота модулей 2.6.0 в `docs/qa/release_2_6/` для `docs/index.html`.
+
 ### Исправлено
 
 - **Распаковка `.dstudio`: защита от zip-bomb** (`docs/app/zip.js`). Раньше сжатая

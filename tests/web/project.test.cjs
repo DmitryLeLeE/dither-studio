@@ -478,7 +478,7 @@ test('zip read/write handles store, deflate, UTF-8 names and data descriptors', 
   assert.equal(await prefixedReader.readText('store.txt'), 'hello');
 });
 
-const python = path.join(ROOT, '.venv', 'Scripts', 'python.exe');
+const python = process.env.DITHER_STUDIO_PYTHON || path.join(ROOT, '.venv', 'Scripts', 'python.exe');
 const hasDesktop = fs.existsSync(python);
 test('desktop Project.load opens a project written by the web build', { skip: !hasDesktop && 'desktop venv is not available (CI web job)' }, async () => {
   const png = bytesFromBase64(FIXTURE_PNG_B64);

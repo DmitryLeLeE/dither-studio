@@ -33,6 +33,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     'Дизеринг': '#8A5A2E',
     'Растр': '#3F6E6B',
     'Печать': '#8A3A2E',
+    'Иллюстрация': '#7A4258',
     'Узор': '#4F6B8A',
     'Retro': '#6B5477',
     'Glitch': '#8A3F4E',
@@ -270,6 +271,234 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     selective_warm: {
       label: "Выборочный цвет: тёплые", category: "Цвет",
       steps: [["color.hsl",{"target":"orange","hue":-18,"saturation":0.28,"lightness":0.06,"range_width":0.5,"feathering":0.4}],["color.tone",{"contrast":0.05,"saturation":1.05}]]
+    },
+
+    /* --- C1: Advanced Glitch & Halftone ---------------------------------- */
+    sync_breakdown: {
+      label: "Sync Breakdown", category: "Глитч",
+      steps: [["glitch.sync_tear",{"amplitude":38,"frequency":6,"tear_prob":0.4,"tear_height":18,"roll":0.15,"blanking":0.7,"luma_jitter":0.25,"seed":11}]]
+    },
+    signal_lost: {
+      label: "Signal Lost", category: "Глитч",
+      steps: [["color.grayscale",{}],["glitch.sync_tear",{"amplitude":56,"frequency":11,"tear_prob":0.65,"tear_height":8,"roll":0.42,"blanking":0.9,"luma_jitter":0.4,"seed":29}]]
+    },
+    rgb_misalign: {
+      label: "RGB Misalignment", category: "Глитч",
+      steps: [["glitch.rgb_split",{"rx":22,"ry":-6,"gx":-4,"gy":4,"bx":-24,"by":10,"prism":0.06,"blend_mode":"screen","mix":0.95}]]
+    },
+    prism_echo: {
+      label: "Prism Echo", category: "Глитч",
+      steps: [["glitch.rgb_split",{"rx":32,"ry":12,"gx":0,"gy":-8,"bx":-28,"by":-14,"prism":0.1,"blend_mode":"difference","mix":0.85}]]
+    },
+    bit_corrupt_xor: {
+      label: "Digital Corruption", category: "Глитч",
+      steps: [["glitch.bit_corrupt",{"block":16,"density":0.45,"mode":"xor","mask_bits":170,"intensity":0.85,"seed":77}]]
+    },
+    chroma_fragments: {
+      label: "Data Fragments", category: "Глитч",
+      steps: [["glitch.bit_corrupt",{"block":24,"density":0.6,"mode":"chroma_bleed","mask_bits":96,"intensity":0.9,"seed":103}],["glitch.rgb_split",{"rx":8,"ry":0,"bx":-8,"by":0,"prism":0.02,"mix":0.6}]]
+    },
+    concentric_rings: {
+      label: "Concentric Print", category: "Печать",
+      steps: [["halftone.concentric",{"pattern":"concentric","period":10,"min_width":0.08,"max_width":0.9,"contrast":1.25,"ink":"#1D1418","paper":"#FBF2F5"}]]
+    },
+    spiral_op_art: {
+      label: "Spiral Op-Art", category: "Печать",
+      steps: [["halftone.concentric",{"pattern":"spiral","period":8,"min_width":0.05,"max_width":0.95,"contrast":1.4,"ink":"#141B29","paper":"#F4F7FA"}]]
+    },
+    wave_engraving: {
+      label: "Wave Engraving", category: "Печать",
+      steps: [["halftone.concentric",{"pattern":"wave_lines","period":7,"angle":30,"min_width":0.06,"max_width":0.88,"contrast":1.15,"ink":"#261A14","paper":"#F7EFE6"}]]
+    },
+    diamond_screen: {
+      label: "Geometric Screen", category: "Печать",
+      steps: [["halftone.concentric",{"pattern":"diamond_grid","period":11,"angle":45,"min_width":0.1,"max_width":0.9,"contrast":1.2,"ink":"#1F1519","paper":"#FBE9EF"}]]
+    },
+    duotone_rosette: {
+      label: "Multilayer Duotone", category: "Печать",
+      steps: [["halftone.multilayer",{"cell1":8,"angle1":15,"shape1":"round","ink1":"#1C1630","cell2":9,"angle2":60,"shape2":"line","ink2":"#D94A7C","offset_x":3,"offset_y":-2,"layer3":0,"dot_gain":0.1,"paper":"#FBF7F2"}]]
+    },
+    moire_trilayer: {
+      label: "Trilayer Moiré Print", category: "Печать",
+      steps: [["halftone.multilayer",{"cell1":10,"angle1":22,"shape1":"diamond","ink1":"#0E3A4D","cell2":11,"angle2":34,"shape2":"ellipse","ink2":"#E0523C","offset_x":4,"offset_y":3,"layer3":0.65,"dot_gain":0.12,"paper":"#FAF5EC"}]]
+    },
+
+    /* --- C2: Printmaking Studio ------------------------------------------ */
+    citrus_riso: {
+      label: "Citrus Riso", category: "Печать",
+      steps: [["print.riso_multi",{"channels":"3","ink1":"#F29F05","ink2":"#D94A7C","ink3":"#1E3A5F","frequency":9,"registration_x":3,"registration_y":-2,"grain":0.18}]]
+    },
+    midnight_riso: {
+      label: "Midnight Riso", category: "Печать",
+      steps: [["print.riso_multi",{"channels":"2","ink1":"#121E3A","ink2":"#FF4D8D","frequency":10,"ink_density":0.95,"grain":0.25}]]
+    },
+    candy_registration: {
+      label: "Candy Registration", category: "Печать",
+      steps: [["print.riso_multi",{"channels":"3","ink1":"#FF3E8A","ink2":"#00B8D4","ink3":"#FFE033","frequency":8,"registration_x":5,"registration_y":4}]]
+    },
+    three_ink_poster: {
+      label: "Three Ink Poster", category: "Печать",
+      steps: [["print.riso_multi",{"channels":"3","ink1":"#D6342C","ink2":"#1B5E91","ink3":"#1D1B1A","frequency":8,"ink_density":0.9,"grain":0.15}]]
+    },
+    vintage_screen: {
+      label: "Vintage Screen", category: "Печать",
+      steps: [["print.screen_print",{"mesh_freq":7,"ink_density":0.88,"coverage_var":0.35,"spot_color":"#D94A7C","spot_color2":"#1E2438"}]]
+    },
+    heavy_ink_screen: {
+      label: "Heavy Ink", category: "Печать",
+      steps: [["print.screen_print",{"mesh_freq":4.5,"ink_density":1.25,"ink_spread":0.32,"squeegee_pressure":0.9,"spot_color":"#E03C31","spot_color2":"#141414"}]]
+    },
+    imperfect_screen: {
+      label: "Imperfect Screen", category: "Печать",
+      steps: [["print.screen_print",{"mesh_freq":9,"coverage_var":0.72,"squeegee_dir":"vertical","squeegee_pressure":0.45,"paper_influence":0.65}]]
+    },
+    bold_color_blocks: {
+      label: "Bold Color Blocks", category: "Печать",
+      steps: [["print.screen_print",{"edge_softness":0.08,"ink_density":1.1,"spot_color":"#1D4ED8","spot_color2":"#111827","paper":"#FFFDF7"}]]
+    },
+    copperplate_etching: {
+      label: "Copperplate", category: "Печать",
+      steps: [["print.etching",{"acid_bite":0.75,"line_spacing":4.5,"contour_follow":0.8,"aquatint":0.2,"ink":"#2B1D16","paper":"#F5ECDC"}]]
+    },
+    dense_etching: {
+      label: "Dense Etching", category: "Печать",
+      steps: [["print.etching",{"acid_bite":1.05,"line_spacing":3.5,"cross_threshold":0.32,"aquatint":0.55}]]
+    },
+    fine_crosshatch: {
+      label: "Fine Crosshatch", category: "Печать",
+      steps: [["print.engraving",{"line_density":1.4,"crosshatch":0.75,"stroke_width":0.85,"contrast":1.2}]]
+    },
+    black_relief: {
+      label: "Black Relief", category: "Печать",
+      steps: [["print.linocut",{"carve_mode":"linocut","threshold":0.48,"detail":0.75,"contrast":1.45,"ink":"#141216"}]]
+    },
+    rough_linocut: {
+      label: "Rough Linocut", category: "Печать",
+      steps: [["print.linocut",{"carve_mode":"rough_relief","edge_roughness":0.7,"stroke_width":7,"paper_influence":0.5,"ink":"#2B1810"}]]
+    },
+    letterpress_deboss: {
+      label: "Letterpress Deboss", category: "Печать",
+      steps: [["print.letterpress",{"pressure":0.85,"deboss":1.1,"edge_halo":0.65,"paper_influence":0.55,"ink":"#231A1D","paper":"#F7F1E8"}]]
+    },
+    fine_technical_pen: {
+      name: 'Fine Technical Pen',
+      category: 'Иллюстрация',
+      description: 'Чёткая техническая тушь с тонкими контурами и ровной штриховкой.',
+      steps: [["illustration.pen_ink",{"style":"technical_ink","line_weight":0.85,"contour_strength":0.95,"detail_level":0.8,"edge_sensitivity":0.62,"stroke_density":0.55,"line_irregularity":0.1,"ink":"#141418","paper":"#FCFBF7"}]]
+    },
+    vintage_ink: {
+      name: 'Vintage Ink',
+      category: 'Иллюстрация',
+      description: 'Книжная гравюра пером на тёплой бумаге с лёгкой неровностью линий.',
+      steps: [["illustration.pen_ink",{"style":"fine_pen","line_weight":1.1,"contour_strength":0.85,"detail_level":0.7,"stroke_density":0.7,"line_irregularity":0.35,"paper_influence":0.45,"ink":"#2B1E1A","paper":"#F5EAD6"}]]
+    },
+    loose_ink: {
+      name: 'Loose Ink',
+      category: 'Иллюстрация',
+      description: 'Свободный набросок пером с разрывами штриха и выразительным контуром.',
+      steps: [["illustration.pen_ink",{"style":"loose_illustration","line_weight":1.45,"contour_strength":0.95,"detail_level":0.48,"stroke_density":0.58,"line_irregularity":0.55,"paper_influence":0.35,"ink":"#161214","paper":"#FAF6EE"}]]
+    },
+    comic_contour: {
+      name: 'Comic Contour',
+      category: 'Иллюстрация',
+      description: 'Смелый комиксный контур тушью с плотными теневыми штрихами.',
+      steps: [["illustration.pen_ink",{"style":"comic_ink","line_weight":1.85,"contour_strength":1.2,"edge_sensitivity":0.72,"local_contrast":0.8,"stroke_density":0.75,"line_irregularity":0.15,"ink":"#0E0D10","paper":"#FFFDF8"}]]
+    },
+    classic_crosshatch: {
+      name: 'Classic Crosshatch',
+      category: 'Иллюстрация',
+      description: 'Классическая перекрёстная штриховка без муара с плавным переходом теней.',
+      steps: [["illustration.crosshatching",{"hatch_mode":"crosshatch","hatch_angle":35,"secondary_angle":-55,"line_spacing":6,"line_width":0.42,"crosshatch_strength":0.75,"irregularity":0.18}]]
+    },
+    contour_study: {
+      name: 'Contour Study',
+      category: 'Иллюстрация',
+      description: 'Штриховка строго по касательной к форме и изгибам объекта.',
+      steps: [["illustration.crosshatching",{"hatch_mode":"contour","curvature":0.75,"line_spacing":5.5,"line_width":0.45,"crosshatch_strength":0.6,"edge_preservation":0.75,"irregularity":0.22}]]
+    },
+    dense_engraving_sketch: {
+      name: 'Dense Engraving Sketch',
+      category: 'Иллюстрация',
+      description: 'Трёхслойная плотная штриховка с глубокой проработкой теней.',
+      steps: [["illustration.crosshatching",{"hatch_mode":"dense_shading","line_spacing":5,"line_width":0.48,"tone_response":1.25,"density":1.05,"crosshatch_strength":0.85,"edge_preservation":0.7}]]
+    },
+    architectural_hatching: {
+      name: 'Architectural Hatching',
+      category: 'Иллюстрация',
+      description: 'Строгая архитектурная параллельная штриховка с чёткими гранями.',
+      steps: [["illustration.crosshatching",{"hatch_mode":"parallel","hatch_angle":45,"line_spacing":5,"line_width":0.38,"edge_preservation":0.9,"irregularity":0.06,"ink":"#1D222B","paper":"#F7F6F2"}]]
+    },
+    hb_pencil: {
+      name: 'HB Pencil',
+      category: 'Иллюстрация',
+      description: 'Твёрдый карандаш HB: тонкий академический штрих и чистые света.',
+      steps: [["illustration.graphite",{"pencil_style":"hard_pencil","pencil_hardness":0.72,"pressure":0.68,"stroke_scale":2.8,"smudge":0.22,"grain":0.35,"detail":0.78,"paper_influence":0.4,"ink":"#3A3A40","paper":"#FAF8F3"}]]
+    },
+    soft_graphite: {
+      name: 'Soft Graphite',
+      category: 'Иллюстрация',
+      description: 'Мягкий графит 4B с бархатистым растушёвыванием и глубокими полутонами.',
+      steps: [["illustration.graphite",{"pencil_style":"soft_graphite","pencil_hardness":0.2,"pressure":0.95,"stroke_scale":4.2,"graphite_density":1.05,"smudge":0.65,"grain":0.52,"paper_influence":0.5,"ink":"#222226","paper":"#F6F2EA"}]]
+    },
+    detailed_pencil: {
+      name: 'Detailed Pencil',
+      category: 'Иллюстрация',
+      description: 'Детальный карандашный портрет/предметка с акцентом на контуры и текстуру.',
+      steps: [["illustration.graphite",{"pencil_style":"detailed","pencil_hardness":0.52,"pressure":0.82,"stroke_scale":2.4,"smudge":0.35,"detail":0.9,"grain":0.4,"paper_influence":0.38}]]
+    },
+    rough_sketch: {
+      name: 'Rough Sketch',
+      category: 'Иллюстрация',
+      description: 'Быстрый выразительный карандашный набросок с крупным штрихом.',
+      steps: [["illustration.graphite",{"pencil_style":"sketch","pencil_hardness":0.35,"pressure":0.85,"stroke_scale":5.5,"graphite_density":0.88,"smudge":0.3,"grain":0.62,"paper_influence":0.6}]]
+    },
+    soft_charcoal: {
+      name: 'Soft Charcoal',
+      category: 'Иллюстрация',
+      description: 'Мягкий уголь с плотными тональными массами и деликатными бликами.',
+      steps: [["illustration.charcoal",{"charcoal_style":"soft_charcoal","stroke_size":10,"darkness":1.08,"pressure":0.82,"smudge_radius":0.78,"grain_intensity":0.48,"paper_texture":0.45,"highlight_preservation":0.5}]]
+    },
+    expressive_charcoal: {
+      name: 'Expressive Charcoal',
+      category: 'Иллюстрация',
+      description: 'Экспрессивный уголь с грубыми мазками, разрывом края и яркими бликами.',
+      steps: [["illustration.charcoal",{"charcoal_style":"expressive","stroke_size":13,"stroke_density":0.95,"darkness":1.28,"pressure":0.98,"smudge_radius":0.52,"grain_scale":2.4,"grain_intensity":0.82,"paper_texture":0.7,"highlight_preservation":0.58}]]
+    },
+    dark_portrait: {
+      name: 'Dark Portrait',
+      category: 'Иллюстрация',
+      description: 'Драматический тёмный уголь для портретов с глубоким бархатным тоном.',
+      steps: [["illustration.charcoal",{"charcoal_style":"rough_charcoal","stroke_size":8.5,"stroke_density":1.05,"darkness":1.42,"pressure":1.05,"smudge_radius":0.7,"grain_intensity":0.68,"highlight_preservation":0.4,"ink":"#0E0C0E","paper":"#ECE4D8"}]]
+    },
+    charcoal_study: {
+      name: 'Charcoal Study',
+      category: 'Иллюстрация',
+      description: 'Академический этюд углём на фактурной бумаге.',
+      steps: [["illustration.charcoal",{"charcoal_style":"charcoal_sketch","stroke_size":11,"stroke_density":0.8,"darkness":1.05,"smudge_radius":0.55,"grain_scale":1.6,"grain_intensity":0.6,"paper_texture":0.62,"highlight_preservation":0.52}]]
+    },
+    litho_crayon: {
+      name: 'Litho Crayon',
+      category: 'Иллюстрация',
+      description: 'Литографский жирный мелок на зернистом известняковом камне.',
+      steps: [["illustration.lithography",{"crayon_texture":0.82,"tusche_intensity":0.35,"stroke_weight":1.1,"grain":0.72,"stone_grain":0.68,"ink_density":0.95}]]
+    },
+    tusche_wash: {
+      name: 'Tusche Wash',
+      category: 'Иллюстрация',
+      description: 'Мягкая литографская размывка тушью с плавными тональными переходами.',
+      steps: [["illustration.lithography",{"crayon_texture":0.38,"tusche_intensity":0.88,"stroke_weight":0.85,"tonal_range":1.2,"edge_softness":0.72,"stone_grain":0.42,"ink_density":0.9}]]
+    },
+    limestone_print: {
+      name: 'Limestone Print',
+      category: 'Иллюстрация',
+      description: 'Классическая литография с балансом мелка, размывки и фактуры камня.',
+      steps: [["illustration.lithography",{"crayon_texture":0.65,"tusche_intensity":0.62,"stroke_weight":1,"tonal_range":1.05,"edge_softness":0.48,"grain":0.58,"stone_grain":0.62,"ink":"#1D1A22","paper":"#F4EDE0"}]]
+    },
+    deep_stone_litho: {
+      name: 'Deep Stone Litho',
+      category: 'Иллюстрация',
+      description: 'Насыщенная контрастная литография с глубоким чёрным тоном на тёплой бумаге.',
+      steps: [["illustration.lithography",{"crayon_texture":0.75,"tusche_intensity":0.7,"stroke_weight":1.25,"tonal_range":1.35,"edge_softness":0.35,"grain":0.65,"stone_grain":0.55,"ink_density":1.15,"ink":"#121016","paper":"#EFE6D5"}]]
     }
   };
 
@@ -289,6 +518,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     sourceMime: '',
     sourceType: '',
     sourceDpi: null,
+    color: (window.DSA_COLOR && typeof window.DSA_COLOR.createColorState === 'function')
+      ? window.DSA_COLOR.createColorState()
+      : { sourceSpace: 'srgb', workingSpace: 'srgb', displaySpace: 'srgb', outputSpace: 'srgb', policy: 'legacy-srgb', iccStatus: 'none', iccDescription: '', iccBytes: null },
     projectId: null,
     projectName: '',
     projectCreated: '',
@@ -441,12 +673,71 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     };
   }
 
-  function currentStep() {
-    return state.pipeline.find((step) => step.uid === state.selected) || null;
+  function makeGroupStep(name, children) {
+    uid += 1;
+    return {
+      uid,
+      kind: 'group',
+      name: name || `Группа ${uid}`,
+      collapsed: false,
+      enabled: true,
+      opacity: 1,
+      blend: 'normal',
+      maskId: null,
+      mask: null,
+      children: Array.isArray(children) ? children : []
+    };
   }
 
-  function serializePipeline() {
-    return state.pipeline.map((step) => ({
+  function findStepLocation(uidValue, list, parent) {
+    const arr = list || state.pipeline;
+    for (let i = 0; i < arr.length; i += 1) {
+      const s = arr[i];
+      if (!s) continue;
+      if (s.uid === uidValue) return { list: arr, index: i, step: s, parent: parent || null };
+      if ((s.kind === 'group' || Array.isArray(s.children)) && Array.isArray(s.children)) {
+        const nested = findStepLocation(uidValue, s.children, s);
+        if (nested) return nested;
+      }
+    }
+    return null;
+  }
+
+  function flattenSteps(list, depth) {
+    const out = [];
+    const d = depth || 0;
+    for (const s of (list || state.pipeline)) {
+      if (!s) continue;
+      out.push({ step: s, depth: d });
+      if ((s.kind === 'group' || Array.isArray(s.children)) && Array.isArray(s.children)) {
+        out.push(...flattenSteps(s.children, d + 1));
+      }
+    }
+    return out;
+  }
+
+  function currentStep() {
+    const loc = findStepLocation(state.selected);
+    return loc ? loc.step : null;
+  }
+
+  function serializeStepNode(step) {
+    if (!step) return null;
+    if (step.kind === 'group' || (Array.isArray(step.children) && !step.effect)) {
+      return {
+        uid: step.uid,
+        kind: 'group',
+        name: step.name || 'Группа',
+        collapsed: Boolean(step.collapsed),
+        enabled: step.enabled !== false,
+        opacity: step.opacity == null ? 1 : step.opacity,
+        blend: step.blend || 'normal',
+        maskId: step.maskId == null ? null : step.maskId,
+        mask: step.mask ? Object.assign({}, step.mask) : null,
+        children: (step.children || []).map(serializeStepNode).filter(Boolean)
+      };
+    }
+    const out = {
       uid: step.uid,
       effect: step.effect,
       params: Object.assign({}, step.params),
@@ -455,7 +746,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       blend: step.blend || 'normal',
       maskId: step.maskId == null ? null : step.maskId,
       mask: step.mask ? Object.assign({}, step.mask) : null
-    }));
+    };
+    if (step.kind) out.kind = step.kind;
+    if (step.label) out.label = step.label;
+    return out;
+  }
+
+  function serializePipeline() {
+    return state.pipeline.map(serializeStepNode).filter(Boolean);
   }
 
   /* Библиотека масок — рядом с шагами, чтобы при открытии маски не размножались. */
@@ -1562,13 +1860,110 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }
   }
 
+  let _cachedP3Support = null;
+  function supportsDisplayP3Canvas() {
+    if (_cachedP3Support !== null) return _cachedP3Support;
+    try {
+      const probe = document.createElement('canvas');
+      probe.width = 1; probe.height = 1;
+      const ctx = probe.getContext('2d', { colorSpace: 'display-p3' });
+      const attrs = ctx && ctx.getContextAttributes ? ctx.getContextAttributes() : null;
+      _cachedP3Support = Boolean(attrs && attrs.colorSpace === 'display-p3');
+    } catch (_e) {
+      _cachedP3Support = false;
+    }
+    return _cachedP3Support;
+  }
+
+  function syncColorUi() {
+    const c = state.color || {};
+    const ws = $('#colorWorkingSpace');
+    const os = $('#colorOutputSpace');
+    const pol = $('#colorPolicySelect');
+    const srcEl = $('#colorSourceStatus');
+    const warnEl = $('#colorWarning');
+    const p3Ok = supportsDisplayP3Canvas();
+
+    if (ws) {
+      const p3Opt = ws.querySelector('option[value="display-p3"]');
+      if (p3Opt) p3Opt.textContent = p3Ok ? 'Display P3' : 'Display P3 (fallback в sRGB)';
+      ws.value = c.workingSpace === 'display-p3' ? 'display-p3' : 'srgb';
+    }
+    if (os) os.value = c.outputSpace === 'display-p3' ? 'display-p3' : 'srgb';
+    if (pol) pol.value = c.policy || 'legacy-srgb';
+
+    if (srcEl) {
+      const srcLabel = c.sourceSpace === 'display-p3' ? 'Display P3' : 'sRGB';
+      let iccText = 'без ICC';
+      if (c.iccStatus === 'srgb') iccText = c.iccDescription ? `ICC: ${c.iccDescription}` : 'ICC: sRGB';
+      else if (c.iccStatus === 'display-p3') iccText = c.iccDescription ? `ICC: ${c.iccDescription}` : 'ICC: Display P3';
+      else if (c.iccStatus === 'unsupported') iccText = `неподдерживаемый ICC (${c.iccDescription || 'unknown'})`;
+      else if (c.iccStatus === 'missing') iccText = `ICC недоступен (${c.iccDescription || 'потерян'})`;
+      srcEl.textContent = `Источник: ${srcLabel} · ${iccText}`;
+    }
+
+    if (warnEl) {
+      const warnings = [];
+      if (c.iccStatus === 'unsupported') {
+        warnings.push('Профиль источника не является sRGB/Display P3: исходный ICC сохранён в метаданных без подмены.');
+      }
+      if (c.iccStatus === 'missing') {
+        warnings.push('Исходный ICC-профиль недоступен (по SHA-256 хешу профиль не восстанавливается). Перепривяжите исходный файл.');
+      }
+      if (c.workingSpace === 'display-p3' && !p3Ok) {
+        warnings.push('Браузер не поддерживает P3 Canvas 2D: предпросмотр выполняется с преобразованием в sRGB.');
+      }
+      if (warnings.length) {
+        warnEl.hidden = false;
+        warnEl.textContent = warnings.join(' ');
+      } else {
+        warnEl.hidden = true;
+        warnEl.textContent = '';
+      }
+    }
+  }
+
+  function setColorSettings(next, options) {
+    const opts = options || {};
+    const prev = state.color || {};
+    const merged = Object.assign({}, prev, next || {});
+    if (window.DSA_COLOR && typeof window.DSA_COLOR.createColorState === 'function') {
+      state.color = window.DSA_COLOR.createColorState(merged);
+    } else {
+      state.color = merged;
+    }
+    state.color.displaySpace = (state.color.workingSpace === 'display-p3' && supportsDisplayP3Canvas())
+      ? 'display-p3'
+      : 'srgb';
+    syncColorUi();
+    if (!opts.silent) {
+      stopWorker();
+      scheduleRender();
+    }
+  }
+
   function draw() {
     const canvas = $('#canvas');
     const result = state.result;
     if (!result) return;
     canvas.width = result.width;
     canvas.height = result.height;
-    const context = canvas.getContext('2d');
+    const cState = state.color || {};
+    const wantP3 = cState.workingSpace === 'display-p3' && supportsDisplayP3Canvas() && cState.policy !== 'legacy-srgb';
+    const context = wantP3
+      ? canvas.getContext('2d', { colorSpace: 'display-p3' })
+      : canvas.getContext('2d');
+    const actualCtxSpace = (context.getContextAttributes && context.getContextAttributes().colorSpace) || 'srgb';
+    const drawAsP3 = wantP3 && actualCtxSpace === 'display-p3';
+    const makeDisplayImageData = (rgba, w, h) => {
+      let pixels = rgba;
+      if (cState.workingSpace === 'display-p3' && !drawAsP3 && window.DSA_COLOR && typeof window.DSA_COLOR.convertRgbaBuffer === 'function') {
+        pixels = window.DSA_COLOR.convertRgbaBuffer(rgba, 'display-p3', 'srgb', { gamutMap: 'luma-preserve' });
+      }
+      return drawAsP3
+        ? new ImageData(new Uint8ClampedArray(pixels), w, h, { colorSpace: 'display-p3' })
+        : new ImageData(new Uint8ClampedArray(pixels), w, h);
+    };
     const original = compareSource(result);
     // Результат обычно в размере превью, оригинал — в полном: для попиксельных
     // сравнений приводим оригинал к размеру результата, для «Сравнить» хватало
@@ -1605,12 +2000,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         diffImage = null;
       }
       if (diffImage) {
-        context.putImageData(new ImageData(new Uint8ClampedArray(diffImage.data), diffImage.width, diffImage.height), 0, 0);
+        context.putImageData(makeDisplayImageData(diffImage.data, diffImage.width, diffImage.height), 0, 0);
       } else {
-        context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+        context.putImageData(makeDisplayImageData(result.data, result.width, result.height), 0, 0);
       }
     } else {
-      context.putImageData(new ImageData(new Uint8ClampedArray(result.data), result.width, result.height), 0, 0);
+      context.putImageData(makeDisplayImageData(result.data, result.width, result.height), 0, 0);
     }
     if (state.compare && !showDiff && !showBlinkOriginal && !showOriginalHold) {
       const original = compareSource(result);
@@ -1659,11 +2054,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* -------------------------------------------------------------- источник */
-  function canvasFromImage(image) {
+  function canvasFromImage(image, colorSpace) {
     const canvas = document.createElement('canvas');
     canvas.width = image.width;
     canvas.height = image.height;
-    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const useP3 = colorSpace === 'display-p3' && supportsDisplayP3Canvas();
+    const context = useP3
+      ? canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently: true })
+      : canvas.getContext('2d', { willReadFrequently: true });
     context.drawImage(image, 0, 0);
     // ImageBitmap держит декодированные пиксели (до 200 МБ на 50 Мп) до close().
     if (image && typeof image.close === 'function') image.close();
@@ -1860,15 +2258,73 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     setStatus('Чтение файла…');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
+      const colorCore = window.DSA_COLOR;
+      const p3Supported = supportsDisplayP3Canvas();
+      let iccBytes = null;
+      let iccInfo = null;
       let source;
       let decoded = null;
-      if ((isTiff || isBmp) && window.DSCODEC) {
-        decoded = isTiff ? await DSCODEC.decodeTIFF(bytes) : DSCODEC.decodeBMP(bytes);
+      const isPng = extension === 'png' || file.type === 'image/png';
+      const isJpeg = extension === 'jpg' || extension === 'jpeg' || file.type === 'image/jpeg';
+
+      if (isTiff && window.DSCODEC) {
+        decoded = await DSCODEC.decodeTIFF(bytes);
+        iccBytes = decoded.icc || null;
+      } else if (isBmp && window.DSCODEC) {
+        decoded = DSCODEC.decodeBMP(bytes);
+      } else if (isPng && window.DSCODEC) {
+        try {
+          const pngDec = await DSCODEC.decodePNG(bytes);
+          iccBytes = pngDec.icc || null;
+          if (iccBytes && colorCore) {
+            iccInfo = colorCore.inspectICC(iccBytes);
+            // Для Display P3 PNG берём сырые закодированные пиксели без браузерного sRGB клиппинга
+            if (iccInfo.recognizedSpace === 'display-p3') {
+              decoded = pngDec;
+            }
+          }
+        } catch (_pngErr) { /* fallback to browser decoder */ }
+      } else if (isJpeg && colorCore) {
+        iccBytes = colorCore.extractJpegICC(bytes);
+      }
+
+      if (iccBytes && !iccInfo && colorCore) {
+        iccInfo = colorCore.inspectICC(iccBytes);
+      }
+
+      let detectedSourceSpace = 'srgb';
+      let iccStatus = 'none';
+      let iccDescription = '';
+      if (iccInfo && iccInfo.valid) {
+        iccDescription = iccInfo.description || '';
+        if (iccInfo.recognizedSpace === 'display-p3') {
+          detectedSourceSpace = 'display-p3';
+          iccStatus = 'display-p3';
+        } else if (iccInfo.recognizedSpace === 'srgb') {
+          detectedSourceSpace = 'srgb';
+          iccStatus = 'srgb';
+        } else {
+          iccStatus = 'unsupported';
+        }
+      }
+
+      if (decoded) {
         const canvas = document.createElement('canvas');
         canvas.width = decoded.width;
         canvas.height = decoded.height;
-        const context = canvas.getContext('2d', { willReadFrequently: true });
-        context.putImageData(new ImageData(new Uint8ClampedArray(decoded.data), decoded.width, decoded.height), 0, 0);
+        const useP3Ctx = detectedSourceSpace === 'display-p3' && p3Supported;
+        const context = useP3Ctx
+          ? canvas.getContext('2d', { colorSpace: 'display-p3', willReadFrequently: true })
+          : canvas.getContext('2d', { willReadFrequently: true });
+        let putPixels = decoded.data;
+        if (detectedSourceSpace === 'display-p3' && !useP3Ctx && colorCore) {
+          putPixels = colorCore.convertRgbaBuffer(decoded.data, 'display-p3', 'srgb', { gamutMap: 'luma-preserve' });
+          detectedSourceSpace = 'srgb';
+        }
+        const imgData = useP3Ctx
+          ? new ImageData(new Uint8ClampedArray(putPixels), decoded.width, decoded.height, { colorSpace: 'display-p3' })
+          : new ImageData(new Uint8ClampedArray(putPixels), decoded.width, decoded.height);
+        context.putImageData(imgData, 0, 0);
         canvas.dpi = decoded.dpi || null;
         source = canvas;
       } else if ('createImageBitmap' in window) {
@@ -1887,9 +2343,19 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         announce(`Файл больше 50 Мп (${formatPixels(source.width * source.height)}). Уменьшите его или используйте Windows-версию.`, true);
         return;
       }
-      const canvas = source instanceof HTMLCanvasElement ? source : canvasFromImage(source);
+      const useP3Import = detectedSourceSpace === 'display-p3' && p3Supported;
+      const canvas = source instanceof HTMLCanvasElement
+        ? source
+        : canvasFromImage(source, useP3Import ? 'display-p3' : 'srgb');
+      const actualImportSpace = useP3Import ? 'display-p3' : 'srgb';
       const type = decoded ? decoded.format : (extension || 'image');
       if (setSource(canvas, name, bytes, { mime: file.type || '', type, dpi: canvas.dpi || null }) === false) return;
+      setColorSettings({
+        sourceSpace: actualImportSpace,
+        iccStatus,
+        iccDescription,
+        iccBytes
+      }, { silent: true });
       announce(`Открыто: ${name}`);
     } catch (error) {
       announce(`Не удалось открыть изображение: ${error.message}`, true);
@@ -1952,6 +2418,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return A.applyPipeline(image, steps, {
       scale: scale || 1,
       globalMask: serializeGlobalMask(),
+      colorPolicy: (state.color && state.color.policy) || 'legacy-srgb',
       onProgress: (done, total) => setBusy(true, `Рендер… ${done}/${total}`, done, total)
     });
   }
@@ -2031,6 +2498,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
           steps,
           globalMask: serializeGlobalMask(),
           scale,
+          colorPolicy: (state.color && state.color.policy) || 'legacy-srgb',
           sourceSignature: opts.sourceSignature || ''
         }, [buffer]);
       } catch (error) {
@@ -2261,6 +2729,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         steps: request.steps,
         globalMask: serializeGlobalMask(),
         scale,
+        colorPolicy: (state.color && state.color.policy) || 'legacy-srgb',
         fast: Boolean(request.fast && state.previewFast),
         sourceSignature: `src${state.sourceSeq || 0}:${state.preview.width}x${state.preview.height}`
       }, [copy.buffer]);
@@ -3250,6 +3719,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const lib = maskLib();
     state.pipeline = snapshot.pipeline.map((step) => {
       const created = makeStep(step.effect, Object.assign({}, step.params));
+      if (step.uid != null) {
+        created.uid = step.uid;
+        if (typeof step.uid === 'number' && isFinite(step.uid)) uid = Math.max(uid, step.uid);
+      }
       created.enabled = step.enabled !== false;
       created.opacity = step.opacity == null ? 1 : step.opacity;
       created.blend = step.blend || 'normal';
@@ -3559,7 +4032,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       'цвет': ['Цвет', 'палитра'],
       'дизер': ['Дизеринг'],
       'искаж': ['Distort'],
-      'ч/б': ['Дизеринг']
+      'ч/б': ['Дизеринг'],
+      'иллюстр': ['Иллюстрация'],
+      'перо': ['Иллюстрация'],
+      'туш': ['Иллюстрация'],
+      'карандаш': ['Иллюстрация'],
+      'графит': ['Иллюстрация'],
+      'уголь': ['Иллюстрация'],
+      'литограф': ['Иллюстрация'],
+      'скетч': ['Иллюстрация']
     };
     const matches = ([id, effect]) => {
       if (!query) return true;
@@ -3692,7 +4173,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const offset = Math.min(0.18, 0.06 * state.masks.length);
     const x = 0.15 + offset;
     const y = 0.15 + offset;
-    const mask = lib.createMask(state.masks, {
+    const baseGeom = {
       shape: shape || 'rect',
       x,
       y,
@@ -3700,7 +4181,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       h: Math.min(0.5, 1 - y),
       feather: 0.12,
       invert: false
-    }, lib.uniqueName(state.masks, i18n() && i18n().language === 'en' ? 'Mask' : 'Маска'));
+    };
+    if (baseGeom.shape === 'brush') baseGeom.strokes = [];
+    if (baseGeom.shape === 'luminance') { baseGeom.black = 0.2; baseGeom.white = 0.8; baseGeom.gamma = 1; }
+    if (baseGeom.shape === 'color_range') { baseGeom.colors = ['#FFFFFF']; baseGeom.tolerance = 0.25; }
+    if (baseGeom.shape === 'edge') { baseGeom.strength = 1.8; baseGeom.threshold = 0.08; }
+    if (baseGeom.shape === 'angular') { baseGeom.x = 0.5; baseGeom.y = 0.5; baseGeom.angle = 0; }
+    const mask = lib.createMask(state.masks, baseGeom, lib.uniqueName(state.masks, i18n() && i18n().language === 'en' ? 'Mask' : 'Маска'));
     state.masks.push(mask);
     return mask;
   }
@@ -3795,25 +4282,27 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function setMaskEditMode(mode) {
-    const allowed = ['select', 'rect', 'ellipse', 'poly'];
+    const allowed = ['select', 'rect', 'ellipse', 'poly', 'brush'];
     state.maskEditMode = allowed.includes(mode) ? mode : 'select';
     renderMaskLibrary();
     if (window.DSPRO && window.DSPRO.applyMaskTool) window.DSPRO.applyMaskTool(state.maskEditMode);
     return state.maskEditMode;
   }
 
-  function addMask() {
+  function addMask(initialShape) {
     const lib = maskLib();
     if (!lib) return null;
-    const mask = createMaskRecord();
+    const mask = createMaskRecord(initialShape);
     if (!mask) return null;
-    activateMask(mask.id, { mode: 'select' });
+    const initialMode = mask.shape === 'brush' ? 'brush' : (mask.shape === 'poly' ? 'poly' : 'select');
+    activateMask(mask.id, { mode: initialMode });
+    if (window.DSPRO && window.DSPRO.applyMaskTool) window.DSPRO.applyMaskTool(initialMode);
     // История пишется после активации: undo/redo должны возвращать и точку
     // правки, иначе после повтора маска окажется «мёртвой» записью.
     pushHistory();
     // На телефоне панель-инспектор закрывается: иначе холст под ней не виден.
     if (window.DSPRO && window.DSPRO.closeSheet) window.DSPRO.closeSheet(true);
-    announce(`Создана «${mask.name}»: правьте её на холсте или назначьте шагу`);
+    announce(`Создана «${mask.name}» — сразу готова к правке на холсте`);
     return mask;
   }
 
@@ -3821,33 +4310,33 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
    * (переключатель «Ограничить эффект этой маской» в пустой библиотеке). */
   function addMaskForStep(step) {
     const lib = maskLib();
-    const target = step || state.pipeline.find((entry) => entry.uid === state.selected);
+    const target = step || currentStep();
     if (!lib || !target) return null;
     const mask = createMaskRecord();
     if (!mask) return null;
     lib.assignToStep(target, mask);
-    // Из списка Pipeline навигация не нужна: маска просто становится активной.
-    activateMask(mask.id, { mode: 'select', open: false });
+    // Сразу активируем маску для правки на холсте, не заставляя искать переключатели.
+    activateMask(mask.id, { mode: 'select', open: true });
     pushHistory();
-    // Список шагов и карточка шага обязаны показать новую привязку сразу.
     refreshAfterPipeline();
-    announce(`Создана «${mask.name}» и назначена шагу`);
+    announce(`Создана «${mask.name}» и назначена объекту`);
     return mask;
   }
 
-  function assignMaskToStep(maskId) {
+  function assignMaskToStep(maskId, targetUid) {
     const lib = maskLib();
     if (!lib) return;
-    const step = state.pipeline.find((entry) => entry.uid === state.selected);
+    const loc = targetUid != null ? findStepLocation(Number(targetUid)) : findStepLocation(state.selected);
+    const step = loc ? loc.step : null;
     if (!step) {
-      announce('Сначала выберите шаг стека');
+      announce('Сначала выберите слой или группу');
       return;
     }
     const mask = maskId == null || maskId === '' ? null : lib.findMask(state.masks, maskId);
     lib.assignToStep(step, mask);
     pushHistory();
     refreshAfterPipeline();
-    announce(mask ? `Шагу назначена «${mask.name}»` : 'Маска шага снята');
+    announce(mask ? `Назначена «${mask.name}»` : 'Маска снята');
   }
 
   /* Маска может быть в работе: в шагах или в маске холста. Удалять такую
@@ -4144,13 +4633,39 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return group;
   }
 
+  function combineMasksWithOp(op) {
+    const lib = maskLib();
+    const selected = maskSelection();
+    if (!lib || selected.length < 2) {
+      announce('Выделите две маски или больше', true);
+      return null;
+    }
+    const mode = ['union', 'subtract', 'intersect', 'difference'].includes(op) ? op : 'union';
+    if (mode === 'union') return combineSelectedMasks();
+    const opLabels = { subtract: 'Вычитание', intersect: 'Пересечение', difference: 'Разница' };
+    const group = lib.combineMasks(
+      state.masks,
+      selected.map((m) => m.id),
+      `${opLabels[mode]} (${selected.length})`,
+      mode
+    );
+    state.masks.push(group);
+    state.selectedMasks = [group.id];
+    state.maskPrimary = group.id;
+    activateMask(group.id, { mode: 'select' });
+    pushHistory();
+    renderMaskLibrary();
+    announce(`Создана маска «${group.name}» (${opLabels[mode]})`);
+    return group;
+  }
+
   /* Назначить шагу выделение: одна маска — только она, несколько — общая
    * объединённая маска. Так «один эффект на все маски» или «разные эффекты
    * на разные маски» — два разных пути, оба здесь. */
   function assignSelectionToStep() {
     const lib = maskLib();
     if (!lib) return;
-    const step = state.pipeline.find((entry) => entry.uid === state.selected);
+    const step = currentStep();
     if (!step) {
       announce('Сначала выберите шаг стека');
       setPage('pipeline');
@@ -4297,6 +4812,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     selectAll.addEventListener('click', selectAllMasks);
     tools.append(assign, assignGlobal, merge, selectAll, clear);
     host.appendChild(tools);
+
+    if (state.masks.length >= 2) {
+      const boolBar = document.createElement('div');
+      boolBar.className = 'mask-bool-bar';
+      [
+        ['subtract', 'Вычесть'],
+        ['intersect', 'Пересечение'],
+        ['difference', 'Разница (XOR)']
+      ].forEach(([op, lbl]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn tiny';
+        b.textContent = lbl;
+        b.disabled = selected.length < 2;
+        b.title = 'Применить булеву операцию к выделенным маскам';
+        b.addEventListener('click', () => combineMasksWithOp(op));
+        boolBar.appendChild(b);
+      });
+      host.appendChild(boolBar);
+    }
 
     if (!state.masks.length) {
       const hint = document.createElement('p');
@@ -4561,6 +5096,148 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     input.addEventListener('click', (event) => event.stopPropagation());
   }
 
+  function renderStepNode(step, index, siblings, depth) {
+    const isGroup = step.kind === 'group' || (Array.isArray(step.children) && !step.effect);
+    const effect = isGroup ? null : A.effects[step.effect];
+    const title = isGroup
+      ? (step.name || `Группа ${index + 1}`)
+      : (step.label || (effect ? effect.name : step.effect));
+    const item = document.createElement('div');
+    item.className = `pitem${isGroup ? ' pitem-group' : ''}${step.kind === 'adjustment' ? ' pitem-adj' : ''}`;
+    item.dataset.uid = String(step.uid);
+    item.setAttribute('aria-current', String(step.uid === state.selected));
+    if (step.enabled === false) item.style.opacity = '.55';
+    const enabled = step.enabled !== false;
+    const badges = [];
+    if (isGroup) badges.push(`<span class="pitem-badge">${(step.children || []).length} сл.</span>`);
+    if (step.kind === 'adjustment') badges.push('<span class="pitem-badge pitem-badge-adj">коррекция</span>');
+    if (step.mask) badges.push('<span class="pitem-badge" title="Маска шага">маска</span>');
+    if (state.global && state.global.enabled && state.global.mask) {
+      badges.push('<span class="pitem-badge pitem-badge-global" title="Шаг работает только внутри маски холста">общая</span>');
+    }
+    if (step.opacity != null && step.opacity < 0.999) badges.push(`<span class="pitem-badge">${Math.round(step.opacity * 100)}%</span>`);
+    if (step.blend && step.blend !== 'normal') {
+      const mode = (A.blendModes || []).find(([key]) => key === step.blend);
+      badges.push(`<span class="pitem-badge">${escapeHtml(mode ? mode[1] : step.blend)}</span>`);
+    }
+    const groupsInRoot = (state.pipeline || []).filter((s) => s && (s.kind === 'group' || Array.isArray(s.children)) && s.uid !== step.uid);
+    const groupItemsHtml = [
+      depth > 0 ? '<button type="button" role="menuitem" data-action="out-of-group">Вынести из группы</button>' : '',
+      !isGroup && depth < 3 && groupsInRoot.length
+        ? groupsInRoot.slice(0, 4).map((g) => `<button type="button" role="menuitem" data-action="into-group" data-group-uid="${g.uid}">В «${escapeHtml(g.name || 'Группа')}»</button>`).join('')
+        : '',
+      isGroup ? '<button type="button" role="menuitem" data-action="ungroup">Разгруппировать</button>' : ''
+    ].filter(Boolean).join('');
+
+    const subText = isGroup
+      ? `Группа · ${(step.children || []).length} сл.`
+      : (step.label ? `${effect ? effect.name : step.effect} · ${step.effect}` : step.effect);
+    const collapseBtn = isGroup
+      ? `<button class="pitem-group-toggle" type="button" data-action="collapse" aria-expanded="${!step.collapsed}" title="${step.collapsed ? 'Развернуть группу' : 'Свернуть группу'}">${step.collapsed ? '▸' : '▾'}</button>`
+      : '';
+    item.draggable = true;
+    item.innerHTML = `
+      <div class="pitem-top">
+        <span class="pitem-drag" title="Перетащите для изменения порядка" aria-hidden="true">⋮⋮</span>
+        ${collapseBtn}
+        <button class="pitem-main" type="button" data-action="select" title="${isGroup ? 'Настроить группу' : 'Настроить шаг'}">
+          <span class="pitem-idx">${index + 1}</span>
+          <span class="pitem-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(subText)}</span></span>
+          <span class="pitem-badges">${badges.join('')}</span>
+        </button>
+        <div class="pitem-acts">
+          <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить' : 'Включить'}" aria-label="${enabled ? 'Выключить' : 'Включить'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
+          <button class="icon-btn danger pitem-quick-del" type="button" data-action="remove" title="Удалить" aria-label="Удалить">${svgIcon('trash')}</button>
+          <div class="pitem-menu-wrap">
+            <button class="icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="menu" title="Ещё действия" aria-label="Ещё действия">⋯</button>
+            <div class="pitem-menu" role="menu" hidden>
+              <button type="button" role="menuitem" data-action="up" ${index === 0 ? 'disabled' : ''}>Выше</button>
+              <button type="button" role="menuitem" data-action="down" ${index === siblings.length - 1 ? 'disabled' : ''}>Ниже</button>
+              <button type="button" role="menuitem" data-action="duplicate">Дублировать</button>
+              <button type="button" role="menuitem" data-action="rename">Переименовать</button>
+              ${groupItemsHtml}
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const expanded = !isGroup && !state.inspectorMode && state.expandedStep === step.uid;
+    if (expanded) item.classList.add('expanded');
+    const mainButton = item.querySelector('[data-action="select"]');
+    if (mainButton) mainButton.setAttribute('aria-expanded', String(expanded));
+    if (expanded && effect) {
+      item.appendChild(buildInlineParams(step, effect));
+    }
+
+    if (isGroup) {
+      const box = document.createElement('div');
+      box.className = 'pitem-children';
+      if (step.collapsed) box.hidden = true;
+      (step.children || []).forEach((child, cIdx) => {
+        box.appendChild(renderStepNode(child, cIdx, step.children, depth + 1));
+      });
+      item.appendChild(box);
+    }
+
+    item.addEventListener('dragstart', (event) => {
+      event.stopPropagation();
+      item.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', String(step.uid));
+      }
+    });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('is-dragging');
+      $('#pipelineList')?.querySelectorAll('.pitem.drag-over').forEach((node) => node.classList.remove('drag-over'));
+    });
+    item.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+      if (!item.classList.contains('is-dragging')) item.classList.add('drag-over');
+    });
+    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+    item.addEventListener('drop', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      item.classList.remove('drag-over');
+      const fromUid = event.dataTransfer ? Number(event.dataTransfer.getData('text/plain')) : NaN;
+      if (!fromUid || fromUid === step.uid) return;
+      const fromLoc = findStepLocation(fromUid);
+      const toLoc = findStepLocation(step.uid);
+      if (!fromLoc || !toLoc) return;
+      // Запрет вложения группы саму в себя.
+      if (findStepLocation(step.uid, fromLoc.step.children || [])) return;
+      const [moved] = fromLoc.list.splice(fromLoc.index, 1);
+      if (isGroup && depth < 3) {
+        if (!Array.isArray(step.children)) step.children = [];
+        step.children.push(moved);
+        step.collapsed = false;
+      } else {
+        const insertIdx = toLoc.list.findIndex((entry) => entry.uid === step.uid);
+        toLoc.list.splice(insertIdx < 0 ? toLoc.list.length : insertIdx, 0, moved);
+      }
+      pushHistory();
+      refreshAfterPipeline();
+    });
+    item.addEventListener('mouseenter', () => {
+      if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(step.mask || null);
+    });
+    item.addEventListener('mouseleave', () => {
+      if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(null);
+    });
+    const nameButton = item.querySelector('.pitem-text b');
+    if (nameButton) {
+      nameButton.title = 'Двойной щелчок — переименовать';
+      nameButton.addEventListener('dblclick', (event) => {
+        event.stopPropagation();
+        beginStepRename(step, item);
+      });
+    }
+    return item;
+  }
+
   function renderPipelineList() {
     const list = $('#pipelineList');
     if (!list) return;
@@ -4570,99 +5247,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       return;
     }
     state.pipeline.forEach((step, index) => {
-      const effect = A.effects[step.effect];
-      const title = step.label || (effect ? effect.name : step.effect);
-      const item = document.createElement('div');
-      item.className = 'pitem';
-      item.dataset.uid = String(step.uid);
-      item.setAttribute('aria-current', String(step.uid === state.selected));
-      if (step.enabled === false) item.style.opacity = '.55';
-      const enabled = step.enabled !== false;
-      const badges = [];
-      if (step.mask) badges.push(`<span class="pitem-badge" title="Маска шага">маска</span>`);
-      if (state.global && state.global.enabled && state.global.mask) {
-        badges.push(`<span class="pitem-badge pitem-badge-global" title="Шаг работает только внутри маски холста">общая</span>`);
-      }
-      if (step.opacity != null && step.opacity < 0.999) badges.push(`<span class="pitem-badge">${Math.round(step.opacity * 100)}%</span>`);
-      if (step.blend && step.blend !== 'normal') {
-        const mode = (A.blendModes || []).find(([key]) => key === step.blend);
-        badges.push(`<span class="pitem-badge">${escapeHtml(mode ? mode[1] : step.blend)}</span>`);
-      }
-      item.draggable = true;
-      item.innerHTML = `
-        <div class="pitem-top">
-          <span class="pitem-drag" title="Перетащите для изменения порядка" aria-hidden="true">⋮⋮</span>
-          <button class="pitem-main" type="button" data-action="select" title="Настроить шаг">
-            <span class="pitem-idx">${index + 1}</span>
-            <span class="pitem-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(step.label ? `${effect ? effect.name : step.effect} · ${step.effect}` : step.effect)}</span></span>
-            <span class="pitem-badges">${badges.join('')}</span>
-          </button>
-          <div class="pitem-acts">
-            <button class="icon-btn" type="button" data-action="toggle" aria-pressed="${enabled}" title="${enabled ? 'Выключить шаг' : 'Включить шаг'}" aria-label="${enabled ? 'Выключить шаг' : 'Включить шаг'}">${svgIcon(enabled ? 'eye' : 'eyeOff')}</button>
-            <button class="icon-btn danger pitem-quick-del" type="button" data-action="remove" title="Удалить шаг" aria-label="Удалить шаг">${svgIcon('trash')}</button>
-            <div class="pitem-menu-wrap">
-              <button class="icon-btn" type="button" data-action="menu" aria-expanded="false" aria-haspopup="menu" title="Ещё действия" aria-label="Ещё действия">⋯</button>
-              <div class="pitem-menu" role="menu" hidden>
-                <button type="button" role="menuitem" data-action="up" ${index === 0 ? 'disabled' : ''}>Выше</button>
-                <button type="button" role="menuitem" data-action="down" ${index === state.pipeline.length - 1 ? 'disabled' : ''}>Ниже</button>
-                <button type="button" role="menuitem" data-action="duplicate">Дублировать</button>
-                <button type="button" role="menuitem" data-action="rename">Переименовать</button>
-              </div>
-            </div>
-          </div>
-        </div>`;
-      const expanded = !state.inspectorMode && state.expandedStep === step.uid;
-      if (expanded) item.classList.add('expanded');
-      const mainButton = item.querySelector('[data-action="select"]');
-      if (mainButton) mainButton.setAttribute('aria-expanded', String(expanded));
-      if (expanded && effect) {
-        item.appendChild(buildInlineParams(step, effect));
-      }
-      item.addEventListener('dragstart', (event) => {
-        item.classList.add('is-dragging');
-        if (event.dataTransfer) {
-          event.dataTransfer.effectAllowed = 'move';
-          event.dataTransfer.setData('text/plain', String(step.uid));
-        }
-      });
-      item.addEventListener('dragend', () => {
-        item.classList.remove('is-dragging');
-        list.querySelectorAll('.pitem.drag-over').forEach((node) => node.classList.remove('drag-over'));
-      });
-      item.addEventListener('dragover', (event) => {
-        event.preventDefault();
-        if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-        if (!item.classList.contains('is-dragging')) item.classList.add('drag-over');
-      });
-      item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
-      item.addEventListener('drop', (event) => {
-        event.preventDefault();
-        item.classList.remove('drag-over');
-        const fromUid = event.dataTransfer ? Number(event.dataTransfer.getData('text/plain')) : NaN;
-        if (!fromUid || fromUid === step.uid) return;
-        const fromIdx = state.pipeline.findIndex((entry) => entry.uid === fromUid);
-        const toIdx = state.pipeline.findIndex((entry) => entry.uid === step.uid);
-        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
-        const [moved] = state.pipeline.splice(fromIdx, 1);
-        state.pipeline.splice(toIdx, 0, moved);
-        pushHistory();
-        refreshAfterPipeline();
-      });
-      item.addEventListener('mouseenter', () => {
-        if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(step.mask || null);
-      });
-      item.addEventListener('mouseleave', () => {
-        if (window.DSPRO && window.DSPRO.previewMask) window.DSPRO.previewMask(null);
-      });
-      const nameButton = item.querySelector('.pitem-text b');
-      if (nameButton) {
-        nameButton.title = 'Двойной щелчок — переименовать шаг';
-        nameButton.addEventListener('dblclick', (event) => {
-          event.stopPropagation();
-          beginStepRename(step, item);
-        });
-      }
-      list.appendChild(item);
+      list.appendChild(renderStepNode(step, index, state.pipeline, 0));
     });
   }
 
@@ -4679,23 +5264,75 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function removeStep(uidValue) {
-    const index = state.pipeline.findIndex((entry) => entry.uid === uidValue);
-    if (index < 0) return false;
-    const [removed] = state.pipeline.splice(index, 1);
+    const loc = findStepLocation(uidValue);
+    if (!loc) return false;
+    const [removed] = loc.list.splice(loc.index, 1);
     if (state.selected === uidValue) {
-      const next = state.pipeline[Math.min(index, state.pipeline.length - 1)];
+      const next = loc.list[Math.min(loc.index, loc.list.length - 1)] || state.pipeline[0] || null;
       state.selected = next ? next.uid : null;
     }
     pushHistory();
     refreshAfterPipeline();
-    const effect = A.effects[removed.effect];
-    announce(`Шаг удалён: ${effect ? effect.name : removed.effect}`, false, {
+    const effect = removed.effect ? A.effects[removed.effect] : null;
+    const label = removed.kind === 'group' ? (removed.name || 'Группа') : (effect ? effect.name : removed.effect);
+    announce(`Удалено: ${label}`, false, {
       label: 'Вернуть',
       run: undo
     });
-    // После удаления последнего эффекта возвращаемся к списку эффектов:
-    // пустая страница «Параметры» не должна оставлять пользователя в тупике.
     if (!state.pipeline.length) setPage('library');
+    return true;
+  }
+
+  function addGroup(name) {
+    const group = makeGroupStep(name);
+    state.pipeline.push(group);
+    state.selected = group.uid;
+    pushHistory();
+    refreshAfterPipeline();
+    if (!state.inspectorMode) setPage('params');
+    announce(`Создана группа «${group.name}»`);
+    return group;
+  }
+
+  function addAdjustment(effectId) {
+    const targetId = A.effects[effectId] ? effectId : 'color.tone';
+    if (!A.effects[targetId]) return null;
+    const step = makeStep(targetId, null);
+    step.kind = 'adjustment';
+    step.label = `Коррекция · ${A.effects[targetId].name}`;
+    state.pipeline.push(step);
+    state.selected = step.uid;
+    pushHistory();
+    refreshAfterPipeline();
+    if (!state.inspectorMode) setPage('params');
+    announce(`Добавлен корректирующий слой: ${A.effects[targetId].name}`);
+    return step;
+  }
+
+  function ungroupStep(uidValue) {
+    const loc = findStepLocation(uidValue);
+    if (!loc || loc.step.kind !== 'group') return false;
+    const children = Array.isArray(loc.step.children) ? loc.step.children : [];
+    loc.list.splice(loc.index, 1, ...children);
+    state.selected = children[0] ? children[0].uid : (state.pipeline[0] ? state.pipeline[0].uid : null);
+    pushHistory();
+    refreshAfterPipeline();
+    announce('Группа расформирована, слои сохранены');
+    return true;
+  }
+
+  function moveStepToGroup(stepUid, groupUid) {
+    const fromLoc = findStepLocation(stepUid);
+    const toLoc = findStepLocation(groupUid);
+    if (!fromLoc || !toLoc || toLoc.step.kind !== 'group') return false;
+    if (fromLoc.step.uid === toLoc.step.uid) return false;
+    if (findStepLocation(groupUid, fromLoc.step.children || [])) return false;
+    const [moved] = fromLoc.list.splice(fromLoc.index, 1);
+    if (!Array.isArray(toLoc.step.children)) toLoc.step.children = [];
+    toLoc.step.children.push(moved);
+    toLoc.step.collapsed = false;
+    pushHistory();
+    refreshAfterPipeline();
     return true;
   }
 
@@ -6554,6 +7191,26 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       updateActions();
       return;
     }
+    if (step.kind === 'group' || (Array.isArray(step.children) && !step.effect)) {
+      const head = document.createElement('div');
+      head.className = 'fx-head';
+      head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(step.name || 'Группа')}</h2><p>Группа слоёв · ${(step.children || []).length} сл.</p></div>`;
+      panel.appendChild(head);
+      if (window.DSPRO && window.DSPRO.renderStepOptions) {
+        window.DSPRO.renderStepOptions(panel, step);
+      }
+      const groupActions = document.createElement('div');
+      groupActions.className = 'step-card';
+      const ungroupBtn = document.createElement('button');
+      ungroupBtn.type = 'button';
+      ungroupBtn.className = 'btn tiny';
+      ungroupBtn.textContent = 'Разгруппировать';
+      ungroupBtn.addEventListener('click', () => ungroupStep(step.uid));
+      groupActions.appendChild(ungroupBtn);
+      panel.appendChild(groupActions);
+      updateActions();
+      return;
+    }
     const effect = A.effects[step.effect];
     if (!effect) return;
     const color = categoryColor(effect.category);
@@ -6561,8 +7218,36 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const head = document.createElement('div');
     head.className = 'fx-head';
     head.style.setProperty('--cat', color);
-    head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(effect.name)}</h2><p>${escapeHtml(effect.category)} · ${escapeHtml(step.effect)}</p></div>`;
+    head.innerHTML = `<span class="fx-dot"></span><div class="fx-titles"><h2>${escapeHtml(step.kind === 'adjustment' ? (step.label || effect.name) : effect.name)}</h2><p>${escapeHtml(effect.category)} · ${escapeHtml(step.effect)}</p></div>`;
     panel.appendChild(head);
+
+    if (step.kind === 'adjustment') {
+      const adjCard = document.createElement('div');
+      adjCard.className = 'opt-row';
+      const adjLabel = document.createElement('span');
+      adjLabel.className = 'opt-label';
+      adjLabel.textContent = 'Тип коррекции';
+      const adjSelect = document.createElement('select');
+      ['color.tone', 'color.levels', 'color.hsl', 'color.curves', 'color.gradient_map'].forEach((id) => {
+        if (!A.effects[id]) return;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = A.effects[id].name;
+        adjSelect.appendChild(opt);
+      });
+      adjSelect.value = step.effect;
+      adjSelect.addEventListener('change', () => {
+        const nextId = adjSelect.value;
+        if (!A.effects[nextId]) return;
+        step.effect = nextId;
+        step.params = Object.assign(A.defaults(nextId));
+        step.label = `Коррекция · ${A.effects[nextId].name}`;
+        pushHistory();
+        refreshAfterPipeline();
+      });
+      adjCard.append(adjLabel, adjSelect);
+      panel.appendChild(adjCard);
+    }
 
     const description = document.createElement('p');
     description.className = 'fx-desc';
@@ -6805,6 +7490,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#tintColor').addEventListener('input', (event) => setTint({ color: event.target.value.toUpperCase() }));
     $('#tintMode').addEventListener('change', (event) => setTint({ mode: event.target.value }));
     $('#tintOpacity').addEventListener('input', (event) => setTint({ opacity: Number(event.target.value) / 100 }));
+    const colorWs = $('#colorWorkingSpace');
+    const colorOs = $('#colorOutputSpace');
+    const colorPol = $('#colorPolicySelect');
+    if (colorWs) colorWs.addEventListener('change', (event) => setColorSettings({ workingSpace: event.target.value }));
+    if (colorOs) colorOs.addEventListener('change', (event) => setColorSettings({ outputSpace: event.target.value }));
+    if (colorPol) colorPol.addEventListener('change', (event) => setColorSettings({ policy: event.target.value }));
+    syncColorUi();
     const formatSelect = $('#formatSelect');
     if (formatSelect) {
       formatSelect.addEventListener('change', () => {
@@ -6919,14 +7611,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       compareDialog.addEventListener('close', () => { /* нативное закрытие по Esc */ });
     }
 
+    const addGroupBtn = $('#addGroupBtn');
+    if (addGroupBtn) addGroupBtn.addEventListener('click', () => addGroup());
+    const addAdjBtn = $('#addAdjustmentBtn');
+    if (addAdjBtn) addAdjBtn.addEventListener('click', () => addAdjustment('color.tone'));
+
     $('#pipelineList').addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]');
       if (!action) return;
       const item = action.closest('[data-uid]');
       if (!item) return;
       const uidValue = Number(item.dataset.uid);
-      const index = state.pipeline.findIndex((entry) => entry.uid === uidValue);
-      if (index < 0) return;
+      const loc = findStepLocation(uidValue);
+      if (!loc) return;
+      const siblings = loc.list;
+      const index = loc.index;
+      const targetStep = loc.step;
       const name = action.dataset.action;
       if (name === 'menu') {
         const menu = item.querySelector('.pitem-menu');
@@ -6942,15 +7642,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         }
         return;
       }
+      if (name === 'collapse') {
+        targetStep.collapsed = !targetStep.collapsed;
+        renderPipelineList();
+        return;
+      }
       if (name === 'select') {
-        // Второй щелчок по названию (detail = 2) — переименование. Список
-        // перерисовывается после первого щелчка, поэтому dblclick на самой
-        // кнопке ненадёжен: считаем по detail и цели.
         if (event.detail >= 2 && event.target.closest('.pitem-text')) {
-          beginStepRename(state.pipeline[index], item);
+          beginStepRename(targetStep, item);
           return;
         }
-        if (state.inspectorMode) {
+        if (state.inspectorMode || targetStep.kind === 'group') {
           selectStep(uidValue);
         } else {
           toggleStepInline(uidValue);
@@ -6958,31 +7660,48 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         return;
       }
       if (name === 'toggle') {
-        state.pipeline[index].enabled = state.pipeline[index].enabled === false;
+        targetStep.enabled = targetStep.enabled === false;
       } else if (name === 'remove') {
         removeStep(uidValue);
         return;
+      } else if (name === 'ungroup') {
+        ungroupStep(uidValue);
+        return;
+      } else if (name === 'into-group') {
+        const gUid = Number(action.dataset.groupUid);
+        moveStepToGroup(uidValue, gUid);
+        return;
+      } else if (name === 'out-of-group') {
+        if (loc.parent) {
+          const pLoc = findStepLocation(loc.parent.uid);
+          if (pLoc) {
+            const [moved] = siblings.splice(index, 1);
+            pLoc.list.splice(pLoc.index + 1, 0, moved);
+          }
+        }
       } else if (name === 'duplicate') {
-        const source = state.pipeline[index];
-        const copy = makeStep(source.effect, Object.assign({}, source.params));
-        copy.enabled = source.enabled !== false;
-        copy.opacity = source.opacity == null ? 1 : source.opacity;
-        copy.blend = source.blend || 'normal';
-        copy.mask = source.mask ? Object.assign({}, source.mask) : null;
-        if (source.label) copy.label = source.label;
-        state.pipeline.splice(index + 1, 0, copy);
+        const copy = targetStep.kind === 'group'
+          ? makeGroupStep(`${targetStep.name || 'Группа'} (копия)`, (targetStep.children || []).map((c) => makeStep(c.effect, Object.assign({}, c.params))))
+          : makeStep(targetStep.effect, Object.assign({}, targetStep.params));
+        copy.enabled = targetStep.enabled !== false;
+        copy.opacity = targetStep.opacity == null ? 1 : targetStep.opacity;
+        copy.blend = targetStep.blend || 'normal';
+        copy.mask = targetStep.mask ? Object.assign({}, targetStep.mask) : null;
+        if (targetStep.kind === 'adjustment') copy.kind = 'adjustment';
+        if (targetStep.label) copy.label = targetStep.label;
+        siblings.splice(index + 1, 0, copy);
         state.selected = copy.uid;
       } else if (name === 'rename') {
         const menu = item.querySelector('.pitem-menu');
         if (menu) menu.hidden = true;
-        beginStepRename(state.pipeline[index], item);
+        beginStepRename(targetStep, item);
         return;
       } else if (name === 'up' && index > 0) {
-        const [moved] = state.pipeline.splice(index, 1);
-        state.pipeline.splice(index - 1, 0, moved);
-      } else if (name === 'down' && index < state.pipeline.length - 1) {
-        const [moved] = state.pipeline.splice(index, 1);
-        state.pipeline.splice(index + 1, 0, moved);
+        const [moved] = siblings.splice(index, 1);
+        siblings.splice(index - 1, 0, moved);
+      } else if (name === 'down' && index < siblings.length - 1) {
+        const [moved] = siblings.splice(index, 1);
+        siblings.splice(index + 1, 0, moved);
       } else {
         return;
       }
@@ -7434,10 +8153,20 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     scheduleRender,
     renderNow,
     renderPreviewNow,
+    getColorState: () => state.color,
+    setColorState: (next, opts) => setColorSettings(next, opts),
+    supportsDisplayP3Canvas,
     serializePipeline,
     serializeMasks,
     serializeGlobalMask,
     makeStep,
+    makeGroupStep,
+    addGroup,
+    addAdjustment,
+    ungroupStep,
+    moveStepToGroup,
+    findStepLocation,
+    flattenSteps,
     currentStep,
     selectStep,
     removeStep,
@@ -7446,6 +8175,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     activateMask,
     pickMask,
     setMaskEditMode,
+    combineMasksWithOp,
     dropActiveMask,
     dropMask,
     duplicateMask,

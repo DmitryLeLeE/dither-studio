@@ -193,6 +193,19 @@ check('ключевые числа названы в документации', 
   assert.ok(readme.includes(`${facts.web.presets} пресет`), `README.md: нет «${facts.web.presets} пресет»`);
 });
 
+check('страницы запуска docs/launch синхронизированы с реестрами', () => {
+  const launchEn = fs.readFileSync(path.join(ROOT, 'docs', 'launch', 'index.html'), 'utf8');
+  const launchRu = fs.readFileSync(path.join(ROOT, 'docs', 'launch', 'ru', 'index.html'), 'utf8');
+  assert.ok(!launchEn.includes('2.0.0'), 'docs/launch/index.html: осталась устаревшая версия 2.0.0');
+  assert.ok(!launchRu.includes('2.0.0'), 'docs/launch/ru/index.html: осталась устаревшая версия 2.0.0');
+  assert.ok(launchEn.includes(`${facts.web.effects} web effects`), 'docs/launch/index.html: неверное число эффектов');
+  assert.ok(launchEn.includes(`${facts.web.presets} presets`), 'docs/launch/index.html: неверное число пресетов');
+  assert.ok(launchEn.includes(`${facts.web.palettes} palettes`), 'docs/launch/index.html: неверное число палитр');
+  assert.ok(launchRu.includes(`${facts.web.effects} эффектов`), 'docs/launch/ru/index.html: неверное число эффектов');
+  assert.ok(launchRu.includes(`${facts.web.presets} пресетов`), 'docs/launch/ru/index.html: неверное число пресетов');
+  assert.ok(launchRu.includes(`${facts.web.palettes} палитр`), 'docs/launch/ru/index.html: неверное число палитр');
+});
+
 console.log(`проверок пройдено: ${passes}`);
 if (failures) {
   console.error(`docs-facts tests: ${failures} failure(s)`);

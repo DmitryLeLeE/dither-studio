@@ -16,9 +16,17 @@
   var VERSION = 2;
   var SOURCE_FORMAT = 'ditherstudio.source';
 
-  var BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'soft_light', 'difference'];
+  var BLENDS = [
+    'normal', 'multiply', 'screen', 'overlay', 'soft_light', 'hard_light',
+    'darken', 'lighten', 'difference', 'exclusion', 'color_dodge', 'color_burn'
+  ];
   var TINT_MODES = ['multiply', 'screen', 'overlay', 'soft', 'color'];
-  var MASK_SHAPES = ['rect', 'ellipse', 'poly', 'linear', 'radial', 'brush'];
+  var MASK_SHAPES = [
+    'rect', 'ellipse', 'poly', 'linear', 'radial', 'angular', 'reflected',
+    'brush', 'luminance', 'color_range', 'edge'
+  ];
+  var MASK_OPS = ['union', 'subtract', 'intersect', 'difference'];
+  var COLOR_POLICIES = ['legacy-srgb', 'linear-compositing', 'high-precision', 'linear-high-precision'];
 
   var DEFAULT_TINT_COLOR = '#00D5FF';
   var DEFAULT_TINT_MODE = 'color';
@@ -196,6 +204,16 @@
   //: 2.6 adds web-only shapes (linear, radial, brush): the library block of the
   //: manifest stores them precisely, while a step mask gets a conservative
   //: bounding rect — desktop 2.0 reads step masks and does not know these shapes.
+  function attachMaskPostprocess(target, source) {
+    if (!target || !source) return target;
+    if (source.blur !== undefined) target.blur = round6(clamp(numberOr(source.blur, 0), 0, 1));
+    if (source.black !== undefined) target.black = round6(clamp(numberOr(source.black, 0), 0, 0.99));
+    if (source.white !== undefined) target.white = round6(clamp(numberOr(source.white, 1), 0.01, 1));
+    if (source.gamma !== undefined) target.gamma = round6(clamp(numberOr(source.gamma, 1), 0.1, 4));
+    if (source.contrast !== undefined) target.contrast = round6(clamp(numberOr(source.contrast, 0), -1, 1));
+    return target;
+  }
+
   function maskToObject(value, options) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
     var forStep = Boolean(options && options.forStep);
@@ -213,8 +231,9 @@
         ux1 = Math.max(ux1, part.x + part.w);
         uy1 = Math.max(uy1, part.y + part.h);
       });
-      return {
+      var groupMask = {
         shape: 'group',
+        op: MASK_OPS.indexOf(value.op) >= 0 ? value.op : 'union',
         x: round6(clamp(ux0, 0, 0.999)),
         y: round6(clamp(uy0, 0, 0.999)),
         w: round6(clamp(ux1 - ux0, 0.001, 1 - clamp(ux0, 0, 0.999))),
@@ -223,6 +242,7 @@
         invert: Boolean(value.invert),
         parts: unionParts
       };
+      return attachMaskPostprocess(groupMask, value);
     }
     var shape = MASK_SHAPES.indexOf(value.shape) >= 0 ? value.shape : 'rect';
     var x = clamp(numberOr(value.x, 0.1), 0, 0.999);
@@ -239,13 +259,17 @@
       feather: round6(feather),
       invert: Boolean(value.invert)
     };
-    if (shape === 'linear' || shape === 'radial' || shape === 'brush') {
+    if (
+      shape === 'linear' || shape === 'radial' || shape === 'angular' ||
+      shape === 'reflected' || shape === 'brush' ||
+      shape === 'luminance' || shape === 'color_range' || shape === 'edge'
+    ) {
       var extended = extendedMaskToObject(value, shape, result, forStep);
-      if (extended) return extended;
+      if (extended) return attachMaskPostprocess(extended, value);
       // Невалидная расширенная маска не должна превращаться в «всё изображение»:
       // остаётся прежнее поведение — рамка.
       result.shape = 'rect';
-      return result;
+      return attachMaskPostprocess(result, value);
     }
     if (shape === 'poly') {
       var points = [];
@@ -285,16 +309,16 @@
    * Возвращает null, если данных для этой формы нет — вызывающий откатится к
    * рамке, чтобы проект оставался открываемым. */
   function extendedMaskToObject(value, shape, base, forStep) {
-    if (shape === 'linear') {
+    if (shape === 'linear' || shape === 'reflected') {
       var x1 = clamp(numberOr(value.x1, 0), 0, 1);
-      var y1 = clamp(numberOr(value.y1, 0), 0, 1);
+      var y1 = clamp(numberOr(value.y1, shape === 'reflected' ? 0.5 : 0), 0, 1);
       var x2 = clamp(numberOr(value.x2, 1), 0, 1);
-      var y2 = clamp(numberOr(value.y2, 0), 0, 1);
+      var y2 = clamp(numberOr(value.y2, shape === 'reflected' ? 0.5 : 0), 0, 1);
       if (forStep) {
         return boundingRect(base, Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2));
       }
       return {
-        shape: 'linear',
+        shape: shape,
         x1: round6(x1),
         y1: round6(y1),
         x2: round6(x2),
@@ -303,6 +327,72 @@
         y: round6(clamp(Math.min(y1, y2), 0, 0.999)),
         w: round6(clamp(Math.abs(x2 - x1), 0.001, 1)),
         h: round6(clamp(Math.abs(y2 - y1), 0.001, 1)),
+        feather: base.feather,
+        invert: base.invert
+      };
+    }
+    if (shape === 'angular') {
+      var acx = clamp(numberOr(value.x, 0.5), 0, 1);
+      var acy = clamp(numberOr(value.y, 0.5), 0, 1);
+      if (forStep) return boundingRect(base, 0, 0, 1, 1);
+      return {
+        shape: 'angular',
+        x: round6(acx),
+        y: round6(acy),
+        w: 1,
+        h: 1,
+        angle: round6(numberOr(value.angle, 0)),
+        feather: base.feather,
+        invert: base.invert
+      };
+    }
+    if (shape === 'luminance') {
+      if (forStep) return boundingRect(base, 0, 0, 1, 1);
+      var lBlack = round6(clamp(numberOr(value.black, 0.2), 0, 0.99));
+      var lWhite = round6(clamp(numberOr(value.white, 0.8), lBlack + 0.01, 1));
+      return {
+        shape: 'luminance',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        black: lBlack,
+        white: lWhite,
+        gamma: round6(clamp(numberOr(value.gamma, 1), 0.1, 4)),
+        contrast: round6(clamp(numberOr(value.contrast, 0), -1, 1)),
+        feather: base.feather,
+        invert: base.invert
+      };
+    }
+    if (shape === 'color_range') {
+      if (forStep) return boundingRect(base, 0, 0, 1, 1);
+      var colors = Array.isArray(value.colors) ? value.colors.slice(0, 16) : (value.color ? [value.color] : []);
+      var cr = {
+        shape: 'color_range',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        colors: colors,
+        tolerance: round6(clamp(numberOr(value.tolerance, 0.2), 0.005, 1)),
+        feather: base.feather,
+        invert: base.invert
+      };
+      if (Array.isArray(value.hue_range) && value.hue_range.length === 2) cr.hue_range = value.hue_range.slice(0, 2);
+      if (Array.isArray(value.sat_range) && value.sat_range.length === 2) cr.sat_range = value.sat_range.slice(0, 2);
+      if (Array.isArray(value.luma_range) && value.luma_range.length === 2) cr.luma_range = value.luma_range.slice(0, 2);
+      return cr;
+    }
+    if (shape === 'edge') {
+      if (forStep) return boundingRect(base, 0, 0, 1, 1);
+      return {
+        shape: 'edge',
+        x: 0,
+        y: 0,
+        w: 1,
+        h: 1,
+        strength: round6(clamp(numberOr(value.strength, 1.8), 0.1, 10)),
+        threshold: round6(clamp(numberOr(value.threshold, 0.08), 0, 0.95)),
         feather: base.feather,
         invert: base.invert
       };
@@ -397,9 +487,36 @@
     };
   }
 
-  function normalizeStep(raw, index, used) {
+  function normalizeStep(raw, index, used, depth) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
       return { error: 'не объект JSON', effect: null };
+    }
+    var curDepth = Number(depth) || 0;
+    var isGroupStep = raw.kind === 'group' || (Array.isArray(raw.children) && !raw.effect);
+    if (isGroupStep) {
+      if (curDepth >= 4) {
+        return { error: 'превышена максимальная вложенность групп (4)', effect: null };
+      }
+      var gEnabled = raw.enabled === undefined ? true : Boolean(raw.enabled);
+      var gName = typeof raw.name === 'string' ? raw.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+      var children = [];
+      var rawChildren = Array.isArray(raw.children) ? raw.children : [];
+      rawChildren.forEach(function (child, cIdx) {
+        var res = normalizeStep(child, cIdx, used, curDepth + 1);
+        if (res.step) children.push(res.step);
+      });
+      var gStep = {
+        uid: stepUid(raw.uid, index, used),
+        kind: 'group',
+        name: gName || ('Группа ' + (index + 1)),
+        collapsed: Boolean(raw.collapsed),
+        enabled: gEnabled,
+        opacity: round6(clamp(numberOr(raw.opacity, 1), 0, 1)),
+        blend: BLENDS.indexOf(raw.blend) >= 0 ? raw.blend : 'normal',
+        mask: maskToObject(raw.mask, { forStep: true }),
+        children: children
+      };
+      return { step: gStep };
     }
     var effect = typeof raw.effect === 'string' ? raw.effect : '';
     if (!effect) return { error: 'нет поля effect', effect: null };
@@ -418,6 +535,7 @@
       // Шаг получает безопасную рамку для web-only форм (desktop не знает brush).
       mask: maskToObject(raw.mask, { forStep: true })
     };
+    if (raw.kind === 'adjustment') step.kind = 'adjustment';
     // Подпись шага — расширение веб-версии: desktop игнорирует неизвестные
     // ключи шага (allowed в Step.from_dict), поэтому формат остаётся совместим.
     if (label) step.label = label;
@@ -541,6 +659,65 @@
     return { enabled: value.enabled !== false, mask: mask };
   }
 
+  function normalizeTimeline(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+    if (typeof root !== 'undefined' && root.DSA_TIMELINE && typeof root.DSA_TIMELINE.normalizeTimeline === 'function') {
+      return root.DSA_TIMELINE.normalizeTimeline(value);
+    }
+    var easings = { linear: true, ease_in: true, ease_out: true, ease_in_out: true, hold: true, cubic_bezier: true, spring: true };
+    var qualities = { preview: true, high: true, original: true };
+    var fps = integerOr(value.fps, 12);
+    fps = clamp(fps, 1, 60);
+    var maxSec = integerOr(value.maxSec, 4);
+    maxSec = clamp(maxSec, 1, 300);
+    var loop = typeof value.loop === 'boolean' ? value.loop : true;
+    var quality = qualities[value.quality] ? value.quality : 'preview';
+    var tracks = {};
+    if (value.tracks && typeof value.tracks === 'object' && !Array.isArray(value.tracks)) {
+      Object.keys(value.tracks).forEach(function (key) {
+        if (!key || typeof key !== 'string') return;
+        var list = value.tracks[key];
+        if (!Array.isArray(list)) return;
+        var cleaned = [];
+        for (var i = 0; i < list.length; i += 1) {
+          var kf = list[i];
+          if (!kf || typeof kf !== 'object') continue;
+          var frame = Number(kf.frame);
+          var val = Number(kf.value);
+          if (!isFinite(frame) || frame < 0 || !isFinite(val)) continue;
+          var easing = easings[kf.easing] ? kf.easing : 'linear';
+          var entry = { frame: Math.round(frame), value: round6(val), easing: easing };
+          if (easing === 'cubic_bezier' && Array.isArray(kf.bezier) && kf.bezier.length >= 4) {
+            entry.bezier = kf.bezier.slice(0, 4).map(function (n) { return round6(Number(n) || 0); });
+          }
+          if (easing === 'spring' && kf.spring && typeof kf.spring === 'object') {
+            entry.spring = Object.assign({}, kf.spring);
+          }
+          cleaned.push(entry);
+        }
+        if (cleaned.length) {
+          cleaned.sort(function (a, b) { return a.frame - b.frame; });
+          tracks[key] = cleaned;
+        }
+      });
+    }
+    var out = { version: 1, fps: fps, maxSec: maxSec, loop: loop, quality: quality, tracks: tracks };
+    if (value.procedural && typeof value.procedural === 'object' && !Array.isArray(value.procedural)) {
+      out.procedural = JSON.parse(JSON.stringify(value.procedural));
+    }
+    if (value.bpm && typeof value.bpm === 'object') {
+      out.bpm = JSON.parse(JSON.stringify(value.bpm));
+    }
+    if (value.audio && typeof value.audio === 'object' && !Array.isArray(value.audio)) {
+      if (typeof root !== 'undefined' && root.DSA_AUDIO && typeof root.DSA_AUDIO.normalizeAudioConfig === 'function') {
+        out.audio = root.DSA_AUDIO.normalizeAudioConfig(value.audio);
+      } else {
+        out.audio = JSON.parse(JSON.stringify(value.audio));
+      }
+    }
+    return out;
+  }
+
   function normalizeHex(value) {
     var text = String(value == null ? '' : value).trim();
     if (text.charAt(0) === '#') text = text.slice(1);
@@ -621,6 +798,7 @@
     var globalMask = normalizeGlobalMask(opts.globalMask);
     var masks = normalizeMasks(opts.masks);
     var maskBindings = normalizeMaskBindings(opts.maskBindings);
+    var timeline = normalizeTimeline(opts.timeline);
     var imagePath = typeof opts.imagePath === 'string' && opts.imagePath ? opts.imagePath : null;
     var previewMax = normalizePreviewMax(opts.previewMax);
     var notes = typeof opts.notes === 'string' ? opts.notes : (opts.notes == null ? '' : String(opts.notes));
@@ -675,6 +853,33 @@
       thumbnail: thumbnail ? 'previews/thumbnail.png' : null,
       app: { name: appName, version: appVersion }
     };
+    if (timeline) manifest.timeline = timeline;
+    var colorPolicy = COLOR_POLICIES.indexOf(opts.colorPolicy) >= 0 ? opts.colorPolicy : 'legacy-srgb';
+    var colorOpts = opts.color && typeof opts.color === 'object' ? opts.color : null;
+    if (colorOpts && COLOR_POLICIES.indexOf(colorOpts.policy) >= 0) colorPolicy = colorOpts.policy;
+    if (colorPolicy !== 'legacy-srgb') manifest.color_policy = colorPolicy;
+    if (colorOpts) {
+      var normSpace = function (s) { return s === 'display-p3' ? 'display-p3' : 'srgb'; };
+      var iccSha = colorOpts.iccBytes ? await sha256Hex(colorOpts.iccBytes) : (typeof colorOpts.iccSha256 === 'string' ? colorOpts.iccSha256 : null);
+      var colorBlock = {
+        source_space: normSpace(colorOpts.sourceSpace),
+        working_space: normSpace(colorOpts.workingSpace),
+        output_space: normSpace(colorOpts.outputSpace),
+        policy: colorPolicy,
+        icc_status: typeof colorOpts.iccStatus === 'string' ? colorOpts.iccStatus : 'none',
+        icc_description: typeof colorOpts.iccDescription === 'string' ? colorOpts.iccDescription.slice(0, 128) : ''
+      };
+      if (iccSha) colorBlock.icc_sha256 = iccSha;
+      if (
+        colorBlock.policy !== 'legacy-srgb' ||
+        colorBlock.source_space !== 'srgb' ||
+        colorBlock.working_space !== 'srgb' ||
+        colorBlock.output_space !== 'srgb' ||
+        colorBlock.icc_status !== 'none'
+      ) {
+        manifest.color = colorBlock;
+      }
+    }
     var metadata = {
       format: SOURCE_FORMAT,
       version: 1,
@@ -860,6 +1065,27 @@
       globalMask: normalizeGlobalMask(manifest.global_mask),
       masks: normalizeMasks(manifest.masks),
       maskBindings: normalizeMaskBindings(manifest.mask_bindings),
+      timeline: normalizeTimeline(manifest.timeline),
+      colorPolicy: (function () {
+        if (manifest.color && COLOR_POLICIES.indexOf(manifest.color.policy) >= 0) return manifest.color.policy;
+        return COLOR_POLICIES.indexOf(manifest.color_policy) >= 0 ? manifest.color_policy : 'legacy-srgb';
+      })(),
+      color: (function () {
+        var c = manifest.color && typeof manifest.color === 'object' ? manifest.color : {};
+        var pol = COLOR_POLICIES.indexOf(c.policy) >= 0
+          ? c.policy
+          : (COLOR_POLICIES.indexOf(manifest.color_policy) >= 0 ? manifest.color_policy : 'legacy-srgb');
+        var normSpace = function (s) { return s === 'display-p3' ? 'display-p3' : 'srgb'; };
+        return {
+          sourceSpace: normSpace(c.source_space),
+          workingSpace: normSpace(c.working_space),
+          outputSpace: normSpace(c.output_space),
+          policy: pol,
+          iccStatus: typeof c.icc_status === 'string' ? c.icc_status : 'none',
+          iccDescription: typeof c.icc_description === 'string' ? c.icc_description : '',
+          iccSha256: typeof c.icc_sha256 === 'string' ? c.icc_sha256 : null
+        };
+      })(),
       sourceBytes: sourceBytes,
       sourceError: sourceError,
       sourceName: sourceName,

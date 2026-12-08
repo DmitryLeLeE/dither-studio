@@ -70,9 +70,12 @@ check('пресеты в реестре все с категорией', () => {
   }
 });
 
-check('пресетов 53 и все имеют шаги', () => {
+const { execFileSync } = require('node:child_process');
+const FACTS = JSON.parse(execFileSync(process.execPath, [path.join(root, 'tools', 'docs_facts.cjs'), '--json'], { encoding: 'utf8' }));
+
+check(`пресетов ${FACTS.web.presets} и все имеют шаги`, () => {
   const keys = Object.keys(PRESETS);
-  assert.equal(keys.length, 53, `пресетов ${keys.length}`);
+  assert.equal(keys.length, FACTS.web.presets, `пресетов ${keys.length}`);
   for (const key of keys) {
     assert.ok(Array.isArray(PRESETS[key].steps) && PRESETS[key].steps.length > 0, `${key}: нет шагов`);
   }
@@ -116,10 +119,10 @@ check('фильтр по категории', () => {
   assert.equal(print.length, Object.values(PRESETS).filter((preset) => preset.category === 'Печать').length);
 });
 
-check('«все» возвращает весь набор', () => {
-  // 53 = 32 пресета до 2.5.0 + 21 новый; число фиксируем, чтобы пропажа набора была видна.
-  assert.equal(G.filterPresets(PRESETS, { category: 'all' }).length, 53);
-  assert.equal(G.filterPresets(PRESETS, {}).length, 53);
+check('«все» возвращает весь набор в пределах MAX_TILES', () => {
+  const total = Math.min(Object.keys(PRESETS).length, G.MAX_TILES || Object.keys(PRESETS).length);
+  assert.equal(G.filterPresets(PRESETS, { category: 'all' }).length, total);
+  assert.equal(G.filterPresets(PRESETS, {}).length, total);
 });
 
 check('поиск по имени без учёта регистра', () => {

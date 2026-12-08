@@ -63,7 +63,7 @@ const difference = apply([{ effect: 'color.grayscale', params: gray, enabled: tr
 check('difference is absolute', difference.data[0] === Math.abs(image.data[0] - full.data[0]));
 const unknown = apply([{ effect: 'color.grayscale', params: gray, enabled: true, blend: 'not-a-mode' }]);
 check('unknown blend falls back to normal', Array.from(unknown.data).every((value, index) => value === full.data[index]));
-check('six blend modes are exposed', A.blendModes.length === 6 && A.blendModes[0][0] === 'normal');
+check('twelve blend modes are exposed', A.blendModes.length === 12 && A.blendModes[0][0] === 'normal');
 
 // -- masks -----------------------------------------------------------------
 const leftMask = { shape: 'rect', x: 0, y: 0, w: 0.5, h: 1, feather: 0, invert: false };

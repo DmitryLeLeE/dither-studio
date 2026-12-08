@@ -87,7 +87,20 @@
     'Градиент PNG сохранён': 'Gradient PNG saved',
     'JSON сохранён': 'JSON saved',
     'В файле нет списка цветов': 'The file contains no colour list',
-    'Не удалось прочитать файл': 'Could not read the file'
+    'Не удалось прочитать файл': 'Could not read the file',
+    // -- C6 Audio & Video Integration -------------------------------------
+    'Аудио': 'Audio',
+    'Громкость': 'Volume',
+    'Смещение (с)': 'Offset (s)',
+    'Старт (с)': 'Trim start (s)',
+    'Конец (с)': 'Trim end (s)',
+    'Экспорт со звуком (WebM VP9 + Opus)': 'Export with Audio (WebM VP9 + Opus)',
+    'Видео + аудио готовы:': 'Video + audio ready:',
+    'Видео готово (без аудио):': 'Video ready (no audio):',
+    'Экспорт A/V': 'A/V Export',
+    'Кодирование аудио Opus…': 'Encoding Opus audio…',
+    'Готово (VP9 + Opus):': 'Done (VP9 + Opus):',
+    'WebCodecs/Opus недоступны — экспорт без звука…': 'WebCodecs/Opus unavailable — exporting without audio…'
   }, [
     // -- Timeline: динамические строки ------------------------------------
     [/^Создано (\d+) кадров \((.+)\)$/, (m) => `Created ${m[1]} frames (${m[2]})`],

@@ -513,6 +513,10 @@ function buildMarkdown() {
 }
 
 function main() {
+  if (process.argv.includes('--json')) {
+    console.log(JSON.stringify(collect()));
+    return 0;
+  }
   const check = process.argv.includes('--check');
   const markdown = buildMarkdown();
   if (check) {

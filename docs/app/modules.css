@@ -182,7 +182,149 @@
   font-size: var(--ds-fs-sm);
   color: var(--ds-ink-3);
 }
-.tl-kf-item { color: var(--ds-ink-2); font-variant-numeric: tabular-nums; }
+.tl-kf-item {
+  appearance: none;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  border-radius: var(--ds-r-pill, 999px);
+  padding: 4px 10px;
+  font-size: var(--ds-fs-xs, 12px);
+  color: var(--ds-ink-2);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.tl-kf-item.is-selected {
+  border-color: var(--ds-accent);
+  background: var(--ds-accent-soft, #fde8ef);
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+
+.tl-tracks-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-2);
+  padding: var(--ds-3);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-2, var(--ds-surface));
+}
+.tl-ruler {
+  position: relative;
+  height: 20px;
+  margin-left: 148px;
+  border-bottom: 1px solid var(--ds-border);
+  font-size: 11px;
+  color: var(--ds-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.tl-tick {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ds-accent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.tl-tracks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tl-tracks-empty {
+  margin: 0;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink-3);
+}
+.tl-track-row {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  align-items: center;
+  gap: var(--ds-2);
+}
+.tl-track-name {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  color: var(--ds-ink-2);
+  padding: 4px 6px;
+  border-radius: var(--ds-r-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.tl-track-row.is-active .tl-track-name {
+  border-color: var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+  font-weight: 600;
+}
+.tl-track-lane {
+  position: relative;
+  height: 24px;
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  cursor: pointer;
+}
+.tl-kf-dot {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid var(--ds-surface);
+  background: var(--ds-ink-3);
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  cursor: grab;
+  touch-action: none;
+}
+.tl-kf-dot.is-selected {
+  background: var(--ds-accent);
+  width: 14px;
+  height: 14px;
+  z-index: 2;
+}
+.tl-res-info,
+.tl-export-est {
+  margin: 0;
+  font-size: var(--ds-fs-xs, 12px);
+  color: var(--ds-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.tl-export-opts {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-md);
+  padding: var(--ds-2) var(--ds-3);
+  background: var(--ds-surface);
+}
+.tl-export-opts summary {
+  cursor: pointer;
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  color: var(--ds-ink-2);
+}
+.tl-export-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-3);
+  margin-top: var(--ds-2);
+}
+@media (max-width: 640px) {
+  .tl-ruler { margin-left: 0; }
+  .tl-track-row { grid-template-columns: 1fr; gap: 4px; }
+}
 
 .tl-foot {
   display: flex;
@@ -454,4 +596,267 @@
 @media (max-width: 560px) {
   .tf-tab { min-height: 36px; height: auto; }
   .tf-corners { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- C4: Motion Engine, Curves & BPM UI ---------- */
+.tl-curve-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-2);
+  margin-top: 6px;
+}
+.tl-curve-svg {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface);
+  color: var(--ds-accent);
+  flex-shrink: 0;
+}
+.tl-motion-panel {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-md);
+  padding: var(--ds-2) var(--ds-3);
+  background: var(--ds-surface-2, var(--ds-surface));
+}
+.tl-motion-panel > summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: var(--ds-fs-sm);
+  color: var(--ds-ink);
+}
+.tl-motion-presets,
+.tl-bpm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-2);
+  margin-top: var(--ds-2);
+}
+.tl-preset-field {
+  flex: 1 1 200px;
+}
+.tl-motion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--ds-2);
+  margin-top: var(--ds-2);
+}
+.tl-proc-band {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--ds-accent) 26%, transparent);
+  border: 1px dashed var(--ds-accent);
+  pointer-events: none;
+}
+@media (max-width: 560px) {
+  .tl-ruler { margin-left: 0; }
+  .tl-track-row { grid-template-columns: minmax(0, 1fr); }
+  .tl-motion-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- C4.2: Multi-Layer Tracks & Hierarchy ---------- */
+.tl-layer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--ds-2);
+}
+.tl-layer-sel-wrap {
+  flex: 1 1 180px;
+}
+.tl-name-in {
+  width: 110px;
+}
+.tl-track-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface);
+}
+.tl-track-group.is-active {
+  border-color: var(--ds-accent);
+}
+.tl-group-hdr {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-group-toggle {
+  border: none;
+  background: transparent;
+  color: var(--ds-ink-2);
+  cursor: pointer;
+  padding: 0 4px;
+  font-size: 12px;
+}
+.tl-group-title {
+  border: none;
+  background: transparent;
+  color: var(--ds-ink);
+  font-weight: 600;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.tl-proc-layer-row.is-selected {
+  background: color-mix(in srgb, var(--ds-accent) 10%, transparent);
+  border-radius: 4px;
+}
+.tl-proc-layer-row.is-disabled .tl-track-name {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.tl-proc-layer-row.is-override .tl-track-name {
+  color: var(--ds-accent);
+  font-weight: 600;
+}
+.tl-proc-band.is-disabled {
+  opacity: 0.3;
+  border-style: dotted;
+}
+.tl-proc-band.is-override {
+  background: color-mix(in srgb, var(--ds-accent) 45%, transparent);
+  border-style: solid;
+}
+
+/* ------------------------------------------------- C5 Слои, группы, маски --- */
+.pitem-group > .pitem-top {
+  background: color-mix(in srgb, var(--ds-accent) 6%, var(--ds-paper));
+  border-radius: var(--ds-r-sm);
+}
+.pitem-group-toggle {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--ds-ink-2);
+  cursor: pointer;
+  border-radius: var(--ds-r-xs, 4px);
+  padding: 0;
+  font-size: 12px;
+}
+.pitem-group-toggle:hover {
+  background: color-mix(in srgb, var(--ds-ink) 8%, transparent);
+}
+.pitem-children {
+  margin-left: 16px;
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--ds-accent) 30%, var(--ds-line));
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+.pitem-children[hidden] {
+  display: none;
+}
+.pitem-badge-adj {
+  background: color-mix(in srgb, var(--ds-accent) 16%, transparent);
+  color: var(--ds-accent);
+}
+.mask-bool-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.mask-bool-bar .btn.tiny {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+}
+.mask-target-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: color-mix(in srgb, var(--ds-ink) 3%, transparent);
+}
+.mask-target-row select {
+  width: 100%;
+  height: var(--h-ctl);
+  min-height: var(--h-ctl);
+  padding: 0 8px;
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-size: var(--ds-fs-sm);
+}
+.mask-color-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+.mask-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-line);
+  font-size: 11px;
+  background: var(--ds-paper);
+}
+.mask-color-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, .2);
+}
+
+/* ------------------------------------------------- C6 Audio Timeline ------ */
+.tl-audio-panel {
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--ds-ink) 2%, var(--ds-paper));
+}
+.tl-audio-panel > summary {
+  cursor: pointer;
+  font-size: var(--ds-fs-sm);
+  font-weight: 600;
+  color: var(--ds-ink);
+}
+.tl-audio-wave-wrap {
+  margin: 8px 0 6px;
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--ds-line);
+}
+.tl-audio-wave {
+  display: block;
+  width: 100%;
+  height: 48px;
+}
+.tl-audio-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.tl-audio-grid input[type="number"] {
+  width: 64px;
+}
+.tl-audio-val {
+  font-size: 11px;
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
 }

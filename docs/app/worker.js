@@ -9,8 +9,8 @@
  * никогда не выполняет устаревшие задания подряд; на всякий случай он ещё и
  * игнорирует запросы со старым id.
  */
-/* global DSA, DSA_CACHE */
-importScripts('blue-noise.js', 'algorithms.js', 'cache.js');
+/* global DSA, DSA_CACHE, DSA_COLOR, DS_TINT */
+importScripts('color-core.js', 'blue-noise.js', 'algorithms.js', 'cache.js', 'tint.js');
 
 const pipelineCache = DSA_CACHE.createPipelineCache({
   entries: 12,
@@ -32,6 +32,9 @@ self.onmessage = function (event) {
   const message = event.data || {};
   if (message.type === 'clear-cache') {
     pipelineCache.clear();
+    if (typeof DSA !== 'undefined' && typeof DSA.clearAlgorithmCaches === 'function') {
+      DSA.clearAlgorithmCaches();
+    }
     self.postMessage(describeCache());
     return;
   }
@@ -39,6 +42,49 @@ self.onmessage = function (event) {
     // Вычисления синхронные: прервать уже начатый проход нельзя, но новый
     // запрос с большим id отменит все ещё не начатые.
     latestId = Math.max(latestId, Number(message.id) || latestId);
+    return;
+  }
+  if (message.type === 'render-frame') {
+    const id = Number(message.id);
+    if (Number.isFinite(id)) {
+      const newer = latestId;
+      latestId = Math.max(latestId, id);
+      if (id < newer) {
+        self.postMessage({ type: 'dropped', id });
+        return;
+      }
+      currentId = id;
+    }
+    const { width, height, buffer, steps, scale, globalMask, tint, colorPolicy } = message;
+    const started = performance.now();
+    try {
+      const image = { width, height, data: new Uint8ClampedArray(buffer) };
+      let result = (steps && steps.length)
+        ? DSA.applyPipeline(image, steps, {
+          scale: Number(scale) || 1,
+          globalMask: globalMask || null,
+          colorPolicy: colorPolicy || 'legacy-srgb'
+        })
+        : image;
+      if (tint && tint.enabled && tint.opacity > 0 && typeof DS_TINT !== 'undefined') {
+        result = DS_TINT.apply(result, tint);
+      }
+      const elapsed = performance.now() - started;
+      self.postMessage({
+        type: 'frame-result',
+        id,
+        width: result.width,
+        height: result.height,
+        elapsed,
+        buffer: result.data.buffer
+      }, [result.data.buffer]);
+    } catch (error) {
+      self.postMessage({
+        type: 'error',
+        id,
+        message: error && error.message ? error.message : String(error)
+      });
+    }
     return;
   }
   if (message.type !== 'render') return;
@@ -52,7 +98,7 @@ self.onmessage = function (event) {
     }
     currentId = id;
   }
-  const { width, height, buffer, steps, scale, globalMask, sourceSignature } = message;
+  const { width, height, buffer, steps, scale, globalMask, sourceSignature, colorPolicy } = message;
   const started = performance.now();
   try {
     const image = {
@@ -61,7 +107,8 @@ self.onmessage = function (event) {
       data: new Uint8ClampedArray(buffer)
     };
     const allSteps = steps || [];
-    const signature = sourceSignature || `${width}x${height}`;
+    const activePolicy = colorPolicy || 'legacy-srgb';
+    const signature = `${sourceSignature || `${width}x${height}`}:${activePolicy}`;
     if (lastSource !== signature) {
       pipelineCache.clear();
       lastSource = signature;
@@ -80,6 +127,7 @@ self.onmessage = function (event) {
     const result = DSA.applyPipeline(plan.image || image, allSteps, {
       scale: Number(scale) || 1,
       globalMask: globalMask || null,
+      colorPolicy: activePolicy,
       startIndex: plan.startIndex,
       onStep: (index, frame) => {
         const saved = pipelineCache.store(keys, index, frame);

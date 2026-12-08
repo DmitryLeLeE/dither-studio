@@ -257,12 +257,18 @@ def main() -> int:
 
                 def load(path: Path) -> None:
                     page.set_input_files("#fileInput", str(path))
-                    page.wait_for_function(
-                        "(name) => window.DSAPP && window.DSAPP.state.sourceCanvas"
-                        " && window.DSAPP.state.sourceName === name",
-                        arg=path.name,
-                        timeout=30_000,
-                    )
+                    deadline = time.time() + 30.0
+                    while time.time() < deadline:
+                        loaded = page.evaluate(
+                            "(name) => Boolean(window.DSAPP && window.DSAPP.state.sourceCanvas"
+                            " && window.DSAPP.state.sourceName === name)",
+                            path.name,
+                        )
+                        if loaded:
+                            break
+                        page.wait_for_timeout(100)
+                    else:
+                        raise TimeoutError(f"Timed out waiting for {path.name} to load")
                     wait_idle()
 
                 def canvas_size() -> tuple[int, int]:

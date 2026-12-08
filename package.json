@@ -1,0 +1,12 @@
+{
+  "name": "dither-studio",
+  "version": "2.6.0",
+  "private": true,
+  "description": "Task runner scripts for Dither Studio Web unit and browser tests",
+  "scripts": {
+    "test:unit": "node --test \"tests/web/*.test.cjs\" && node tools/docs_facts.cjs --check && node tools/gen_effects_doc.cjs --check && node tools/check_release_links.cjs",
+    "test:browser:smoke": "python tools/web_smoke.py",
+    "test:browser:full": "python tools/run_browser_suite.py",
+    "setup:browsers": "python -m playwright install chromium"
+  }
+}

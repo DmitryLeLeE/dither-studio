@@ -19,6 +19,11 @@ from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
 
+try:
+    from browser_launch import launch_browser
+except ImportError:
+    from tools.browser_launch import launch_browser
+
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8768
@@ -116,11 +121,7 @@ def main() -> int:
     try:
         wait_for_server(port=port)
         with sync_playwright() as playwright:
-            launch = {"headless": True}
-            chromium = _find_chromium(args.chromium)
-            if chromium:
-                launch["executable_path"] = chromium
-            browser = playwright.chromium.launch(**launch)
+            browser = launch_browser(playwright, args.chromium or "")
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
             page.on(

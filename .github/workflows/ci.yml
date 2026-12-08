@@ -10,6 +10,53 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run_browser: ${{ steps.filter.outputs.run_browser }}
+      run_desktop: ${{ steps.filter.outputs.run_desktop }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+
+      - name: Classify changed files
+        id: filter
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run_browser=true" >> "$GITHUB_OUTPUT"
+            echo "run_desktop=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+            HEAD="${{ github.event.pull_request.head.sha }}"
+          else
+            BASE="${{ github.event.before }}"
+            HEAD="${{ github.sha }}"
+          fi
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "run_browser=true" >> "$GITHUB_OUTPUT"
+            echo "run_desktop=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          FILES=$(git diff --name-only "$BASE" "$HEAD" || true)
+          echo "Changed files:"
+          echo "$FILES"
+          if echo "$FILES" | grep -qE '^(docs/app/|docs/i18n\.js|tests/web/|tools/|package\.json|\.github/workflows/ci\.yml)'; then
+            echo "run_browser=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_browser=false" >> "$GITHUB_OUTPUT"
+          fi
+          if echo "$FILES" | grep -v '^tests/web/' | grep -qE '^(ditherstudio/|tests/|requirements\.txt|pyproject\.toml|tools/|\.github/workflows/ci\.yml)'; then
+            echo "run_desktop=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_desktop=false" >> "$GITHUB_OUTPUT"
+          fi
+
   version:
     name: Version consistency
     runs-on: ubuntu-latest
@@ -41,6 +88,8 @@ jobs:
 
   desktop:
     name: Desktop tests (Windows, Python 3.11)
+    needs: changes
+    if: needs.changes.outputs.run_desktop == 'true'
     runs-on: windows-latest
     timeout-minutes: 25
     env:
@@ -97,22 +146,18 @@ jobs:
 
   browser:
     name: Browser smoke (Chromium)
+    needs: changes
+    if: needs.changes.outputs.run_browser == 'true'
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright/python:v1.53.0-noble
     timeout-minutes: 30
     steps:
       - name: Check out
         uses: actions/checkout@v5
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: "3.11"
-
-      - name: Install Playwright
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install playwright numpy pillow
-          python -m playwright install --with-deps chromium
+      - name: Install Python test helpers (no browser download)
+        run: python -m pip install --no-cache-dir numpy pillow
 
       - name: Run browser smoke
         run: python tools/web_smoke.py

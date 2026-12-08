@@ -60,6 +60,11 @@ def main() -> int:
 
     from playwright.sync_api import sync_playwright
 
+    try:
+        from browser_launch import launch_browser
+    except ImportError:
+        from tools.browser_launch import launch_browser
+
     with tempfile.TemporaryDirectory() as tmp:
         work = args.keep or pathlib.Path(tmp)
         work.mkdir(parents=True, exist_ok=True)
@@ -91,11 +96,7 @@ def main() -> int:
               f"элементов {result.elements}, {result.size_bytes / 1024:.1f} КБ")
 
         with sync_playwright() as playwright:
-            executable = _chromium()
-            launch = {"headless": True}
-            if executable:
-                launch["executable_path"] = executable
-            browser = playwright.chromium.launch(**launch)
+            browser = launch_browser(playwright)
             page = browser.new_page(
                 viewport={"width": width, "height": height}, device_scale_factor=1
             )

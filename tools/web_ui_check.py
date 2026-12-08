@@ -24,6 +24,11 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+
+try:
+    from browser_launch import launch_browser
+except ImportError:
+    from tools.browser_launch import launch_browser
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -227,9 +232,6 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--chromium', default=None)
     args = parser.parse_args()
-    launch = {'headless': True}
-    if args.chromium:
-        launch['executable_path'] = args.chromium
     problems: list[str] = []
     server = Popen(
         [sys.executable, str(ROOT / 'tools' / 'serve_web.py'), '--port', str(PORT)],
@@ -244,7 +246,7 @@ def main() -> int:
         print('web ui check: FAIL — сервер не поднялся')
         return 1
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(**launch)
+        browser = launch_browser(playwright, args.chromium or '')
 
         errors: list[str] = []
         wide = browser.new_page(viewport={'width': 1440, 'height': 900})

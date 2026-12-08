@@ -32,6 +32,11 @@ from subprocess import DEVNULL, Popen
 
 from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
+
+try:
+    from browser_launch import launch_browser
+except ImportError:
+    from tools.browser_launch import launch_browser
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -227,10 +232,7 @@ def main() -> int:
     try:
         wait_for_server(port=args.port)
         with sync_playwright() as playwright:
-            launch = {"headless": True}
-            if args.chromium:
-                launch["executable_path"] = args.chromium
-            browser = playwright.chromium.launch(**launch)
+            browser = launch_browser(playwright, args.chromium or "")
             try:
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 page.on("dialog", lambda dialog: dialog.accept())

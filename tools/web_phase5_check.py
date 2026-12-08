@@ -22,6 +22,11 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+
+try:
+    from browser_launch import launch_browser
+except ImportError:
+    from tools.browser_launch import launch_browser
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -252,10 +257,7 @@ def main() -> int:
             # сборщик мусора решит отработать: на общем раннере CI проверка
             # «переключение изображений не растит heap» один раз дала +83 МБ
             # при пороге 80 и уронила релизный коммит без регрессии в коде.
-            launch = {"args": ["--enable-precise-memory-info", "--js-flags=--expose-gc"]}
-            if args.chromium:
-                launch["executable_path"] = args.chromium
-            browser = pw.chromium.launch(**launch)
+            browser = launch_browser(pw, args.chromium or "", args=["--enable-precise-memory-info", "--js-flags=--expose-gc"])
 
             def new_page(width: int, height: int, lang: str = "ru", mobile: bool | None = None):
                 touch = width <= 900 if mobile is None else mobile

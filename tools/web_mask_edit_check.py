@@ -33,6 +33,11 @@ from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
+
+try:
+    from browser_launch import launch_browser
+except ImportError:
+    from tools.browser_launch import launch_browser
 from web_qa import dismiss_start_screen
 
 
@@ -478,10 +483,7 @@ def main() -> int:
     try:
         wait_for_server(args.port)
         with sync_playwright() as playwright:
-            launch = {"headless": True}
-            if args.chromium:
-                launch["executable_path"] = args.chromium
-            browser = playwright.chromium.launch(**launch)
+            browser = launch_browser(playwright, args.chromium or "")
             for width, height, tag in LAYOUTS:
                 check_layout(browser, width, height, tag, errors, shots)
             browser.close()

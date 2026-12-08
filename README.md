@@ -1,126 +1,114 @@
+<div align="center">
+
+<p><strong>English</strong> | <a href="README_RU.md">Русский</a></p>
+
+<img src="ditherstudio/assets/icon.png" alt="Dither Studio logo" width="68" height="68">
+
 # Dither Studio
 
+**A creative image-processing studio for dithering, halftone, printmaking, glitch, and illustration.**
+
 [![CI](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/DmitryLeLeE/dither-studio/actions/workflows/ci.yml)
+[![Web Release](https://img.shields.io/badge/Web%20Release-2.6.0-d94a7c?style=flat-square)](https://github.com/DmitryLeLeE/dither-studio/releases/tag/web-v2.6.0)
+[![Web App](https://img.shields.io/badge/Web%20App-Live%20Online-2b7a78?style=flat-square)](https://dmitrylelee.github.io/dither-studio/app/)
+[![Windows Build](https://img.shields.io/badge/Windows%20Build-v1.1.0-3a4a6b?style=flat-square)](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0)
+[![Browser](https://img.shields.io/badge/Browser-Chrome%20%26%20Edge%20tested-4c6ef5?style=flat-square)](#browser-support)
+[![License](https://img.shields.io/badge/License-Proprietary-5f5560?style=flat-square)](LICENSE.txt)
 
-**Фото — в пиксель-арт, газетный оттиск и глитч.** Студия дизеринга в двух независимых сборках:
-**веб-приложение 2.6.0** открывается в браузере и ничего не устанавливает, **Windows-сборка 1.1.0**
-(пакет `ditherstudio` 2.0.0) — нативное приложение на Python/NumPy с JIT-ускорением Numba
-и интерфейсом PySide6, GPU не нужен.
-Версии нумеруются независимо: 2.6.0 — веб-релиз, у настольной сборки свой цикл.
+[Open Web App](https://dmitrylelee.github.io/dither-studio/app/) ·
+[Product Page](https://dmitrylelee.github.io/dither-studio/launch/) ·
+[Web Release 2.6.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/web-v2.6.0) ·
+[Windows 1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0)
 
-- **Веб 2.6.0** — 63 эффектов, 99 пресетов и 28 палитр, маски и слои, инструменты кадра, `.dstudio`-проекты, пакетная обработка,
-  экспорт PNG/TIFF/SVG/PDF; картинка не покидает браузер.
-- **Windows 1.1.0** — 32 эффекта, 20 пресетов; палитры — 13, офлайн, EXIF с нормализацией
-  ориентации, CLI и пакетный режим; ZIP и установщик без Python.
+<br>
 
-**Открыть:** [веб-версия](https://dmitrylelee.github.io/dither-studio/app/) ·
-[страница продукта](https://dmitrylelee.github.io/dither-studio/launch/) ·
-[Windows 1.1.0](https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0) ·
-[обратная связь](https://github.com/DmitryLeLeE/dither-studio/issues/new/choose)
+<img src="docs/launch/screenshots/01-main-workspace.png" alt="Dither Studio Web 2.6.0 main workspace" width="900">
 
-![Dither Studio: студия дизеринга для браузера и Windows — 63 эффектов, 99 пресетов](marketing/launch/press-kit/social-preview/card-1200x630.png)
+*Non-destructive pipeline, real-time Web Worker rendering, brush masks, and print-ready export — running locally in your browser.*
 
-## Что нового в 2.6.0
+</div>
 
-Веб-релиз 2.6.0 — это студия вокруг прежнего движка: реестр эффектов и алгоритмы не менялись,
-поверх них появились рабочие пространства. Семь модулей подключены после `pro.js` и не заменяют
-существующие панели.
+---
 
-- **Look Lab** — сетка 3×3 из девяти настоящих вариантов кадра на существующих эффектах,
-  профили Subtle / Balanced / Experimental / Extreme, Seed, Lock, Remix, Contact Sheet
-  и «Применить в Pipeline» с отменой.
-- **Smart Palette Lab** — палитра из кадра: median cut и взвешенный k-means в CIE Lab, 2–64 цвета,
-  редактор, гармонии, превью дизеринга, импорт и экспорт GPL/JSON.
-- **Brush Mask Studio** — кисть и ластик по маске прямо на холсте, линейный и радиальный
-  градиенты с ручками, режимы показа Overlay / Grayscale / только маска / кадр + маска.
-- **Command Palette** — `Ctrl+K` и 122 команды: эффекты, пресеты, документ, вид, страницы, модули.
-- **Стартовый экран** — шесть демо-проектов с картинками, сгенерированными кодом, недавние
-  проекты и онбординг из пяти шагов.
-- **Снимки Pipeline** — именованные состояния стека и масок с diff и восстановлением; это
-  настройки рабочего места, в `.dstudio` они не попадают.
-- **Showcase** — карточка работы для портфолио: пять шаблонов, три размера, PNG/JPEG из данных.
+## What Is Dither Studio
 
-Честные ограничения релиза — в разделе «Ограничения» ниже, в [WEB.md](WEB.md) и
-[PROJECT_STATUS.md](PROJECT_STATUS.md): новых эффектов нет, кисть не умеет выделять по яркости
-или диапазону цвета, три мелких фрагмента новых модулей в EN-режиме остаются русскими.
+Dither Studio turns photographs, illustrations, and video frames into pixel art, halftones, risograph prints, engravings, CRT/VHS frames, and glitch compositions. Every step in the pipeline is non-destructive, reorderable, blendable, and maskable.
 
-## Скачать
+The project ships in **two independent release lines**:
 
-| Версия | Что это | Ссылка |
+- **Dither Studio Web (`2.6.0`, tag `web-v2.6.0`)** — static browser application running locally via Web Workers. Nothing is uploaded to a server; no sign-up or installation is required.
+- **Dither Studio for Windows (`1.1.0`, tag `v1.1.0`)** — native desktop application built with Python, NumPy, Numba CPU JIT, and PySide6 (no GPU required).
+
+## Main Features
+
+- **63 effects across 9 categories** — error-diffusion and ordered dithering, AM/FM/CMYK/concentric halftones, screen print, etching, linocut, letterpress, pen & ink, charcoal, lithography, CRT/VHS, glitch, color grading, and geometric distortions.
+- **99 presets & 28 palettes** — from 1-Bit Ink and Newsprint to Portra 400, Woodcut, and Thermal Camera, plus custom `.gpl`/hex palette import and Oklab/CIE Lab color extraction.
+- **Non-destructive compositing** — nested layer groups (up to 4 levels), **12 Blend Modes**, per-step opacity, adjustment layers, and prefix render caching.
+- **Studio 2.6 workflows (Web)** — Look Lab (3×3 variation grid), Smart Palette Lab, Brush Mask Studio, Command Palette (`Ctrl+K`), Start Screen with demo projects, Pipeline Snapshots, and Portfolio Showcase cards.
+- **Local & private** — all rendering happens on your machine.
+
+## Showcase
+
+| Halftone & Printmaking | Glitch & Illustration | Masks & Layer Groups |
 |---|---|---|
-| **Web 2.6.0** | работает в браузере, без установки | <https://dmitrylelee.github.io/dither-studio/app/> |
-| **Windows 1.1.0 · ZIP** | портативная сборка, Python не нужен | <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip> |
-| **Windows 1.1.0 · установщик** | `DitherStudio-1.1.0-setup.exe`, Inno Setup | <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe> |
-| Все релизы и SHA256 | история версий, контрольные суммы | <https://github.com/DmitryLeLeE/dither-studio/releases> |
+| <img src="docs/launch/screenshots/03-halftone-printmaking.png" alt="Halftone and printmaking showcase" width="290"> | <img src="docs/launch/screenshots/04-glitch-illustration.png" alt="Glitch and illustration showcase" width="290"> | <img src="docs/launch/screenshots/05-masks-groups.png" alt="Masks and layer groups showcase" width="290"> |
 
-Ссылки на настольную сборку ведут на конкретный тег `v1.1.0`: веб-релизы серии `v2.x`
-(`v2.0.0`, `v2.5.0`, `v2.6.0`) выходят без прикреплённых файлов, поэтому `latest` может указывать
-на релиз без ZIP и установщика.
+## Before / After
 
-![Веб-версия: библиотека эффектов, холст и инспектор шага](marketing/launch/assets/ui/app-main-ru.webp)
-
-## Что внутри
-
-- **63 эффекта в девяти категориях**: дизеринг (9 ядер диффузии ошибки, Байер 2×2…16×16, blue-noise,
-  порог, случайный), растры (AM с формой точки, CMYK, Riso, FM, радиальный), узоры (печать символами,
-  штриховка, мурэ), печать (стипплинг, ксилография, гравировка, линогравюра, многокрасочная ризография, фактура
-  бумаги, растекание краски), иллюстрация (перо и тушь, штриховка, уголь, графит), ретро (CRT, VHS, плёнка, дуотон, пикселизация), глитч (slice, датамош,
-  сортировка, JPEG-повреждение), цвет (кривые, карта градиента, выборочный HSL) и искажение.
-- **99 пресетов и 28 палитр**: от 1-Bit Ink и Newsprint до Portra 400, VHS и Thermal Camera; импорт
-  `.gpl`/hex, свои палитры по именам.
-- **Конвейер и композитинг**: шаги и вложенные группы (до 4 уровней), непрозрачность и 12 режимов
-  смешивания; кэш префикса пересчитывает только изменившийся шаг.
-- **Маски**: прямоугольник, эллипс, лассо, кисть, ластик, градиенты (linear/radial/angular/reflected),
-  маски по яркости/краям/цвету и булевы операции; библиотека масок и маска холста.
-- **Студия 2.6**: Look Lab (девять вариантов и профили), Smart Palette Lab (палитра в CIE Lab),
-  Brush Mask Studio, Command Palette (`Ctrl+K`), стартовый экран с демо, снимки Pipeline, Showcase.
-- **Professional Color**: режим `Legacy sRGB` по умолчанию, опциональный `Linear-Light` композитинг,
-  `Float32` для цепочек `color.*`, честный 16-bit путь PNG/TIFF для поддерживаемых операций, инспекция
-  ICC (`sRGB` и `Display P3`) и P3-превью при поддержке браузера.
-- **Проекты `.dstudio`** — ZIP с изображением, конвейером, масками и настройками цвета; автосохранение раз в 30 с,
-  восстановление после сбоя, починка повреждённых проектов с отчётом.
-- **Пакетная обработка**: папка или список файлов → ZIP с результатами и CSV-отчётом.
-- **Экспорт**: PNG 8/16-bit, TIFF 8/16, BMP, JPEG, WebP, SVG (контуры, пиксели,
-  фигуры), PDF на странице с размером из DPI, цветоделение CMYK/RGB пластинами с отчётом о покрытии
-  краски и TAC.
-- **Сравнение** «до/после»: ползунок-разделитель, режим разницы со статистикой, режим мигания.
-- **Видео и Motion**: ключевые кадры, процедурный Motion Engine (8 типов движения, 17 motion-шаблонов, BPM-сетка),
-  импорт и настройка аудиодорожки (offset, trim, fade, volume), экспорт WebM (VP9/VP8 + Opus).
-- **Локально и без аккаунта**: рендер в Web Worker, на сервер ничего не уходит, аналитики нет.
-
-| До и после (живой рендер) | Рабочее пространство 2.6.0 |
+| Live Before / After Comparison | Split & Difference Inspector |
 |---|---|
-| ![До и после: дизеринг Флойда–Стейнберга](docs/launch/before-after.gif) | ![Основной интерфейс Dither Studio Web 2.6.0](docs/launch/screenshots/01-main-workspace.png) |
+| <img src="docs/launch/before-after.gif" alt="Before and after dithering animation" width="430"> | <img src="docs/launch/screenshots/02-dithering-compare.png" alt="Dithering compare mode in Dither Studio" width="430"> |
 
-## Веб и Windows
+## Web and Windows Builds
 
-| | Веб 2.6.0 | Windows 1.1.0 |
+Web and Windows versions follow **independent release cycles**: `2.6.0` is the current Web release (`web-v2.6.0`), while `1.1.0` is the current Windows desktop release (`v1.1.0`, Python package `ditherstudio` `2.0.0`).
+
+| Feature | Dither Studio Web (`2.6.0`) | Windows Desktop (`1.1.0`) |
 |---|---|---|
-| Установка | не нужна | ZIP или установщик |
-| Эффекты и пресеты | 63 и 99 | 32 и 20 |
-| Палитры | 28 | 13 |
-| Работа офлайн | после загрузки страницы | полностью |
-| EXIF | только `Orientation=1` | копируется с нормализацией |
-| Интерфейс | браузер, RU/EN на лету | PySide6, RU/EN после перезапуска |
-| Дополнительно | SVG, PDF, пластины, 16-bit-контейнер, Look Lab, Palette Lab, маски кистью, `Ctrl+K`, снимки, Showcase | CLI, пакетный режим, 16-bit PNG/TIFF из float32-обработки |
+| **Installation** | None (runs in browser) | Portable ZIP or Inno Setup installer |
+| **Effects** | **63 effects** in 9 categories | **32 effects** |
+| **Presets** | **99 presets** (custom packs `.json`) | **20 presets** + user presets |
+| **Palettes** | **28** built-in + adaptive + custom | 13 built-in + adaptive + custom |
+| **Blend Modes** | **12 Blend Modes** + nested groups | 6 blend modes |
+| **Studio Tools** | Look Lab, Smart Palette Lab, Brush Mask Studio, `Ctrl+K`, Snapshots, Showcase | Effect Explorer, CLI, batch GUI |
+| **Export** | PNG (8/16-bit), TIFF (8/16-bit), BMP, JPEG, WebP, SVG, PDF, CMYK/RGB plates, WebM | PNG (8/16-bit), TIFF (8/16-bit), BMP, JPEG, WebP, SVG |
+| **EXIF Metadata** | `Orientation=1` only | Copied with orientation normalization |
+| **Offline Use** | After initial page load | Fully offline |
 
-## Быстрый старт
+### Downloads
 
-Веб-версия — просто открыть <https://dmitrylelee.github.io/dither-studio/app/>. Windows-сборке Python
-не нужен: распакуйте ZIP целиком и запустите `DitherStudio.exe`.
+| Target | Format | Link |
+|---|---|---|
+| **Web 2.6.0** | Browser App | <https://dmitrylelee.github.io/dither-studio/app/> |
+| **Windows 1.1.0 · Portable** | ZIP (no Python needed) | <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip> |
+| **Windows 1.1.0 · Installer** | `DitherStudio-1.1.0-setup.exe` | <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-setup.exe> |
+| **Checksums & All Releases** | `SHA256SUMS.txt` | <https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/SHA256SUMS.txt> · [All Releases](https://github.com/DmitryLeLeE/dither-studio/releases) |
 
-Из исходников (Windows 10/11, Python 3.11; зависимости ставятся только в локальное окружение):
+> Note: Direct Windows downloads point to tag `v1.1.0`, because Web releases (`web-v2.6.0`) do not attach `.zip` or `.exe` binaries.
 
+## Core Capabilities
+
+- **Dithering & Halftone**: 9 error-diffusion kernels (Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson, Riemersma), Bayer 2×2–16×16, blue-noise, AM/FM/radial/concentric/multilayer screens, CMYK separation screens, and two-ink Riso.
+- **Printmaking & Illustration**: Screen print, etching, linocut, letterpress, stipple, woodcut, engraving, ink bleed, paper texture, pen & ink, crosshatching, graphite, charcoal, and lithography.
+- **Masks & Geometry**: Rectangle, ellipse, polygon/lasso, Brush Mask Studio (freehand brush, eraser, linear/radial gradients), procedural masks (luminance, edge, color range), boolean ops, global canvas mask, and crop/rotate/perspective transforms.
+- **Batch Processing**: Process multiple files into a ZIP archive with a CSV report (Web) or run recursive folder batches via GUI/CLI (Windows).
+- **Video & Motion (Web)**: Keyframe timeline, procedural Motion Engine (8 motion types, 17 motion presets, BPM snap), audio track sync (offset, trim, fade, volume), and WebM export (VP9/VP8 + Opus).
+
+## Quick Start
+
+### Web App
+Open <https://dmitrylelee.github.io/dither-studio/app/> in a desktop browser and drop an image onto the canvas or pick one of the built-in demo projects.
+
+### Windows Portable
+Download `DitherStudio-1.1.0-win64.zip`, extract the full folder, and launch `DitherStudio.exe`.
+
+### From Source (Windows 10/11, Python 3.11)
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\run.bat
 ```
 
-Сборка портативной версии — `tools\build_exe.ps1` (PyInstaller), установщик — `tools\build_installer.ps1`
-(Inno Setup 6). Подробности: [PACKAGING.md](PACKAGING.md).
-
-## CLI
-
+### CLI (Windows Source / Package)
 ```powershell
 .\.venv\Scripts\python.exe -m ditherstudio effects
 .\.venv\Scripts\python.exe -m ditherstudio render -i photo.jpg -o out.png --preset gameboy_camera
@@ -128,56 +116,56 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 .\.venv\Scripts\python.exe -m ditherstudio svg -i photo.jpg -o art.svg --method pixel
 ```
 
-Без `--overwrite` CLI и GUI не перезаписывают файл.
+See [PACKAGING.md](PACKAGING.md) for building `.exe` and Inno Setup installers.
 
-## Ограничения
+## Project Format & Export
 
-- **Базовый движок 63 эффектов остаётся 8-битным.** Честная `Float32` и 16-bit обработка реализованы для цепочек коррекции цвета (`color.*`) и PNG/TIFF; Canvas-превью и остальные эффекты работают в 8 бит.
-- **ICC-профили:** поддерживаются инспекция и matrix/TRC преобразования для `sRGB` и `Display P3`; произвольные профили (CMYK, Adobe RGB, ProPhoto) не преобразуются и помечаются как `unsupported`.
-- **Браузерная совместимость:** актуальный релиз проверен на desktop **Chrome** и **Edge**; сложный монтаж Timeline и Mask Brush ориентированы на десктоп; Firefox и Safari не тестировались.
-- **EXIF в вебе** — только метка ориентации (`Orientation=1`); остальные поля не копируются.
-  Windows-сборка копирует метаданные с нормализацией ориентации.
-- **PDF** — одна страница с размером из DPI, не PDF/X; меток обрезки нет. Цветоделение — арифметика
-  UCR/GCR, а не цветопроба с ICC.
-- **Установщик не подписан** и на чистой Windows не проверялся — SmartScreen может предупредить;
-  портативный ZIP надёжнее.
-- **Маски 2.6 — без выделения по яркости и цвету.** Кисть, ластик и градиенты рисуют область;
-  luminance- и color-range selection в модели масок нет.
-- **Look Lab считает варианты в главном потоке** порциями по одному на кадр: интерфейс не
-  блокируется, но девять вариантов на профиле High занимают секунды.
-- **Превью палитры считается на уменьшенном кадре**: ближайший цвет оба считают в Oklab (без
-  дизеринга результат совпадает с шагом пиксель в пиксель, это проверяет тест), но узор Bayer и
-  Флойда–Стейнберга в превью мельче, чем в полном рендере.
-- **Перевод новых модулей 2.6 почти полный**: все строки покрыты словарём (проверяет
-  `tests/web/i18n-studio26.test.cjs`), три известных исключения: мета-строка карточки и подпись
-  Seed в Look Lab переводятся не целиком, а вопрос о замене стека показывает нативный
-  `window.confirm()`, и он остаётся русским.
-- **GIF/APNG, управление ICC-профилями и полный 16-bit pipeline** по-прежнему не реализованы.
-- **Нативной сборки для Linux и macOS нет**: только Windows 10/11 x64. Веб-версия работает в любом
-  современном браузере.
+- **`.dstudio` v2 Project Format**: A standard ZIP archive containing `manifest.json`, the source image, thumbnail, pipeline steps, nested groups, masks, color settings, and optional timeline state. Autosave runs every 30 seconds in the browser, with crash recovery and JSON repair tools.
+- **Raster Export**: 8-bit and 16-bit PNG/TIFF, BMP, JPEG, WebP.
+- **Vector & Print Export (Web)**: SVG (`region`, `pixel`, `shape` modes), single-page DPI-sized PDF, and CMYK/RGB separation plates with ink coverage and TAC report.
 
-## Документация
+## Browser Support
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) — архитектура и потоки данных.
-- [ALGORITHMS.md](ALGORITHMS.md) — математика эффектов и параметры.
-- [docs/EFFECTS.md](docs/EFFECTS.md) — справочник эффектов, генерируется из кода.
-- [USER_GUIDE.md](USER_GUIDE.md) — как пользоваться программой.
-- [WEB.md](WEB.md) — браузерная версия: архитектура, паритет, ограничения.
-- [TESTING.md](TESTING.md) — тесты, edge cases, регрессии, бенчмарки.
-- [PACKAGING.md](PACKAGING.md) — сборка `.exe` и установщика.
-- [CHANGELOG.md](CHANGELOG.md) · [ROADMAP.md](docs/project/ROADMAP.md) · [PROJECT_STATUS.md](PROJECT_STATUS.md).
-- [marketing/launch/](marketing/launch/) — пакет запуска (страница, пресс-кит, видео, тексты), состояние
-  материалов — [STATUS.md](marketing/launch/STATUS.md).
+- **Verified**: Desktop **Google Chrome** and **Microsoft Edge** (tested across automated Playwright gates and WebM/Worker benchmarks).
+- **Mobile layout**: Responsive sheet panels are available for mobile viewports (390 px), though complex Timeline editing and Brush Mask Studio are designed primarily for desktop screens.
+- **Not formally tested**: Mozilla Firefox and Apple Safari.
 
-## Лицензия
+## Limitations
 
-Проприетарный проект Дмитрия Папилина, все права защищены. Исходный код открыт: его можно читать,
-изучать и собирать для личной оценки, а приложение — использовать для своих изображений и проектов.
-Распространение, продажа, включение в коммерческий продукт и форк под тем же именем требуют
-письменного разрешения. Проект **не** является open source; полный текст — [LICENSE.txt](LICENSE.txt).
+- **8-bit core effect engine**: True `Float32` and 16-bit pipelines are implemented for `color.*` adjustment chains and PNG/TIFF containers; Canvas previews and the remaining effects run in 8-bit.
+- **ICC profiles**: Inspection and matrix/TRC conversion support `sRGB` and `Display P3`; arbitrary CMYK, Adobe RGB, or ProPhoto profiles are flagged as `unsupported`.
+- **EXIF in Web**: Only `Orientation=1` is preserved; full EXIF copying with normalization is available in the Windows build.
+- **PDF & Separations**: Web PDF export produces a single DPI-sized page (not PDF/X, no crop marks); CMYK separations use UCR/GCR math rather than ICC soft-proofing.
+- **Brush Mask Studio (2.6)**: Paints strokes, erases, and draws gradients; luminance/color-range selection lives in the mask generator panel rather than the brush tool itself, and the brush does not directly paint group masks.
+- **Look Lab & Palette Lab**: Look Lab computes its 9 variants in sliced batches on the main thread; Smart Palette Lab previews quantize on a downscaled frame in Oklab, so Bayer/Floyd–Steinberg dot patterns appear finer in preview than in full-resolution export.
+- **i18n in 2.6 modules**: Core UI strings are translated, with three known exceptions (card meta string, Look Lab Seed label, and native `window.confirm()` on stack replacement).
+- **No GIF/APNG export** and **no native Linux/macOS binary** (use the Web App on Linux/macOS).
+- **Unsigned Windows installer**: `DitherStudio-1.1.0-setup.exe` is not code-signed and may trigger Windows SmartScreen; the portable ZIP is recommended.
 
-## Обратная связь
+## Documentation
 
-- Ошибка, идея или замечание по интерфейсу — [форма обратной связи](https://github.com/DmitryLeLeE/dither-studio/issues/new/choose).
-- Свободные вопросы и показ работ — [Discussions](https://github.com/DmitryLeLeE/dither-studio/discussions).
-- Как устроен сбор и разбор обратной связи — [FEEDBACK_TRACKER.md](marketing/launch/FEEDBACK_TRACKER.md).
+| Document | Description |
+|---|---|
+| [USER_GUIDE.md](USER_GUIDE.md) | User manual and workflow guide |
+| [WEB.md](WEB.md) | Browser version architecture, parity, and limits |
+| [docs/WEB_FACTS.md](docs/WEB_FACTS.md) | Auto-generated registry facts (effects, presets, palettes, modules, tests) |
+| [docs/EFFECTS.md](docs/EFFECTS.md) | Auto-generated catalog of all 63 web effects and parameters |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Desktop core & GUI architecture |
+| [ALGORITHMS.md](ALGORITHMS.md) | Effect mathematics and parameter reference |
+| [TESTING.md](TESTING.md) | Test suites, edge cases, and benchmarks |
+| [PACKAGING.md](PACKAGING.md) | Building portable `.exe` and Inno Setup installer |
+| [PROJECT_STATUS.md](PROJECT_STATUS.md) | Detailed implementation matrix and QA status |
+| [CHANGELOG.md](CHANGELOG.md) | Release history and changelog |
+
+## License
+
+Dither Studio is **proprietary software** by Dmitry Papilin (`Copyright (c) 2026 Dmitry Papilin. All rights reserved.`).
+
+The source code is published in this repository for reading, study, algorithm verification, and personal non-commercial evaluation. You may use the built application for your own images and creative projects. **This repository is NOT Open Source** — redistribution, commercial inclusion, selling, or using the "Dither Studio" name for forks requires prior written permission.
+
+See [LICENSE.txt](LICENSE.txt) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full terms and third-party library licenses.
+
+## Feedback / Issues / Discussions
+
+- Bug reports and feature requests: [Open an Issue](https://github.com/DmitryLeLeE/dither-studio/issues/new/choose)
+- Questions and artwork showcase: [GitHub Discussions](https://github.com/DmitryLeLeE/dither-studio/discussions)

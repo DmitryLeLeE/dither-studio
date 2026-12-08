@@ -40,7 +40,7 @@ const WEB = {
   version: '2.6.0',
   app: WEB_APP,
   site: WEB_SITE,
-  releasePage: REPO_URL + '/releases/tag/v2.0.0'
+  releasePage: REPO_URL + '/releases/tag/web-v2.6.0'
 };
 
 function assetUrl(name, tag) {

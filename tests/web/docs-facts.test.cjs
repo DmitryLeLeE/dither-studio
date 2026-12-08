@@ -30,7 +30,7 @@ const facts = generator.collect();
 
 // Документы, где числа обязаны совпадать с реестрами. CHANGELOG и отчёты
 // аудита не входят: они фиксируют состояние на свою дату.
-const DOCS = ['WEB.md', 'README.md', 'PROJECT_STATUS.md', 'TESTING.md', 'ARCHITECTURE.md'];
+const DOCS = ['WEB.md', 'README.md', 'README_RU.md', 'PROJECT_STATUS.md', 'TESTING.md', 'ARCHITECTURE.md'];
 
 // «35 эффектов», «32 effects», но не «1.1.0» и не «25.11.2026».
 const COUNT_PREFIX = '(?<![\\d.,])';
@@ -190,7 +190,9 @@ check('ключевые числа названы в документации', 
   assert.ok(web.includes(`${facts.web.effects} эффект`), `WEB.md: нет «${facts.web.effects} эффект»`);
   assert.ok(web.includes(`${facts.web.presets} пресет`), `WEB.md: нет «${facts.web.presets} пресет»`);
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.ok(readme.includes(`${facts.web.presets} пресет`), `README.md: нет «${facts.web.presets} пресет»`);
+  assert.ok(readme.includes(`${facts.web.presets} preset`), `README.md: нет «${facts.web.presets} preset»`);
+  const readmeRu = fs.readFileSync(path.join(ROOT, 'README_RU.md'), 'utf8');
+  assert.ok(readmeRu.includes(`${facts.web.presets} пресет`), `README_RU.md: нет «${facts.web.presets} пресет»`);
 });
 
 check('страницы запуска docs/launch синхронизированы с реестрами', () => {

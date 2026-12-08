@@ -17,11 +17,11 @@
 
 | Показатель | Значение |
 |---|---|
-| Версия Web | **2.6.0** (`docs/app/pro.js`); тег `v2.6.0` и Release — по итогам публикации |
+| Версия Web | **2.6.0** (`docs/app/pro.js`); **Released**, тег [`web-v2.6.0`](https://github.com/DmitryLeLeE/dither-studio/releases/tag/web-v2.6.0), [Web App](https://dmitrylelee.github.io/dither-studio/app/), [Product Page](https://dmitrylelee.github.io/dither-studio/launch/) |
 | Версия Desktop | **1.1.0** — опубликованные ZIP/установщик; пакет `ditherstudio` — **2.0.0** |
-| Эффектов | 32 (desktop), **58 (web)** в 8 категориях |
+| Эффектов | 32 (desktop), **63 (web)** в 9 категориях |
 | Встроенных палитр | 13 (desktop), **28 (web)** + адаптивная + своя |
-| Встроенных пресетов | 20 (desktop), **79 (web)** |
+| Встроенных пресетов | 20 (desktop), **99 (web)** |
 | Автотестов Python | **729 passed** локально 05.12.2026 (Windows 10, Python 3.11.9, полный прогон); в CI 1.1 было 640 passed на своём коммите |
 | Время полного pytest | 661,78 с — локальный прогон 05.12.2026; 559,53 с — прогон 03.12.2026; 117,96 с — CI 1.1 |
 | Node-тесты веб-версии | **75 наборов**, `node --test tests/web/*.cjs` → **75 pass, 0 fail** (05.12.2026) |
@@ -59,7 +59,7 @@
 | Общая маска холста | Implemented | `core/pipeline.py` (`composite_global_mask`), `gui/mask_editor.py`, `gui/mask_page.py`, `docs/app/app.js` (`state.global`) | `tests/test_canvas_mask.py`, `tests/test_gui.py`, `tests/web/layers.test.cjs`, `tools/web_mask_check.py` | Обе версии; ключ `global_mask` в `.dstudio` |
 | Кэш префикса рендера | Implemented | `core/pipeline.py` | `test_layers.py`, `benchmarks/preview_cache.py` | Только preview; 3 записи / 12 Мп |
 | JSON pipeline v2 + чтение v1 | Implemented | `core/pipeline.py` | `test_pipeline.py`, `test_layers.py` | — |
-| 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 49 (32 общих, 17 только в вебе), паритет параметров |
+| 32 эффекта (дизеринг, растры, retro, glitch, искажение, цвет) | Implemented | `core/effects/*` | 171 тест эффектов, golden | Web-версия — 63 (32 общих, 31 только в вебе), паритет параметров |
 | Встроенные палитры + custom/adaptive | Implemented | `core/palettes.py` | `test_color.py` | Adaptive детерминирован по seed |
 | 20 пресетов + пользовательские | Implemented | `core/presets.py` | `test_presets.py`, golden | Нет синхронизации между машинами |
 | Библиотека: поиск, избранное, недавние | Implemented | `gui/library.py` | `test_gui.py` | — |

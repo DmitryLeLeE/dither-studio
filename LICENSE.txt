@@ -1,25 +1,45 @@
-Dither Studio
+Dither Studio — Proprietary Software License
 Copyright (c) 2026 Dmitry Papilin. All rights reserved.
 
-Dither Studio is proprietary software. The source code is published in a public
-repository so that users and reviewers can inspect how the application works,
-verify the algorithms and build it for personal evaluation.
+1. Scope and Public Source Notice
+This license governs the Dither Studio software (including both the Web
+application and the Windows desktop build), its source code, documentation,
+presets, and included visual assets, unless otherwise stated in
+THIRD_PARTY_NOTICES.md.
 
+Publishing the source code in a public repository does NOT make Dither Studio
+open-source software and does NOT grant an OSI-approved license. The source
+code is made publicly readable so users and reviewers can inspect how the
+application works, verify the algorithms, and build it for personal
+non-commercial evaluation.
+
+2. Permitted Uses
 You may:
-- read, study and build the source for personal, non-commercial evaluation;
-- use the built application for your own images and projects;
-- quote short fragments of the code and documentation with attribution.
+- read, study, and build the source code for personal, non-commercial
+  evaluation;
+- use the built application (Web or Windows) for your own images and projects;
+- quote short fragments of the code or documentation for educational, review,
+  or reference purposes with clear attribution to Dither Studio and Dmitry
+  Papilin.
 
-You may not, without written permission from the copyright holder:
-- redistribute the application, a modified build or a paid derivative;
-- remove or alter copyright notices;
-- use the name "Dither Studio" for a fork or a competing product;
-- sell the application or include it in a commercial product.
+3. Restrictions
+You may NOT, without prior written permission from the copyright holder:
+- redistribute the application, a modified build, or a paid derivative;
+- sell the application or include it in a commercial product;
+- remove, obscure, or alter copyright notices, license files, or attribution;
+- use the name "Dither Studio" for a fork, modified distribution, or competing
+  product.
 
-The software is provided "as is", without warranty of any kind. The author is
-not liable for any damage or data loss resulting from its use. Always keep
-backups of original images and projects.
+4. Disclaimer of Warranty and Limitation of Liability
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. THE AUTHOR IS NOT
+LIABLE FOR ANY DAMAGE OR DATA LOSS RESULTING FROM THE USE OF THIS SOFTWARE.
+ALWAYS KEEP BACKUPS OF ORIGINAL IMAGES, VIDEOS, AND PROJECTS.
 
-Third-party components keep their own licences: numpy (BSD-3-Clause), Pillow
-(MIT-CMU), numba (BSD-2-Clause), PySide6/Qt (LGPL-3.0, dynamic linking). Their
-licence texts are shipped with the corresponding packages.
+5. Third-Party Components
+Third-party libraries used by the Windows desktop build retain their own
+licenses: numpy (BSD-3-Clause), Pillow (MIT-CMU), numba (BSD-2-Clause), and
+PySide6/Qt (LGPL-3.0, dynamic linking). Their license texts are shipped with
+the corresponding packages. The Web application has no third-party runtime
+dependencies. See THIRD_PARTY_NOTICES.md for details.

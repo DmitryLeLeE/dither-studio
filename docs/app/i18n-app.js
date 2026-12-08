@@ -1482,7 +1482,15 @@
     'Display P3 (fallback в sRGB)': 'Display P3 (fallback to sRGB)',
     'Профиль источника не является sRGB/Display P3: исходный ICC сохранён в метаданных без подмены.': 'Source profile is not sRGB/Display P3: original ICC kept in metadata without substitution.',
     'Исходный ICC-профиль недоступен (по SHA-256 хешу профиль не восстанавливается). Перепривяжите исходный файл.': 'Original ICC profile is unavailable (cannot be restored from SHA-256 hash). Re-link the source file.',
-    'Браузер не поддерживает P3 Canvas 2D: предпросмотр выполняется с преобразованием в sRGB.': 'Browser does not support P3 Canvas 2D: preview is converted to sRGB.'
+    'Браузер не поддерживает P3 Canvas 2D: предпросмотр выполняется с преобразованием в sRGB.': 'Browser does not support P3 Canvas 2D: preview is converted to sRGB.',
+    // -- С5/C6 Pipeline, слои и группы -------------------------------------
+    'Dither Studio Web — дизеринг, печать и глитч в браузере': 'Dither Studio Web — dithering, printmaking and glitch in the browser',
+    '63 эффекта дизеринга, растра, печатной графики, иллюстрации, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '63 effects: dithering, halftones, printmaking, illustration, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
+    'Создать группу слоёв': 'Create layer group',
+    'Добавить корректирующий слой (Tone / Levels / HSL / Curves)': 'Add adjustment layer (Tone / Levels / HSL / Curves)',
+    'Двойной щелчок — переименовать': 'Double-click to rename',
+    'Выключить': 'Disable',
+    'Включить': 'Enable'
   }, [
     [/^Источник: (sRGB|Display P3) · (.*)$/, (m) => {
       let icc = m[2];

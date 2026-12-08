@@ -84,10 +84,13 @@
 
 ---
 
-## 11–12. Ограничения и оставшиеся действия перед публикацией
+## 11–12. Ограничения и итог публикации (`E2.4.1`)
 
-- **Ограничения:** базовые 63 эффекта и `<canvas>` превью работают в 8-bit; произвольные ICC помечаются `unsupported`; Firefox/Safari не тестировались; локальный `.venv` требует переустановки `Pillow` (обходится через `DITHER_STUDIO_PYTHON`).
-- **Действия человека перед публикацией:**
-  1. Просмотреть `git diff` и зафиксировать коммиты.
-  2. Сделать `git push origin main` (обновит GitHub Pages).
-  3. Создать GitHub Release `v2.6.0` и опубликовать посты Reddit из черновиков `docs/launch/LAUNCH_PACKAGE.md`.
+- **Ограничения:** базовые 63 эффекта и `<canvas>` превью работают в 8-bit; 16-bit поддерживается только в `color.*` цепочках; произвольные ICC помечаются `unsupported`; Firefox/Safari не тестировались; мобильный режим (`390×844`) не заменяет полноценный desktop-level workflow; локальный `.venv` требует переустановки `Pillow` (обходится через `DITHER_STUDIO_PYTHON`).
+- **Фактическая публикация (08.12.2026):**
+  - Коммиты в `main`: `439e59d` (Web App 2.6.0), `790d83e` (Public Launch Package), `8425273` (Showcase assets), `10a0c21` (CI/i18n/counts fix), `f865f76` (Pipeline/shell EN i18n fix).
+  - Тег `web-v2.6.0` (`75220e4a725d32d506be1435c23c2e99a1568d82`) -> `f865f76`; прежний тег `v2.6.0` (`30a5d13` -> `1ed8301`) и прежний Release `v2.6.0` сохранены без изменений.
+  - CI (`48087262998`): `Version consistency`, `Web algorithm tests`, `Lint (ruff)`, `Desktop tests`, `Browser smoke` — все `success`.
+  - GitHub Pages (`48087261677`): `success` (`https://dmitrylelee.github.io/dither-studio/`, `/app/`, `/launch/`, `/launch/ru/`).
+  - GitHub Release: <https://github.com/DmitryLeLeE/dither-studio/releases/tag/web-v2.6.0>.
+  - Посты Reddit остаются в черновиках `docs/launch/LAUNCH_PACKAGE.md` для ручной публикации.

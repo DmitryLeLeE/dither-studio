@@ -1,10 +1,11 @@
 # E2 — Dither Studio Web 2.6.0 Public Launch Package
 
-**Версия:** `2.6.0` (Release Candidate для desktop Chrome и Edge)  
+**Версия:** `2.6.0` (опубликовано для desktop Chrome и Edge)  
 **Web App:** <https://dmitrylelee.github.io/dither-studio/app/>  
 **Product Page:** <https://dmitrylelee.github.io/dither-studio/launch/> (EN) / <https://dmitrylelee.github.io/dither-studio/launch/ru/> (RU)  
 **GitHub:** <https://github.com/DmitryLeLeE/dither-studio>  
-**Статус готовности:** материалы готовы к публикации как черновик; коммит, `push`, публикация GitHub Release и посты в соцсетях не выполнялись.
+**GitHub Release:** <https://github.com/DmitryLeLeE/dither-studio/releases/tag/web-v2.6.0> (тег `web-v2.6.0` -> `f865f76`, объект `75220e4a725d32d506be1435c23c2e99a1568d82`; прежний релиз `v2.6.0` на `1ed8301` сохранён без изменений)  
+**Статус готовности:** веб-релиз опубликован (`CI #48087262998` и `pages-build-deployment #48087261677` — `success`); посты в соцсетях и Reddit остаются черновиками для ручной публикации.
 
 ---
 

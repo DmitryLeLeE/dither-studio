@@ -173,6 +173,25 @@ p{margin:0 0 1em}
 .feedback h2{color:#3A0F22}
 .lead-dark{color:#5C2438}
 
+/* disciplines, comparison & limits */
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.disc-card{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px}
+.disc-card h3{color:var(--rose-bright);margin-bottom:8px}
+.disc-card p{margin:0;color:#DCC2CC;font-size:15px}
+.comp-wrap{margin-top:36px}
+.comp-wrap h3{font-size:1.35rem;margin-bottom:14px}
+.comp-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--ink-2)}
+.comp-table{width:100%;border-collapse:collapse;font-size:15px;min-width:540px}
+.comp-table th,.comp-table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.comp-table thead th{background:var(--ink-3);color:var(--cream);font-weight:700}
+.comp-table tbody th{color:var(--cream);font-weight:600;width:26%}
+.comp-table tbody td{color:#DCC2CC}
+.comp-table tbody tr:last-child th,.comp-table tbody tr:last-child td{border-bottom:0}
+.limits-box{margin-top:28px;background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px}
+.limits-box h3{margin-bottom:10px}
+.limits-list{margin:0;padding-left:20px;color:#DCC2CC;font-size:15px}
+.limits-list li{margin-bottom:6px}
+
 /* faq */
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{cursor:pointer;font-weight:700;font-size:1.02rem;list-style:none;position:relative;

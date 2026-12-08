@@ -14,7 +14,10 @@ Output:
 
 from __future__ import annotations
 
+import json
+import re
 import shutil
+import subprocess
 from html import escape
 from pathlib import Path
 
@@ -25,6 +28,33 @@ ROOT = LAUNCH.parents[1]
 ASSETS = LAUNCH / "assets"
 OUT = ROOT / "docs" / "launch"
 IMG = OUT / "img"
+
+
+def load_facts() -> dict:
+    raw = subprocess.check_output(
+        ["node", str(ROOT / "tools" / "docs_facts.cjs"), "--json"],
+        cwd=str(ROOT),
+        text=True,
+        encoding="utf-8",
+    )
+    facts = json.loads(raw)
+    pro_js = (ROOT / "docs" / "app" / "pro.js").read_text(encoding="utf-8")
+    m = re.search(r"const\s+VERSION\s*=\s*['\"]([^'\"]+)['\"]", pro_js)
+    facts["web_version"] = m.group(1) if m else "2.6.0"
+    facts["win_version"] = "1.1.0"
+    return facts
+
+
+FACTS = load_facts()
+WEB_VER = FACTS["web_version"]
+WIN_VER = FACTS["win_version"]
+WEB_EFFECTS = FACTS["web"]["effects"]
+WEB_CATS = FACTS["web"]["categories"]
+WEB_PRESETS = FACTS["web"]["presets"]
+WEB_PALETTES = FACTS["web"]["palettes"]
+WIN_EFFECTS = FACTS["desktop"]["effects"]
+WIN_PRESETS = FACTS["desktop"]["presets"]
+WIN_PALETTES = 13
 
 SITE = "https://dmitrylelee.github.io/dither-studio"
 APP_URL = f"{SITE}/app/"
@@ -56,6 +86,20 @@ IMAGE_PLAN = [
     ("assets/showcase/vhs.webp", "fx-vhs.webp", 900),
     ("assets/showcase/pixel-sort.webp", "fx-pixel-sort.webp", 900),
     ("assets/showcase/duotone.webp", "fx-duotone.webp", 900),
+    ("assets/showcase/sync-tear.webp", "fx-sync-tear.webp", 900),
+    ("assets/showcase/rgb-split.webp", "fx-rgb-split.webp", 900),
+    ("assets/showcase/bit-corrupt.webp", "fx-bit-corrupt.webp", 900),
+    ("assets/showcase/concentric.webp", "fx-concentric.webp", 900),
+    ("assets/showcase/multilayer.webp", "fx-multilayer.webp", 900),
+    ("assets/showcase/screen-print.webp", "fx-screen-print.webp", 900),
+    ("assets/showcase/etching.webp", "fx-etching.webp", 900),
+    ("assets/showcase/linocut.webp", "fx-linocut.webp", 900),
+    ("assets/showcase/letterpress.webp", "fx-letterpress.webp", 900),
+    ("assets/showcase/pen-ink.webp", "fx-pen-ink.webp", 900),
+    ("assets/showcase/crosshatching.webp", "fx-crosshatching.webp", 900),
+    ("assets/showcase/graphite.webp", "fx-graphite.webp", 900),
+    ("assets/showcase/charcoal.webp", "fx-charcoal.webp", 900),
+    ("assets/showcase/lithography.webp", "fx-lithography.webp", 900),
     ("assets/presets/onebit_ink.webp", "preset-onebit.webp", 640),
     ("assets/presets/newsprint.webp", "preset-newsprint.webp", 640),
     ("assets/presets/amber_terminal.webp", "preset-amber.webp", 640),
@@ -115,21 +159,24 @@ CONTENT = {
         "other_label": "RU",
         "title": "Dither Studio — turn photos into pixel art, halftone and glitch art",
         "description": (
-            "Dithering studio in your browser: 35 effects, 32 presets, masks, layers, "
-            "batch processing and PNG/TIFF/SVG/PDF export. Windows build available."
+            f"Dithering studio in your browser (v{WEB_VER}): {WEB_EFFECTS} effects in {WEB_CATS} categories, "
+            f"{WEB_PRESETS} presets, {WEB_PALETTES} palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, "
+            "Timeline & WebM export, and PNG/TIFF/SVG/PDF output. Windows build available."
         ),
         "nav": [
             ("#before-after", "Before / after"),
+            ("#disciplines", "Disciplines"),
             ("#effects", "Effects"),
             ("#workflow", "Workflow"),
             ("#versions", "Web vs Windows"),
             ("#faq", "FAQ"),
         ],
         "nav_cta": "Open web app",
-        "kicker": "DITHER STUDIO · WEB 2.0.0 · WINDOWS 1.1.0",
+        "kicker": f"DITHER STUDIO · WEB {WEB_VER} · WINDOWS {WIN_VER}",
         "skip": "Skip to content",
         "kickers": {
             "ba": "Before / after",
+            "disc": "Six creative engines",
             "fx": "Effects",
             "wf": "Workflow",
             "feat": "Features",
@@ -142,13 +189,19 @@ CONTENT = {
         "ba_labels": ("Before", "After"),
         "h1": ["Turn photos into", "pixel art."],
         "lead": (
-            "Dither Studio is a browser studio for dithering, halftones, retro screens and "
-            "glitch. Load a photo, stack effects, paint masks, export files for print and "
-            "digital work — everything is computed on your machine."
+            "Dither Studio is a browser studio for dithering, halftones, printmaking, glitch art "
+            "and animation. Stack non-destructive effects, paint masks, explore 9 looks in Look Lab "
+            "and export full-resolution files — everything runs locally on your machine."
         ),
         "hero_cta": ("Open the web app", "Download for Windows"),
-        "hero_note": "No sign-up. No upload. Works in a modern browser.",
-        "hero_badges": ["35 web effects", "32 presets", "masks & layers", "batch export"],
+        "hero_note": "No sign-up. No install. No server upload. Works in any modern browser.",
+        "hero_badges": [
+            f"{WEB_EFFECTS} web effects",
+            f"{WEB_PRESETS} presets",
+            f"{WEB_PALETTES} palettes",
+            "Look Lab & Brush Masks",
+            "Timeline & WebM",
+        ],
         "hero_caption": "Amber Terminal preset · duotone, ordered dither, scanlines",
         "ba_title": "Drag the handle",
         "ba_lead": (
@@ -163,9 +216,21 @@ CONTENT = {
             ("nebula", "Neon Noir", "Palette mapping on a pink axis", "pair-nebula"),
         ],
         "ba_hint": "Drag the pink handle, or use arrow keys",
+        "disc_title": "Six disciplines in one non-destructive stack",
+        "disc_lead": (
+            "Each module runs on real pixel-level algorithms in a Web Worker — no fake CSS filters."
+        ),
+        "disc_items": [
+            ("Dithering", "9 error diffusion kernels (Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson, Riemersma), Bayer 2×2–16×16, blue-noise, random and threshold with pixel scale & serpentine."),
+            ("Halftone", "AM halftone with 6 dot shapes, angles, dot gain & AA; CMYK 15/75/0/45° with GCR and ink limit; Riso 2–4 inks with misregistration; stochastic FM & radial screens."),
+            ("Glitch", "Slice, block shift, luminance pixel sorting, RGB/R-B channel shift, Gaussian/uniform noise, datamosh, and real JPEG bitstream corruption with safe fallback."),
+            ("Printmaking", "Stippling pointillism, woodcut, engraving, crosshatch, 5×7 character print, moiré interference, paper texture and ink bleed."),
+            ("Masks & Layers", "Rectangle, ellipse, lasso, union masks and global canvas mask; Brush Mask Studio with brush, eraser, linear/radial gradients; opacity and 6 blend modes."),
+            ("Animation & Video", "Timeline with video import or frame sequence, parameter keyframes, Linear / Ease In / Ease Out / Ease In Out curves, looping and WebM export."),
+        ],
         "fx_title": "Ten effects, one photo each",
         "fx_lead": (
-            "The library holds 35 effects in seven categories. Each card below is a real "
+            f"The library holds {WEB_EFFECTS} effects in {WEB_CATS} categories. Each card below is a real "
             "render with the parameters named on it."
         ),
         "fx_items": [
@@ -189,6 +254,34 @@ CONTENT = {
              "Sort by luminance inside a threshold window"),
             ("fx-duotone", "Duotone", "Color",
              "Two-colour map with contrast and gamma"),
+            ("fx-sync-tear", "Sync Tear", "Glitch",
+             "H/V-sync loss, sinusoidal scanlines, blanking bar & phase"),
+            ("fx-rgb-split", "RGB Split", "Glitch",
+             "Independent R/G/B offsets, prism scale & rotation phase"),
+            ("fx-bit-corrupt", "Bit Corruption", "Glitch",
+             "Macroblock XOR, quantize, plane swap & chroma bleed"),
+            ("fx-concentric", "Concentric & Wave Halftone", "Halftone",
+             "Continuous rings, spirals, wave lines & diamond grids"),
+            ("fx-multilayer", "Multilayer Halftone", "Halftone",
+             "2–3 independent screen layers with angle, shape & misregistration"),
+            ("fx-screen-print", "Screen Print", "Printmaking",
+             "Spot-colour mesh separation, squeegee pressure, spread & paper fibres"),
+            ("fx-etching", "Etching & Aquatint", "Printmaking",
+             "Contour acid bite, crosshatch shadows & aquatint grain"),
+            ("fx-linocut", "Linocut & Relief", "Printmaking",
+             "Directional gouge marks, edge roughness & 4 carving modes"),
+            ("fx-letterpress", "Letterpress", "Printmaking",
+             "Plate deboss relief, ink edge squash & press pressure variation"),
+            ("fx-pen-ink", "Pen & Ink", "Illustration",
+             "Multi-scale contours, internal details & adaptive form shading"),
+            ("fx-crosshatching", "Form Crosshatching", "Illustration",
+             "Structure-tensor direction field & curved anti-moiré hatching"),
+            ("fx-graphite", "Graphite & Pencil", "Illustration",
+             "Directional graphite strokes, pressure, smudge & paper tooth"),
+            ("fx-charcoal", "Charcoal Drawing", "Illustration",
+             "Broad charcoal masses, coarse grain & subtractive highlights"),
+            ("fx-lithography", "Lithography", "Illustration",
+             "Limestone grain crayon hold & soft tusche wash transitions"),
         ],
         "wf_title": "The actual workflow",
         "wf_lead": "Seven moves from photo to file. Screenshots are from the live app.",
@@ -198,28 +291,28 @@ CONTENT = {
             ("Adjust parameters", "Sliders, editable fields, groups with their own reset."),
             ("Limit it with a mask", "Rectangle, ellipse or lasso; soft edge and inversion."),
             ("Stack layers", "Opacity, six blend modes, per-step masks, undo up to 80 steps."),
-            ("Apply a preset", "32 built-in presets, your own presets, preset packs as JSON."),
-            ("Compare and export", "Split slider, difference mode, then PNG/TIFF/SVG/PDF."),
+            ("Apply a preset or Look Lab", f"{WEB_PRESETS} built-in presets, Look Lab 3×3 variations, custom JSON packs."),
+            ("Compare and export", "Split slider, difference mode, then PNG/TIFF/SVG/PDF, CMYK plates or WebM."),
         ],
         "wf_shots": [
             ("ui-main", "Library, pipeline and the step inspector"),
             ("ui-mask", "A mask limits the effect to one area"),
-            ("ui-presets", "32 presets rendered on your own frame"),
+            ("ui-presets", f"{WEB_PRESETS} presets rendered on your own frame"),
             ("ui-compare", "Comparison slider and difference mode"),
         ],
         "feat_title": "What is inside",
         "feat_lead": "Counts come from the registries in the source code, not from the brochure.",
         "feat_items": [
-            ("35 effects", "Seven categories: dithering, halftone, pattern, retro, glitch, colour, distort."),
-            ("32 presets", "From 1-Bit Ink and Newsprint to Portra 400, VHS and Thermal Camera."),
-            ("Masks", "Step masks and a canvas mask; several masks can be merged into one."),
-            ("Layers", "Opacity 0–100 % and six blend modes per step, same maths as the desktop core."),
-            ("Batch", "A folder or a file list in, one ZIP out — with a CSV report."),
-            ("Comparison", "Split slider, difference mode with statistics, blink mode."),
-            ("Export", "PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, CMYK plates."),
-            ("Projects", ".dstudio files with the image, pipeline, masks and canvas settings."),
-            ("Video", "Timeline: keyframes on a parameter, export WebM (max 15 s, 2–30 fps, no audio)."),
-            ("Palettes", "13 built-in, adaptive median cut, custom hex lists, .gpl import/export."),
+            (f"{WEB_EFFECTS} effects", f"{WEB_CATS} categories: dithering, halftone, pattern, print, retro, glitch, colour, distort."),
+            (f"{WEB_PRESETS} presets", "From 1-Bit Ink and Newsprint to Portra 400, VHS, Risograph and Thermal Camera."),
+            (f"{WEB_PALETTES} palettes + Lab", "Smart Palette Lab: median cut & k-means in CIE Lab, harmonies, GPL/JSON import/export."),
+            ("Look Lab (3×3)", "Nine real variations of your frame across 12 recipes, Lock, Remix & Contact Sheet PNG."),
+            ("Brush Mask Studio", "Brush, eraser, linear/radial gradients, step & canvas masks, union & 4 view modes."),
+            ("Image Transform", "Crop with aspect presets, rotate, flip, 4-method resize and 4-corner perspective."),
+            ("Command Palette & Snapshots", "Ctrl+K (122 commands), up to 20 Pipeline Snapshots with diff, 80-step undo/redo."),
+            ("Showcase & Projects", "5 portfolio card templates (PNG/JPEG); .dstudio ZIP projects with embedded image."),
+            ("Export & Print", "PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, CMYK/RGB plates, batch ZIP + CSV."),
+            ("Timeline & Video", "Keyframes on effect parameters, 4 easing modes, loop, browser WebM export."),
         ],
         "versions_title": "Web and Windows are not the same build",
         "versions_lead": (
@@ -227,32 +320,53 @@ CONTENT = {
         ),
         "versions": {
             "web": {
-                "title": "Web 2.0.0",
+                "title": f"Web {WEB_VER}",
                 "tag": "In the browser",
                 "cta": "Open the web app",
                 "href": APP_URL,
                 "points": [
-                    "Nothing to install, works on any OS",
-                    "35 effects, 32 presets",
-                    "Masks, layers, projects, batch",
-                    "8-bit render engine; 16-bit PNG/TIFF is a container",
-                    "EXIF: orientation is reset to 1 on export",
+                    "Nothing to install, no sign-up, works on any OS",
+                    f"{WEB_EFFECTS} effects, {WEB_PRESETS} presets, {WEB_PALETTES} palettes",
+                    "Look Lab, Smart Palette Lab, Brush Mask Studio, Showcase",
+                    "Image transforms, Command Palette (Ctrl+K), Pipeline Snapshots",
+                    "Timeline keyframe animation & WebM export",
                 ],
             },
             "win": {
-                "title": "Windows 1.1.0",
+                "title": f"Windows {WIN_VER}",
                 "tag": "Desktop app",
                 "cta": "Download the ZIP",
                 "href": WIN_ZIP,
                 "points": [
                     "Native Qt app, Python not required",
-                    "32 effects, 20 presets",
-                    "Faster on very large files",
+                    f"{WIN_EFFECTS} effects, {WIN_PRESETS} presets, {WIN_PALETTES} palettes",
+                    "Faster on very large files (1080p–4K+)",
                     "Copies EXIF metadata with orientation normalised",
                     "Unsigned installer — SmartScreen may warn",
                 ],
             },
         },
+        "comp_title": f"Web {WEB_VER} vs Windows {WIN_VER}",
+        "comp_headers": ("Capability", f"Web {WEB_VER}", f"Windows {WIN_VER}"),
+        "comp_rows": [
+            ("Effects", f"{WEB_EFFECTS} ({WEB_CATS} categories)", f"{WIN_EFFECTS}"),
+            ("Built-in presets", f"{WEB_PRESETS}", f"{WIN_PRESETS}"),
+            ("Built-in palettes", f"{WEB_PALETTES} + Smart Palette Lab", f"{WIN_PALETTES} + adaptive/custom"),
+            ("Masks", "Rect, ellipse, lasso, union, Brush & Gradients", "Rect, ellipse, lasso, canvas mask"),
+            ("Studio workspaces", "Look Lab, Palette Lab, Snapshots, Showcase, Ctrl+K", "Core editor + Effect Explorer"),
+            ("Video & animation", "Timeline keyframes + WebM export", "—"),
+            ("Export formats", "PNG/TIFF/JPEG/WebP/BMP, SVG, PDF, CMYK plates", "PNG/TIFF/JPEG/WebP/BMP, SVG"),
+            ("Installation", "None (runs locally in browser)", "Portable ZIP or installer"),
+        ],
+        "limits_title": "Honest limitations of 2.6.0",
+        "limits_items": [
+            "8-bit render engine: 16-bit PNG/TIFF export uses a 16-bit container (v × 257), and importing 16-bit files reduces them to 8-bit.",
+            "No ICC profile management: output uses fixed sRGB and resets EXIF orientation to 1.",
+            "Timeline 2.6.0 downscales video frames to 360 px on the long side, exports WebM only (up to 15 s) and drops audio.",
+            "No luminance or colour-range mask selection yet, and no pipeline effect groups yet (planned for 2.7).",
+            "Studio 2.6 module dialogs (Look Lab, Palette Lab, Command Palette, Showcase) are currently in Russian; core UI and this page support EN/RU.",
+            "Windows build 1.1.0 is not code-signed, so SmartScreen may show a warning.",
+        ],
         "versions_note": (
             "The installer has not been tested on a clean Windows machine yet, and the build "
             "is not code-signed. The portable ZIP is the safer option."
@@ -269,7 +383,7 @@ CONTENT = {
             "No account, no cookies for tracking",
             "Works offline once the page is loaded",
         ],
-        "presets_title": "Six of the 32 presets",
+        "presets_title": f"Six of the {WEB_PRESETS} presets",
         "feedback_title": "Tell us what breaks",
         "feedback_body": (
             "Feedback goes to GitHub Issues and Discussions: bug reports, feature requests, "
@@ -289,16 +403,18 @@ CONTENT = {
              "Once the page and its scripts are loaded, rendering needs no network. A full "
              "offline install is what the Windows build is for."),
             ("What is the difference between Web and Windows?",
-             "The web build has 35 effects and 32 presets; the Windows build has 32 effects and "
-             "20 presets, runs natively, is faster on very large files and copies EXIF metadata. "
-             "Versions are independent: web 2.0.0, Windows 1.1.0."),
+             f"The web build (v{WEB_VER}) has {WEB_EFFECTS} effects, {WEB_PRESETS} presets, "
+             f"{WEB_PALETTES} palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, Command Palette, "
+             "Snapshots, Showcase and Timeline; the Windows build (v1.1.0) has "
+             f"{WIN_EFFECTS} effects and {WIN_PRESETS} presets, runs natively, is faster on very large "
+             "files and copies EXIF metadata. Versions are independent."),
             ("Can I export a transparent PNG?",
              "Yes — PNG with alpha in 8-bit. With 16-bit output the alpha channel is dropped, "
              "and the export dialog warns about it."),
             ("Does it support 16-bit images?",
              "16-bit PNG and TIFF can be exported, but the pipeline itself is 8-bit: values are "
              "expanded as v × 257, so no extra precision appears. Importing a 16-bit file also "
-             "reduces it to 8 bits. A real 16-bit pipeline is not part of 2.0.x."),
+             "reduces it to 8 bits. A true 16-bit pipeline is a separate future phase."),
             ("Are my images uploaded to a server?",
              "No. There is no upload endpoint: rendering runs in your browser and the exported "
              "file is written locally."),
@@ -332,21 +448,24 @@ CONTENT = {
         "other_label": "EN",
         "title": "Dither Studio — фото в пиксель-арт, растры и глитч",
         "description": (
-            "Студия дизеринга в браузере: 35 эффектов, 32 пресета, маски, слои, пакетная "
-            "обработка и экспорт в PNG/TIFF/SVG/PDF. Есть сборка для Windows."
+            f"Студия дизеринга в браузере (v{WEB_VER}): {WEB_EFFECTS} эффектов в {WEB_CATS} категориях, "
+            f"{WEB_PRESETS} пресетов, {WEB_PALETTES} палитр, Look Lab, Smart Palette Lab, Brush Mask Studio, "
+            "Timeline и экспорт WebM, PNG/TIFF/SVG/PDF. Есть сборка для Windows."
         ),
         "nav": [
             ("#before-after", "До и после"),
+            ("#disciplines", "Направления"),
             ("#effects", "Эффекты"),
             ("#workflow", "Как работает"),
             ("#versions", "Веб и Windows"),
             ("#faq", "Вопросы"),
         ],
         "nav_cta": "Открыть веб-версию",
-        "kicker": "DITHER STUDIO · ВЕБ 2.0.0 · WINDOWS 1.1.0",
+        "kicker": f"DITHER STUDIO · ВЕБ {WEB_VER} · WINDOWS {WIN_VER}",
         "skip": "Перейти к содержимому",
         "kickers": {
             "ba": "До и после",
+            "disc": "Шесть направлений",
             "fx": "Эффекты",
             "wf": "Рабочий процесс",
             "feat": "Возможности",
@@ -359,13 +478,19 @@ CONTENT = {
         "ba_labels": ("До", "После"),
         "h1": ["Превратите фото", "в пиксель-арт."],
         "lead": (
-            "Dither Studio — студия дизеринга, растров, ретро-экранов и глитча в браузере. "
-            "Загрузите фотографию, соберите конвейер эффектов, ограничьте их маской, выгрузите "
-            "файл для печати или цифровой работы. Всё считается на вашем компьютере."
+            "Dither Studio — студия дизеринга, растров, печатной графики, глитча и анимации в браузере. "
+            "Собирайте неразрушающий стек эффектов, рисуйте маски кистью, подбирайте варианты в Look Lab "
+            "и выгружайте результат в полном разрешении. Всё считается локально на вашем компьютере."
         ),
         "hero_cta": ("Открыть веб-версию", "Скачать для Windows"),
-        "hero_note": "Без регистрации. Без загрузки на сервер. Работает в современном браузере.",
-        "hero_badges": ["35 эффектов в вебе", "32 пресета", "маски и слои", "пакетный экспорт"],
+        "hero_note": "Без регистрации. Без установки. Без загрузки на сервер. Работает в современном браузере.",
+        "hero_badges": [
+            f"{WEB_EFFECTS} эффектов в вебе",
+            f"{WEB_PRESETS} пресетов",
+            f"{WEB_PALETTES} палитр",
+            "Look Lab и маски",
+            "Таймлайн и WebM",
+        ],
         "hero_caption": "Пресет Amber Terminal · дуотон, упорядоченный дизеринг, скан-линии",
         "ba_title": "Потяните за ручку",
         "ba_lead": (
@@ -378,9 +503,21 @@ CONTENT = {
             ("nebula", "Neon Noir", "Палитра с розовой осью", "pair-nebula"),
         ],
         "ba_hint": "Тяните розовую ручку мышью или стрелками на клавиатуре",
+        "disc_title": "Шесть направлений в одном неразрушающем стеке",
+        "disc_lead": (
+            "Каждый модуль работает на настоящих пиксельных алгоритмах в Web Worker — без декоративных имитаций."
+        ),
+        "disc_items": [
+            ("Дизеринг", "9 ядер диффузии ошибки (Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson, Riemersma), Байер 2×2–16×16, blue-noise, случайный и порог с масштабом пикселя и серпантином."),
+            ("Растры (Halftone)", "AM-растр с 6 формами точки, углами, dot gain и сглаживанием; CMYK 15/75/0/45° с GCR и пределом краски; ризограф на 2–4 краски со сдвигом приводки; стохастический FM и радиальный растр."),
+            ("Глитч (Glitch)", "Slice, смещение блоков, сортировка пикселей по яркости, сдвиг каналов RGB и R/B, гауссов/равномерный шум, datamosh и реальное повреждение JPEG-потока с безопасным откатом."),
+            ("Печать и графика", "Стипплинг-пуантилизм, ксилография, гравюра, штриховка, печать символами 5×7, интерференция муара, фактура бумаги и растекание краски."),
+            ("Маски и слои", "Прямоугольник, эллипс, лассо, объединение масок и общая маска холста; Brush Mask Studio с кистью, ластиком, линейным и радиальным градиентами; непрозрачность и 6 режимов смешивания."),
+            ("Анимация и видео", "Таймлайн с импортом видео или серией кадров, ключевыми кадрами параметров, кривыми Linear / Ease In / Ease Out / Ease In Out, зацикливанием и экспортом в WebM."),
+        ],
         "fx_title": "Десять эффектов, по кадру на каждый",
         "fx_lead": (
-            "В библиотеке 35 эффектов в семи категориях. Каждая карточка — реальный рендер с "
+            f"В библиотеке {WEB_EFFECTS} эффектов в {WEB_CATS} категориях. Каждая карточка — реальный рендер с "
             "указанными параметрами."
         ),
         "fx_items": [
@@ -404,6 +541,34 @@ CONTENT = {
              "Сортировка по яркости внутри порогового окна"),
             ("fx-duotone", "Дуотон", "Цвет",
              "Двухцветная карта с контрастом и гаммой"),
+            ("fx-sync-tear", "Срыв синхронизации", "Glitch",
+             "Потеря H/V-синхронизации, полосы разрыва, сдвиг кадра и фаза"),
+            ("fx-rgb-split", "Расслоение RGB", "Glitch",
+             "Независимый сдвиг R/G/B, призматический масштаб и фаза"),
+            ("fx-bit-corrupt", "Битовая коррупция", "Glitch",
+             "Макроблочный XOR, квантование, перестановка плоскостей и chroma bleed"),
+            ("fx-concentric", "Волновой и кольцевой растр", "Растр",
+             "Непрерывные кольца, спираль, волновые линии и ромбовая сетка"),
+            ("fx-multilayer", "Многослойный растр", "Растр",
+             "2–3 независимых слоя с углами, формами точек и сдвигом приводки"),
+            ("fx-screen-print", "Шелкография", "Печать",
+             "Трафаретная сетка, 2 spot-краски, ход ракеля, растекание и бумага"),
+            ("fx-etching", "Офорт и акватинта", "Печать",
+             "Контурное травление, перекрёстные штрихи и зерно акватинты"),
+            ("fx-linocut", "Линогравюра и рельеф", "Печать",
+             "Направленные следы резца, рваная кромка и 4 режима резьбы"),
+            ("fx-letterpress", "Высокая печать (Letterpress)", "Печать",
+             "Тиснение клише в бумагу, ореол краски по краям и давление пресса"),
+            ("fx-pen-ink", "Перо и тушь", "Иллюстрация",
+             "Многослойные контуры, тонкие детали и штриховка по форме"),
+            ("fx-crosshatching", "Штриховка по форме", "Иллюстрация",
+             "Тензор структуры объекта и изогнутые штрихи без муара"),
+            ("fx-graphite", "Графитный карандаш", "Иллюстрация",
+             "Направленные штрихи, нажим, растушёвка и фактура бумаги"),
+            ("fx-charcoal", "Уголь", "Иллюстрация",
+             "Широкие тональные массы, крупное зерно и вычитание бликов"),
+            ("fx-lithography", "Литография", "Иллюстрация",
+             "Известняковое зерно камня, жирный мелок и размывка тушью"),
         ],
         "wf_title": "Как это работает на самом деле",
         "wf_lead": "Семь шагов от фотографии до файла. Скриншоты — из живого приложения.",
@@ -413,59 +578,80 @@ CONTENT = {
             ("Настройка параметров", "Ползунки, редактируемые поля, сброс на группу."),
             ("Маска", "Прямоугольник, эллипс или лассо; мягкий край и инверсия."),
             ("Слои", "Непрозрачность, шесть режимов смешивания, маска шага, отмена действий до 80 шагов."),
-            ("Пресет", "32 встроенных, свои пресеты и паки в JSON."),
-            ("Сравнение и экспорт", "Ползунок «до/после», режим разницы, затем PNG/TIFF/SVG/PDF."),
+            ("Пресет или Look Lab", f"{WEB_PRESETS} встроенных пресетов, Look Lab на 9 вариантов и паки в JSON."),
+            ("Сравнение и экспорт", "Ползунок «до/после», режим разницы, затем PNG/TIFF/SVG/PDF, CMYK или WebM."),
         ],
         "wf_shots": [
             ("ui-main", "Библиотека, конвейер и инспектор шага"),
             ("ui-mask", "Маска ограничивает эффект одной областью"),
-            ("ui-presets", "32 пресета считаются на вашем кадре"),
+            ("ui-presets", f"{WEB_PRESETS} пресетов считаются на вашем кадре"),
             ("ui-compare", "Ползунок сравнения и режим разницы"),
         ],
         "feat_title": "Что внутри",
         "feat_lead": "Числа взяты из реестров в коде, а не из рекламного текста.",
         "feat_items": [
-            ("35 эффектов", "Семь категорий: дизеринг, растр, узор, retro, глитч, цвет, искажение."),
-            ("32 пресета", "От 1-Bit Ink и Newsprint до Portra 400, VHS и Thermal Camera."),
-            ("Маски", "Маски шага и маска холста; несколько масок можно объединить в одну."),
-            ("Слои", "Непрозрачность 0–100 % и шесть режимов смешивания на шаг, та же математика, что в desktop."),
-            ("Пакет", "Папка или список файлов на входе — один ZIP и CSV-отчёт на выходе."),
-            ("Сравнение", "Ползунок-разделитель, режим разницы со статистикой, режим мигания."),
-            ("Экспорт", "PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, CMYK-пластины."),
-            ("Проекты", "Файлы .dstudio с изображением, конвейером, масками и настройками холста."),
-            ("Видео", "Timeline: ключевые кадры параметра, экспорт WebM (до 15 с, 2–30 fps, без звука)."),
-            ("Палитры", "13 встроенных, адаптивная median cut, свои hex-списки, импорт/экспорт .gpl."),
+            (f"{WEB_EFFECTS} эффектов", f"{WEB_CATS} категорий: дизеринг, растр, узор, печать, retro, глитч, цвет, искажение."),
+            (f"{WEB_PRESETS} пресетов", "От 1-Bit Ink и Newsprint до Portra 400, VHS, Risograph и Thermal Camera."),
+            (f"{WEB_PALETTES} палитр + Lab", "Smart Palette Lab: median cut и k-means в CIE Lab, гармонии, импорт и экспорт GPL/JSON."),
+            ("Look Lab (3×3)", "Девять реальных вариантов вашего кадра по 12 рецептам, Lock, Remix и Contact Sheet PNG."),
+            ("Brush Mask Studio", "Кисть, ластик, линейный и радиальный градиенты, маски шага и холста, объединение, 4 режима показа."),
+            ("Инструменты кадра", "Кадрирование с пресетами пропорций, поворот, отражение, 4 метода масштаба, перспектива по 4 углам."),
+            ("Command Palette и снимки", "Ctrl+K (122 команды), до 20 снимков Pipeline со сравнением, отмена до 80 шагов."),
+            ("Showcase и проекты", "5 шаблонов карточек для портфолио (PNG/JPEG); проекты .dstudio со встроенным изображением."),
+            ("Экспорт и печать", "PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, формы CMYK/RGB, пакетный ZIP + CSV."),
+            ("Таймлайн и видео", "Ключевые кадры параметров, 4 вида плавности, зацикливание, экспорт WebM в браузере."),
         ],
         "versions_title": "Веб-версия и Windows — разные сборки",
         "versions_lead": "Общее ядро эффектов, но релизы независимы. Выбирайте по задаче.",
         "versions": {
             "web": {
-                "title": "Веб 2.0.0",
+                "title": f"Веб {WEB_VER}",
                 "tag": "В браузере",
                 "cta": "Открыть веб-версию",
                 "href": APP_URL,
                 "points": [
-                    "Ничего не устанавливать, работает на любой ОС",
-                    "35 эффектов, 32 пресета",
-                    "Маски, слои, проекты, пакет",
-                    "Движок 8-битный; 16-битный PNG/TIFF — контейнер",
-                    "EXIF: ориентация при экспорте сбрасывается в 1",
+                    "Ничего не устанавливать, без регистрации, работает на любой ОС",
+                    f"{WEB_EFFECTS} эффектов, {WEB_PRESETS} пресетов, {WEB_PALETTES} палитр",
+                    "Look Lab, Smart Palette Lab, Brush Mask Studio, Showcase",
+                    "Инструменты кадра, Command Palette (Ctrl+K), снимки Pipeline",
+                    "Анимация параметров на таймлайне и экспорт WebM",
                 ],
             },
             "win": {
-                "title": "Windows 1.1.0",
+                "title": f"Windows {WIN_VER}",
                 "tag": "Приложение",
                 "cta": "Скачать ZIP",
                 "href": WIN_ZIP,
                 "points": [
                     "Нативное приложение на Qt, Python не нужен",
-                    "32 эффекта, 20 пресетов",
-                    "Быстрее на очень больших файлах",
+                    f"{WIN_EFFECTS} эффекта, {WIN_PRESETS} пресетов, {WIN_PALETTES} палитр",
+                    "Быстрее на очень больших файлах (1080p–4K+)",
                     "Копирует EXIF с нормализацией ориентации",
                     "Установщик без подписи — SmartScreen может предупредить",
                 ],
             },
         },
+        "comp_title": f"Сравнение: Веб {WEB_VER} и Windows {WIN_VER}",
+        "comp_headers": ("Возможность", f"Веб {WEB_VER}", f"Windows {WIN_VER}"),
+        "comp_rows": [
+            ("Эффекты", f"{WEB_EFFECTS} ({WEB_CATS} категорий)", f"{WIN_EFFECTS}"),
+            ("Встроенные пресеты", f"{WEB_PRESETS}", f"{WIN_PRESETS}"),
+            ("Встроенные палитры", f"{WEB_PALETTES} + Smart Palette Lab", f"{WIN_PALETTES} + адаптивная/своя"),
+            ("Маски", "Рамка, эллипс, лассо, союз, кисть и градиенты", "Рамка, эллипс, лассо, маска холста"),
+            ("Рабочие модули", "Look Lab, Palette Lab, снимки, Showcase, Ctrl+K", "Базовый редактор + Effect Explorer"),
+            ("Видео и анимация", "Таймлайн с ключевыми кадрами и WebM", "—"),
+            ("Форматы экспорта", "PNG/TIFF/JPEG/WebP/BMP, SVG, PDF, формы CMYK", "PNG/TIFF/JPEG/WebP/BMP, SVG"),
+            ("Установка", "Не нужна (локально в браузере)", "Портативный ZIP или установщик"),
+        ],
+        "limits_title": "Честные ограничения версии 2.6.0",
+        "limits_items": [
+            "Движок 8-битный: экспорт в 16-bit PNG/TIFF использует 16-битный контейнер (v × 257), а импорт 16-битных файлов понижается до 8 бит.",
+            "Нет управления ICC-профилями: используется фиксированный sRGB, а при экспорте EXIF-ориентация сбрасывается в 1.",
+            "В таймлайне 2.6.0 видеокадры уменьшаются до 360 px по большей стороне, выгружается только WebM (до 15 с) и без аудиодорожки.",
+            "Пока нет выделения маски по яркости и диапазону цвета, а также групп эффектов в Pipeline (запланировано для 2.7).",
+            "Диалоги новых студийных модулей 2.6 (Look Lab, Palette Lab, Command Palette, Showcase) пока только на русском; основной интерфейс и лендинг переведены на EN/RU.",
+            "Сборка Windows 1.1.0 не имеет цифровой подписи кода — SmartScreen может показывать предупреждение.",
+        ],
         "versions_note": (
             "Установщик ещё не проверялся на чистой Windows, подписи кода нет. Портативный ZIP "
             "надёжнее."
@@ -481,7 +667,7 @@ CONTENT = {
             "Нет аккаунта и трекинговых cookie",
             "Работает офлайн после загрузки страницы",
         ],
-        "presets_title": "Шесть из 32 пресетов",
+        "presets_title": f"Шесть из {WEB_PRESETS} пресетов",
         "feedback_title": "Расскажите, что ломается",
         "feedback_body": (
             "Обратная связь — через GitHub Issues и Discussions: ошибки, идеи, замечания по "
@@ -501,16 +687,17 @@ CONTENT = {
              "После загрузки страницы и скриптов рендер не требует сети. Полностью офлайн — это "
              "Windows-сборка."),
             ("Чем отличается веб-версия от Windows?",
-             "В вебе 35 эффектов и 32 пресета; в Windows — 32 эффекта и 20 пресетов, нативное "
-             "приложение, быстрее на очень больших файлах, копирует EXIF. Версии независимы: веб "
-             "2.0.0, Windows 1.1.0."),
+             f"В вебе (v{WEB_VER}) {WEB_EFFECTS} эффектов, {WEB_PRESETS} пресетов, {WEB_PALETTES} палитр, "
+             "Look Lab, Smart Palette Lab, Brush Mask Studio, Command Palette, снимки Pipeline, Showcase и "
+             f"таймлайн; в Windows (v{WIN_VER}) — {WIN_EFFECTS} эффекта и {WIN_PRESETS} пресетов, нативное "
+             "приложение, быстрее на очень больших файлах, копирует EXIF. Версии независимы."),
             ("Можно экспортировать PNG с прозрачностью?",
              "Да, 8-битный PNG с альфой. В 16-битном выводе альфа теряется — диалог экспорта об "
              "этом предупреждает."),
             ("Поддерживаются 16-битные изображения?",
              "16-битные PNG и TIFF можно выгрузить, но движок 8-битный: значения расширяются как "
              "v × 257, дополнительной точности не появляется. Импорт 16-битного файла тоже "
-             "приводится к 8 битам. Полноценного 16-битного конвейера в 2.0.x нет."),
+             "приводится к 8 битам. Полноценный 16-битный конвейер вынесен в отдельную будущую фазу."),
             ("Изображения загружаются на сервер?",
              "Нет. Точки загрузки не существует: рендер идёт в браузере, файл пишется локально."),
             ("Подходит для пиксель-арта?",
@@ -552,11 +739,18 @@ ALT = {
         "links": "Links",
         "final_art": "Neon Noir preset rendered in Dither Studio",
         "schema_page": "Dither Studio — launch page",
-        "schema_features_web": '["35 effects", "32 presets", "Masks", "Layers and blend modes", "Batch processing", "PNG/TIFF/SVG/PDF export"]',
-        "schema_features_win": '["32 effects", "20 presets", "Offline processing", "EXIF metadata", "SVG export"]',
-        "schema_web": ("Browser studio for dithering, halftone, retro and glitch effects "
-                       "with 35 effects, 32 presets, masks, layers and batch export."),
-        "schema_win": ("Native Windows build of Dither Studio with 32 effects and 20 presets, "
+        "schema_features_web": json.dumps([
+            f"{WEB_EFFECTS} effects", f"{WEB_PRESETS} presets", f"{WEB_PALETTES} palettes",
+            "Look Lab", "Smart Palette Lab", "Brush Mask Studio",
+            "Timeline & WebM", "PNG/TIFF/SVG/PDF export",
+        ]),
+        "schema_features_win": json.dumps([
+            f"{WIN_EFFECTS} effects", f"{WIN_PRESETS} presets", "Offline processing", "EXIF metadata", "SVG export",
+        ]),
+        "schema_web": (f"Browser studio for dithering, halftone, printmaking, glitch and animation "
+                       f"with {WEB_EFFECTS} effects, {WEB_PRESETS} presets, {WEB_PALETTES} palettes, "
+                       "Look Lab, Brush Mask Studio and local Web Worker rendering."),
+        "schema_win": (f"Native Windows build of Dither Studio with {WIN_EFFECTS} effects and {WIN_PRESETS} presets, "
                        "EXIF-aware export and offline processing."),
     },
     "ru": {
@@ -571,11 +765,18 @@ ALT = {
         "links": "Ссылки",
         "final_art": "Пресет Neon Noir, рендер в Dither Studio",
         "schema_page": "Dither Studio — страница запуска",
-        "schema_features_web": '["35 эффектов", "32 пресета", "Маски", "Слои и режимы смешивания", "Пакетная обработка", "Экспорт PNG/TIFF/SVG/PDF"]',
-        "schema_features_win": '["32 эффекта", "20 пресетов", "Офлайн-обработка", "Метаданные EXIF", "Экспорт SVG"]',
-        "schema_web": ("Студия дизеринга, растра, ретро и глитча в браузере: 35 эффектов, "
-                       "32 пресета, маски, слои и пакетный экспорт."),
-        "schema_win": ("Нативная сборка Dither Studio для Windows: 32 эффекта, 20 пресетов, "
+        "schema_features_web": json.dumps([
+            f"{WEB_EFFECTS} эффектов", f"{WEB_PRESETS} пресетов", f"{WEB_PALETTES} палитр",
+            "Look Lab", "Smart Palette Lab", "Brush Mask Studio",
+            "Таймлайн и WebM", "Экспорт PNG/TIFF/SVG/PDF",
+        ], ensure_ascii=False),
+        "schema_features_win": json.dumps([
+            f"{WIN_EFFECTS} эффекта", f"{WIN_PRESETS} пресетов", "Офлайн-обработка", "Метаданные EXIF", "Экспорт SVG",
+        ], ensure_ascii=False),
+        "schema_web": (f"Студия дизеринга, растра, печатной графики, глитча и анимации в браузере: "
+                       f"{WEB_EFFECTS} эффектов, {WEB_PRESETS} пресетов, {WEB_PALETTES} палитр, "
+                       "Look Lab, Brush Mask Studio и локальный рендер."),
+        "schema_win": (f"Нативная сборка Dither Studio для Windows: {WIN_EFFECTS} эффекта, {WIN_PRESETS} пресетов, "
                        "экспорт с EXIF и офлайн-обработка."),
     },
 }
@@ -650,6 +851,25 @@ def before_after(c: dict, sizes: dict) -> str:
       <div class="ba-tabs" role="tablist" aria-label="{escape(alt_text(c, 'examples'))}">{tabs}</div>
       <div class="ba-stage">{panes}</div>
       <p class="hint">{escape(c["ba_hint"])}</p>
+    </div>
+  </section>
+"""
+
+
+def disciplines_section(c: dict) -> str:
+    cards = "".join(
+        f'<article class="disc-card"><h3>{escape(title)}</h3><p>{escape(text)}</p></article>'
+        for title, text in c["disc_items"]
+    )
+    return f"""
+  <section class="section" id="disciplines">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">02 · {escape(c["kickers"]["disc"])}</p>
+        <h2>{escape(c["disc_title"])}</h2>
+        <p class="lead">{escape(c["disc_lead"])}</p>
+      </div>
+      <div class="disc-grid">{cards}</div>
     </div>
   </section>
 """
@@ -746,6 +966,12 @@ def versions_section(c: dict, sizes: dict) -> str:
           </div>
         </article>"""
 
+    comp_head = "".join(f"<th>{escape(h)}</th>" for h in c["comp_headers"])
+    comp_rows = "".join(
+        f"<tr><th>{escape(k)}</th><td>{escape(w)}</td><td>{escape(win_val)}</td></tr>"
+        for k, w, win_val in c["comp_rows"]
+    )
+    limits_items = "".join(f"<li>{escape(item)}</li>" for item in c["limits_items"])
     return f"""
   <section class="section section-alt" id="versions">
     <div class="wrap">
@@ -757,6 +983,19 @@ def versions_section(c: dict, sizes: dict) -> str:
       <div class="ver-grid">
         {panel(web, "ui-main.webp")}
         {panel(win, "ui-desktop.webp")}
+      </div>
+      <div class="comp-wrap">
+        <h3>{escape(c["comp_title"])}</h3>
+        <div class="comp-scroll">
+          <table class="comp-table">
+            <thead><tr>{comp_head}</tr></thead>
+            <tbody>{comp_rows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="limits-box">
+        <h3>{escape(c["limits_title"])}</h3>
+        <ul class="limits-list">{limits_items}</ul>
       </div>
       <p class="note">{escape(c["versions_note"])}</p>
     </div>
@@ -846,7 +1085,7 @@ def final_cta(c: dict, sizes: dict) -> str:
           <a class="btn btn-accent" href="{APP_URL}">{escape(c["hero_cta"][0])}</a>
           <a class="btn btn-ghost" href="{WIN_ZIP}">{escape(c["hero_cta"][1])}</a>
         </div>
-        <p class="note">Web 2.0.0 · Windows 1.1.0 · <a href="{REPO}">GitHub</a></p>
+        <p class="note">Web {WEB_VER} · Windows {WIN_VER} · <a href="{REPO}">GitHub</a></p>
       </div>
     </div>
   </section>
@@ -875,7 +1114,7 @@ SCHEMA_JS = """
       "name": "Dither Studio Web",
       "applicationCategory": "DesignApplication",
       "operatingSystem": "Any (web browser)",
-      "softwareVersion": "2.0.0",
+      "softwareVersion": "%(web_ver)s",
       "url": "%(app)s",
       "description": "%(web_desc)s",
       "featureList": %(web_features)s,
@@ -908,8 +1147,8 @@ SCHEMA_JS = """
   ]
 }
 """ % {"app": APP_URL, "repo": REPO, "win": RELEASES + "/tag/v1.1.0", "zip": WIN_ZIP,
-       "canonical": "%(canonical)s", "lang": "%(lang)s", "web_desc": "%(web_desc)s",
-       "win_desc": "%(win_desc)s", "page_name": "%(page_name)s",
+       "canonical": "%(canonical)s", "lang": "%(lang)s", "web_ver": "%(web_ver)s",
+       "web_desc": "%(web_desc)s", "win_desc": "%(win_desc)s", "page_name": "%(page_name)s",
        "web_features": "%(web_features)s", "win_features": "%(win_features)s"}
 
 
@@ -919,6 +1158,7 @@ def page(c: dict, sizes: dict) -> str:
     og_image = f"{SITE}/launch/img/og.png"
     nav = nav_html(c, "", c["dir"])
     schema = (SCHEMA_JS.replace("%(canonical)s", canonical).replace("%(lang)s", lang)
+              .replace("%(web_ver)s", WEB_VER)
               .replace("%(web_desc)s", alt_text(c, "schema_web"))
               .replace("%(win_desc)s", alt_text(c, "schema_win"))
               .replace("%(page_name)s", alt_text(c, "schema_page"))
@@ -982,6 +1222,7 @@ def page(c: dict, sizes: dict) -> str:
     </div>
   </section>
 {before_after(c, sizes)}
+{disciplines_section(c)}
 {effects_section(c, sizes)}
 {workflow_section(c, sizes)}
 {features_section(c)}
@@ -1173,6 +1414,25 @@ p{margin:0 0 1em}
 .feedback{display:flex;gap:32px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .feedback h2{color:#3A0F22}
 .lead-dark{color:#5C2438}
+
+/* disciplines, comparison & limits */
+.disc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.disc-card{background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px}
+.disc-card h3{color:var(--rose-bright);margin-bottom:8px}
+.disc-card p{margin:0;color:#DCC2CC;font-size:15px}
+.comp-wrap{margin-top:36px}
+.comp-wrap h3{font-size:1.35rem;margin-bottom:14px}
+.comp-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-md);background:var(--ink-2)}
+.comp-table{width:100%;border-collapse:collapse;font-size:15px;min-width:540px}
+.comp-table th,.comp-table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.comp-table thead th{background:var(--ink-3);color:var(--cream);font-weight:700}
+.comp-table tbody th{color:var(--cream);font-weight:600;width:26%}
+.comp-table tbody td{color:#DCC2CC}
+.comp-table tbody tr:last-child th,.comp-table tbody tr:last-child td{border-bottom:0}
+.limits-box{margin-top:28px;background:var(--ink-2);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px}
+.limits-box h3{margin-bottom:10px}
+.limits-list{margin:0;padding-left:20px;color:#DCC2CC;font-size:15px}
+.limits-list li{margin-bottom:6px}
 
 /* faq */
 .faq details{border-bottom:1px solid var(--line)}

@@ -20,11 +20,31 @@ body:
     attributes:
       label: Какой версией пользовались
       options:
-        - Web 2.0.0 (в браузере)
+        - Web 2.6.0 (в браузере)
         - Windows 1.1.0 (desktop)
         - Обеими
     validations:
       required: true
+
+  - type: dropdown
+    id: usage_type
+    attributes:
+      label: Тип использования
+      options:
+        - Обработка фото и арт
+        - Дизайн, печать и плакаты
+        - Анимация и видео (Timeline / WebM)
+        - Техническая оценка
+    validations:
+      required: true
+
+  - type: input
+    id: browser_resolution
+    attributes:
+      label: Браузер и разрешение экрана
+      placeholder: "Например: Chrome 131, 1920x1080"
+    validations:
+      required: false
 
   - type: textarea
     id: first_impression

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dither Studio — turn photos into pixel art, halftone and glitch art</title>
-<meta name="description" content="Dithering studio in your browser: 35 effects, 32 presets, masks, layers, batch processing and PNG/TIFF/SVG/PDF export. Windows build available.">
+<meta name="description" content="Dithering studio in your browser (v2.6.0): 63 effects in 9 categories, 99 presets, 28 palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline &amp; WebM export, and PNG/TIFF/SVG/PDF output. Windows build available.">
 <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/launch/">
 <link rel="alternate" hreflang="en" href="https://dmitrylelee.github.io/dither-studio/launch/">
 <link rel="alternate" hreflang="ru" href="https://dmitrylelee.github.io/dither-studio/launch/ru/">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Dither Studio">
 <meta property="og:title" content="Dither Studio — turn photos into pixel art, halftone and glitch art">
-<meta property="og:description" content="Dithering studio in your browser: 35 effects, 32 presets, masks, layers, batch processing and PNG/TIFF/SVG/PDF export. Windows build available.">
+<meta property="og:description" content="Dithering studio in your browser (v2.6.0): 63 effects in 9 categories, 99 presets, 28 palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline &amp; WebM export, and PNG/TIFF/SVG/PDF output. Windows build available.">
 <meta property="og:url" content="https://dmitrylelee.github.io/dither-studio/launch/">
 <meta property="og:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <meta property="og:locale" content="en_US">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dither Studio — turn photos into pixel art, halftone and glitch art">
-<meta name="twitter:description" content="Dithering studio in your browser: 35 effects, 32 presets, masks, layers, batch processing and PNG/TIFF/SVG/PDF export. Windows build available.">
+<meta name="twitter:description" content="Dithering studio in your browser (v2.6.0): 63 effects in 9 categories, 99 presets, 28 palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline &amp; WebM export, and PNG/TIFF/SVG/PDF output. Windows build available.">
 <meta name="twitter:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
 <meta name="theme-color" content="#1F1519">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
@@ -36,10 +36,10 @@
       "name": "Dither Studio Web",
       "applicationCategory": "DesignApplication",
       "operatingSystem": "Any (web browser)",
-      "softwareVersion": "2.0.0",
+      "softwareVersion": "2.6.0",
       "url": "https://dmitrylelee.github.io/dither-studio/app/",
-      "description": "Browser studio for dithering, halftone, retro and glitch effects with 35 effects, 32 presets, masks, layers and batch export.",
-      "featureList": ["35 effects", "32 presets", "Masks", "Layers and blend modes", "Batch processing", "PNG/TIFF/SVG/PDF export"],
+      "description": "Browser studio for dithering, halftone, printmaking, glitch and animation with 63 effects, 99 presets, 28 palettes, Look Lab, Brush Mask Studio and local Web Worker rendering.",
+      "featureList": ["63 effects", "99 presets", "28 palettes", "Look Lab", "Smart Palette Lab", "Brush Mask Studio", "Timeline & WebM", "PNG/TIFF/SVG/PDF export"],
       "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
       "license": "https://github.com/DmitryLeLeE/dither-studio/blob/main/LICENSE.txt",
       "isAccessibleForFree": true,
@@ -77,7 +77,7 @@
     <a class="brand" href="" aria-label="Dither Studio">
       <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#FFF6F8"/><path d="M12 7h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z" fill="#D94A7C"/></svg><span class="brand-name">Dither<br>Studio</span>
     </a>
-    <nav class="nav" aria-label="Sections"><a href="#before-after">Before / after</a><a href="#effects">Effects</a><a href="#workflow">Workflow</a><a href="#versions">Web vs Windows</a><a href="#faq">FAQ</a></nav>
+    <nav class="nav" aria-label="Sections"><a href="#before-after">Before / after</a><a href="#disciplines">Disciplines</a><a href="#effects">Effects</a><a href="#workflow">Workflow</a><a href="#versions">Web vs Windows</a><a href="#faq">FAQ</a></nav>
     <div class="topbar-actions">
       <a class="lang" href="ru/" hreflang="ru" lang="ru">RU</a>
       <a class="btn btn-accent btn-sm" href="https://dmitrylelee.github.io/dither-studio/app/">Open web app</a>
@@ -88,15 +88,15 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker">DITHER STUDIO · WEB 2.0.0 · WINDOWS 1.1.0</p>
+        <p class="kicker">DITHER STUDIO · WEB 2.6.0 · WINDOWS 1.1.0</p>
         <h1>Turn photos into <br><span class="accent">pixel art.</span></h1>
-        <p class="lead">Dither Studio is a browser studio for dithering, halftones, retro screens and glitch. Load a photo, stack effects, paint masks, export files for print and digital work — everything is computed on your machine.</p>
+        <p class="lead">Dither Studio is a browser studio for dithering, halftones, printmaking, glitch art and animation. Stack non-destructive effects, paint masks, explore 9 looks in Look Lab and export full-resolution files — everything runs locally on your machine.</p>
         <div class="cta-row">
           <a class="btn btn-accent" href="https://dmitrylelee.github.io/dither-studio/app/">Open the web app</a>
           <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Download for Windows</a>
         </div>
-        <p class="note">No sign-up. No upload. Works in a modern browser.</p>
-        <ul class="badge-row"><li>35 web effects</li><li>32 presets</li><li>masks &amp; layers</li><li>batch export</li></ul>
+        <p class="note">No sign-up. No install. No server upload. Works in any modern browser.</p>
+        <ul class="badge-row"><li>63 web effects</li><li>99 presets</li><li>28 palettes</li><li>Look Lab &amp; Brush Masks</li><li>Timeline &amp; WebM</li></ul>
       </div>
       <figure class="hero-figure">
         <img src="img/hero-art.webp" width="1200" height="900" alt="Amber Terminal preset · duotone, ordered dither, scanlines" loading="eager" decoding="async" class="hero-art">
@@ -158,12 +158,24 @@
   </section>
 
 
+  <section class="section" id="disciplines">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">02 · Six creative engines</p>
+        <h2>Six disciplines in one non-destructive stack</h2>
+        <p class="lead">Each module runs on real pixel-level algorithms in a Web Worker — no fake CSS filters.</p>
+      </div>
+      <div class="disc-grid"><article class="disc-card"><h3>Dithering</h3><p>9 error diffusion kernels (Floyd–Steinberg, Jarvis, Stucki, Burkes, Sierra 3/2/Lite, Atkinson, Riemersma), Bayer 2×2–16×16, blue-noise, random and threshold with pixel scale &amp; serpentine.</p></article><article class="disc-card"><h3>Halftone</h3><p>AM halftone with 6 dot shapes, angles, dot gain &amp; AA; CMYK 15/75/0/45° with GCR and ink limit; Riso 2–4 inks with misregistration; stochastic FM &amp; radial screens.</p></article><article class="disc-card"><h3>Glitch</h3><p>Slice, block shift, luminance pixel sorting, RGB/R-B channel shift, Gaussian/uniform noise, datamosh, and real JPEG bitstream corruption with safe fallback.</p></article><article class="disc-card"><h3>Printmaking</h3><p>Stippling pointillism, woodcut, engraving, crosshatch, 5×7 character print, moiré interference, paper texture and ink bleed.</p></article><article class="disc-card"><h3>Masks &amp; Layers</h3><p>Rectangle, ellipse, lasso, union masks and global canvas mask; Brush Mask Studio with brush, eraser, linear/radial gradients; opacity and 6 blend modes.</p></article><article class="disc-card"><h3>Animation &amp; Video</h3><p>Timeline with video import or frame sequence, parameter keyframes, Linear / Ease In / Ease Out / Ease In Out curves, looping and WebM export.</p></article></div>
+    </div>
+  </section>
+
+
   <section class="section" id="effects">
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">02 · Effects</p>
         <h2>Ten effects, one photo each</h2>
-        <p class="lead">The library holds 35 effects in seven categories. Each card below is a real render with the parameters named on it.</p>
+        <p class="lead">The library holds 63 effects in 9 categories. Each card below is a real render with the parameters named on it.</p>
       </div>
       <div class="fx-grid">
       <article class="fx-card">
@@ -245,6 +257,118 @@
           <h3>Duotone</h3>
           <p>Two-colour map with contrast and gamma</p>
         </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-sync-tear.webp" width="900" height="562" alt="Sync Tear: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Glitch</span>
+          <h3>Sync Tear</h3>
+          <p>H/V-sync loss, sinusoidal scanlines, blanking bar &amp; phase</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-rgb-split.webp" width="900" height="562" alt="RGB Split: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Glitch</span>
+          <h3>RGB Split</h3>
+          <p>Independent R/G/B offsets, prism scale &amp; rotation phase</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-bit-corrupt.webp" width="900" height="562" alt="Bit Corruption: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Glitch</span>
+          <h3>Bit Corruption</h3>
+          <p>Macroblock XOR, quantize, plane swap &amp; chroma bleed</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-concentric.webp" width="900" height="562" alt="Concentric &amp; Wave Halftone: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Halftone</span>
+          <h3>Concentric &amp; Wave Halftone</h3>
+          <p>Continuous rings, spirals, wave lines &amp; diamond grids</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-multilayer.webp" width="900" height="562" alt="Multilayer Halftone: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Halftone</span>
+          <h3>Multilayer Halftone</h3>
+          <p>2–3 independent screen layers with angle, shape &amp; misregistration</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-screen-print.webp" width="900" height="562" alt="Screen Print: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Printmaking</span>
+          <h3>Screen Print</h3>
+          <p>Spot-colour mesh separation, squeegee pressure, spread &amp; paper fibres</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-etching.webp" width="900" height="562" alt="Etching &amp; Aquatint: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Printmaking</span>
+          <h3>Etching &amp; Aquatint</h3>
+          <p>Contour acid bite, crosshatch shadows &amp; aquatint grain</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-linocut.webp" width="900" height="562" alt="Linocut &amp; Relief: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Printmaking</span>
+          <h3>Linocut &amp; Relief</h3>
+          <p>Directional gouge marks, edge roughness &amp; 4 carving modes</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-letterpress.webp" width="900" height="562" alt="Letterpress: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Printmaking</span>
+          <h3>Letterpress</h3>
+          <p>Plate deboss relief, ink edge squash &amp; press pressure variation</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-pen-ink.webp" width="900" height="560" alt="Pen &amp; Ink: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Illustration</span>
+          <h3>Pen &amp; Ink</h3>
+          <p>Multi-scale contours, internal details &amp; adaptive form shading</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-crosshatching.webp" width="900" height="560" alt="Form Crosshatching: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Illustration</span>
+          <h3>Form Crosshatching</h3>
+          <p>Structure-tensor direction field &amp; curved anti-moiré hatching</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-graphite.webp" width="900" height="560" alt="Graphite &amp; Pencil: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Illustration</span>
+          <h3>Graphite &amp; Pencil</h3>
+          <p>Directional graphite strokes, pressure, smudge &amp; paper tooth</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-charcoal.webp" width="900" height="560" alt="Charcoal Drawing: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Illustration</span>
+          <h3>Charcoal Drawing</h3>
+          <p>Broad charcoal masses, coarse grain &amp; subtractive highlights</p>
+        </div>
+      </article>
+      <article class="fx-card">
+        <div class="fx-media"><img src="img/fx-lithography.webp" width="900" height="560" alt="Lithography: real render in Dither Studio" loading="lazy" decoding="async"></div>
+        <div class="fx-body">
+          <span class="tag">Illustration</span>
+          <h3>Lithography</h3>
+          <p>Limestone grain crayon hold &amp; soft tusche wash transitions</p>
+        </div>
       </article></div>
     </div>
   </section>
@@ -258,23 +382,35 @@
         <p class="lead">Seven moves from photo to file. Screenshots are from the live app.</p>
       </div>
       <div class="wf">
-        <ol class="wf-steps"><li><h3>Import an image</h3><p>PNG, JPEG, WebP, BMP or TIFF — the file never leaves your browser.</p></li><li><h3>Pick an effect</h3><p>Search the library, hover for a live preview on your frame.</p></li><li><h3>Adjust parameters</h3><p>Sliders, editable fields, groups with their own reset.</p></li><li><h3>Limit it with a mask</h3><p>Rectangle, ellipse or lasso; soft edge and inversion.</p></li><li><h3>Stack layers</h3><p>Opacity, six blend modes, per-step masks, undo up to 80 steps.</p></li><li><h3>Apply a preset</h3><p>32 built-in presets, your own presets, preset packs as JSON.</p></li><li><h3>Compare and export</h3><p>Split slider, difference mode, then PNG/TIFF/SVG/PDF.</p></li></ol>
+        <ol class="wf-steps"><li><h3>Import an image</h3><p>PNG, JPEG, WebP, BMP or TIFF — the file never leaves your browser.</p></li><li><h3>Pick an effect</h3><p>Search 63 effects across 9 categories, hover for a live preview.</p></li><li><h3>Adjust parameters</h3><p>Sliders, editable fields, groups with their own reset.</p></li><li><h3>Limit it with a mask</h3><p>Brush, eraser, gradients, lasso, luminance/edge &amp; boolean ops.</p></li><li><h3>Stack layers &amp; groups</h3><p>Opacity, 12 blend modes, nested groups, undo up to 80 steps.</p></li><li><h3>Animate or explore Look Lab</h3><p>99 presets, Look Lab 3×3, Procedural Motion &amp; Audio/Video Timeline.</p></li><li><h3>Compare and export</h3><p>Before/after split, PNG/TIFF (8/16-bit for color.*), SVG/PDF or WebM (VP9/Opus).</p></li></ol>
         <div class="wf-shots">
         <figure class="wf-shot wf-shot-wide">
-          <img src="img/ui-main.webp" width="1600" height="1000" alt="Library, pipeline and the step inspector" loading="eager" decoding="async">
-          <figcaption>Library, pipeline and the step inspector</figcaption>
+          <img src="before-after.gif" width="720" height="480" alt="Before and after Floyd–Steinberg dithering transition" loading="eager" decoding="async">
+          <figcaption>Live Before / After transition (Floyd–Steinberg dithering)</figcaption>
         </figure>
         <figure class="wf-shot">
-          <img src="img/ui-mask.webp" width="1600" height="1000" alt="A mask limits the effect to one area" loading="eager" decoding="async">
-          <figcaption>A mask limits the effect to one area</figcaption>
+          <img src="screenshots/01-main-workspace.png" width="1440" height="900" alt="Main workspace: library, canvas and inspector" loading="lazy" decoding="async">
+          <figcaption>Main workspace (Rose Quartz)</figcaption>
         </figure>
         <figure class="wf-shot">
-          <img src="img/ui-presets.webp" width="1600" height="1000" alt="32 presets rendered on your own frame" loading="lazy" decoding="async">
-          <figcaption>32 presets rendered on your own frame</figcaption>
+          <img src="screenshots/02-dithering-compare.png" width="1440" height="900" alt="Dithering split comparison" loading="lazy" decoding="async">
+          <figcaption>Dithering &amp; Split Comparison</figcaption>
         </figure>
         <figure class="wf-shot">
-          <img src="img/ui-compare.webp" width="1600" height="1000" alt="Comparison slider and difference mode" loading="lazy" decoding="async">
-          <figcaption>Comparison slider and difference mode</figcaption>
+          <img src="screenshots/03-halftone-printmaking.png" width="1440" height="900" alt="Printmaking and CMYK halftone" loading="lazy" decoding="async">
+          <figcaption>Printmaking &amp; CMYK Halftone</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="screenshots/04-glitch-illustration.png" width="1440" height="900" alt="Illustration and Glitch effects" loading="lazy" decoding="async">
+          <figcaption>Illustration &amp; Glitch</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="screenshots/05-masks-groups.png" width="1440" height="900" alt="Nested groups and blend modes" loading="lazy" decoding="async">
+          <figcaption>Nested Groups &amp; Blend Modes</figcaption>
+        </figure>
+        <figure class="wf-shot">
+          <img src="screenshots/06-color-management.png" width="1440" height="900" alt="Color Management panel (sRGB, Display P3, Linear/Float32)" loading="lazy" decoding="async">
+          <figcaption>Color Management (sRGB / Display P3 / Linear)</figcaption>
         </figure></div>
       </div>
     </div>
@@ -288,7 +424,7 @@
         <h2>What is inside</h2>
         <p class="lead">Counts come from the registries in the source code, not from the brochure.</p>
       </div>
-      <ul class="feat-grid"><li><h3>35 effects</h3><p>Seven categories: dithering, halftone, pattern, retro, glitch, colour, distort.</p></li><li><h3>32 presets</h3><p>From 1-Bit Ink and Newsprint to Portra 400, VHS and Thermal Camera.</p></li><li><h3>Masks</h3><p>Step masks and a canvas mask; several masks can be merged into one.</p></li><li><h3>Layers</h3><p>Opacity 0–100 % and six blend modes per step, same maths as the desktop core.</p></li><li><h3>Batch</h3><p>A folder or a file list in, one ZIP out — with a CSV report.</p></li><li><h3>Comparison</h3><p>Split slider, difference mode with statistics, blink mode.</p></li><li><h3>Export</h3><p>PNG 8/16, TIFF, BMP, JPEG, WebP, SVG, PDF, CMYK plates.</p></li><li><h3>Projects</h3><p>.dstudio files with the image, pipeline, masks and canvas settings.</p></li><li><h3>Video</h3><p>Timeline: keyframes on a parameter, export WebM (max 15 s, 2–30 fps, no audio).</p></li><li><h3>Palettes</h3><p>13 built-in, adaptive median cut, custom hex lists, .gpl import/export.</p></li></ul>
+      <ul class="feat-grid"><li><h3>63 effects</h3><p>9 categories: dithering, halftone, pattern, print, illustration, retro, glitch, colour, distort.</p></li><li><h3>99 presets</h3><p>From 1-Bit Ink and Newsprint to Portra 400, VHS, Risograph and Thermal Camera.</p></li><li><h3>28 palettes + Lab</h3><p>Smart Palette Lab: median cut &amp; k-means in CIE Lab, harmonies, GPL/JSON import/export.</p></li><li><h3>Look Lab (3×3)</h3><p>Nine real variations of your frame across 12 recipes, Lock, Remix &amp; Contact Sheet PNG.</p></li><li><h3>Masks, Groups &amp; Blends</h3><p>Brush, eraser, gradients, luminance/edge masks, boolean ops, 4-level groups &amp; 12 blend modes.</p></li><li><h3>Professional Color</h3><p>Legacy sRGB default, Linear-Light compositing, Float32 color.* chains, 16-bit PNG/TIFF &amp; Display P3 preview/export.</p></li><li><h3>Command Palette &amp; Snapshots</h3><p>Ctrl+K (122 commands), up to 20 Pipeline Snapshots with diff, 80-step undo/redo.</p></li><li><h3>Showcase &amp; Projects</h3><p>5 portfolio card templates (PNG/JPEG); .dstudio ZIP projects with embedded image.</p></li><li><h3>Export &amp; Print</h3><p>PNG 8/16, TIFF 8/16, BMP, JPEG, WebP, SVG, PDF, CMYK/RGB plates, batch ZIP + CSV.</p></li><li><h3>Timeline, Motion &amp; Audio/Video</h3><p>Keyframes, procedural Motion Engine, BPM snap, audio track &amp; WebM (VP9/VP8 + Opus) export.</p></li></ul>
     </div>
   </section>
 
@@ -303,11 +439,11 @@
       <div class="ver-grid">
         
         <article class="ver-card">
-          <img src="img/ui-main.webp" width="1600" height="1000" alt="Web 2.0.0" loading="lazy" decoding="async">
+          <img src="img/ui-main.webp" width="1600" height="1000" alt="Web 2.6.0" loading="lazy" decoding="async">
           <div class="ver-body">
             <p class="tag">In the browser</p>
-            <h3>Web 2.0.0</h3>
-            <ul><li>Nothing to install, works on any OS</li><li>35 effects, 32 presets</li><li>Masks, layers, projects, batch</li><li>8-bit render engine; 16-bit PNG/TIFF is a container</li><li>EXIF: orientation is reset to 1 on export</li></ul>
+            <h3>Web 2.6.0</h3>
+            <ul><li>Nothing to install, no sign-up, works on any OS</li><li>63 effects, 99 presets, 28 palettes</li><li>Look Lab, Smart Palette Lab, Brush Mask Studio, Showcase</li><li>Image transforms, Command Palette (Ctrl+K), Pipeline Snapshots</li><li>Timeline keyframe animation &amp; WebM export</li></ul>
             <a class="btn btn-ghost" href="https://dmitrylelee.github.io/dither-studio/app/">Open the web app →</a>
           </div>
         </article>
@@ -317,10 +453,23 @@
           <div class="ver-body">
             <p class="tag">Desktop app</p>
             <h3>Windows 1.1.0</h3>
-            <ul><li>Native Qt app, Python not required</li><li>32 effects, 20 presets</li><li>Faster on very large files</li><li>Copies EXIF metadata with orientation normalised</li><li>Unsigned installer — SmartScreen may warn</li></ul>
+            <ul><li>Native Qt app, Python not required</li><li>32 effects, 20 presets, 13 palettes</li><li>Faster on very large files (1080p–4K+)</li><li>Copies EXIF metadata with orientation normalised</li><li>Unsigned installer — SmartScreen may warn</li></ul>
             <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Download the ZIP →</a>
           </div>
         </article>
+      </div>
+      <div class="comp-wrap">
+        <h3>Web 2.6.0 vs Windows 1.1.0</h3>
+        <div class="comp-scroll">
+          <table class="comp-table">
+            <thead><tr><th>Capability</th><th>Web 2.6.0</th><th>Windows 1.1.0</th></tr></thead>
+            <tbody><tr><th>Effects</th><td>63 (9 categories)</td><td>32</td></tr><tr><th>Built-in presets</th><td>99</td><td>20</td></tr><tr><th>Built-in palettes</th><td>28 + Smart Palette Lab</td><td>13 + adaptive/custom</td></tr><tr><th>Masks</th><td>Rect, ellipse, lasso, union, Brush &amp; Gradients</td><td>Rect, ellipse, lasso, canvas mask</td></tr><tr><th>Studio workspaces</th><td>Look Lab, Palette Lab, Snapshots, Showcase, Ctrl+K</td><td>Core editor + Effect Explorer</td></tr><tr><th>Video &amp; animation</th><td>Timeline keyframes + WebM export</td><td>—</td></tr><tr><th>Export formats</th><td>PNG/TIFF/JPEG/WebP/BMP, SVG, PDF, CMYK plates</td><td>PNG/TIFF/JPEG/WebP/BMP, SVG</td></tr><tr><th>Installation</th><td>None (runs locally in browser)</td><td>Portable ZIP or installer</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="limits-box">
+        <h3>Honest limitations of 2.6.0</h3>
+        <ul class="limits-list"><li>8-bit render engine: 16-bit PNG/TIFF export uses a 16-bit container (v × 257), and importing 16-bit files reduces them to 8-bit.</li><li>No ICC profile management: output uses fixed sRGB and resets EXIF orientation to 1.</li><li>Timeline 2.6.0 downscales video frames to 360 px on the long side, exports WebM only (up to 15 s) and drops audio.</li><li>No luminance or colour-range mask selection yet, and no pipeline effect groups yet (planned for 2.7).</li><li>Studio 2.6 module dialogs (Look Lab, Palette Lab, Command Palette, Showcase) are currently in Russian; core UI and this page support EN/RU.</li><li>Windows build 1.1.0 is not code-signed, so SmartScreen may show a warning.</li></ul>
       </div>
       <p class="note">The installer has not been tested on a clean Windows machine yet, and the build is not code-signed. The portable ZIP is the safer option.</p>
     </div>
@@ -343,7 +492,7 @@
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">07 · Presets</p>
-        <h2>Six of the 32 presets</h2>
+        <h2>Six of the 99 presets</h2>
       </div>
       <div class="preset-row"><figure><img src="img/preset-onebit.webp" width="640" height="480" alt="Preset 1-Bit Ink" loading="lazy" decoding="async"><figcaption>1-Bit Ink</figcaption></figure><figure><img src="img/preset-newsprint.webp" width="640" height="480" alt="Preset Newsprint 45°" loading="lazy" decoding="async"><figcaption>Newsprint 45°</figcaption></figure><figure><img src="img/preset-amber.webp" width="640" height="480" alt="Preset Amber Terminal" loading="lazy" decoding="async"><figcaption>Amber Terminal</figcaption></figure><figure><img src="img/preset-riso.webp" width="640" height="480" alt="Preset Riso Two Ink" loading="lazy" decoding="async"><figcaption>Riso Two Ink</figcaption></figure><figure><img src="img/preset-blueprint.webp" width="640" height="480" alt="Preset Blueprint" loading="lazy" decoding="async"><figcaption>Blueprint</figcaption></figure><figure><img src="img/preset-neon.webp" width="640" height="480" alt="Preset Neon Noir" loading="lazy" decoding="async"><figcaption>Neon Noir</figcaption></figure></div>
     </div>
@@ -368,7 +517,7 @@
         <p class="kicker">09 · FAQ</p>
         <h2>Questions people actually ask</h2>
       </div>
-      <div class="faq"><details><summary>Is Dither Studio free?</summary><p>The web app is free for personal use under the project’s proprietary licence: you may use it for your own images and projects, read and study the source and build it for personal evaluation, but not redistribute it or sell it.</p></details><details><summary>Does it work in a browser?</summary><p>Yes. The web build runs in current Chrome, Edge, Firefox and Safari on desktop and mobile; it needs a browser with Web Workers and canvas 2D.</p></details><details><summary>Can I use it offline?</summary><p>Once the page and its scripts are loaded, rendering needs no network. A full offline install is what the Windows build is for.</p></details><details><summary>What is the difference between Web and Windows?</summary><p>The web build has 35 effects and 32 presets; the Windows build has 32 effects and 20 presets, runs natively, is faster on very large files and copies EXIF metadata. Versions are independent: web 2.0.0, Windows 1.1.0.</p></details><details><summary>Can I export a transparent PNG?</summary><p>Yes — PNG with alpha in 8-bit. With 16-bit output the alpha channel is dropped, and the export dialog warns about it.</p></details><details><summary>Does it support 16-bit images?</summary><p>16-bit PNG and TIFF can be exported, but the pipeline itself is 8-bit: values are expanded as v × 257, so no extra precision appears. Importing a 16-bit file also reduces it to 8 bits. A real 16-bit pipeline is not part of 2.0.x.</p></details><details><summary>Are my images uploaded to a server?</summary><p>No. There is no upload endpoint: rendering runs in your browser and the exported file is written locally.</p></details><details><summary>Can I use it for pixel art?</summary><p>Yes. Pixel size, palette effects, ordered dithering, pixelate and the pixel-mode SVG export are all aimed at that: the engine is 8-bit and palette-driven, which is what pixel art wants.</p></details><details><summary>Can I use the results commercially?</summary><p>Your own images and your own exports are yours to use. The licence restricts the software, not your output: you may not redistribute the app or sell it, or use the name for a fork.</p></details><details><summary>Is there a Linux or macOS version?</summary><p>No native build: the desktop app is Windows 10/11 only. The web app runs in any modern browser on Linux and macOS.</p></details></div>
+      <div class="faq"><details><summary>Is Dither Studio free?</summary><p>The web app is free for personal use under the project’s proprietary licence: you may use it for your own images and projects, read and study the source and build it for personal evaluation, but not redistribute it or sell it.</p></details><details><summary>Does it work in a browser?</summary><p>Yes. The web build runs in current Chrome, Edge, Firefox and Safari on desktop and mobile; it needs a browser with Web Workers and canvas 2D.</p></details><details><summary>Can I use it offline?</summary><p>Once the page and its scripts are loaded, rendering needs no network. A full offline install is what the Windows build is for.</p></details><details><summary>What is the difference between Web and Windows?</summary><p>The web build (v2.6.0) has 63 effects, 99 presets, 28 palettes, Look Lab, Smart Palette Lab, Brush Mask Studio, Command Palette, Snapshots, Showcase and Timeline; the Windows build (v1.1.0) has 32 effects and 20 presets, runs natively, is faster on very large files and copies EXIF metadata. Versions are independent.</p></details><details><summary>Can I export a transparent PNG?</summary><p>Yes — PNG with alpha in 8-bit. With 16-bit output the alpha channel is dropped, and the export dialog warns about it.</p></details><details><summary>Does it support 16-bit images?</summary><p>16-bit PNG and TIFF can be exported, but the pipeline itself is 8-bit: values are expanded as v × 257, so no extra precision appears. Importing a 16-bit file also reduces it to 8 bits. A true 16-bit pipeline is a separate future phase.</p></details><details><summary>Are my images uploaded to a server?</summary><p>No. There is no upload endpoint: rendering runs in your browser and the exported file is written locally.</p></details><details><summary>Can I use it for pixel art?</summary><p>Yes. Pixel size, palette effects, ordered dithering, pixelate and the pixel-mode SVG export are all aimed at that: the engine is 8-bit and palette-driven, which is what pixel art wants.</p></details><details><summary>Can I use the results commercially?</summary><p>Your own images and your own exports are yours to use. The licence restricts the software, not your output: you may not redistribute the app or sell it, or use the name for a fork.</p></details><details><summary>Is there a Linux or macOS version?</summary><p>No native build: the desktop app is Windows 10/11 only. The web app runs in any modern browser on Linux and macOS.</p></details></div>
     </div>
   </section>
 
@@ -383,7 +532,7 @@
           <a class="btn btn-accent" href="https://dmitrylelee.github.io/dither-studio/app/">Open the web app</a>
           <a class="btn btn-ghost" href="https://github.com/DmitryLeLeE/dither-studio/releases/download/v1.1.0/DitherStudio-1.1.0-win64.zip">Download for Windows</a>
         </div>
-        <p class="note">Web 2.0.0 · Windows 1.1.0 · <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a></p>
+        <p class="note">Web 2.6.0 · Windows 1.1.0 · <a href="https://github.com/DmitryLeLeE/dither-studio">GitHub</a></p>
       </div>
     </div>
   </section>

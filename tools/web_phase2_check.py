@@ -28,9 +28,9 @@ from subprocess import DEVNULL, Popen
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_js
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_js
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,7 +97,7 @@ def main() -> int:
                 )
                 page.goto(url, wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+                wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1800)
 
                 def shot(name: str) -> None:
@@ -166,7 +166,7 @@ def main() -> int:
 
                 # --- 5. экспорт ----------------------------------------------
                 page.click("#exportBtn")
-                page.wait_for_function("() => document.querySelector('#exportDialog').open", timeout=5_000)
+                wait_for_js(page, "() => document.querySelector('#exportDialog').open", timeout=5_000)
                 page.wait_for_timeout(300)
                 shot("05-export.png")
                 check("диалог экспорта открылся", page.evaluate("() => document.querySelector('#exportDialog').open"))
@@ -189,7 +189,7 @@ def main() -> int:
                 check("левая панель сворачивается и отдаёт место холсту", collapsed["class"] and collapsed["side"] == 0, str(collapsed))
                 page.reload(wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+                wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(800)
                 persisted = page.evaluate("() => document.querySelector('#shell').classList.contains('side-collapsed')")
                 check("свёрнутость панели переживает перезагрузку", persisted, str(persisted))
@@ -210,7 +210,7 @@ def main() -> int:
                 check("инспектор меняет ширину ручкой", width_after >= 300, f"{width_after}px, stored={stored}")
                 page.reload(wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+                wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(700)
                 width_reload = page.evaluate("() => Math.round(document.querySelector('#cinspector').getBoundingClientRect().width)")
                 check("ширина инспектора переживает перезагрузку", abs(width_reload - width_after) <= 2, f"{width_reload}px")
@@ -238,7 +238,7 @@ def main() -> int:
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.reload(wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+                wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1200)
                 shot("07-mobile-canvas.png")
                 mobile = page.evaluate(

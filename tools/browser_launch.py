@@ -10,6 +10,7 @@ from __future__ import annotations
 import os
 import shutil
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -102,3 +103,15 @@ def launch_browser(
                 "Playwright container image."
             ) from exc
         raise
+
+
+def wait_for_js(page: Any, expr: str, arg: Any = None, *, timeout: int = 30_000) -> Any:
+    """Poll ``page.evaluate`` without triggering CSP ``unsafe-eval`` in ``waitForFunction``."""
+    deadline = time.monotonic() + (timeout / 1000.0)
+    while True:
+        res = page.evaluate(expr) if arg is None else page.evaluate(expr, arg)
+        if res:
+            return res
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Timed out after {timeout}ms waiting for JS condition")
+        page.wait_for_timeout(100)

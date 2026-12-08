@@ -22,9 +22,9 @@ from subprocess import DEVNULL, Popen
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_js
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_js
 from web_qa import dismiss_start_screen
 
 
@@ -73,7 +73,7 @@ def wait_idle(page, timeout: int = 20000) -> None:
     пока очередь опустеет И кадр не менялся 500 мс: иначе можно поймать
     промежуточный быстрый кадр между двумя запросами.
     """
-    page.wait_for_function(
+    wait_for_js(page, 
         """async () => {
             const app = window.DSAPP;
             let last = app.state.renderStamp;

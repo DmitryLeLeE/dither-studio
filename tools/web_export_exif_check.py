@@ -34,9 +34,9 @@ from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_js
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_js
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -245,12 +245,12 @@ def main() -> int:
                 )
                 page.goto(url, wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function(
+                wait_for_js(page, 
                     "() => !document.querySelector('#exportBtn').disabled", timeout=30_000
                 )
 
                 def wait_idle(timeout: float = 30.0) -> None:
-                    page.wait_for_function(
+                    wait_for_js(page, 
                         "() => window.DSAPP && window.DSAPP.state.busy === false",
                         timeout=int(timeout * 1000),
                     )

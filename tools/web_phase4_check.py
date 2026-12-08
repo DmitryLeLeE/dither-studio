@@ -22,9 +22,9 @@ from subprocess import DEVNULL, Popen
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_js
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_js
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -167,7 +167,7 @@ def main() -> int:
             )
             page.goto(url, wait_until="networkidle")
             dismiss_start_screen(page)
-            page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+            wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
             page.wait_for_timeout(1800)
 
             def shot(name: str) -> None:
@@ -264,7 +264,7 @@ def main() -> int:
 
             page.reload(wait_until="networkidle")
             dismiss_start_screen(page)
-            page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+            wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
             page.wait_for_timeout(1500)
             page.evaluate("() => { window.confirm = () => true; window.prompt = () => 'QA'; }")
             persisted = page.evaluate("() => Object.values(window.DSAPP.getCustomPresets()).map(p => p.label)")
@@ -521,7 +521,7 @@ def main() -> int:
             def reload_app():
                 page.reload(wait_until="networkidle")
                 dismiss_start_screen(page)
-                page.wait_for_function("() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
+                wait_for_js(page, "() => window.DSAPP && window.DSAPP.state.busy === false", timeout=30_000)
                 page.wait_for_timeout(1200)
 
             reload_app()

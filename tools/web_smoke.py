@@ -20,9 +20,9 @@ from subprocess import DEVNULL, Popen
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_js
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_js
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -132,11 +132,11 @@ def main() -> int:
             )
             page.goto(url, wait_until="networkidle")
             dismiss_start_screen(page)
-            page.wait_for_function(
+            wait_for_js(page, 
                 "() => !document.querySelector('#exportBtn').disabled",
                 timeout=30_000,
             )
-            page.wait_for_function(
+            wait_for_js(page, 
                 "() => document.querySelector('#statusText').textContent.includes('Web Worker')",
                 timeout=30_000,
             )
@@ -175,11 +175,11 @@ def main() -> int:
                 )
             )
             page.locator('[data-effect="dither.ordered"]').click()
-            page.wait_for_function(
+            wait_for_js(page, 
                 f"() => parseInt(document.querySelector('#pipelineCount').textContent, 10) === {initial_steps + 1}",
                 timeout=5_000,
             )
-            page.wait_for_function(
+            wait_for_js(page, 
                 "() => document.querySelector('#statusText').textContent.includes('Web Worker')",
                 timeout=30_000,
             )
@@ -201,7 +201,7 @@ def main() -> int:
             page.select_option("#tintMode", "multiply")
             page.locator("#tintOpacity").fill("100")
             page.wait_for_timeout(1200)
-            page.wait_for_function(
+            wait_for_js(page, 
                 "() => document.querySelector('#statusText').textContent.includes('Web Worker')"
                 " && !document.querySelector('#statusText').textContent.includes('Рендер')",
                 timeout=30_000,
@@ -212,7 +212,7 @@ def main() -> int:
             print("tint: canvas changed")
             page.uncheck("#tintEnabled")
             page.wait_for_timeout(1200)
-            page.wait_for_function(
+            wait_for_js(page, 
                 "() => document.querySelector('#statusText').textContent.includes('Web Worker')"
                 " && !document.querySelector('#statusText').textContent.includes('Рендер')",
                 timeout=30_000,
@@ -220,7 +220,7 @@ def main() -> int:
 
             with tempfile.TemporaryDirectory() as tmp:
                 page.click("#exportBtn")
-                page.wait_for_function("() => document.querySelector('#exportDialog').open", timeout=5_000)
+                wait_for_js(page, "() => document.querySelector('#exportDialog').open", timeout=5_000)
                 with page.expect_download(timeout=60_000) as download:
                     page.click("#exportConfirm")
                 target = Path(tmp) / "export.png"
@@ -229,12 +229,12 @@ def main() -> int:
                 assert size > 10_000, size
                 print(f"export: {size} bytes")
 
-                page.wait_for_function("() => !document.querySelector('#exportDialog').open", timeout=10_000)
+                wait_for_js(page, "() => !document.querySelector('#exportDialog').open", timeout=10_000)
                 # «Сохранить проект» уехало в меню «Ещё» (левая панель, нижняя кнопка).
                 page.click("#moreBtn")
                 page.wait_for_timeout(400)
                 page.click("#saveProjectSide")
-                page.wait_for_function("() => document.querySelector('#projectDialog').open", timeout=5_000)
+                wait_for_js(page, "() => document.querySelector('#projectDialog').open", timeout=5_000)
                 page.fill("#projectNameInput", "smoke-project")
                 with page.expect_download(timeout=60_000) as download:
                     page.click("#projectSaveConfirm")

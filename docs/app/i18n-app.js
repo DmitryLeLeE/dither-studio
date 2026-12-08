@@ -22,8 +22,7 @@
     'Перетащите для изменения порядка': 'Drag to reorder',
     'О проекте (на сайт)': 'About project (website)',
     'Перетащите изображение сюда': 'Drop an image here',
-    '49 эффектов дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '49 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
-    '49 эффектов дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '49 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
+    '63 эффекта дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '63 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
     'Открыть пример': 'Open sample',
     'Сбросить эффекты': 'Reset effects',
     'Очистить эффекты и маски, оставив текущее изображение': 'Clear effects and masks, keeping the current image',
@@ -1449,8 +1448,55 @@
     'Гамма (Midtone)': 'Gamma (Midtone)',
     'Допуск (Tolerance)': 'Tolerance',
     'Размытие (Blur)': 'Blur',
-    'Контраст': 'Contrast'
+    'Контраст': 'Contrast',
+    // -- C1–C3 эффекты и параметры -----------------------------------------
+    'Поворот, °': 'Rotation, °',
+    'Радиус': 'Radius',
+    'Фаза': 'Phase',
+    'Заворот краёв': 'Edge wrap',
+    'Режим смешивания': 'Blend mode',
+    'Интенсивность': 'Intensity',
+    'Размер блока, px': 'Block size, px',
+    'Растискивание': 'Dot gain',
+    'Потеря H/V-синхронизации сигнала: волновое и полосовое смещение строк, сдвиг кадра и гасящая полоса.': 'Loss of H/V signal sync: wave and band scanline jitter, frame roll and blanking bar.',
+    'Независимое смещение каналов R, G и B, призматический масштаб и фазовое вращение.': 'Independent R, G and B channel offsets, chromatic scale and phase rotation.',
+    'Цифровая порча макроблоков: побитовый XOR, квантование, перестановка плоскостей и chroma bleed.': 'Digital macroblock corruption: bitwise XOR, quantization, bit-plane swap and chroma bleed.',
+    'Непрерывный полутоновый растр с концентрической, спиральной, волновой или ромбовой решёткой.': 'Continuous halftone screen with concentric, spiral, wave or diamond grids.',
+    '2–3 независимых растровых слоя с раздельными углами, частотами, формой точек и сдвигом приводки.': '2–3 independent halftone layers with separate angles, frequencies, dot shapes and registration shift.',
+    'Трафаретная печать через сетку: 2 spot-краски, проход ракеля, давление, растекание и фактура бумаги.': 'Silkscreen printing through mesh: 2 spot inks, squeegee pass, pressure, ink bleed and paper grain.',
+    'Контурное травление, перекрёстные штрихи глубоких теней и тоновая акватинта.': 'Contour etching, crosshatched deep shadows and tonal aquatint grain.',
+    'Рельефная печать с направленными следами резца, рваной кромкой и текстурой материала.': 'Relief linocut with directional gouge marks, ragged edges and block texture.',
+    'Тиснение печатной формы в бумагу: рельеф оттиска, выдавливание краски по контуру и давление пресса.': 'Letterpress impression into paper: debossed relief, edge ink squeeze and press pressure.',
+    'Многослойная графика пером и тушью: первичные контуры, внутренние детали и адаптивная штриховка по форме.': 'Multi-layer pen and ink drawing: primary contours, inner details and form-following hatching.',
+    'Направленная штриховка на основе тензора структуры: линии следуют геометрии и кривизне объекта без муара.': 'Structure-tensor crosshatching: strokes follow surface geometry and curvature without moire.',
+    'Имитация графита: направленные штрихи, нажим, слои тона, мягкое растушёвывание и зерно бумаги.': 'Graphite pencil simulation: directional strokes, pressure, tonal layers, smudging and paper tooth.',
+    'Рисунок углём: широкие неоднородные мазки, крупное зерно, глубокие тени, растушёвка и вычитание бликов.': 'Charcoal drawing: broad textured strokes, coarse grain, deep shadows, blending and lifted highlights.',
+    'Литографский камень: жирный мелок на известняковом зерне и мягкие тушевые размывки (tusche wash).': 'Lithographic stone: greasy crayon on limestone grain and soft tusche washes.',
+    // -- D1 Управление цветом ----------------------------------------------
+    'Управление цветом': 'Color Management',
+    'Рабочее': 'Working',
+    'Рабочее цветовое пространство': 'Working color space',
+    'Выходное цветовое пространство': 'Output color space',
+    'Политика обработки цвета': 'Color processing policy',
+    'Профиль источника: sRGB (без ICC)': 'Source profile: sRGB (no ICC)',
+    'Display P3 (fallback в sRGB)': 'Display P3 (fallback to sRGB)',
+    'Профиль источника не является sRGB/Display P3: исходный ICC сохранён в метаданных без подмены.': 'Source profile is not sRGB/Display P3: original ICC kept in metadata without substitution.',
+    'Исходный ICC-профиль недоступен (по SHA-256 хешу профиль не восстанавливается). Перепривяжите исходный файл.': 'Original ICC profile is unavailable (cannot be restored from SHA-256 hash). Re-link the source file.',
+    'Браузер не поддерживает P3 Canvas 2D: предпросмотр выполняется с преобразованием в sRGB.': 'Browser does not support P3 Canvas 2D: preview is converted to sRGB.'
   }, [
+    [/^Источник: (sRGB|Display P3) · (.*)$/, (m) => {
+      let icc = m[2];
+      if (icc === 'без ICC') icc = 'no ICC';
+      else if (icc.startsWith('неподдерживаемый ICC (')) icc = icc.replace('неподдерживаемый ICC (', 'unsupported ICC (');
+      else if (icc.startsWith('ICC недоступен (')) {
+        icc = icc.replace('ICC недоступен (', 'ICC unavailable (').replace('(потерян)', '(missing)');
+      }
+      return `Source: ${m[1]} · ${icc}`;
+    }],
+    [/^(Профиль источника не является sRGB\/Display P3:.*|Исходный ICC-профиль недоступен.*|Браузер не поддерживает P3 Canvas 2D:.*)$/, (m) => m[0]
+      .replace('Профиль источника не является sRGB/Display P3: исходный ICC сохранён в метаданных без подмены.', 'Source profile is not sRGB/Display P3: original ICC kept in metadata without substitution.')
+      .replace('Исходный ICC-профиль недоступен (по SHA-256 хешу профиль не восстанавливается). Перепривяжите исходный файл.', 'Original ICC profile is unavailable (cannot be restored from SHA-256 hash). Re-link the source file.')
+      .replace('Браузер не поддерживает P3 Canvas 2D: предпросмотр выполняется с преобразованием в sRGB.', 'Browser does not support P3 Canvas 2D: preview is converted to sRGB.')],
     // подсказка строки параметра: «Название · мин…макс ед. · по умолчанию: значение»
     [/^(.+) · по умолчанию: (.*)$/, (m) =>
       m[1].split(' · ').map((part) => i18n.t(part)).join(' · ') + ' · default: ' + m[2]],

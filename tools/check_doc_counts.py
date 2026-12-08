@@ -83,6 +83,12 @@ def web_preset_count() -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     from ditherstudio.core.effects import EFFECTS
     from ditherstudio.core.presets import BUILTIN_PRESETS
 

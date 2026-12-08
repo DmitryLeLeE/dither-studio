@@ -19,7 +19,7 @@
 | Эффекты (desktop) | 32 | `tests/web/desktop-effects.json` |
 | Пресеты (desktop) | 20 | `tests/web/desktop-presets.json` |
 | Модулей в `docs/app/index.html` | 41 | теги `<script src>` |
-| Файлов веб-тестов | 55 | `tests/web/*.test.cjs` |
+| Файлов веб-тестов | 56 | `tests/web/*.test.cjs` |
 
 ## Категории эффектов
 
@@ -231,6 +231,7 @@
 | `final-acceptance-project-masks.test.cjs` | 6 | 30 | Финальная приёмка 2.6.0: расширенные маски в формате .dstudio. |
 | `final-acceptance-ui.test.cjs` | 19 | 67 | Финальная приёмка UI 2.6: чистые функции без DOM. |
 | `histogram.test.cjs` | 17 | 47 | Гистограмма, автоуровни и эффект «Уровни». |
+| `i18n-release.test.cjs` | 2 | 7 | Регрессионные проверки EN-локализации (C1–C3 эффекты + D1 Color Management) и отсутствия пустых/непереведённых строк в словарях. |
 | `i18n-studio26.test.cjs` | 11 | 25 | i18n модулей 2.6: полнота словаря docs/app/i18n-studio26.js. |
 | `layers.test.cjs` | 26 | 0 | Node tests for the step layers added to the web engine: opacity, blend modes, region masks and the wave/line distortion. No DOM, no npm |
 | `look-lab.test.cjs` | 13 | 32 | Look Lab: детерминированная генерация вариантов, разброс параметров в пределах реестра, Remix и геометрия контактного листа. Модель без DOM. |

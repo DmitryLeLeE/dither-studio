@@ -157,7 +157,7 @@ jobs:
         uses: actions/checkout@v5
 
       - name: Install Python test helpers (no browser download)
-        run: python -m pip install --no-cache-dir numpy pillow
+        run: python -m pip install --no-cache-dir playwright==1.53.0 numpy pillow
 
       - name: Run browser smoke
         run: python tools/web_smoke.py

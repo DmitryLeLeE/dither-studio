@@ -15,6 +15,7 @@
 - [`W4_B3_REPORT.md`](W4_B3_REPORT.md) — консолидация CSS-каскада (556 → 19 конфликтов), аудит 11 разрешений, 9 unit-тестов Undo/Redo.
 - [`W4_B4_REPORT.md`](W4_B4_REPORT.md) — консолидация `tools/` (`wait_for_server`), `package.json`, CI-фильтров и создание `DEVELOPMENT.md`.
 - [`W4_B5_REPORT.md`](W4_B5_REPORT.md) — финальная карта репозитория, гигиена Git, проверка ссылок и итоговая приёмка.
+- [`W4_FINAL_ACCEPTANCE.md`](W4_FINAL_ACCEPTANCE.md) — итоговый акт приёмки W4-C (результаты всех проверок, список коммитов, статус готовности).
 
 ## 3. История UX/UI редизайна W2 (S0–S8)
 

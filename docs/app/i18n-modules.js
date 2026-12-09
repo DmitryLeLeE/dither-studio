@@ -37,13 +37,9 @@
     'Замедление': 'Ease out',
     'Плавно': 'Ease in out',
     '+ Ключевой кадр': '+ Keyframe',
-    'Очистить трек': 'Clear track',
-    'Ключевых кадров нет.': 'No keyframes yet.',
     'В стеке нет эффектов': 'No effects in the stack',
 
     // -- Timeline: статусы ------------------------------------------------
-    'Готово к работе': 'Ready',
-    'Экспорт WebM': 'Export WebM',
     'Сначала откройте изображение в редакторе.': 'Open an image in the editor first.',
     'Декодирование видео…': 'Decoding the video…',
     'Запись WebM…': 'Recording WebM…',
@@ -64,7 +60,6 @@
     'По яркости': 'By luminance',
     'По оттенку': 'By hue',
     'По насыщенности': 'By saturation',
-    'Цвет': 'Colour',
     'Скопировать HEX': 'Copy HEX',
     'Гармонии': 'Harmonies',
     'Комплементарная': 'Complementary',
@@ -76,7 +71,6 @@
     'Градиент PNG (4K)': 'Gradient PNG (4K)',
     'Экспорт JSON': 'Export JSON',
     'Импорт JSON': 'Import JSON',
-    'Отмена': 'Cancel',
     'Применить к эффекту': 'Apply to effect',
 
     // -- Palette Studio: отклики ------------------------------------------

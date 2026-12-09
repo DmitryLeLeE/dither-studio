@@ -2811,7 +2811,7 @@
       updateResInfo();
     };
     hookLanguage();
-    dlg.showModal();
+    openDock(dlg);
     const firstAction = dlg.querySelector('#tlLoadVideo');
     if (firstAction && dlg.dataset.tlState !== 'collapsed') firstAction.focus({ preventScroll: true });
   }

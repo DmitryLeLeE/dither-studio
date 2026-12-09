@@ -834,7 +834,7 @@
           <div class="tl-kf-row">
             <select id="tlParamKey" class="pselect tl-select" aria-label="Параметр"></select>
             <input type="number" id="tlKfVal" class="tl-num" step="any" placeholder="Значение" aria-label="Значение в текущем кадре">
-            <select id="tlKfEase" class="pselect tl-select" aria-label="Сглаживание">
+            <select id="tlKfEase" class="pselect tl-select" aria-label="Сглаживание перехода">
               <option value="linear">Линейно</option>
               <option value="ease_in">Ускорение</option>
               <option value="ease_out">Замедление</option>

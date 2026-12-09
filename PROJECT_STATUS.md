@@ -96,7 +96,7 @@
 | Установщик Inno Setup + `.dstudio` | PARTIAL | `installer/ditherstudio.iss`, `tools/build_installer.ps1` | `DitherStudio-1.1.0-setup.exe` собран | Установка не проверена: среда блокирует запуск setup |
 | Подпись кода | Planned | `tools/sign.ps1` | — | Нет сертификата; SmartScreen не «исправлен» |
 | Веб-версия | Implemented | `docs/app/*` | Node-тесты, browser smoke, `visual_check` 390/1440, Pillow | Движок 8-битный; 16-bit PNG/TIFF — контейнер; импорт TIFF/BMP/16-bit теряет глубину; полный рендер до 24 Мп |
-| Приёмка веб-версии (фаза 6) | Implemented (web) | `tools/web_phase6_check.py`, `docs/WEB_PHASE_6_REPORT.md` | 83 проверки в Chromium: весь пользовательский путь, диалоги, мобильные листы, RU/EN, производительность и живые GitHub Pages | Эталонных скриншотов в CI нет; дикторы вручную не прогонялись |
+| Приёмка веб-версии (фаза 6) | Implemented (web) | `tools/web_phase6_check.py`, `docs/archive/phases/WEB_PHASE_6_REPORT.md` | 83 проверки в Chromium: весь пользовательский путь, диалоги, мобильные листы, RU/EN, производительность и живые GitHub Pages | Эталонных скриншотов в CI нет; дикторы вручную не прогонялись |
 | Пресеты: единая модель, категории, избранное, паки (web) | Implemented (web) | `docs/app/presets-model.js`, `docs/app/packs.js`, `docs/app/app.js` | `tests/web/presets-model.test.cjs` (12), `packs.test.cjs` (11), `tools/web_phase4_check.py` | Только в браузере: localStorage и `.json`-паки, синхронизации между машинами нет |
 | Экспорт: матрица «формат × параметр», оценка, физический размер (web) | Implemented (web) | `docs/app/export-plan.js`, `docs/app/pro.js` | `tests/web/export-plan.test.cjs` (11), `tools/web_phase4_check.py` | Без PDF/X и профилей печати; оценка размера приблизительная |
 | Пачка: очередь, отчёт, повтор ошибок, отмена (web) | Implemented (web) | `docs/app/batch-model.js`, `docs/app/pro.js` | `tests/web/batch-model.test.cjs` (11), `tools/web_phase4_check.py` | Последовательно, 8 бит, один формат на пачку, до 200 файлов |
@@ -174,7 +174,7 @@
    Pipeline, слои, маски, сравнение, пресеты, проекты, пачка, палитры, SVG, PDF,
    растр, печатные формы, мобильный, RU/EN), диалоги экспорта/проекта/справки/
    «Ещё», мобильные листы, 1024×768 и реальный деплой GitHub Pages.
-   Скриншоты — `docs/qa/phase6/`, отчёт — `docs/WEB_PHASE_6_REPORT.md`.
+   Скриншоты — `docs/qa/phase6/`, отчёт — `docs/archive/phases/WEB_PHASE_6_REPORT.md`.
 2. Регрессия: smoke PASS, phase1 9/9, phase2 20/20, phase3 21/21,
    phase4 71/71, phase5 123/123, mask/mask_edit/ui PASS, cache PASS,
    `node --test tests/web/*.cjs` — 64 pass, `docs_facts --check` и

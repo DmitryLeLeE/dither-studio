@@ -260,9 +260,11 @@ def main() -> int:
                 "el => { const r = el.getBoundingClientRect(); return [r.top, r.bottom, window.innerHeight]; }",
             )
             assert 0 <= box[0] < box[2] and box[1] <= box[2] + 1, box
-            mobile.click('#tabbar [data-tab="project"]')
+            mobile.click("#moreTabBtn")
             mobile.wait_for_timeout(400)
-            assert mobile.get_attribute("#sidebar", "data-open") == "1"
+            assert mobile.eval_on_selector("#moreDialog", "el => el.open") is True
+            mobile.click("#moreCloseBtn")
+            mobile.wait_for_timeout(250)
             assert not mobile_errors, mobile_errors
             print("mobile: bottom sheets OK")
 

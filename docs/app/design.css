@@ -38,6 +38,17 @@
   --ds-warning-soft: #F8EEDC;
   --ds-disabled-opacity: .42;
   --ds-on-rose: #FFFFFF;
+  /* --- холст и служебные цвета (Rose Quartz + нейтральная подложка) ---- */
+  --ds-scroll: #C4B4BA;
+  --ds-check-a: #F7E3E9;
+  --ds-check-b: #EFD3DC;
+  --ds-check-na: #FFFFFF;
+  --ds-check-nb: #E2DEDF;
+  --ds-mat-light: #F5F3F4;
+  --ds-mat-dark: #1F1C1D;
+  --ds-mat-pink: #F2DEE6;
+  --ds-shadow-ink: rgba(34, 22, 27, .14);
+  --ds-shadow-ink-soft: rgba(34, 22, 27, .07);
 
   /* --- типографика ------------------------------------------------------- */
   /* 3.0: шкала без «микрошрифта». 10.5 px — только метаданные (моноширинные
@@ -80,17 +91,29 @@
   --ds-shadow-3: 0 18px 48px -18px rgba(31, 21, 25, .32), 0 2px 8px rgba(31, 21, 25, .08);
   --ds-focus: 0 0 0 2px var(--ds-paper), 0 0 0 4px var(--ds-rose);
 
+  /* --- слои (z-index) ---------------------------------------------------- */
+  --ds-z-base: 1;
+  --ds-z-content: 2;
+  --ds-z-sticky: 5;
+  --ds-z-panel: 10;
+  --ds-z-dropdown: 20;
+  --ds-z-overlay: 40;
+  --ds-z-dialog: 60;
+  --ds-z-toast: 300;
+
   /* --- геометрия каркаса -------------------------------------------------- */
   /* 3.0: плотнее каркас, больше холста. Ползунки и поля — 30 px, кнопки 32 px,
    * строка рейла 50 px: профессиональная плотность без потери тап-таргетов
    * (на телефоне размеры другие — см. блок адаптации). */
-  --topbar-h: 48px;
-  --rail-w: 60px;
-  --side-w: 272px;
-  --insp-w: 300px;
-  --toolbar-h: 40px;
+  --topbar-h: 44px;
+  --rail-w: 52px;
+  --side-w: 264px;
+  --insp-w: 288px;
+  --toolbar-h: 38px;
   --h-ctl: 30px;
   --h-ctl-sm: 26px;
+  --range-h: 20px;
+  --tabbar-h: 58px;
   /* Кривая движения: одна на всё приложение. */
   --ds-ease: cubic-bezier(.2, .8, .2, 1);
   --ds-ease-out: cubic-bezier(.16, 1, .3, 1);
@@ -115,6 +138,17 @@
   --radius-lg: var(--ds-r-lg);
   --sans: var(--ds-font);
   --mono: var(--ds-mono);
+  --scroll: var(--ds-scroll);
+  --shadow: var(--ds-shadow-ink);
+  --shadow_soft: var(--ds-shadow-ink-soft);
+  --check_a: var(--ds-check-a);
+  --check_b: var(--ds-check-b);
+  --check_n_a: var(--ds-check-na);
+  --check_n_b: var(--ds-check-nb);
+  --mat: var(--ds-mat);
+  --mat_light: var(--ds-mat-light);
+  --mat_dark: var(--ds-mat-dark);
+  --mat_pink: var(--ds-mat-pink);
   /* имя, которое читает JavaScript (setRangeFill) */
   --ds-fill: 50%;
 }
@@ -274,7 +308,7 @@ kbd {
   background: var(--ds-paper);
   border-bottom: 1px solid var(--ds-line);
   box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset;
-  z-index: 20;
+  z-index: var(--ds-z-dropdown);
 }
 .brand { gap: var(--ds-3); padding: 0 var(--ds-3); height: var(--topbar-h); flex: 0 0 auto; flex-wrap: nowrap; white-space: nowrap; }
 .brand-tile {
@@ -300,7 +334,9 @@ kbd {
 .docinfo {
   display: flex;
   flex-direction: row;
-  align-items: baseline;
+  /* center, а не baseline: при align-self: stretch базовая линия прижимала
+   * имя к верхней кромке шапки, и оно обрезалось (W2 P0-1). */
+  align-items: center;
   gap: var(--ds-3);
   min-width: 0;
   max-width: min(38vw, 520px);
@@ -309,7 +345,7 @@ kbd {
   align-self: stretch;
   margin-left: var(--ds-2);
 }
-.doc-title { display: inline-flex; align-items: center; gap: var(--ds-2); min-width: 0; }
+.doc-title { display: inline-flex; align-items: center; gap: var(--ds-2); min-width: 0; overflow: visible; }
 .doc-title > #docName {
   display: inline-block;
   min-width: 0;
@@ -317,8 +353,13 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* line-height задан явно: с `normal` высота строки зависит от шрифта и
+   * overflow:hidden срезал выносные элементы букв. */
+  line-height: 1.4;
   font-size: var(--ds-fs-md);
   font-weight: 600;
+  color: var(--ds-ink);
+  font-family: var(--ds-font);
 }
 .doc-meta {
   color: var(--ds-ink-3);
@@ -345,24 +386,28 @@ kbd {
 /* ---------------------------------------------------------------- рельс --- */
 .rail {
   width: var(--rail-w);
-  padding: var(--ds-2) 5px var(--ds-3);
+  padding: var(--ds-2) 3px var(--ds-3);
   gap: 3px;
   background: var(--ds-paper-2);
   border-right: 1px solid var(--ds-line);
-  z-index: 4;
+  z-index: var(--ds-z-sticky);
 }
 .rail-btn {
   position: relative;
-  width: 50px;
-  min-height: 48px;
+  width: 46px;
+  min-height: 46px;
   padding: var(--ds-2) 0;
-  gap: 4px;
+  gap: 3px;
   border-radius: var(--ds-r-sm);
   color: var(--ds-ink-3);
   transition: background .14s var(--ds-ease), color .14s var(--ds-ease);
 }
 .rail-btn svg { width: 20px; height: 20px; }
 .rail-lbl {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--ds-fs-2xs);
   font-weight: 600;
   letter-spacing: -.01em;
@@ -377,7 +422,7 @@ kbd {
 .rail-btn[aria-pressed="true"]::before {
   content: "";
   position: absolute;
-  left: -5px;
+  left: -3px;
   top: 12px;
   bottom: 12px;
   width: 2px;
@@ -675,8 +720,17 @@ kbd {
   background: var(--ds-paper);
 }
 .cinspector-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cinspector-acts { display: flex; align-items: center; gap: var(--ds-1); flex: 0 0 auto; }
+#inspectorPinBtn[aria-pressed="true"] { background: var(--ds-rose-soft); color: var(--ds-rose); }
+.icon-btn.toggle-btn[aria-pressed="true"] { background: var(--ds-paper-2); color: var(--ds-rose); border-color: var(--ds-line); }
 .cinspector-title { font-size: var(--ds-fs-md); font-weight: 650; letter-spacing: -.01em; }
 .cinspector-sub { font-size: var(--ds-fs-2xs); color: var(--ds-ink-3); }
+#moreBody #importBtn,
+#sidebar #exportSide { display: none; }
+.color-mgmt-block { display: flex; flex-direction: column; gap: var(--ds-5); }
+.color-group { display: flex; flex-direction: column; gap: var(--ds-2); padding-top: var(--ds-4); border-top: 1px solid var(--ds-line-soft); }
+.color-group:first-child { padding-top: 0; border-top: 0; }
+.color-subhead { font-size: var(--ds-fs-xs); font-weight: 600; color: var(--ds-ink-2); letter-spacing: .03em; text-transform: uppercase; }
 .cinspector-body {
   padding: var(--ds-2) var(--ds-4) var(--ds-6);
   overflow-y: auto;
@@ -730,7 +784,7 @@ kbd {
 .prow + .prow { border-top: 1px solid var(--ds-line-soft); }
 .prow-head { min-height: 18px; margin-bottom: 2px; }
 .pgroup-body { padding: var(--ds-2) var(--ds-2) var(--ds-1); }
-.pgroup-reset { width: 24px; height: 24px; font-size: 13px; }
+.pgroup-reset { width: 24px; height: 24px; font-size: var(--ds-fs-md); }
 .pgroup-reset svg { width: 14px; height: 14px; }
 .prow label,
 .prow .prow-label { font-size: var(--ds-fs-xs); color: var(--ds-ink-2); }
@@ -762,6 +816,58 @@ kbd {
   border-radius: var(--ds-r-sm);
   background: var(--ds-paper);
   font-size: var(--ds-fs-sm);
+  color: var(--ds-ink);
+}
+.pnum,
+.ptext,
+.seed-row input[type="number"] {
+  height: var(--h-ctl);
+  min-height: var(--h-ctl);
+  padding: 0 var(--ds-3);
+  border: 1px solid var(--ds-line-control);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  font: 500 var(--ds-fs-sm) var(--ds-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-ink);
+}
+.pnum { width: 84px; text-align: right; }
+.ptext { width: 100%; font-family: var(--ds-mono); font-size: var(--ds-fs-xs); }
+.punit { font: 500 var(--ds-fs-xs) var(--ds-mono); color: var(--ds-ink-3); }
+.pnum:focus-visible,
+.ptext:focus-visible,
+.pselect:focus-visible,
+.prow select:focus-visible,
+.ds-infotip-btn:focus-visible { outline: none; box-shadow: var(--ds-focus); }
+.mask-empty-acts { display: flex; align-items: center; gap: var(--ds-2); position: relative; }
+.ds-infotip { position: relative; display: inline-flex; align-items: center; }
+.ds-infotip-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--ds-r-pill);
+  font: 700 var(--ds-fs-xs) var(--ds-font);
+  color: var(--ds-ink-2);
+  border: 1px solid var(--ds-line);
+  background: var(--ds-paper-2);
+}
+.ds-infotip-btn[aria-expanded="true"] { background: var(--ds-rose-soft); color: var(--ds-rose); border-color: rgba(166, 43, 88, .28); }
+.ds-infotip-pop {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--ds-2));
+  width: min(240px, 70vw);
+  padding: var(--ds-3) var(--ds-4);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-paper);
+  box-shadow: var(--ds-shadow-2);
+  font-size: var(--ds-fs-xs);
+  line-height: var(--ds-lh);
+  color: var(--ds-ink-2);
+  z-index: var(--ds-z-dropdown);
+}
+@media (hover: none), (pointer: coarse) {
+  .ds-infotip-btn { width: 44px; height: 44px; }
 }
 .hist-panel {
   border: 1px solid var(--ds-line-soft);
@@ -892,7 +998,7 @@ input[type="range"]:focus-visible { box-shadow: var(--ds-focus); border-radius: 
   position: absolute;
   right: 0;
   top: calc(100% + 4px);
-  z-index: 30;
+  z-index: var(--ds-z-dropdown);
   min-width: 180px;
   padding: var(--ds-2);
   border: 1px solid var(--ds-line);
@@ -1022,7 +1128,7 @@ input[type="range"]:focus-visible { box-shadow: var(--ds-focus); border-radius: 
   position: absolute;
   right: var(--ds-5);
   bottom: var(--ds-5);
-  z-index: 12;
+  z-index: var(--ds-z-panel);
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1321,7 +1427,7 @@ body.focus-mode .stage { grid-area: stage; min-height: 0; }
   position: fixed;
   left: var(--ds-4);
   bottom: var(--ds-4);
-  z-index: 40;
+  z-index: var(--ds-z-overlay);
   align-items: center;
   gap: var(--ds-2);
   min-height: var(--h-ctl);
@@ -1438,10 +1544,16 @@ body.no-image .stage-bar select { pointer-events: none; }
 /* ------------------------------------------------------------- адаптация --- */
 /* Колонки: чем шире экран, тем больше холста. Панели растут на 15 %, а не
  * вдвое: изображение — главный объект работы. */
-@media (min-width: 1600px) {
-  :root { --side-w: 300px; --insp-w: 330px; }
+@media (min-width: 1800px) {
+  :root { --side-w: 264px; --insp-w: 288px; }
 }
-@media (min-width: 1024px) and (max-width: 1359px) {
+@media (min-width: 1600px) and (max-width: 1799px) {
+  :root { --side-w: 248px; --insp-w: 260px; }
+}
+@media (min-width: 1280px) and (max-width: 1399px) {
+  :root { --side-w: 252px; --insp-w: 272px; }
+}
+@media (min-width: 901px) and (max-width: 1279px) {
   :root { --side-w: 264px; --insp-w: 280px; }
 }
 /* 1024–1180: три колонки + панель просмотра не влезают в одну строку —
@@ -1452,19 +1564,40 @@ body.no-image .stage-bar select { pointer-events: none; }
   .mask-select:disabled { display: none; }
   .compare-range { width: 80px; }
   .zoom-value { min-width: 44px; }
-  .mode-seg .seg-btn { display: none; }
-  .mode-seg .seg-btn[aria-pressed="true"] {
-    display: inline-flex;
-    align-items: center;
-    height: 26px;
-    padding: 0 var(--ds-3);
-    border-radius: var(--ds-r-xs);
-    background: var(--ds-paper);
-    color: var(--ds-rose);
-    font-size: var(--ds-fs-xs);
-    box-shadow: inset 0 0 0 1px rgba(166, 43, 88, .2);
+  /* Все три режима остаются на экране: сегмент только плотнее (W2 P0-2). */
+  .mode-seg .seg-btn { min-width: 0; padding: 0 var(--ds-3); font-size: var(--ds-fs-xs); }
+}
+/* 901–1279: и левая панель, и правый инспектор открываются ПОВЕРХ холста
+ * (overlay), не отнимая у Canvas ширину (W2 S3). Закрытие: Esc, кнопка или клик
+ * по холсту (app.js: wireSideOverlay). */
+@media (min-width: 901px) and (max-width: 1279px) {
+  .shell { position: relative; }
+  .shell,
+  .shell:not(.side-collapsed),
+  .shell.cinspector-on,
+  .shell:not(.side-collapsed).cinspector-on {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-areas: "rail stage";
   }
-  .mode-seg { background: transparent; box-shadow: none; padding: 0; }
+  .shell:not(.side-collapsed) > .inspector {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--rail-w);
+    width: var(--side-w);
+    z-index: var(--ds-z-panel);
+    box-shadow: var(--ds-shadow-3);
+  }
+  .shell.cinspector-on > .cinspector:not([hidden]) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: var(--insp-w);
+    z-index: var(--ds-z-panel);
+    box-shadow: var(--ds-shadow-3);
+  }
+  .shell.cinspector-on > #inspSplitter { display: none; }
 }
 @media (max-width: 1280px) {
   .doc-title > #docName { max-width: 22vw; }
@@ -1550,7 +1683,9 @@ body.no-image .stage-bar select { pointer-events: none; }
   }
   .rail-toggle { display: none; }
 
-  .stage { min-height: 300px; }
+  .stage { min-height: 120px; }
+  .prow input[type="range"] { touch-action: pan-y; }
+  .compare-range:disabled { display: none; }
   /* Панель просмотра на телефоне не должна уезжать за экран: она переносится
    * в две строки, а не прокручивается по горизонтали. */
   .stage-bar {
@@ -1602,20 +1737,18 @@ body.no-image .stage-bar select { pointer-events: none; }
   }
   .tb-btn { width: 38px; height: 38px; }
   .zoom-value { min-width: 46px; height: 38px; font-size: var(--ds-fs-xs); }
-  .mode-seg .seg-btn { display: none; }
-  .mode-seg .seg-btn[aria-pressed="true"] {
-    display: inline-flex;
-    align-items: center;
-    height: 38px;
+  /* Телефон: сегмент «Полный / Живой / По отпусканию» виден целиком (W2 P0-2).
+   * Прежнее скрытие неактивных режимов лишало пользователя выбора. */
+  .mode-seg { flex: 1 1 auto; }
+  .mode-seg .seg-btn {
+    flex: 1 1 auto;
     min-width: 0;
+    height: 36px;
     padding: 0 var(--ds-3);
-    border-radius: var(--ds-r-xs);
-    background: var(--ds-paper-2);
-    color: var(--ds-rose);
     font-size: var(--ds-fs-xs);
-    box-shadow: none;
+    white-space: nowrap;
   }
-  .mode-seg { background: transparent; box-shadow: none; padding: 0; }
+  .bar-mode { flex: 1 1 auto; min-width: 0; }
   .canvas-dock .tb-sep { display: none; }
 
   .statusbar { min-height: 26px; gap: var(--ds-3); padding: 0 var(--ds-3); font-size: var(--ds-fs-2xs); }
@@ -1652,11 +1785,23 @@ body.no-image .stage-bar select { pointer-events: none; }
   .tab-btn svg { width: 20px; height: 20px; }
 }
 
+@media (max-width: 900px) and (max-height: 500px) {
+  :root { --tabbar-h: 44px; --topbar-h: 42px; }
+  .topbar { height: 42px; min-height: 42px; }
+  .brand { height: 42px; }
+  .stage-bar { min-height: 36px; padding: var(--ds-1) var(--ds-3); row-gap: var(--ds-1); }
+  .bar-view { width: auto; }
+  .statusbar { display: none; }
+  .tab-btn { flex-direction: row; gap: var(--ds-1); padding: 2px 3px; }
+  .tab-btn svg { width: 16px; height: 16px; }
+  .inspector, .sidebar { max-height: calc(100dvh - var(--tabbar-h) - 44px); }
+}
+
 @media (max-width: 360px) {
   /* 360 px и уже: в доке масштаба оставляем только −, значение, + и «вписать». */
   .canvas-dock { gap: 0; }
   #zoom100Btn, #fitBtn { display: none; }
-  .mode-seg .seg-btn[aria-pressed="true"] { padding: 0 var(--ds-2); }
+  .mode-seg .seg-btn { padding: 0 var(--ds-2); }
   .tab-btn { font-size: var(--ds-fs-2xs); }
   .tab-btn svg { width: 18px; height: 18px; }
 }

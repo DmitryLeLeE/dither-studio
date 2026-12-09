@@ -1,0 +1,8640 @@
+{
+ "1920x1080": {
+  "checks": {
+   "first_param_y_pct": 28,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "nav_params": "inspector docked",
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 518,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 197,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 374,
+    "y": 145,
+    "w": 1200,
+    "h": 800
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 199 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1580,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 542,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1580,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 1008
+   },
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 674,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1316,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1920,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 1008
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1632,
+    "y": 44,
+    "w": 288,
+    "h": 1008
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1580,
+    "h": 1008
+   },
+   "canvas": {
+    "x": 542,
+    "y": 345,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1580,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 1580,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "1600x900": {
+  "checks": {
+   "first_param_y_pct": 34,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "nav_params": "inspector docked",
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 432,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 197,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 322,
+    "y": 123,
+    "w": 996,
+    "h": 664
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 172 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1288,
+    "h": 828
+   },
+   "canvas": {
+    "x": 396,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1288,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 248,
+    "h": 828
+   },
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 828
+   },
+   "canvas": {
+    "x": 520,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 300,
+    "y": 44,
+    "w": 1040,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1600,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1340,
+    "y": 44,
+    "w": 260,
+    "h": 828
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1288,
+    "h": 828
+   },
+   "canvas": {
+    "x": 396,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1288,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 1288,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "1440x900": {
+  "checks": {
+   "inspector_auto_opened": true,
+   "first_param_y_pct": 34,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "nav_params": "inspector docked",
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 432,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "inspector_default_hidden": false,
+   "pin_exists": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 197,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": null,
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1124,
+    "h": 828
+   },
+   "canvas": {
+    "x": 360,
+    "y": 109,
+    "w": 1037,
+    "h": 691
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1124,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 166 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": null,
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 1124,
+    "h": 828
+   },
+   "canvas": {
+    "x": 578,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 1124,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1100,
+    "h": 828
+   },
+   "canvas": {
+    "x": 302,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1100,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 828
+   },
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 828
+   },
+   "canvas": {
+    "x": 434,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 316,
+    "y": 44,
+    "w": 836,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1440,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 828
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1152,
+    "y": 44,
+    "w": 288,
+    "h": 828
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1100,
+    "h": 828
+   },
+   "canvas": {
+    "x": 302,
+    "y": 255,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1100,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 1100,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "1366x768": {
+  "checks": {
+   "inspector_auto_opened": true,
+   "first_param_y_pct": 40,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "nav_params": "inspector docked",
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 369,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "inspector_default_hidden": false,
+   "pin_exists": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 197,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 1062,
+    "h": 696
+   },
+   "canvas": {
+    "x": 416,
+    "y": 109,
+    "w": 839,
+    "h": 559
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 1062,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 191 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 1062,
+    "h": 696
+   },
+   "canvas": {
+    "x": 535,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 1062,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1042,
+    "h": 696
+   },
+   "canvas": {
+    "x": 273,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1042,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 696
+   },
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 696
+   },
+   "canvas": {
+    "x": 399,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 790,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1366,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1094,
+    "y": 44,
+    "w": 272,
+    "h": 696
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 1042,
+    "h": 696
+   },
+   "canvas": {
+    "x": 273,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 1042,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 1042,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "1280x800": {
+  "checks": {
+   "inspector_auto_opened": true,
+   "first_param_y_pct": 38,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "nav_params": "inspector docked",
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 384,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "inspector_default_hidden": false,
+   "pin_exists": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 197,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": null,
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 976,
+    "h": 728
+   },
+   "canvas": {
+    "x": 349,
+    "y": 109,
+    "w": 887,
+    "h": 591
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 976,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 157 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": null,
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 976,
+    "h": 728
+   },
+   "canvas": {
+    "x": 492,
+    "y": 205,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 976,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 220,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 73
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 220,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 73
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 205,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 220,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 73
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 220,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 73
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 956,
+    "h": 728
+   },
+   "canvas": {
+    "x": 230,
+    "y": 205,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 956,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 252,
+    "h": 728
+   },
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 728
+   },
+   "canvas": {
+    "x": 356,
+    "y": 220,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 304,
+    "y": 44,
+    "w": 704,
+    "h": 73
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1280,
+    "h": 44
+   },
+   "docName": {
+    "x": 207,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 728
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": {
+    "x": 1008,
+    "y": 44,
+    "w": 272,
+    "h": 728
+   },
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 956,
+    "h": 728
+   },
+   "canvas": {
+    "x": 230,
+    "y": 205,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 956,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 62
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 56
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 100
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 956,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "1024x768": {
+  "checks": {
+   "first_param_y_pct": 35,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    600,
+    600,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 36,
+   "tl_expanded_h": 369,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 59,
+    "y": 12,
+    "w": 95,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 119,
+    "y": 109,
+    "w": 839,
+    "h": 559
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 201 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "rail",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": {
+    "x": 52,
+    "y": 44,
+    "w": 264,
+    "h": 696
+   },
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 1024,
+    "h": 44
+   },
+   "docName": {
+    "x": 69,
+    "y": 12,
+    "w": 139,
+    "h": 18
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": {
+    "x": 0,
+    "y": 44,
+    "w": 52,
+    "h": 696
+   },
+   "tabbar": null,
+   "side": null,
+   "cins": null,
+   "stage": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 696
+   },
+   "canvas": {
+    "x": 238,
+    "y": 189,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 52,
+    "y": 44,
+    "w": 972,
+    "h": 43
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 54
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 48
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 92
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 972,
+   "h": 210
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "768x1024": {
+  "checks": {
+   "first_param_y_pct": 74,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    600,
+    413,
+    600
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 44,
+   "tl_expanded_h": 976,
+   "tl_expanded_hides_tabbar": true,
+   "sheet_closes_tl": true,
+   "sheet_esc_closes": true,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 58,
+    "y": 17,
+    "w": 88,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 12,
+    "y": 274,
+    "w": 744,
+    "h": 496
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 153 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 84,
+    "y": 322,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "tabbar",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 486,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 178,
+    "y": 169,
+    "w": 413,
+    "h": 275
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 668,
+    "w": 768,
+    "h": 298
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 84,
+    "y": 198,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 496,
+    "w": 768,
+    "h": 470
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 170,
+    "y": 169,
+    "w": 428,
+    "h": 285
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 648,
+    "w": 768,
+    "h": 319
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 84,
+    "y": 187,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 486,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 178,
+    "y": 169,
+    "w": 413,
+    "h": 275
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 84,
+    "y": 322,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 486,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 178,
+    "y": 169,
+    "w": 413,
+    "h": 275
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 768,
+    "h": 52
+   },
+   "docName": {
+    "x": 68,
+    "y": 17,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 966,
+    "w": 768,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 1064,
+    "w": 768,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 888
+   },
+   "canvas": {
+    "x": 84,
+    "y": 322,
+    "w": 600,
+    "h": 400
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 52,
+    "w": 768,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 127
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 122
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 166
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 768,
+   "h": 460
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "430x932": {
+  "checks": {
+   "first_param_y_pct": 72,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    406,
+    261,
+    406
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 44,
+   "tl_expanded_h": 884,
+   "tl_expanded_hides_tabbar": true,
+   "sheet_closes_tl": true,
+   "sheet_esc_closes": true,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 58,
+    "y": 22,
+    "w": 88,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 345,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 184 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 345,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "tabbar",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 394,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 85,
+    "y": 178,
+    "w": 261,
+    "h": 174
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 560,
+    "w": 430,
+    "h": 314
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 213,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 394,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 85,
+    "y": 178,
+    "w": 261,
+    "h": 174
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 556,
+    "w": 430,
+    "h": 319
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 210,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 394,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 85,
+    "y": 178,
+    "w": 261,
+    "h": 174
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 345,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 394,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 85,
+    "y": 178,
+    "w": 261,
+    "h": 174
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 430,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 874,
+    "w": 430,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 972,
+    "w": 430,
+    "h": 480
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 787
+   },
+   "canvas": {
+    "x": 12,
+    "y": 345,
+    "w": 406,
+    "h": 271
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 430,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 71
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 66
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 110
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 430,
+   "h": 460
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "390x844": {
+  "checks": {
+   "first_param_y_pct": 70,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    366,
+    153,
+    366
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 44,
+   "tl_expanded_h": 796,
+   "tl_expanded_hides_tabbar": true,
+   "sheet_closes_tl": true,
+   "sheet_esc_closes": true,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 58,
+    "y": 22,
+    "w": 88,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 314,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 212 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 314,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "tabbar",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 322,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 153,
+    "h": 102
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 472,
+    "w": 390,
+    "h": 314
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 182,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 322,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 153,
+    "h": 102
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 468,
+    "w": 390,
+    "h": 319
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 180,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 322,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 153,
+    "h": 102
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 314,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 322,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 153,
+    "h": 102
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 390,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 111,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 786,
+    "w": 390,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 884,
+    "w": 390,
+    "h": 464
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 699
+   },
+   "canvas": {
+    "x": 12,
+    "y": 314,
+    "w": 366,
+    "h": 244
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 390,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 64
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 59
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 103
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 390,
+   "h": 460
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "360x800": {
+  "checks": {
+   "first_param_y_pct": 72,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    336,
+    123,
+    336
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 44,
+   "tl_expanded_h": 752,
+   "tl_expanded_hides_tabbar": true,
+   "sheet_closes_tl": true,
+   "sheet_esc_closes": true,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 58,
+    "y": 22,
+    "w": 88,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 840,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 12,
+    "y": 302,
+    "w": 336,
+    "h": 224
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 191 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 840,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 12,
+    "y": 302,
+    "w": 336,
+    "h": 224
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "tabbar",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 302,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 123,
+    "h": 82
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 428,
+    "w": 360,
+    "h": 314
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 24,
+    "y": 178,
+    "w": 312,
+    "h": 208
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 302,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 123,
+    "h": 82
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 424,
+    "w": 360,
+    "h": 319
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 28,
+    "y": 178,
+    "w": 304,
+    "h": 203
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 302,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 123,
+    "h": 82
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 840,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 12,
+    "y": 302,
+    "w": 336,
+    "h": 224
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 302,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 119,
+    "y": 178,
+    "w": 123,
+    "h": 82
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 360,
+    "h": 61
+   },
+   "docName": {
+    "x": 68,
+    "y": 22,
+    "w": 81,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 742,
+    "w": 360,
+    "h": 58
+   },
+   "side": {
+    "x": 0,
+    "y": 840,
+    "w": 360,
+    "h": 440
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 655
+   },
+   "canvas": {
+    "x": 12,
+    "y": 302,
+    "w": 336,
+    "h": 224
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 61,
+    "w": 360,
+    "h": 105
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 57
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 52
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 96
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 0 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 360,
+   "h": 448
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ },
+ "844x390": {
+  "checks": {
+   "first_param_y_pct": 73,
+   "int_without_dice": true,
+   "secondary_group_opens": true,
+   "infotip_toggle_esc": true,
+   "reset_undo_ok": true,
+   "canvas_w_closed_open_closed": [
+    260,
+    72,
+    260
+   ],
+   "panel_reopen_stable": true,
+   "modes_pressed": {
+    "full": "true",
+    "still": "true",
+    "live": "true"
+   },
+   "mode_keyboard": "true",
+   "tl_collapsed_h": 44,
+   "tl_expanded_h": 342,
+   "tl_expanded_hides_tabbar": true,
+   "sheet_closes_tl": true,
+   "sheet_esc_closes": true,
+   "tl_kf_added": true,
+   "tl_motion_audio_visible": true,
+   "tl_canvas_zoom_preserved": true,
+   "status_after_reload": "Оригинал · 600×400",
+   "status_after_cancel": "Оригинал · 600×400",
+   "status_after_unsupported": "Это не изображение. Выберите PNG, JPEG, WebP, TIFF или BMP."
+  },
+  "start": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 58,
+    "y": 12,
+    "w": 88,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "demo · test card · 1200×800 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 346,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 430,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 42,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 292,
+    "y": 107,
+    "w": 260,
+    "h": 173
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 42,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "3 шага · 170 мс · Web Worker"
+  },
+  "doc_after_upload": [
+   "fixture_mandelbrot.png",
+   "600×400 px · 240 Кп"
+  ],
+  "loaded": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": 0,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 12,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 346,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 430,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 42,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 292,
+    "y": 107,
+    "w": 260,
+    "h": 173
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 42,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "Оригинал · 600×400"
+  },
+  "nav": "tabbar",
+  "library": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 44,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "pipeline": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 48,
+    "w": 844,
+    "h": 298
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "mask": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 44,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "color": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 44,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "params": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 44,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 430,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 292,
+    "y": 96,
+    "w": 260,
+    "h": 173
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_open": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 44,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 386,
+    "y": 96,
+    "w": 72,
+    "h": 48
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "panel_closed2": {
+   "ovX": 0,
+   "ovY": 0,
+   "topbar": {
+    "x": 0,
+    "y": -11,
+    "w": 844,
+    "h": 42
+   },
+   "docName": {
+    "x": 68,
+    "y": 1,
+    "w": 128,
+    "h": 17
+   },
+   "nameOk": true,
+   "nameTitle": "fixture_mandelbrot.png · 600×400 px",
+   "rail": null,
+   "tabbar": {
+    "x": 0,
+    "y": 335,
+    "w": 844,
+    "h": 44
+   },
+   "side": {
+    "x": 0,
+    "y": 430,
+    "w": 844,
+    "h": 302
+   },
+   "cins": null,
+   "stage": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 304
+   },
+   "canvas": {
+    "x": 292,
+    "y": 96,
+    "w": 260,
+    "h": 173
+   },
+   "stageBar": {
+    "x": 0,
+    "y": 31,
+    "w": 844,
+    "h": 53
+   },
+   "seg": [
+    {
+     "mode": "full",
+     "pressed": "false",
+     "visible": true,
+     "w": 104
+    },
+    {
+     "mode": "live",
+     "pressed": "true",
+     "visible": true,
+     "w": 99
+    },
+    {
+     "mode": "still",
+     "pressed": "false",
+     "visible": true,
+     "w": 143
+    }
+   ],
+   "clipped": [],
+   "status": "1 шаг · 1 мс · Web Worker · кэш: 1 из 1 шагов"
+  },
+  "timeline": {
+   "id": "timelineDialog",
+   "dock": true,
+   "state": "compact",
+   "open": true,
+   "w": 844,
+   "h": 218
+  },
+  "color_block_visible": true,
+  "dialogs": [
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 3 шага?",
+   "Есть несохранённые изменения. Открыть другое изображение? Несохранённые правки б",
+   "Открыть «fixture_mandelbrot.png» заново и сбросить 1 шаг?"
+  ],
+  "errors": []
+ }
+}

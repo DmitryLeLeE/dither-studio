@@ -122,7 +122,10 @@ def main() -> int:
     failures: list[str] = []
     try:
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+            try:
+                browser = playwright.chromium.launch()
+            except Exception:
+                browser = playwright.chromium.launch(channel="msedge")
             for name, width, height in VIEWPORTS:
                 context = browser.new_context(viewport={"width": width, "height": height}, locale="en-US")
                 page = context.new_page()

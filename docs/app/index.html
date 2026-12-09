@@ -12,10 +12,19 @@
   <meta name="description" content="Браузерная версия Dither Studio 2.6.0: 63 эффекта, Look Lab с девятью вариантами кадра, палитры из изображения, кистевые и градиентные маски, команды Ctrl+K, снимки Pipeline, Showcase, печатная графика и иллюстрация, слои, проекты .dstudio, 16-битный контейнер PNG/TIFF, профиль sRGB и DPI. Работает локально, без сервера.">
   <meta name="theme-color" content="#FBE9EF">
   <link rel="canonical" href="https://dmitrylelee.github.io/dither-studio/app/">
-  <meta property="og:title" content="Dither Studio Web">
-  <meta property="og:description" content="63 эффекта: дизеринг, растры, печатная графика, иллюстрация, ретро, глитч и искажения. Изображение не покидает ваш компьютер.">
+  <meta property="og:title" content="Dither Studio Web — дизеринг, печать и глитч в браузере">
+  <meta property="og:description" content="Браузерная версия Dither Studio 2.6.0: 63 эффекта, 99 пресетов, 28 палитр, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline и экспорт. Работает локально.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="../screenshot-main.png">
+  <meta property="og:site_name" content="Dither Studio">
+  <meta property="og:url" content="https://dmitrylelee.github.io/dither-studio/app/">
+  <meta property="og:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Dither Studio Web 2.6.0 — браузерная студия дизеринга, растра и печатной графики">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Dither Studio Web — дизеринг, печать и глитч в браузере">
+  <meta name="twitter:description" content="Браузерная версия Dither Studio 2.6.0: 63 эффекта, 99 пресетов, 28 палитр, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline и экспорт.">
+  <meta name="twitter:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="design.css">
@@ -57,13 +66,16 @@
         </button>
       </div>
       <span class="topbar-sep" aria-hidden="true"></span>
-      <button class="btn secondary" id="openBtn" type="button">Открыть</button>
-      <button class="btn ghost" id="transformBtn" type="button" title="Трансформация кадра: обрезка, поворот, размер, перспектива (Ctrl+T)" disabled>Кадр</button>
-      <button class="btn ghost" id="headerProject" type="button" title="Проект: сохранить, открыть, недавние (Ctrl+S)">Проект</button>
+      <button class="btn ghost" id="openBtn" type="button">Открыть</button>
+      <button class="btn ghost" id="headerProject" type="button" title="Проект: сохранить, открыть, недавние (Ctrl+S)">Проект ▾</button>
       <button class="btn accent" id="exportBtn" type="button" disabled title="Экспорт результата (Ctrl+E)">Экспорт</button>
       <span class="topbar-sep" aria-hidden="true"></span>
-      <button class="btn ghost toggle-btn" id="panelBtn" type="button" aria-pressed="true" title="Показать или скрыть правый инспектор">Инспектор</button>
-      <button class="btn ghost lang-btn" id="langBtn" type="button" data-lang-toggle title="Переключить язык (RU / EN)">EN</button>
+      <button class="icon-btn toggle-btn" id="panelBtn" type="button" aria-pressed="true" title="Показать или скрыть инспектор" aria-label="Показать или скрыть инспектор">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><path d="M14.5 4.5v15"/></svg>
+      </button>
+      <button class="icon-btn" id="moreBtn" type="button" title="Меню: кадр, пресеты, пачка, справка, оформление" aria-label="Меню" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
+      </button>
     </div>
   </header>
 
@@ -87,11 +99,17 @@
         </svg>
         <span class="rail-lbl">Стек</span>
       </button>
-      <button class="rail-btn" type="button" data-page="mask" aria-pressed="false" title="Маска" aria-label="Маска">
+      <button class="rail-btn" type="button" data-page="mask" aria-pressed="false" title="Маски" aria-label="Маски">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
           <rect x="3.5" y="5" width="17" height="14" rx="3" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="3.6"/>
         </svg>
         <span class="rail-lbl">Маски</span>
+      </button>
+      <button class="rail-btn" type="button" data-page="color" aria-pressed="false" title="Управление цветом: профили, рабочее пространство" aria-label="Цвет">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="4"/><circle cx="8.5" cy="14.5" r="4"/><circle cx="15.5" cy="14.5" r="4"/>
+        </svg>
+        <span class="rail-lbl">Цвет</span>
       </button>
       <div class="rail-gap"></div>
       <button class="rail-btn" type="button" id="timelineBtn" title="Timeline и видео" aria-label="Timeline и видео">
@@ -100,29 +118,11 @@
         </svg>
         <span class="rail-lbl">Видео</span>
       </button>
-      <button class="rail-btn" type="button" id="moreBtn" title="Меню: проект, пресеты, пачка, оформление" aria-label="Меню" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-          <circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/>
-        </svg>
-        <span class="rail-lbl">Меню</span>
-      </button>
-      <button class="rail-btn" type="button" id="focusBtn" title="Фокус-режим (F11)" aria-label="Фокус-режим" aria-pressed="false">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 9V4.6h4.4"/><path d="M20 9V4.6h-4.4"/><path d="M4 15v4.4h4.4"/><path d="M20 15v4.4h-4.4"/>
-        </svg>
-        <span class="rail-lbl">Фокус</span>
-      </button>
       <button class="rail-btn rail-toggle" type="button" id="sideToggleBtn" title="Свернуть или развернуть панель (Ctrl+\)" aria-label="Свернуть панель" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="3.5" y="4.5" width="17" height="15" rx="2.4"/><path d="M9.5 4.5v15"/><path d="M15.5 10l-2 2 2 2"/>
         </svg>
         <span class="rail-lbl">Панель</span>
-      </button>
-      <button class="rail-btn" type="button" id="helpBtn" title="Справка" aria-label="Справка">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.3a2.5 2.5 0 015-.3c0 1.8-2.6 1.9-2.6 3.7"/><circle cx="12" cy="16.6" r=".95" fill="currentColor" stroke="none"/>
-        </svg>
-        <span class="rail-lbl">Справка</span>
       </button>
     </nav>
 
@@ -247,6 +247,51 @@
             <div id="globalMaskPanel"></div>
           </div>
         </section>
+
+        <section class="page page-color" data-page="color" aria-label="Управление цветом">
+          <div class="page-head">
+            <h1>Цвет</h1>
+            <span class="page-meta">профили и пространство</span>
+          </div>
+          <div class="page-body">
+            <div class="sb-block color-mgmt-block" id="colorManagementBlock">
+              <div class="color-group">
+                <div class="color-subhead">Профиль источника (ICC)</div>
+                <p class="sb-hint" id="colorSourceStatus">Профиль источника: sRGB (без ICC)</p>
+                <p class="sb-hint" id="colorWarning" hidden></p>
+              </div>
+              <div class="color-group">
+                <div class="color-subhead">Пространство документа</div>
+                <div class="fmt-row">
+                  <label class="fmt-label" for="colorWorkingSpace">Рабочее</label>
+                  <select id="colorWorkingSpace" aria-label="Рабочее цветовое пространство">
+                    <option value="srgb" selected>sRGB</option>
+                    <option value="display-p3">Display P3</option>
+                  </select>
+                </div>
+                <div class="fmt-row">
+                  <label class="fmt-label" for="colorOutputSpace">Вывод</label>
+                  <select id="colorOutputSpace" aria-label="Выходное цветовое пространство">
+                    <option value="srgb" selected>sRGB</option>
+                    <option value="display-p3">Display P3</option>
+                  </select>
+                </div>
+              </div>
+              <div class="color-group">
+                <div class="color-subhead">Точность и смешивание</div>
+                <div class="fmt-row">
+                  <label class="fmt-label" for="colorPolicySelect">Режим</label>
+                  <select id="colorPolicySelect" aria-label="Политика обработки цвета">
+                    <option value="legacy-srgb" selected>Legacy sRGB</option>
+                    <option value="linear-compositing">Linear Light</option>
+                    <option value="high-precision">High Precision (Float32)</option>
+                    <option value="linear-high-precision">Linear + Float32</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </div>
     </aside>
 
@@ -346,6 +391,7 @@
           <button class="tb-btn tb-text" id="zoom100Btn" type="button" title="Масштаб 1:1 — один пиксель экрана на пиксель изображения" aria-label="Масштаб 100 %">1:1</button>
         </div>
       </div>
+      <div id="timelineDockHost" class="tl-dock-host"></div>
     </section>
 
     <div class="splitter" id="inspSplitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ширина инспектора" title="Потяните, чтобы изменить ширину инспектора; двойной щелчок — вернуть исходную"></div>
@@ -356,9 +402,14 @@
           <span class="cinspector-title">Инспектор</span>
           <span class="cinspector-sub">параметры выбранного шага</span>
         </div>
-        <button class="icon-btn" id="inspectorHideBtn" type="button" title="Скрыть инспектор" aria-label="Скрыть инспектор">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
+        <div class="cinspector-acts">
+          <button class="icon-btn" id="inspectorPinBtn" type="button" aria-pressed="false" title="Закрепить инспектор" aria-label="Закрепить инспектор">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V16a1 1 0 001 1h12a1 1 0 001-1v-.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V7a1 1 0 011-1 2 2 0 000-4H8a2 2 0 000 4 1 1 0 011 1z"/></svg>
+          </button>
+          <button class="icon-btn" id="inspectorHideBtn" type="button" title="Скрыть инспектор" aria-label="Скрыть инспектор">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
       </div>
       <div class="cinspector-body" id="cinspectorBody"></div>
       <details class="tone-fold" id="toneFold">
@@ -424,33 +475,12 @@
         <div class="recent-list" id="recentProjects"></div>
       </div>
 
-      <div class="sb-block" id="colorManagementBlock">
-        <div class="sb-title">Управление цветом</div>
-        <div class="fmt-row">
-          <label class="fmt-label" for="colorWorkingSpace">Рабочее</label>
-          <select id="colorWorkingSpace" aria-label="Рабочее цветовое пространство">
-            <option value="srgb" selected>sRGB</option>
-            <option value="display-p3">Display P3</option>
-          </select>
+      <div class="sb-block">
+        <div class="sb-title">Инструменты</div>
+        <div class="sb-grid">
+          <button class="btn wide ghost" id="transformBtn" type="button" title="Трансформация кадра: обрезка, поворот, размер, перспектива (Ctrl+T)" disabled>Кадр и обрезка</button>
+          <button class="btn wide ghost" id="helpBtn" type="button">Справка и клавиши</button>
         </div>
-        <div class="fmt-row">
-          <label class="fmt-label" for="colorOutputSpace">Вывод</label>
-          <select id="colorOutputSpace" aria-label="Выходное цветовое пространство">
-            <option value="srgb" selected>sRGB</option>
-            <option value="display-p3">Display P3</option>
-          </select>
-        </div>
-        <div class="fmt-row">
-          <label class="fmt-label" for="colorPolicySelect">Режим</label>
-          <select id="colorPolicySelect" aria-label="Политика обработки цвета">
-            <option value="legacy-srgb" selected>Legacy sRGB</option>
-            <option value="linear-compositing">Linear Light</option>
-            <option value="high-precision">High Precision (Float32)</option>
-            <option value="linear-high-precision">Linear + Float32</option>
-          </select>
-        </div>
-        <p class="sb-hint" id="colorSourceStatus">Профиль источника: sRGB (без ICC)</p>
-        <p class="sb-hint" id="colorWarning" hidden></p>
       </div>
 
       <div class="sb-block">
@@ -474,7 +504,8 @@
       <div class="sb-block">
         <div class="sb-title">Оформление</div>
         <p class="sb-note">Розовая тема. Другие темы отключены.</p>
-        <button class="btn wide ghost" type="button" data-lang-toggle>English / Русский</button>
+        <button class="btn wide ghost" id="langBtn" type="button" data-lang-toggle>English / Русский</button>
+        <button class="btn wide ghost" id="focusBtn" type="button" aria-pressed="false" title="Фокус-режим (F11)">Фокус-режим (F11)</button>
         <label class="check focus-check">
           <input id="focusChk" type="checkbox">
           <span class="check-box" aria-hidden="true"></span>
@@ -521,27 +552,23 @@
   </footer>
 
   <nav class="tabbar" id="tabbar" aria-label="Разделы приложения">
-    <button class="tab-btn" type="button" data-tab="params" data-sheet="inspector" aria-pressed="true">
+    <button class="tab-btn" type="button" data-tab="params" data-sheet="inspector" aria-controls="inspector" aria-pressed="true">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="2" fill="currentColor" stroke="none"/></svg>
       <span>Параметры</span>
     </button>
-    <button class="tab-btn" type="button" data-tab="library" data-sheet="inspector" aria-pressed="false">
+    <button class="tab-btn" type="button" data-tab="library" data-sheet="inspector" aria-controls="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></svg>
-      <span>Библиотека</span>
+      <span>Эффекты</span>
     </button>
-    <button class="tab-btn" type="button" data-tab="pipeline" data-sheet="inspector" aria-pressed="false">
+    <button class="tab-btn" type="button" data-tab="pipeline" data-sheet="inspector" aria-controls="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8.5 4.6L12 12.2 3.5 7.6 12 3z"/><path d="M3.5 12.4l8.5 4.6 8.5-4.6"/><path d="M3.5 16.9l8.5 4.6 8.5-4.6"/></svg>
       <span>Стек</span>
     </button>
-    <button class="tab-btn" type="button" data-tab="mask" data-sheet="inspector" aria-pressed="false">
+    <button class="tab-btn" type="button" data-tab="mask" data-sheet="inspector" aria-controls="inspector" aria-pressed="false">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" stroke-dasharray="3 2.6"/><circle cx="12" cy="12" r="3.6"/></svg>
       <span>Маска</span>
     </button>
-    <button class="tab-btn" type="button" data-tab="project" data-sheet="sidebar" aria-pressed="false">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h6l2 2.5h8v8.5H4z"/><path d="M4 7.5V5h6l2 2.5"/></svg>
-      <span>Проект</span>
-    </button>
-    <button class="tab-btn" type="button" id="moreTabBtn" data-tab="more" aria-pressed="false" aria-haspopup="dialog">
+    <button class="tab-btn" type="button" id="moreTabBtn" data-tab="more" aria-pressed="false" aria-haspopup="dialog" aria-controls="moreDialog">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18.5" cy="12" r="1.7"/></svg>
       <span>Меню</span>
     </button>

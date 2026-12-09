@@ -187,7 +187,7 @@
   border-radius: var(--ds-r-sm);
   background: var(--ds-rose-soft);
   color: var(--ds-rose);
-  font-size: 17px;
+  font-size: var(--ds-fs-xl);
 }
 
 .s26-launch-text {
@@ -399,7 +399,7 @@
 /* ---------------------------------------------------------------- тосты */
 .s26-toasts {
   position: fixed;
-  z-index: 300;
+  z-index: var(--ds-z-toast);
   right: 16px;
   bottom: 16px;
   display: flex;

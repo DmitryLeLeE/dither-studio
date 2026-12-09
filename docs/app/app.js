@@ -568,6 +568,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     themeChoice: 'default',
     tint: readTint(),
     collapsed: new Set(),
+  openedGroups: new Set(),
     history: [],
     historyIndex: -1,
     debounce: null,
@@ -594,6 +595,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     // Правая колонка видна по умолчанию; «Панель» в шапке освобождает место холсту.
     panelHidden: false,
     inspectorHidden: false,
+  inspectorPinned: false,
+  inspectorUserClosed: false,
     presetCategory: 'all',
     presetFavoritesOnly: false,
     gallerySignature: '',
@@ -898,6 +901,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#zoomInBtn').disabled = !hasImage;
     $('#zoomOutBtn').disabled = !hasImage;
     $('#docName').textContent = hasImage ? state.sourceName : 'Нет изображения';
+    // Полное имя доступно по наведению и скринридеру, даже если в шапке оно обрезано по ширине.
+    const docNameNode = $('#docName');
+    if (hasImage) docNameNode.title = `${state.sourceName} · ${state.sourceWidth}×${state.sourceHeight} px`;
+    else docNameNode.removeAttribute('title');
     $('#docDims').textContent = hasImage
       ? `${state.sourceWidth}×${state.sourceHeight} px · ${formatPixels(state.sourceWidth * state.sourceHeight)}`
       : 'загрузите файл или откройте пример';
@@ -1322,6 +1329,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   const INSP_DEFAULT = 320;
   const SIDE_COLLAPSE_KEY = 'ds.sideCollapsed';
   const INSPECTOR_KEY = 'ds.inspector';
+  const INSPECTOR_PIN_KEY = 'ds.inspectorPinned';
 
   function setInspWidth(width, persist) {
     const value = Math.round(clamp(width, INSP_MIN, INSP_MAX));
@@ -1331,6 +1339,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       try { window.localStorage.setItem(INSP_KEY, String(value)); } catch (error) { /* приватный режим */ }
     }
     return value;
+  }
+
+  /* Сброс ширины: убираем пользовательское значение, и ширину снова задаёт токен --insp-w из design.css. */
+  function resetInspWidth() {
+    document.documentElement.style.removeProperty('--insp-w');
+    try { window.localStorage.removeItem(INSP_KEY); } catch (error) { /* приватный режим */ }
+    const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--insp-w')) || INSP_DEFAULT;
+    syncSplitterValue('inspSplitter', value, INSP_MIN, INSP_MAX);
   }
 
   function wireInspSplitter() {
@@ -1368,14 +1384,14 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       event.preventDefault();
     });
     handle.addEventListener('dblclick', () => {
-      setInspWidth(INSP_DEFAULT, true);
+      resetInspWidth();
       applyZoom();
     });
     handle.addEventListener('keydown', (event) => {
       const step = event.shiftKey ? 40 : 16;
       if (event.key === 'Enter' || event.key === 'Home') {
         event.preventDefault();
-        setInspWidth(INSP_DEFAULT, true);
+        resetInspWidth();
         applyZoom();
         return;
       }
@@ -1392,7 +1408,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   function setSideCollapsed(collapsed, persist) {
     const shell = $('#shell');
     if (!shell) return;
-    shell.classList.toggle('side-collapsed', Boolean(collapsed));
+    const next = Boolean(collapsed);
+    if (!next && sideIsOverlay() && !state.inspectorHidden) {
+      state.inspectorHidden = true;
+      syncInspector();
+    }
+    shell.classList.toggle('side-collapsed', next);
     const toggle = $('#sideToggleBtn');
     if (toggle) {
       toggle.setAttribute('aria-pressed', String(Boolean(collapsed)));
@@ -1404,14 +1425,62 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     applyZoom();
   }
 
+  /* 901–1279 px: левая панель открывается поверх холста и не отнимает у него
+   * ширину (раскладка в design.css). Состояние там временное — не сохраняется. */
+  function sideIsOverlay() {
+    return window.matchMedia('(min-width: 901px) and (max-width: 1279px)').matches;
+  }
+
+  function closeSideOverlay(returnFocus) {
+    const shell = $('#shell');
+    if (!shell || !sideIsOverlay() || shell.classList.contains('side-collapsed')) return false;
+    setSideCollapsed(true, false);
+    const toggle = $('#sideToggleBtn');
+    if (returnFocus && toggle) toggle.focus();
+    return true;
+  }
+
+  function closeInspectorOverlay(returnFocus) {
+    if (!sideIsOverlay() || state.inspectorHidden) return false;
+    state.inspectorHidden = true;
+    syncInspector();
+    const btn = $('#panelBtn');
+    if (returnFocus && btn) btn.focus();
+    return true;
+  }
+
+  function wireSideOverlay() {
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('dialog[open]')) return;
+      if (closeSideOverlay(true) || closeInspectorOverlay(true)) event.preventDefault();
+    });
+    const shell = $('#canvasShell');
+    if (shell) shell.addEventListener('pointerdown', () => {
+      closeSideOverlay(false);
+      closeInspectorOverlay(false);
+    });
+  }
+
   function toggleSideCollapsed() {
     const shell = $('#shell');
     setSideCollapsed(!(shell && shell.classList.contains('side-collapsed')), true);
   }
 
+  function isMediumDesktop() {
+    return window.innerWidth >= 1280 && window.innerWidth <= 1599;
+  }
+
   function persistInspectorHidden() {
+    if (window.innerWidth < 1600) return;
     try {
       window.localStorage.setItem(INSPECTOR_KEY, state.inspectorHidden ? '1' : '0');
+    } catch (error) { /* приватный режим */ }
+  }
+
+  function persistInspectorPinned() {
+    try {
+      window.localStorage.setItem(INSPECTOR_PIN_KEY, state.inspectorPinned ? '1' : '0');
     } catch (error) { /* приватный режим */ }
   }
 
@@ -1423,12 +1492,15 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     try {
       const storedCollapse = window.localStorage.getItem(SIDE_COLLAPSE_KEY);
       if (storedCollapse === '1') setSideCollapsed(true, false);
-      // На первом запуске в узком окне (1024–1099) панель свёрнута: иначе
-      // три колонки оставляют холсту меньше половины ширины.
-      if (storedCollapse === null && window.innerWidth < 1100 && window.innerWidth > 900) {
-        setSideCollapsed(true, false);
+      if (sideIsOverlay()) setSideCollapsed(true, false);
+      state.inspectorPinned = window.localStorage.getItem(INSPECTOR_PIN_KEY) === '1';
+      if (window.innerWidth >= 1600) {
+        state.inspectorHidden = window.localStorage.getItem(INSPECTOR_KEY) === '1';
+      } else if (isMediumDesktop()) {
+        state.inspectorHidden = !state.inspectorPinned;
+      } else if (sideIsOverlay()) {
+        state.inspectorHidden = true;
       }
-      if (window.localStorage.getItem(INSPECTOR_KEY) === '0') state.inspectorHidden = true;
     } catch (error) { /* приватный режим */ }
   }
 
@@ -1589,6 +1661,16 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         closeMore();
         openTransform();
       });
+      const colorBtn = document.createElement('button');
+      colorBtn.type = 'button';
+      colorBtn.className = 'btn wide ghost';
+      colorBtn.id = 'moreColorBtn';
+      colorBtn.textContent = 'Цвет и профили';
+      colorBtn.addEventListener('click', () => {
+        closeMore();
+        if (window.DSPRO && window.DSPRO.openSheet) window.DSPRO.openSheet('inspector');
+        setPage('color');
+      });
       const timeline = document.createElement('button');
       timeline.type = 'button';
       timeline.className = 'btn wide ghost';
@@ -1597,7 +1679,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         closeMore();
         if (window.DSA_TIMELINE) window.DSA_TIMELINE.open();
       });
-      host.append(frame, help, timeline);
+      host.append(colorBtn, frame, help, timeline);
       body.appendChild(host);
     }
     host.hidden = false;
@@ -1626,7 +1708,21 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       hide.dataset.wired = '1';
       hide.addEventListener('click', () => {
         state.inspectorHidden = true;
+        state.inspectorUserClosed = true;
         persistInspectorHidden();
+        syncInspector();
+      });
+    }
+    const pin = $('#inspectorPinBtn');
+    if (pin && !pin.dataset.wired) {
+      pin.dataset.wired = '1';
+      pin.addEventListener('click', () => {
+        state.inspectorPinned = !state.inspectorPinned;
+        persistInspectorPinned();
+        if (state.inspectorPinned) {
+          state.inspectorHidden = false;
+          state.inspectorUserClosed = false;
+        }
         syncInspector();
       });
     }
@@ -1639,7 +1735,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     const section = paramsSection();
     const toneFold = $('#toneFold');
     if (!shell || !aside || !host || !section) return;
-    const isDesktop = window.innerWidth >= 1024;
+    const isDesktop = window.innerWidth >= 901;
     const wide = isDesktop && !state.inspectorHidden;
     state.inspectorMode = wide;
     shell.classList.toggle('cinspector-on', wide);
@@ -1647,6 +1743,12 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (panelBtn) {
       panelBtn.hidden = !isDesktop;
       panelBtn.setAttribute('aria-pressed', String(wide));
+    }
+    const pinBtn = $('#inspectorPinBtn');
+    if (pinBtn) {
+      pinBtn.hidden = !isMediumDesktop();
+      pinBtn.setAttribute('aria-pressed', String(Boolean(state.inspectorPinned)));
+      pinBtn.title = state.inspectorPinned ? 'Открепить инспектор' : 'Закрепить инспектор';
     }
     const paramsRailBtn = $('.rail-btn[data-page="params"]');
     if (paramsRailBtn) paramsRailBtn.hidden = wide;
@@ -1824,7 +1926,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     try {
       stored = window.localStorage.getItem(HIST_COLLAPSE_KEY);
     } catch (error) { /* приватный режим */ }
-    if (stored === '1') applyHistCollapsed(true);
+    if (stored !== '0') applyHistCollapsed(true);
   }
 
   function wireHistogram() {
@@ -2255,6 +2357,13 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       return;
     }
     if (!confirmDiscard('Открыть другое изображение? Несохранённые правки будут потеряны.')) return;
+    // «Чтение файла…» принадлежит операции, а не времени: если загрузка
+    // прервана (отказ в подтверждении сброса, лимит пикселей), строка состояния
+    // возвращается к тому, что было до неё. Успех и ошибка выставляют свой статус.
+    const statusNode = $('#statusText');
+    const statusBefore = statusNode.textContent;
+    const readingText = T('Чтение файла…');
+    let statusSettled = false;
     setStatus('Чтение файла…');
     try {
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -2341,6 +2450,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       if (source.width * source.height > MAX_SOURCE_PIXELS) {
         if (source && typeof source.close === 'function') source.close();
         announce(`Файл больше 50 Мп (${formatPixels(source.width * source.height)}). Уменьшите его или используйте Windows-версию.`, true);
+        statusSettled = true;
         return;
       }
       const useP3Import = detectedSourceSpace === 'display-p3' && p3Supported;
@@ -2350,6 +2460,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const actualImportSpace = useP3Import ? 'display-p3' : 'srgb';
       const type = decoded ? decoded.format : (extension || 'image');
       if (setSource(canvas, name, bytes, { mime: file.type || '', type, dpi: canvas.dpi || null }) === false) return;
+      statusSettled = true;
       setColorSettings({
         sourceSpace: actualImportSpace,
         iccStatus,
@@ -2360,6 +2471,9 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     } catch (error) {
       announce(`Не удалось открыть изображение: ${error.message}`, true);
       setStatus('Ошибка чтения файла.');
+      statusSettled = true;
+    } finally {
+      if (!statusSettled && statusNode.textContent === readingText) statusNode.textContent = statusBefore;
     }
   }
 
@@ -3418,6 +3532,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function openTransform() {
+    closeMore();
     const dialog = $('#transformDialog');
     const module = transformModule();
     if (!dialog || !state.sourceCanvas) return;
@@ -4836,7 +4951,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (!state.masks.length) {
       const hint = document.createElement('p');
       hint.className = 'hint';
-      hint.textContent = 'Масок пока нет: «+ Новая» создаст маску и сразу откроет её для правки на холсте.';
+      hint.textContent = 'Нажмите «+ Новая маска», затем выделите область на холсте.';
       host.appendChild(hint);
       syncMaskOutlines();
       return;
@@ -5336,11 +5451,22 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     return true;
   }
 
+  function autoOpenInspectorForSelection() {
+    if (!isMediumDesktop() || state.inspectorPinned) return;
+    if (state.inspectorHidden) {
+      state.inspectorHidden = false;
+      state.inspectorUserClosed = false;
+      syncInspector();
+    }
+  }
+
   function selectStep(uidValue) {
+    const changed = state.selected !== uidValue;
     state.selected = uidValue;
     renderPipelineList();
     renderParams();
     updateActions();
+    if (uidValue != null && changed) autoOpenInspectorForSelection();
   }
 
   function addEffect(id) {
@@ -5350,6 +5476,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     state.selected = step.uid;
     pushHistory();
     refreshAfterPipeline();
+    autoOpenInspectorForSelection();
     // На широком экране параметры и так в инспекторе — не уходим с библиотеки.
     if (!state.inspectorMode) setPage('params');
     if (window.DSPRO && window.DSPRO.addRecentEffect) window.DSPRO.addRecentEffect(id);
@@ -6702,17 +6829,27 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       wrap.className = 'seed-row';
       const input = document.createElement('input');
       input.type = 'number';
+      input.className = 'pnum';
       input.min = String(param.min != null ? param.min : 0);
       input.max = String(param.max != null ? param.max : 99999);
       input.step = String(param.step || 1);
       input.value = String(value);
       input.setAttribute('aria-label', param.label);
-      const dice = document.createElement('button');
-      dice.type = 'button';
-      dice.className = 'btn tiny';
-      dice.textContent = 'новый';
-      dice.title = 'Случайное зерно';
-      wrap.append(input, dice);
+      wrap.appendChild(input);
+      let dice = null;
+      if (param.key === 'seed') {
+        dice = document.createElement('button');
+        dice.type = 'button';
+        dice.className = 'btn tiny';
+        dice.textContent = 'новый';
+        dice.title = 'Случайное зерно';
+        wrap.appendChild(dice);
+      } else if (param.unit) {
+        const unit = document.createElement('span');
+        unit.className = 'punit';
+        unit.textContent = param.unit;
+        wrap.appendChild(unit);
+      }
       head.appendChild(wrap);
       const commitNumber = () => {
         const next = Number(input.value);
@@ -6724,7 +6861,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         commitParam();
       };
       input.addEventListener('change', commitNumber);
-      dice.addEventListener('click', () => {
+      if (dice) dice.addEventListener('click', () => {
         const max = param.max != null ? param.max : 99999;
         input.value = String(Math.floor(Math.random() * (max + 1)));
         commitNumber();
@@ -7172,7 +7309,10 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function resetGroup(step, params) {
-    params.forEach((param) => { step.params[param.key] = param.default; });
+    const defaults = A.defaults(step.effect) || {};
+    params.forEach((param) => {
+      step.params[param.key] = defaults[param.key] !== undefined ? defaults[param.key] : param.default;
+    });
     renderParams();
     pushHistory();
     scheduleRender('commit');
@@ -7254,10 +7394,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     description.textContent = effect.description;
     panel.appendChild(description);
 
-    if (window.DSPRO && window.DSPRO.renderStepOptions) {
-      window.DSPRO.renderStepOptions(panel, step);
-    }
-
     const groups = new Map();
     effect.params.forEach((param) => {
       const group = paramGroup(param);
@@ -7265,11 +7401,17 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       groups.get(group.id).params.push(param);
     });
 
+    let groupIndex = 0;
     groups.forEach((group) => {
       const key = `${step.effect}:${group.id}`;
+      const isSecondary = groupIndex > 0;
+      groupIndex += 1;
+      const isOpen = isSecondary
+        ? state.openedGroups.has(key) && !state.collapsed.has(key)
+        : !state.collapsed.has(key);
       const section = document.createElement('section');
       section.className = 'pgroup';
-      section.dataset.open = state.collapsed.has(key) ? '0' : '1';
+      section.dataset.open = isOpen ? '1' : '0';
       section.style.setProperty('--gcat', color);
 
       const header = document.createElement('div');
@@ -7277,13 +7419,20 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'pgroup-toggle';
-      toggle.setAttribute('aria-expanded', String(!state.collapsed.has(key)));
+      toggle.setAttribute('aria-expanded', String(isOpen));
       toggle.innerHTML = `<span class="pgroup-chev">▾</span><span>${escapeHtml(group.title)}</span>`;
       toggle.addEventListener('click', () => {
-        if (state.collapsed.has(key)) state.collapsed.delete(key);
-        else state.collapsed.add(key);
-        section.dataset.open = state.collapsed.has(key) ? '0' : '1';
-        toggle.setAttribute('aria-expanded', String(!state.collapsed.has(key)));
+        const currentlyOpen = section.dataset.open === '1';
+        if (currentlyOpen) {
+          state.collapsed.add(key);
+          state.openedGroups.delete(key);
+        } else {
+          state.collapsed.delete(key);
+          state.openedGroups.add(key);
+        }
+        const nextOpen = !currentlyOpen;
+        section.dataset.open = nextOpen ? '1' : '0';
+        toggle.setAttribute('aria-expanded', String(nextOpen));
       });
       const reset = document.createElement('button');
       reset.type = 'button';
@@ -7302,15 +7451,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
       panel.appendChild(section);
     });
 
-    const resetFoot = document.createElement('div');
-    resetFoot.className = 'params-reset-foot';
-    const resetFootBtn = document.createElement('button');
-    resetFootBtn.type = 'button';
-    resetFootBtn.className = 'btn tiny ghost';
-    resetFootBtn.textContent = 'Сбросить параметры';
-    resetFootBtn.addEventListener('click', resetParams);
-    resetFoot.appendChild(resetFootBtn);
-    panel.appendChild(resetFoot);
+    if (window.DSPRO && window.DSPRO.renderStepOptions) {
+      window.DSPRO.renderStepOptions(panel, step);
+    }
+
+    // Полный сброс параметров доступен через #resetParamsBtn в шапке панели.
 
     updateParamMarks();
     updateActions();
@@ -7467,6 +7612,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     });
 
     $('#helpBtn').addEventListener('click', () => {
+      closeMore();
       const dialog = $('#helpDialog');
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', '');
@@ -8246,6 +8392,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     wireHistogram();
     restoreHistCollapsed();
     wireInspector();
+    wireSideOverlay();
     syncInspector();
     syncPanel();
     wireInspSplitter();
@@ -8255,6 +8402,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     if (panelButton) {
       panelButton.addEventListener('click', () => {
         state.inspectorHidden = !state.inspectorHidden;
+        state.inspectorUserClosed = state.inspectorHidden;
+        if (!state.inspectorHidden && sideIsOverlay()) setSideCollapsed(true, false);
         persistInspectorHidden();
         syncInspector();
       });

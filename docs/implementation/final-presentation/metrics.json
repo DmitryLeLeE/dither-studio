@@ -1,0 +1,180 @@
+{
+  "home": {
+    "1920x1080": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 38,
+      "cta_text": "Web app",
+      "cta_href": "app/",
+      "errors": []
+    },
+    "1440x900": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 38,
+      "cta_text": "Web app",
+      "cta_href": "app/",
+      "errors": []
+    },
+    "1280x800": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 38,
+      "cta_text": "Web app",
+      "cta_href": "app/",
+      "errors": []
+    },
+    "768x1024": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 38,
+      "cta_text": "Web app",
+      "cta_href": "app/",
+      "errors": []
+    },
+    "390x844": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 38,
+      "cta_text": "Web app",
+      "cta_href": "app/",
+      "errors": []
+    }
+  },
+  "launch_en": {
+    "1920x1080": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Open web app",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "1440x900": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Open web app",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "1280x800": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Open web app",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "768x1024": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Open web app",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "390x844": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Open web app",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    }
+  },
+  "launch_ru": {
+    "1920x1080": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Открыть веб-версию",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "1440x900": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Открыть веб-версию",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "1280x800": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Открыть веб-версию",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "768x1024": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Открыть веб-версию",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    },
+    "390x844": {
+      "ovX": 0,
+      "broken_imgs": [],
+      "img_count": 47,
+      "cta_text": "Открыть веб-версию",
+      "cta_href": "https://dmitrylelee.github.io/dither-studio/app/",
+      "errors": []
+    }
+  },
+  "app_start": {
+    "1920x1080": {
+      "ovX": 0,
+      "broken_imgs": [
+        null
+      ],
+      "img_count": 64,
+      "cta_text": null,
+      "cta_href": null,
+      "errors": []
+    },
+    "1440x900": {
+      "ovX": 0,
+      "broken_imgs": [
+        null
+      ],
+      "img_count": 64,
+      "cta_text": null,
+      "cta_href": null,
+      "errors": []
+    },
+    "1280x800": {
+      "ovX": 0,
+      "broken_imgs": [
+        null
+      ],
+      "img_count": 64,
+      "cta_text": null,
+      "cta_href": null,
+      "errors": []
+    },
+    "768x1024": {
+      "ovX": 0,
+      "broken_imgs": [
+        null
+      ],
+      "img_count": 64,
+      "cta_text": null,
+      "cta_href": null,
+      "errors": []
+    },
+    "390x844": {
+      "ovX": 0,
+      "broken_imgs": [
+        null
+      ],
+      "img_count": 64,
+      "cta_text": null,
+      "cta_href": null,
+      "errors": []
+    }
+  }
+}

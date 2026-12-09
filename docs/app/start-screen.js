@@ -24,7 +24,7 @@
   const VERSION = '2.6.0';
   const VERSION_LABEL = 'WEB 2.6';
   const ONBOARDING_KEY = 'ds.onboarding.done';
-  const SUBTITLE = 'Версия ' + VERSION + ' · 49 эффектов печати, ретро и глитча · изображения не покидают компьютер';
+  const SUBTITLE = 'Версия ' + VERSION + ' · 63 эффекта дизеринга, печати, ретро и глитча · изображения не покидают компьютер';
   const DEMO_WIDTH = 900;
   const DEMO_HEIGHT = 675;
   const THUMB_WIDTH = 264;
@@ -687,7 +687,7 @@
     },
     {
       title: 'Добавить эффект',
-      text: 'Библиотека слева: 49 эффектов дизеринга, растра, печати, ретро и глитча. Клик по карточке добавляет шаг, параметры открываются справа.'
+      text: 'Библиотека слева: 63 эффекта дизеринга, растра, печати, иллюстрации, ретро и глитча. Клик по карточке добавляет шаг, параметры открываются справа.'
     },
     {
       title: 'Ограничить маской',
@@ -918,7 +918,7 @@
    * расширения для модулей. Ключи берутся только те, которых в словаре
    * приложения нет, чтобы не переписать чужие подписи. */
   const EN_STRINGS = {
-    [SUBTITLE]: 'Version ' + VERSION + ' · 49 print, retro and glitch effects · images never leave your computer',
+    [SUBTITLE]: 'Version ' + VERSION + ' · 63 dithering, print, retro and glitch effects · images never leave your computer',
     'Создать': 'Create',
     'Проекты': 'Projects',
     'В редактор': 'To editor',
@@ -970,8 +970,8 @@
     'Кнопка «Создать» или перетащите файл в окно редактора. PNG, JPEG, WebP, TIFF и BMP открываются локально — картинка не уходит в сеть.':
       'Use “Create” or drop a file onto the editor. PNG, JPEG, WebP, TIFF and BMP open locally — the image never leaves the machine.',
     'Добавить эффект': 'Add an effect',
-    'Библиотека слева: 49 эффектов дизеринга, растра, печати, ретро и глитча. Клик по карточке добавляет шаг, параметры открываются справа.':
-      'The library on the left: 49 dithering, halftone, print, retro and glitch effects. A click adds a step, its parameters open on the right.',
+    'Библиотека слева: 63 эффекта дизеринга, растра, печати, иллюстрации, ретро и глитча. Клик по карточке добавляет шаг, параметры открываются справа.':
+      'The library on the left: 63 dithering, halftone, print, illustration, retro and glitch effects. A click adds a step, its parameters open on the right.',
     'Ограничить маской': 'Limit with a mask',
     'Нарисуйте маску на холсте и назначьте её шагу — эффект будет работать только внутри области, остальное останется оригиналом.':
       'Draw a mask on the canvas and assign it to a step — the effect works inside the area only, the rest stays original.',

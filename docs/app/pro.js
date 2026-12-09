@@ -416,7 +416,7 @@ const VERSION = '2.6.0';
     const opts = options || {};
     const refreshUi = opts.refresh || APP.renderParams;
     const card = el('section', 'step-card');
-    card.appendChild(el('h3', '', opts.title || 'Маска'));
+    card.appendChild(el('h2', '', opts.title || 'Маска'));
 
     const enableRow = el('div', 'opt-row opt-row-switch');
     enableRow.appendChild(el('span', 'opt-label', opts.switchLabel || 'Только в маске'));
@@ -444,9 +444,9 @@ const VERSION = '2.6.0';
     });
 
     if (!host.mask) {
-      card.appendChild(el('p', 'dlg-note', opts.emptyText ||
-        'Маска не задана. Нажмите «Выделить область» и протяните рамку на холсте.'));
-      const create = el('button', 'btn tiny accent mask-create', 'Выделить область');
+      const hintText = opts.emptyText || 'Нажмите «Выделить область» и протяните рамку на холсте.';
+      const row = el('div', 'mask-empty-acts');
+      const create = el('button', 'btn tiny mask-create', 'Выделить область');
       create.type = 'button';
       create.addEventListener('click', () => {
         if (typeof opts.onCreate === 'function') {
@@ -462,7 +462,37 @@ const VERSION = '2.6.0';
         refreshUi();
         drawOverlay();
       });
-      card.appendChild(create);
+      const tipWrap = el('span', 'ds-infotip');
+      const tipBtn = el('button', 'icon-btn ds-infotip-btn', '?');
+      tipBtn.type = 'button';
+      tipBtn.setAttribute('aria-expanded', 'false');
+      tipBtn.setAttribute('aria-label', 'Подсказка по выделению маски');
+      const tipPop = el('div', 'ds-infotip-pop', hintText);
+      tipPop.setAttribute('role', 'region');
+      tipPop.hidden = true;
+      const closeTip = () => {
+        tipPop.hidden = true;
+        tipBtn.setAttribute('aria-expanded', 'false');
+      };
+      tipBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const next = tipPop.hidden;
+        tipPop.hidden = !next;
+        tipBtn.setAttribute('aria-expanded', String(next));
+      });
+      tipWrap.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !tipPop.hidden) {
+          event.stopPropagation();
+          closeTip();
+          tipBtn.focus();
+        }
+      });
+      document.addEventListener('pointerdown', (event) => {
+        if (!tipPop.hidden && !tipWrap.contains(event.target)) closeTip();
+      });
+      tipWrap.append(tipBtn, tipPop);
+      row.append(create, tipWrap);
+      card.appendChild(row);
       return card;
     }
 
@@ -666,6 +696,7 @@ const VERSION = '2.6.0';
       const rWrap = el('div');
       const inp = document.createElement('input');
       inp.type = 'range';
+      inp.setAttribute('aria-label', T(labelText));
       inp.min = String(min);
       inp.max = String(max);
       inp.step = String(stepSize);
@@ -4066,6 +4097,8 @@ const VERSION = '2.6.0';
 
   function openSheet(name) {
     if (!isMobile()) return;
+    const tl = document.getElementById('timelineDialog');
+    if (tl && tl.open && typeof tl.close === 'function') tl.close();
     closeSheet(true);
     const node = name === 'sidebar' ? $('#sidebar') : $('#inspector');
     if (!node) return;
@@ -4157,6 +4190,11 @@ const VERSION = '2.6.0';
     if (backdrop) backdrop.addEventListener('click', () => closeSheet());
     // Фокус не должен уходить за пределы открытого модального листа.
     document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && openSheetName && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
+        closeSheet();
+        return;
+      }
       if (event.key !== 'Tab' || !openSheetName) return;
       const node = openSheetName === 'sidebar' ? $('#sidebar') : $('#inspector');
       if (!node) return;

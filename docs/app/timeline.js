@@ -710,18 +710,81 @@
     });
   }
 
+  const TL_STATE_KEY = 'ds.tlState';
+  const TL_HEIGHT_KEY = 'ds.tlHeight';
+
+  function clampDockHeight(px) {
+    const minH = 140;
+    const maxH = Math.max(220, Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.62));
+    return Math.max(minH, Math.min(maxH, Math.round(Number(px) || 210)));
+  }
+
+  function applyDockState(dlg, nextState, persist) {
+    const allowed = ['collapsed', 'compact', 'expanded'];
+    const st = allowed.includes(nextState) ? nextState : 'compact';
+    dlg.dataset.tlState = st;
+    if (st === 'expanded') {
+      const h = Math.max(320, Math.round((typeof window !== 'undefined' ? window.innerHeight : 900) * 0.48));
+      dlg.style.setProperty('--tl-dock-h', `${clampDockHeight(h)}px`);
+    } else if (st === 'compact') {
+      let storedH = 210;
+      try { storedH = Number(window.localStorage.getItem(TL_HEIGHT_KEY)) || 210; } catch (_) {}
+      dlg.style.setProperty('--tl-dock-h', `${clampDockHeight(storedH)}px`);
+    }
+    const colBtn = dlg.querySelector('#tlCollapseBtn');
+    const expBtn = dlg.querySelector('#tlExpandBtn');
+    if (colBtn) {
+      colBtn.textContent = st === 'collapsed' ? label('Развернуть') : label('Свернуть');
+      colBtn.setAttribute('aria-expanded', String(st !== 'collapsed'));
+    }
+    if (expBtn) {
+      expBtn.textContent = st === 'expanded' ? label('Компактно') : label('Полный');
+      expBtn.setAttribute('aria-pressed', String(st === 'expanded'));
+    }
+    if (persist) {
+      try { window.localStorage.setItem(TL_STATE_KEY, st); } catch (_) {}
+    }
+    if (typeof document !== 'undefined' && document.body) {
+      const mobile = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+      document.body.classList.toggle('tl-mobile-expanded', Boolean(mobile && !dlg.hidden && st === 'expanded'));
+    }
+  }
+
   function ensureDialog() {
     let dlg = document.getElementById('timelineDialog');
     if (dlg) return dlg;
-    dlg = document.createElement('dialog');
+    dlg = document.createElement('section');
     dlg.id = 'timelineDialog';
-    dlg.className = 'app-dialog tl-dialog';
+    dlg.className = 'tl-dock tl-dialog';
+    dlg.hidden = true;
+    dlg.dataset.tlState = 'compact';
     dlg.setAttribute('aria-labelledby', 'timelineTitle');
+    Object.defineProperty(dlg, 'open', {
+      get() { return !dlg.hidden; },
+      configurable: true
+    });
+    dlg.showModal = () => { dlg.hidden = false; };
+    dlg.close = () => {
+      if (!dlg.hidden) {
+        dlg.hidden = true;
+        if (typeof dlg.onclose === 'function') dlg.onclose();
+      }
+    };
     dlg.innerHTML = `
-      <form method="dialog" class="dialog-head">
-        <h2 id="timelineTitle">Видео и кадры</h2>
-        <button class="icon-btn" type="submit" aria-label="Закрыть">✕</button>
-      </form>
+      <div class="tl-resizer" id="tlResizer" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Высота Timeline" title="Потяните, чтобы изменить высоту Timeline (↑/↓)"></div>
+      <div class="tl-dock-head">
+        <div class="tl-dock-title-wrap">
+          <h2 id="timelineTitle">Timeline</h2>
+          <span class="tl-dock-pill" id="tlDockPlayState" data-playing="0">Пауза</span>
+          <span class="tl-dock-counter" id="tlDockCounter">0.00с · 0 / 0</span>
+        </div>
+        <div class="tl-dock-head-acts">
+          <button type="button" class="btn tiny secondary" id="tlDockPlayBtn" aria-label="Воспроизвести или остановить">Играть</button>
+          <button type="button" class="btn tiny ghost" id="tlCollapseBtn" aria-expanded="true">Свернуть</button>
+          <button type="button" class="btn tiny ghost" id="tlExpandBtn" aria-pressed="false">Полный</button>
+          <button class="icon-btn" id="tlHeadClose" type="button" aria-label="Закрыть Timeline">✕</button>
+        </div>
+      </div>
       <div class="dialog-body tl-body">
         <div class="tl-toolbar">
           <button type="button" class="btn accent" id="tlLoadVideo">Загрузить видео</button>
@@ -950,13 +1013,28 @@
         </div>
       </div>
     `;
-    document.body.appendChild(dlg);
+    const host = document.getElementById('timelineDockHost');
+    (host || document.body).appendChild(dlg);
     return dlg;
   }
 
   function open() {
+    if (typeof window !== 'undefined' && window.DSPRO && typeof window.DSPRO.closeSheet === 'function'
+        && window.matchMedia && window.matchMedia('(max-width: 900px)').matches) {
+      window.DSPRO.closeSheet(true);
+    }
     const dlg = ensureDialog();
     const opener = document.activeElement;
+    if (dlg.dataset.wired === '1') {
+      let savedState = 'compact';
+      try { savedState = window.localStorage.getItem(TL_STATE_KEY) || 'compact'; } catch (_) {}
+      applyDockState(dlg, savedState, false);
+      dlg.showModal();
+      if (typeof dlg._refreshOnOpen === 'function') dlg._refreshOnOpen();
+      const firstAction = dlg.querySelector('#tlLoadVideo');
+      if (firstAction && dlg.dataset.tlState !== 'collapsed') firstAction.focus({ preventScroll: true });
+      return;
+    }
     const canvas = dlg.querySelector('#tlPreview');
     const previewBox = dlg.querySelector('#tlPreviewBox');
     const ctx = canvas.getContext('2d');
@@ -1522,10 +1600,24 @@
       }
     }
 
+    const dockCounter = dlg.querySelector('#tlDockCounter');
+    const dockPlayState = dlg.querySelector('#tlDockPlayState');
+    const dockPlayBtn = dlg.querySelector('#tlDockPlayBtn');
+
+    function syncDockPlaybackUi(playing) {
+      if (dockPlayState) {
+        dockPlayState.textContent = label(playing ? 'Играет' : 'Пауза');
+        dockPlayState.dataset.playing = playing ? '1' : '0';
+      }
+      if (dockPlayBtn) dockPlayBtn.textContent = label(playing ? 'Пауза' : 'Играть');
+    }
+
     function updateCounter() {
       const fps = activeFps();
       const sec = (current / fps).toFixed(2);
-      counter.textContent = totalFrames > 0 ? `${sec}с · ${current + 1} / ${totalFrames}` : '0.00с · 0 / 0';
+      const txtVal = totalFrames > 0 ? `${sec}с · ${current + 1} / ${totalFrames}` : '0.00с · 0 / 0';
+      counter.textContent = txtVal;
+      if (dockCounter) dockCounter.textContent = txtVal;
     }
 
     function renderTracksUi() {
@@ -1860,6 +1952,7 @@
         rafId = null;
       }
       playBtn.textContent = label('Играть');
+      syncDockPlaybackUi(false);
     }
 
     function tickPlay(now) {
@@ -1892,6 +1985,7 @@
       const fps = activeFps();
       if (current >= totalFrames - 1) current = 0;
       playBtn.textContent = label('Пауза');
+      syncDockPlaybackUi(true);
       const startSec = current / fps;
       playStartMs = performance.now() - startSec * 1000;
       startAudioPreview(startSec);
@@ -2583,12 +2677,111 @@
       }
     };
 
-    dlg.querySelector('#tlClose').onclick = () => {
+    if (dockPlayBtn) dockPlayBtn.onclick = () => playBtn.click();
+
+    const collapseBtn = dlg.querySelector('#tlCollapseBtn');
+    const expandBtn = dlg.querySelector('#tlExpandBtn');
+    const headCloseBtn = dlg.querySelector('#tlHeadClose');
+    const resizer = dlg.querySelector('#tlResizer');
+
+    const preserveCanvasPan = (fn) => {
+      const sc = document.getElementById('canvasScroll');
+      const sl = sc ? sc.scrollLeft : 0;
+      const st = sc ? sc.scrollTop : 0;
+      fn();
+      if (sc) {
+        sc.scrollLeft = sl;
+        sc.scrollTop = st;
+      }
+    };
+
+    if (collapseBtn) {
+      collapseBtn.onclick = () => {
+        preserveCanvasPan(() => {
+          const cur = dlg.dataset.tlState;
+          applyDockState(dlg, cur === 'collapsed' ? 'compact' : 'collapsed', true);
+        });
+      };
+    }
+    if (expandBtn) {
+      expandBtn.onclick = () => {
+        preserveCanvasPan(() => {
+          const cur = dlg.dataset.tlState;
+          applyDockState(dlg, cur === 'expanded' ? 'compact' : 'expanded', true);
+        });
+      };
+    }
+
+    if (resizer) {
+      let dragging = false;
+      let startY = 0;
+      let startH = 210;
+      const setResizerAria = (h) => {
+        resizer.setAttribute('aria-valuenow', String(Math.round(h)));
+        resizer.setAttribute('aria-valuemin', '140');
+        resizer.setAttribute('aria-valuemax', String(Math.max(220, Math.round(window.innerHeight * 0.62))));
+      };
+      const applyHeight = (h, persist) => {
+        const clamped = clampDockHeight(h);
+        preserveCanvasPan(() => {
+          dlg.dataset.tlState = 'compact';
+          dlg.style.setProperty('--tl-dock-h', `${clamped}px`);
+          setResizerAria(clamped);
+        });
+        if (persist) {
+          try {
+            window.localStorage.setItem(TL_HEIGHT_KEY, String(clamped));
+            window.localStorage.setItem(TL_STATE_KEY, 'compact');
+          } catch (_) {}
+        }
+      };
+      resizer.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0) return;
+        dragging = true;
+        startY = event.clientY;
+        startH = dlg.getBoundingClientRect().height;
+        resizer.setAttribute('data-dragging', '');
+        if (typeof resizer.setPointerCapture === 'function') resizer.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      resizer.addEventListener('pointermove', (event) => {
+        if (!dragging) return;
+        applyHeight(startH + (startY - event.clientY), false);
+      });
+      const stopDrag = (event) => {
+        if (!dragging) return;
+        dragging = false;
+        resizer.removeAttribute('data-dragging');
+        if (event && typeof resizer.releasePointerCapture === 'function') {
+          try { resizer.releasePointerCapture(event.pointerId); } catch (_) {}
+        }
+        applyHeight(dlg.getBoundingClientRect().height, true);
+      };
+      resizer.addEventListener('pointerup', stopDrag);
+      resizer.addEventListener('pointercancel', stopDrag);
+      resizer.addEventListener('lostpointercapture', stopDrag);
+      resizer.addEventListener('keydown', (event) => {
+        const curH = dlg.getBoundingClientRect().height || 210;
+        const step = event.shiftKey ? 40 : 16;
+        if (event.key === 'ArrowUp') { event.preventDefault(); applyHeight(curH + step, true); }
+        else if (event.key === 'ArrowDown') { event.preventDefault(); applyHeight(curH - step, true); }
+        else if (event.key === 'Home') { event.preventDefault(); applyHeight(140, true); }
+        else if (event.key === 'End') { event.preventDefault(); applyHeight(Math.round(window.innerHeight * 0.62), true); }
+      });
+    }
+
+    const doClose = () => {
       if (exporting) exportAbort = true;
       stopPlay();
       dlg.close();
     };
+    dlg.querySelector('#tlClose').onclick = doClose;
+    if (headCloseBtn) headCloseBtn.onclick = doClose;
+
     dlg.onclose = () => {
+      if (typeof document !== 'undefined' && document.body) {
+        document.body.classList.remove('tl-mobile-expanded');
+      }
       if (exporting) exportAbort = true;
       stopPlay();
       clearSource();
@@ -2598,12 +2791,21 @@
       }
     };
 
-    syncPreview();
-    syncScrubFill();
-    updateCounter();
-    updateResInfo();
-    syncAudioUi();
-    populateParams();
+    dlg._refreshOnOpen = () => {
+      syncPreview();
+      syncScrubFill();
+      updateCounter();
+      updateResInfo();
+      syncAudioUi();
+      populateParams();
+    };
+    dlg.dataset.wired = '1';
+
+    let initialState = 'compact';
+    try { initialState = window.localStorage.getItem(TL_STATE_KEY) || 'compact'; } catch (_) {}
+    applyDockState(dlg, initialState, false);
+
+    dlg._refreshOnOpen();
     refreshLabels = () => {
       populateParams();
       updateResInfo();
@@ -2611,7 +2813,7 @@
     hookLanguage();
     dlg.showModal();
     const firstAction = dlg.querySelector('#tlLoadVideo');
-    if (firstAction) firstAction.focus({ preventScroll: true });
+    if (firstAction && dlg.dataset.tlState !== 'collapsed') firstAction.focus({ preventScroll: true });
   }
 
   root.DSA_TIMELINE = {

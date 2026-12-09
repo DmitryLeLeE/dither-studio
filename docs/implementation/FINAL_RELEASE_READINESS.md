@@ -62,4 +62,43 @@
 
 1. Обновление метатегов GitHub Pages (`docs/index.html`, `docs/app/index.html`, `docs/launch/img/og.png`) вступит в силу на живом домене `dmitrylelee.github.io` только после `git push` и автоматического деплоя GitHub Pages; после деплоя может потребоваться сброс кеша превью в мессенджерах (например, `@WebpageBot` в Telegram).
 2. `DitherStudio-1.1.0-setup.exe` не имеет цифровой подписи (SmartScreen), а часть новых строк Web 2.6 в EN-режиме остаётся на русском языке (выявлено `web_a11y_check.py`).
-3. Использован `READY WITH EXTERNAL LIMITATIONS` как честный статус до момента публикации коммита на GitHub Pages.
+3. Использован `READY WITH EXTERNAL LIMITATIONS` как честный статус.
+
+---
+
+## 7. Post-Push Verification (W3.1)
+
+1. **SHA опубликованных коммитов**:
+   - `3db6f64d21113654f855404f1fb25ad2bde45625` — `chore(release): finalize Dither Studio Web presentation` (отправлен `2026-12-09 12:00 +04:00`).
+   - `6aceb0a2e65e9031cc506028cd3598cca49fadfe` — `fix(ci): align browser checks and ruff lint with W2/W3 UI` (отправлен `2026-12-09 12:28 +04:00`, приведение `ruff` и CI-проверок `web_ui_check.py`, `web_phase2_check.py`, `web_phase5_check.py`, `web_phase6_check.py` + `i18n-app.js` к архитектуре W2/W3).
+2. **Состояние GitHub Actions (`CI`, run `48261114063`)**:
+   - Ссылка: <https://github.com/DmitryLeLeE/dither-studio/actions/runs/48261114063>
+   - `Detect changed paths`: **PASSED** (14s)
+   - `Version consistency`: **PASSED** (8s)
+   - `Lint (ruff)`: **PASSED** (10s)
+   - `Web algorithm tests (Node 22)`: **PASSED** (15s)
+   - `Desktop tests (Windows, Python 3.11)`: **PASSED** (4m30s)
+   - `Browser smoke (Chromium)` (включая `web_smoke`, phase 1–6, mask, interface, 16-bit/EXIF, SVG visual): **PASSED** (7m4s)
+3. **Состояние GitHub Pages deployment (run `48261122583`)**:
+   - Ссылка: <https://github.com/DmitryLeLeE/dither-studio/actions/runs/48261122583>
+   - Статус: **PASSED** (`build`, `deploy`, `report-build-status`).
+4. **HTTP-статусы живых URL**:
+   - `https://github.com/DmitryLeLeE/dither-studio` — **200 OK**
+   - `https://github.com/DmitryLeLeE/dither-studio/blob/main/README_RU.md` — **200 OK**
+   - `https://dmitrylelee.github.io/dither-studio/` — **200 OK**
+   - `https://dmitrylelee.github.io/dither-studio/launch/` — **200 OK**
+   - `https://dmitrylelee.github.io/dither-studio/launch/ru/` — **200 OK**
+   - `https://dmitrylelee.github.io/dither-studio/app/` — **200 OK**
+   - `https://dmitrylelee.github.io/dither-studio/launch/img/og.png` — **200 OK** (`442 447` байт, `1200×630`, SHA-256 prefix `0780e4408c9f` совпадает с локальным файлом)
+   - `https://repository-images.githubusercontent.com/1474673273/d7e22049-6cdb-40a4-b76d-e641c992d836` — **200 OK** (`354 093` байт, `1280×640`)
+5. **GitHub Repository Social Preview**: активен и отдаётся без авторизации (`1280×640` PNG, `WEB 2.6.0 · WINDOWS 1.1.0`, `63 Effects`, `99 Presets`, `28 Palettes`, `12 Blend Modes`).
+6. **GitHub Pages Open Graph**: на всех 4 страницах (`/`, `/launch/`, `/launch/ru/`, `/app/`) выставлены абсолютный `og:image` (`.../launch/img/og.png`, `1200×630`), `twitter:card="summary_large_image"` и `canonical`; старые значения (`2.5.0`, `49 эффектов`) отсутствуют.
+7. **README EN/RU на GitHub**: обе версии опубликованы, согласованы, используют актуальные версии (`2.6.0` / `1.1.0`), корректные изображения и проприетарную лицензию (без Open Source).
+8. **Launch EN/RU (живой smoke)**: `1440×900`, `1280×800`, `768×1024`, `390×844` — `ovX = 0`, `errors = []`.
+9. **Web App (живой smoke)**: `ovX = 0`, `errors = []`, стартовый экран отображает `63` эффекта, клик по демо-проекту загружает холст (`canvasW = 900`) и скрывает стартовый экран.
+10. **Остаточные внешние ограничения**:
+    - Сторонние мессенджеры и соцсети могут хранить кеш прежних превью; обновление кеша выполняется их собственными инструментами (`@WebpageBot` в Telegram, Meta Sharing Debugger, LinkedIn Post Inspector).
+    - Установщик `DitherStudio-1.1.0-setup.exe` не имеет цифровой подписи кода (Windows SmartScreen).
+
+**Итоговый статус W3.1: READY WITH EXTERNAL LIMITATIONS.**
+

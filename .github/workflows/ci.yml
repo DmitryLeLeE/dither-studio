@@ -46,12 +46,12 @@ jobs:
           FILES=$(git diff --name-only "$BASE" "$HEAD" || true)
           echo "Changed files:"
           echo "$FILES"
-          if echo "$FILES" | grep -qE '^(docs/app/|docs/i18n\.js|tests/web/|tools/|package\.json|\.github/workflows/ci\.yml)'; then
+          if echo "$FILES" | grep -v '^tools/archive/' | grep -qE '^(docs/app/|docs/i18n\.js|tests/web/|tools/|package\.json|\.github/workflows/ci\.yml)'; then
             echo "run_browser=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_browser=false" >> "$GITHUB_OUTPUT"
           fi
-          if echo "$FILES" | grep -v '^tests/web/' | grep -qE '^(ditherstudio/|tests/|requirements\.txt|pyproject\.toml|tools/|\.github/workflows/ci\.yml)'; then
+          if echo "$FILES" | grep -vE '^(tests/web/|tools/archive/)' | grep -qE '^(ditherstudio/|tests/|requirements\.txt|pyproject\.toml|tools/|\.github/workflows/ci\.yml)'; then
             echo "run_desktop=true" >> "$GITHUB_OUTPUT"
           else
             echo "run_desktop=false" >> "$GITHUB_OUTPUT"

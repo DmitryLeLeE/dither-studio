@@ -380,8 +380,6 @@ kbd {
 .topbar-sep { width: 1px; height: 20px; background: var(--ds-line); margin: 0 var(--ds-2); flex: 0 0 auto; }
 .histbox { display: inline-flex; align-items: center; gap: 2px; }
 .histbox .icon-btn { width: 28px; height: 28px; }
-.lang-btn { min-width: 34px; font: 700 var(--ds-fs-xs) var(--ds-mono); color: var(--ds-ink-3); }
-.lang-btn:hover { color: var(--ds-ink); }
 
 /* ---------------------------------------------------------------- рельс --- */
 .rail {
@@ -555,7 +553,7 @@ kbd {
 .params-slot .page[data-active] { display: block; }
 
 /* ------------------------------------------------------------- параметры -- */
-.prow { position: relative; }
+
 .prow-reset {
   flex: 0 0 auto;
   width: 26px;
@@ -754,7 +752,7 @@ kbd {
 .cinspector-body .page-acts { margin-left: auto; gap: var(--ds-1); }
 .cinspector-body .fx-head { padding-top: var(--ds-4); }
 /* Три «Сброса» (шапка, группа, футер) — лишнее: остаются шапка и группа. */
-.params-reset-foot { display: none; }
+
 /* Гистограмма — диагностика тона: остаётся в начале инспектора (как в
  * Lightroom), но компактнее и сворачивается кнопкой в своей шапке. */
 
@@ -1056,13 +1054,10 @@ input[type="range"]:focus-visible { box-shadow: var(--ds-focus); border-radius: 
 .stage-bar .chip.tiny { padding: 0 var(--ds-3); }
 .stage-bar .check {
   min-height: var(--h-ctl-sm);
-  padding: 0 var(--ds-3) 0 var(--ds-2);
-  border: 1px solid transparent;
-  background: transparent;
   font-size: var(--ds-fs-sm);
   font-weight: 600;
 }
-.stage-bar .check:hover { background: var(--ds-paper-2); border-color: var(--ds-line-soft); }
+
 .stage-bar .check:has(input:checked) {
   background: var(--ds-rose-soft);
   border-color: rgba(166, 43, 88, .28);
@@ -1403,7 +1398,7 @@ input[type="range"]:focus-visible { box-shadow: var(--ds-focus); border-radius: 
 .splitter[data-dragging] { cursor: col-resize; }
 #inspSplitter { left: auto; right: calc(var(--insp-w) - 12px); display: none; }
 .shell.cinspector-on > #inspSplitter { display: block; }
-body.focus-mode #inspSplitter { display: none; }
+
 .shell { position: relative; }
 
 /* ----------------------------------------------------- свёрнутые панели ---- */
@@ -1655,7 +1650,6 @@ body.no-image .stage-bar select { pointer-events: none; }
   .doc-meta { display: none; }
   .topbar-actions { gap: var(--ds-1); margin-left: auto; flex: 0 0 auto; }
   .topbar-actions .btn {
-    min-height: 44px;
     padding: 0 var(--ds-3);
     font-size: var(--ds-fs-sm);
     box-shadow: none;
@@ -1663,7 +1657,7 @@ body.no-image .stage-bar select { pointer-events: none; }
   .topbar-actions .btn.ghost { display: none; }
   #panelBtn { display: none !important; }
   .topbar-sep { display: none; }
-  .histbox .icon-btn { width: 44px; height: 44px; }
+  
 
   .rail {
     width: auto;
@@ -1702,24 +1696,23 @@ body.no-image .stage-bar select { pointer-events: none; }
   .bar-view { order: 1; width: 100%; flex-wrap: wrap; gap: var(--ds-2); }
   .bar-mode { order: 2; margin-left: 0; }
   .bar-canvas { order: 2; flex: 1 1 auto; justify-content: flex-end; }
-  .compare-range { flex: 1 1 60px; width: auto; min-width: 56px; }
+  .compare-range { flex: 1 1 60px; min-width: 56px; }
   .stage-bar .check {
-    min-height: 44px;
     padding: 0 var(--ds-3);
     border-color: var(--ds-line-soft);
     background: var(--ds-paper-2);
   }
   .bar-field { min-height: 44px; gap: var(--ds-1); }
   .bar-field-label { display: none; }
-  .stage-select { min-height: 44px; max-width: 120px; }
-  .mask-select { min-height: 44px; max-width: 130px; }
+  .stage-select { max-width: 120px; }
+  .mask-select { max-width: 130px; }
   .mask-select:disabled { display: none; }
   .compare-range { width: 90px; }
-  .stage-bar .chip.tiny { min-height: 44px; }
+  
   /* Тап-таргеты инструментов маски: 44 px по правилам доступности. */
   .mask-tool.btn.tiny { min-height: 44px; height: 44px; }
-  .btn.tiny { min-height: 44px; height: auto; }
-  .page-act { min-height: 44px; }
+  
+  
   .page-act.back { min-height: 44px; }
 
   .canvas-stage { padding: 12px 12px 66px; align-items: center; }
@@ -1730,11 +1723,10 @@ body.no-image .stage-bar select { pointer-events: none; }
     right: var(--ds-3);
     bottom: var(--ds-3);
     justify-content: space-between;
-    min-height: 42px;
     padding: 2px var(--ds-2);
   }
-  .tb-btn { width: 44px; height: 44px; }
-  .zoom-value { min-width: 46px; height: 44px; font-size: var(--ds-fs-xs); }
+  
+  .zoom-value { font-size: var(--ds-fs-xs); }
   /* Телефон: сегмент «Полный / Живой / По отпусканию» виден целиком (W2 P0-2).
    * Прежнее скрытие неактивных режимов лишало пользователя выбора. */
   .mode-seg { flex: 1 1 auto; }

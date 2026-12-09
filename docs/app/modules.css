@@ -913,29 +913,6 @@
   color: var(--ds-ink);
   font-size: var(--ds-fs-sm);
 }
-.mask-color-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-  margin-top: 6px;
-}
-.mask-color-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: var(--ds-r-pill);
-  border: 1px solid var(--ds-line);
-  font-size: var(--ds-fs-xs);
-  background: var(--ds-paper);
-}
-.mask-color-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, .2);
-}
 
 /* ------------------------------------------------- C6 Audio Timeline ------ */
 .tl-audio-panel {

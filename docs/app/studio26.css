@@ -389,13 +389,6 @@
   font-size: var(--ds-fs-sm);
 }
 
-.s26-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
-  gap: var(--ds-5);
-  align-items: start;
-}
-
 /* ---------------------------------------------------------------- тосты */
 .s26-toasts {
   position: fixed;
@@ -509,9 +502,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .s26-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  
 }
 
 @media (max-width: 560px) {

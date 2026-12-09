@@ -147,6 +147,7 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 | Документ | Назначение |
 |---|---|
 | [USER_GUIDE.md](USER_GUIDE.md) | Руководство пользователя |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Руководство разработчика: окружение, тесты, QA и CI |
 | [WEB.md](WEB.md) | Архитектура веб-версии, паритет с Windows и ограничения |
 | [docs/WEB_FACTS.md](docs/WEB_FACTS.md) | Автоматическая сводка фактов из реестров (эффекты, пресеты, палитры, тесты) |
 | [docs/EFFECTS.md](docs/EFFECTS.md) | Автоматический справочник всех 63 веб-эффектов и параметров |

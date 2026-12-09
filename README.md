@@ -147,6 +147,7 @@ See [PACKAGING.md](PACKAGING.md) for building `.exe` and Inno Setup installers.
 | Document | Description |
 |---|---|
 | [USER_GUIDE.md](USER_GUIDE.md) | User manual and workflow guide |
+| [DEVELOPMENT.md](DEVELOPMENT.md) | Developer setup, test tiers, QA tools, and CI workflow |
 | [WEB.md](WEB.md) | Browser version architecture, parity, and limits |
 | [docs/WEB_FACTS.md](docs/WEB_FACTS.md) | Auto-generated registry facts (effects, presets, palettes, modules, tests) |
 | [docs/EFFECTS.md](docs/EFFECTS.md) | Auto-generated catalog of all 63 web effects and parameters |

@@ -1,7 +1,6 @@
 # W4-A: Карта фактической архитектуры Dither Studio
 
-> Статус документа: **W4-A (Audit Only)**. Составлен по фактическому состоянию репозитория без изменения кода.
-> Все пути, размеры и зависимости проверены статически по исходным файлам, конфигурации CI и запуску unit-тестов.
+> Статус документа: **Обновлён по итогам W4-B.1–W4-B.5**. Отражает фактическую архитектуру репозитория после консолидации.
 
 ---
 
@@ -28,16 +27,18 @@
 |---|---|---|---|---|
 | `docs/app/` | **Исходный код Web-приложения** (HTML, 4 CSS, 43 JS) | Да (48 файлов) | 2.36 МБ | **Да** — продуктивный код GitHub Pages |
 | `ditherstudio/` | **Исходный код Windows Desktop** (`core/`, `gui/`, `assets/`, `cli.py`) | Да | 2.11 МБ | **Да** — Desktop-приложение (вне периметра правок W4) |
-| `docs/` (корень) | **Лендинг и документация Web**: `index.html`, `site.css`, `site.js`, `i18n.js`, `landing-i18n.js`, генерируемые `EFFECTS.md` / `WEB_FACTS.md`, скриншоты | Да | ~15 МБ (без подпапок) | **Частично активен**: лендинг и справочники актуальны; `WEB_PHASE_*_REPORT.md`, `REDESIGN_REPORT_2.3.md`, `FINAL_REPORT.md`, `DESIGN_REFRESH.md` — исторические |
+| `docs/` (корень) | **Лендинг и документация Web**: `index.html`, `site.css`, `site.js`, `i18n.js`, `landing-i18n.js`, генерируемые `EFFECTS.md` / `WEB_FACTS.md`, скриншоты | Да | ~11.07 МБ (без подпапок) | **Да** — лендинг и справочники (исторические отчёты перенесены в `docs/archive/`) |
+| `docs/archive/` | Архив отчётов фаз и редизайнов (`phases/`, `reports/`, `README.md`) | Да (10 файлов) | 0.19 МБ | **Нет** — исторический архив |
 | `docs/launch/` | Промо-лендинг запуска (`index.html`, `ru/index.html`, медиа) | Да (70 файлов) | 12.11 МБ | Активный промо-раздел (ссылки проверяются, но вне `check_doc_counts.py`) |
-| `docs/implementation/` | Отчёты фаз W2/2.6 и **900+ исторических скриншотов этапов** | Да (961 файл!) | **137.70 МБ** | **Нет** — исторический архив разработки (58% всех файлов в Git) |
-| `docs/project/`, `docs/audit/`, `docs/audits/` | Планы, аудиты 2.5/2.6/3.0, ретроспективы, `ROADMAP.md` | Да (~26 файлов) | ~0.63 МБ | **Нет** — исторические документы |
+| `docs/implementation/` | Отчёты фаз W2/W4 (`README.md`) и уникальные визуальные доказательства | Да (655 файлов) | **90.92 МБ** | **Справочно-архивный** (313 точных дублей удалены в W4-B.1) |
+| `docs/project/`, `docs/audit/`, `docs/audits/` | Планы, аудиты 2.5/2.6/3.0, ретроспективы, `ROADMAP.md` | Да (~29 файлов) | ~0.63 МБ | **Нет** — исторические документы |
 | `docs/qa/` | Сводки QA (`TEST_MATRIX.md`, `QA_SCREENS.md`, `REGRESSION_REPORT.md` и др.; `*.png`/`*.webp` в `.gitignore`) | Да (19 текстовых из 73) | 0.20 МБ в Git (16.72 МБ локально) | **Нет** — отчёты и локальный кеш скриншотов QA |
 | `docs/screenshots/`, `docs/gallery/`, `docs/ref-video/` | Скриншоты (`before/` и др.), галерея, референсы видео | Да (60 файлов) | 22.08 МБ | Смешанно: часть используется лендингом/README, `before/` и старые — исторические |
 | `docs/RELEASES/` | Заметки к релизам (`1.1.0.md`, `2.0.0.md`) | Да (2 файла) | 0.01 МБ | Актуальные релизные материалы |
-| `tests/web/` | **Unit- и контрактные тесты Web** (56 `*.test.cjs`, 4 JSON-фикстуры, `README-PARITY.md`) | Да (61 файл) | 0.72 МБ | **Да** — запускаются в CI (`web` job) и `npm run test:unit` |
-| `tests/` (корень, `golden/`, `fixtures/`, `tmp/`) | Pytest-тесты Desktop, эталонные изображения, временные прогоны (`tmp/` в `.gitignore`) | Частично (`tmp/` игнорируется) | 38.56 МБ локально | **Да** (Desktop CI) |
-| `tools/` | **Скрипты сборки, CI-проверок, браузерного QA и разовых приёмок** | Да (58 файлов) | 1.33 МБ | **Частично активен**: 31 файл в сборке/CI/QA, 18 — разовые/устаревшие |
+| `tests/web/` | **Unit- и контрактные тесты Web** (57 `*.test.cjs`, 127 тестов, 4 JSON-фикстуры, `README-PARITY.md`) | Да (62 файла) | 0.73 МБ | **Да** — запускаются в CI (`web` job) и `npm run test:unit` |
+| `tests/` (корень, `golden/`, `fixtures/`, `tmp/`) | Pytest-тесты Desktop, эталонные изображения, временные прогоны (`tmp/` в `.gitignore`) | Частично (`tmp/` игнорируется) | 0.56 МБ в Git | **Да** (Desktop CI) |
+| `tools/` | **Активные скрипты сборки, CI, QA и генерации фактов** | Да (41 файл) | 0.42 МБ | **Да** — активная инфраструктура (`ci.yml`, `release.yml`, `package.json`) |
+| `tools/archive/` | Одноразовые этапные и устаревшие скрипты (`README.md`) | Да (17 файлов) | 0.53 МБ | **Нет** — исторический архив (исключён из CI path-фильтров) |
 | `marketing/` | Пресс-кит, GIF, видео, генераторы медиа (`marketing/launch/tools/`, 22 скрипта) | Частично (153 файла, `.cache/` и `.mp4` в `.gitignore`) | 23.45 МБ в Git (559 МБ локально) | Маркетинговые материалы |
 | `.github/` | CI (`ci.yml`), сборка Windows (`release.yml`), шаблоны issues | Да (7 файлов) | 0.03 МБ | **Да** — оркестрация проверок |
 | Локальные артефакты в корне | `.venv/`, `.tmp/` (370 МБ), `dist/` (298 МБ), `build/` (50 МБ), `release/` (402 МБ), `pip-*`, `pytest-of-news-`, `tmpif7g3gve`, `build_release_1110.log`, `CURRENT_TASK.md` | Нет (в `.gitignore`) | >1.5 ГБ локально | Локальные временные/сборочные каталоги |
@@ -80,8 +81,8 @@ flowchart TD
 1. **`tests/web/` ↔ `docs/app/app.js` (хрупкое чтение исходника):** `tools/docs_facts.cjs` и `tests/web/effect-counter.test.cjs` парсят текст `app.js` (скобочным парсером / regex), вырезая литералы `PRESETS`, `THEMES` и тела функций. Любой рефакторинг синтаксиса или имён функций в `app.js` может сломать эти скрипты без падения браузерного UI.
 2. **`docs/app/app.js` ↔ `tools/*.py` (контракт `DSAPP`):** 27 скриптов в `tools/` вызывают внутренние методы `window.DSAPP` (например, `clearWorkspace`, `renderFullResult`, `setEngine` и др.), которые не вызываются другими JS-модулями самого приложения.
 3. **`docs/app/index.html` ↔ `tools/docs_facts.cjs`:** список `<script src="...">` в `index.html` парсится генератором фактов как индекс модулей Web-приложения.
-4. **`docs/app/pro.js` ↔ `timeline.js`:** `pro.js:4100-4101` закрывает `#timelineDialog` через `.open`/`.close()`, опираясь на ручную эмуляцию dialog API внутри `timeline.js:762-772`, хотя визуально Timeline уже перенесён в `<section>` внутри `#timelineDockHost`.
-5. **Web ↔ Desktop через `.venv`:** тест `tests/web/project.test.cjs:483` запускает локальный `E:\WORK\Studio\.venv\Scripts\python.exe` для проверки совместимости `.dstudio` с `ditherstudio.core.project.Project`. При поломке локального `.venv` (наблюдалось при проверке: `ImportError: DLL load failed while importing _imaging`) падает `npm run test:unit`.
+4. **`docs/app/pro.js` ↔ `timeline.js`:** `pro.js` закрывает док-панель Timeline через явный метод `window.DSA_TIMELINE.close()` (ручная эмуляция `<dialog>` API в `timeline.js` удалена в W4-B.2).
+5. **Web ↔ Desktop через `.venv` / `DITHER_STUDIO_PYTHON`:** тест `tests/web/project.test.cjs:483` запускает Python-интерпретатор (по умолчанию `.venv\Scripts\python.exe` или переменную окружения `DITHER_STUDIO_PYTHON`) для проверки совместимости `.dstudio` с `ditherstudio.core.project.Project`.
 
 ---
 

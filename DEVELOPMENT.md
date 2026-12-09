@@ -10,9 +10,9 @@
 
 - `docs/app/` — **Web-приложение (`2.6.0`)**: статический Vanilla JS (43 модуля, IIFE/UMD), HTML и 4 CSS-файла без шага сборки, публикуется на GitHub Pages из `main /docs`.
 - `ditherstudio/` — **Windows Desktop (`2.0.0`)**: Python >= 3.11, PySide6, NumPy, Pillow, Numba (`core/`, `gui/`, `cli.py`).
-- `docs/` — лендинг, промо-страницы `docs/launch/`, автогенерируемые `docs/EFFECTS.md` и `docs/WEB_FACTS.md`, а также архив исторических отчётов в `docs/archive/` и `docs/implementation/`.
+- `docs/` — лендинг, промо-страницы `docs/launch/`, автогенерируемые `docs/EFFECTS.md` и `docs/WEB_FACTS.md`, а также архив исторических отчётов в [`docs/archive/`](docs/archive/README.md) и индекс архитектуры в [`docs/implementation/`](docs/implementation/README.md).
 - `tests/` — тесты Desktop (`pytest`) и `tests/web/` (57 `*.test.cjs` + эталонные JSON-фикстуры паритета).
-- `tools/` — активные скрипты сборки, CI, QA и генерации фактов; исторические одноразовые скрипты вынесены в `tools/archive/`.
+- `tools/` — активные скрипты сборки, CI, QA и генерации фактов; исторические одноразовые скрипты вынесены в [`tools/archive/`](tools/archive/README.md).
 
 ---
 

@@ -9,74 +9,24 @@ Requires the optional Playwright Python package and Chromium:
 from __future__ import annotations
 
 import argparse
-import os
 import sys
 import tempfile
-import time
-import urllib.request
 from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser, wait_for_js
+    from browser_launch import launch_browser, wait_for_js, wait_for_server
+    from web_qa import dismiss_start_screen
 except ImportError:
-    from tools.browser_launch import launch_browser, wait_for_js
+    from tools.browser_launch import launch_browser, wait_for_js, wait_for_server
+    from tools.web_qa import dismiss_start_screen
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PORT = 8768
 URL = f"http://127.0.0.1:{PORT}/app/"
-
-
-def wait_for_server(port: int = PORT, timeout: float = 15.0) -> None:
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with opener.open(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
-                if response.status == 200:
-                    return
-        except Exception:
-            time.sleep(0.25)
-    raise RuntimeError("local web server did not start")
-
-
-def _find_chromium(explicit: str) -> str:
-    if explicit:
-        return explicit
-    cache = Path(os.environ.get("LOCALAPPDATA", "")) / "ms-playwright"
-    if cache.is_dir():
-        candidates = sorted(
-            cache.glob("chromium-*/chrome-win64/chrome.exe"),
-            key=lambda path: path.stat().st_mtime,
-            reverse=True,
-        )
-        if candidates:
-            return str(candidates[0])
-    return ""
-
-
-
-def dismiss_start_screen(page) -> None:
-    """2.6: стартовый экран перекрывает редактор — смоук проверяет редактор.
-
-    Экран показывается не мгновенно (boot приложения + отложенный показ),
-    поэтому ждём и пробуем дважды.
-    """
-    script = """() => {
-      if (window.DSA_START && window.DSA_START.isVisible && window.DSA_START.isVisible()) {
-        window.DSA_START.hide(true);
-        return true;
-      }
-      return false;
-    }"""
-    for _ in range(4):
-        page.wait_for_timeout(1100)
-        if page.evaluate(script):
-            page.wait_for_timeout(300)
-            return
 
 
 def canvas_signature(page) -> int:

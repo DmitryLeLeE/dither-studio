@@ -11,6 +11,7 @@ import os
 import shutil
 import sys
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +104,21 @@ def launch_browser(
                 "Playwright container image."
             ) from exc
         raise
+
+
+def wait_for_server(port: int, timeout: float = 20.0, path: str = "/app/") -> None:
+    """Wait until the local HTTP server responds with HTTP 200 (ignoring proxy env)."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    deadline = time.time() + timeout
+    url = f"http://127.0.0.1:{port}{path}"
+    while time.time() < deadline:
+        try:
+            with opener.open(url, timeout=1) as response:
+                if response.status == 200:
+                    return
+        except Exception:
+            time.sleep(0.25)
+    raise RuntimeError("local web server did not start")
 
 
 def wait_for_js(page: Any, expr: str, arg: Any = None, *, timeout: int = 30_000) -> Any:

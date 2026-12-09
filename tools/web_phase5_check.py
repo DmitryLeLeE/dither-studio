@@ -16,17 +16,15 @@ import base64
 import json
 import re
 import sys
-import time
-import urllib.request
 from pathlib import Path
 from subprocess import DEVNULL, Popen
 
 from playwright.sync_api import sync_playwright
 
 try:
-    from browser_launch import launch_browser
+    from browser_launch import launch_browser, wait_for_server
 except ImportError:
-    from tools.browser_launch import launch_browser
+    from tools.browser_launch import launch_browser, wait_for_server
 from web_qa import dismiss_start_screen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -183,17 +181,6 @@ async (mode) => {
 }
 """
 
-
-def wait_for_server(port: int, timeout: float = 25.0) -> None:
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        try:
-            with urllib.request.urlopen(f"http://127.0.0.1:{port}/app/", timeout=1) as response:
-                if response.status == 200:
-                    return
-        except Exception:
-            time.sleep(0.25)
-    raise RuntimeError("local web server did not start")
 
 
 def make_image(path: Path, width: int, height: int, seed: int = 3) -> Path:

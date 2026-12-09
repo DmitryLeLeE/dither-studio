@@ -7,8 +7,8 @@ const { spawn, execFileSync } = require('node:child_process');
 
 const DOCS_ROOT = path.join(__dirname, '..', 'docs');
 const OUT_MP4 = path.join(DOCS_ROOT, 'launch', 'video', 'dither-studio-demo-9x16.mp4');
-const FFMPEG = 'E:\\video\\ffmpeg\\bin\\ffmpeg.exe';
-const FFPROBE = 'E:\\video\\ffmpeg\\bin\\ffprobe.exe';
+const FFMPEG = process.env.FFMPEG_PATH || 'ffmpeg';
+const FFPROBE = process.env.FFPROBE_PATH || 'ffprobe';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

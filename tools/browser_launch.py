@@ -106,7 +106,7 @@ def launch_browser(
         raise
 
 
-def wait_for_server(port: int, timeout: float = 20.0, path: str = "/app/") -> None:
+def wait_for_server(port: int = 8768, timeout: float = 20.0, path: str = "/app/") -> None:
     """Wait until the local HTTP server responds with HTTP 200 (ignoring proxy env)."""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     deadline = time.time() + timeout

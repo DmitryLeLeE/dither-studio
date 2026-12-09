@@ -235,7 +235,7 @@ def main() -> int:
         cwd=str(ROOT),
     )
     try:
-        wait_for_server()
+        wait_for_server(PORT)
     except RuntimeError:
         server.terminate()
         print('web ui check: FAIL — сервер не поднялся')

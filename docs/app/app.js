@@ -8359,6 +8359,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     resetAll,
     pushHistory,
     restoreHistory,
+    undo,
+    redo,
     updateModeUi,
     setTint,
     syncTintUi,

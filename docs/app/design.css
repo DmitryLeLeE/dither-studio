@@ -1656,8 +1656,7 @@ body.no-image .stage-bar select { pointer-events: none; }
   .doc-meta { display: none; }
   .topbar-actions { gap: var(--ds-1); margin-left: auto; flex: 0 0 auto; }
   .topbar-actions .btn {
-    height: 36px;
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 var(--ds-3);
     font-size: var(--ds-fs-sm);
     box-shadow: none;
@@ -1665,7 +1664,7 @@ body.no-image .stage-bar select { pointer-events: none; }
   .topbar-actions .btn.ghost { display: none; }
   #panelBtn { display: none !important; }
   .topbar-sep { display: none; }
-  .histbox .icon-btn { width: 36px; height: 36px; }
+  .histbox .icon-btn { width: 44px; height: 44px; }
 
   .rail {
     width: auto;
@@ -1706,23 +1705,23 @@ body.no-image .stage-bar select { pointer-events: none; }
   .bar-canvas { order: 2; flex: 1 1 auto; justify-content: flex-end; }
   .compare-range { flex: 1 1 60px; width: auto; min-width: 56px; }
   .stage-bar .check {
-    min-height: 34px;
+    min-height: 44px;
     padding: 0 var(--ds-3);
     border-color: var(--ds-line-soft);
     background: var(--ds-paper-2);
   }
-  .bar-field { min-height: 34px; gap: var(--ds-1); }
+  .bar-field { min-height: 44px; gap: var(--ds-1); }
   .bar-field-label { display: none; }
-  .stage-select { height: 34px; max-width: 120px; }
-  .mask-select { height: 34px; max-width: 130px; }
+  .stage-select { min-height: 44px; max-width: 120px; }
+  .mask-select { min-height: 44px; max-width: 130px; }
   .mask-select:disabled { display: none; }
   .compare-range { width: 90px; }
-  .stage-bar .chip.tiny { min-height: 34px; }
+  .stage-bar .chip.tiny { min-height: 44px; }
   /* Тап-таргеты инструментов маски: 44 px по правилам доступности. */
   .mask-tool.btn.tiny { min-height: 44px; height: 44px; }
-  .btn.tiny { min-height: 40px; height: 40px; }
-  .page-act { min-height: 40px; }
-  .page-act.back { min-height: 34px; }
+  .btn.tiny { min-height: 44px; height: auto; }
+  .page-act { min-height: 44px; }
+  .page-act.back { min-height: 44px; }
 
   .canvas-stage { padding: 12px 12px 66px; align-items: center; }
   /* Док масштаба — единственный плавающий элемент и на телефоне: снизу справа,
@@ -1735,15 +1734,15 @@ body.no-image .stage-bar select { pointer-events: none; }
     min-height: 42px;
     padding: 2px var(--ds-2);
   }
-  .tb-btn { width: 38px; height: 38px; }
-  .zoom-value { min-width: 46px; height: 38px; font-size: var(--ds-fs-xs); }
+  .tb-btn { width: 44px; height: 44px; }
+  .zoom-value { min-width: 46px; height: 44px; font-size: var(--ds-fs-xs); }
   /* Телефон: сегмент «Полный / Живой / По отпусканию» виден целиком (W2 P0-2).
    * Прежнее скрытие неактивных режимов лишало пользователя выбора. */
   .mode-seg { flex: 1 1 auto; }
   .mode-seg .seg-btn {
     flex: 1 1 auto;
     min-width: 0;
-    height: 36px;
+    min-height: 44px;
     padding: 0 var(--ds-3);
     font-size: var(--ds-fs-xs);
     white-space: nowrap;
@@ -1755,7 +1754,7 @@ body.no-image .stage-bar select { pointer-events: none; }
   .statusbar .stat:not(.stat-zoom) { display: none; }
   .statusbar .stat-zoom { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .statusbar .stat + .stat { padding-left: var(--ds-3); border-left: 0; }
-  .toast { top: auto; bottom: calc(var(--tabbar-h, 58px) + 92px); width: min(92vw, 460px); }
+  .toast { top: auto; bottom: calc(var(--tabbar-h, 58px) + 92px + env(safe-area-inset-bottom, 0px)); width: min(92vw, 460px); }
   /* Открытый лист занимает нижнюю половину экрана: тост поднимается над ним,
      иначе перекрывает ползунки и кнопки панели. */
   body.sheet-open .toast {
@@ -1797,6 +1796,19 @@ body.no-image .stage-bar select { pointer-events: none; }
   .inspector, .sidebar { max-height: calc(100dvh - var(--tabbar-h) - 44px); }
 }
 
+@media (max-width: 560px) {
+  .topbar { height: auto; min-height: 50px; padding: var(--ds-2) var(--ds-3); }
+  .brand-name { display: none; }
+  .topbar-actions .btn { padding: 0 var(--ds-3); }
+  #openBtn { display: none; }
+  .canvas-dock { left: var(--ds-2); right: var(--ds-2); }
+  .zoom-value { min-width: 40px; }
+  .seg-btn { padding: 0 var(--ds-2); }
+  .statusbar .stat-local { display: none; }
+  .empty-state { padding: var(--ds-6); }
+  .empty-state h2 { font-size: var(--ds-fs-md); }
+}
+
 @media (max-width: 360px) {
   /* 360 px и уже: в доке масштаба оставляем только −, значение, + и «вписать». */
   .canvas-dock { gap: 0; }
@@ -1804,20 +1816,6 @@ body.no-image .stage-bar select { pointer-events: none; }
   .mode-seg .seg-btn { padding: 0 var(--ds-2); }
   .tab-btn { font-size: var(--ds-fs-2xs); }
   .tab-btn svg { width: 18px; height: 18px; }
-}
-
-@media (max-width: 560px) {
-  .topbar { height: auto; min-height: 50px; padding: var(--ds-2) var(--ds-3); }
-  .brand-name { display: none; }
-  .topbar-actions .btn { padding: 0 var(--ds-3); }
-  #openBtn { display: none; }
-  #langBtn { display: none !important; }
-  .canvas-dock { left: var(--ds-2); right: var(--ds-2); }
-  .zoom-value { min-width: 40px; }
-  .seg-btn { padding: 0 var(--ds-2); }
-  .statusbar .stat-local { display: none; }
-  .empty-state { padding: var(--ds-6); }
-  .empty-state h2 { font-size: var(--ds-fs-md); }
 }
 
 /* Отчёт о повреждённом проекте: читаемый список, а не строка в тосте. */

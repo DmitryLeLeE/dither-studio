@@ -893,8 +893,12 @@ def main() -> int:
                     english.wait_for_timeout(250)
                 check("EN: в открытых диалогах и панелях нет русского",
                       not any(dialog_leaks.values()), json.dumps(dialog_leaks, ensure_ascii=False)[:400])
+                english.click("#moreBtn")
+                english.wait_for_timeout(300)
                 english.click("#langBtn")
-                english.wait_for_timeout(1200)
+                english.wait_for_timeout(300)
+                english.click("#moreCloseBtn")
+                english.wait_for_timeout(1000)
                 english_left_after = scan(english)
                 check("RU: переключение языка возвращает русские подписи",
                       bool(english_left_after), str(english_left_after[:3]))
@@ -1004,6 +1008,8 @@ def main() -> int:
                 visual.evaluate("() => document.getElementById('projectDialog').close()")
                 visual.wait_for_timeout(250)
 
+                visual.click("#moreBtn")
+                visual.wait_for_timeout(300)
                 visual.click("#helpBtn")
                 visual.wait_for_timeout(450)
                 help_geom = dialog_geometry(visual)
@@ -1081,13 +1087,13 @@ def main() -> int:
                       not sheet_problems, "; ".join(sheet_problems)[:300])
                 check("мобильные листы: тост не перекрывает открытый лист",
                       not sheet_toast_problems, ", ".join(sheet_toast_problems))
-                sheets.click('#tabbar [data-tab="project"]')
+                sheets.click('#moreTabBtn')
                 sheets.wait_for_timeout(450)
                 project_sheet = sheets.evaluate(
                     """() => {
                       const sidebar = document.getElementById('sidebar');
                       const rect = sidebar.getBoundingClientRect();
-                      return {w: Math.round(rect.width), h: Math.round(rect.height), open: sidebar.dataset.open === '1',
+                      return {w: Math.round(rect.width), h: Math.round(rect.height), open: Boolean(document.getElementById('moreDialog')?.open),
                               export: !!document.getElementById('exportBtn').getClientRects().length};
                     }"""
                 )

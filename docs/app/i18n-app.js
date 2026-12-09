@@ -1490,7 +1490,19 @@
     'Добавить корректирующий слой (Tone / Levels / HSL / Curves)': 'Add adjustment layer (Tone / Levels / HSL / Curves)',
     'Двойной щелчок — переименовать': 'Double-click to rename',
     'Выключить': 'Disable',
-    'Включить': 'Enable'
+    'Включить': 'Enable',
+    'Инструменты': 'Tools',
+    'Кадр и обрезка': 'Frame & crop',
+    'Справка и клавиши': 'Help & shortcuts',
+    'Меню: кадр, пресеты, пачка, справка, оформление': 'Menu: frame, presets, batch, help, theme',
+    'Подсказка по выделению маски': 'Mask selection hint',
+    'Проект ▾': 'Project ▾',
+    'Показать или скрыть инспектор': 'Show or hide inspector',
+    'Управление цветом: профили, рабочее пространство': 'Color management: profiles, working space',
+    'Нажмите «+ Новая маска», затем выделите область на холсте.': 'Click “+ New mask”, then select an area on the canvas.',
+    'профили и пространство': 'profiles & space',
+    'Профиль источника (ICC)': 'Source profile (ICC)',
+    'Пространство документа': 'Document space'
   }, [
     [/^Источник: (sRGB|Display P3) · (.*)$/, (m) => {
       let icc = m[2];

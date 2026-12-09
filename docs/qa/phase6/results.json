@@ -3,11 +3,11 @@
   "failed": 0,
   "skipped": 0,
   "metrics": {
-    "cold": 360,
-    "warm": 23,
-    "edit": 140,
-    "full": 287,
-    "heap": 47
+    "cold": 436,
+    "warm": 18,
+    "edit": 120,
+    "full": 315,
+    "heap": 32
   },
   "results": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "первый запуск: библиотека эффектов доступна",
       "ok": true,
-      "detail": "49"
+      "detail": "63"
     },
     {
       "name": "первый запуск: консоль без ошибок",
@@ -98,7 +98,7 @@
     {
       "name": "слои: у шага есть непрозрачность и шесть режимов",
       "ok": true,
-      "detail": "{\"opacity\": true, \"blend\": true, \"modes\": [\"normal\", \"multiply\", \"screen\", \"overlay\", \"soft_light\", \"difference\"]}"
+      "detail": "{\"opacity\": true, \"blend\": true, \"modes\": [\"normal\", \"multiply\", \"screen\", \"overlay\", \"soft_light\", \"hard_light\", \"darken\", \"lighten\", \"difference\", \"exclusion\", \"color_dodge\", \"color_burn\"]}"
     },
     {
       "name": "слои: непрозрачность 45 % меняет кадр",
@@ -143,7 +143,7 @@
     {
       "name": "pipeline: подпись «Маски» в строке холста не обрезана",
       "ok": true,
-      "detail": "{\"w\": 88, \"sw\": 86, \"cw\": 86, \"text\": \"Маски\", \"stageRight\": 1140}"
+      "detail": "{\"w\": 88, \"sw\": 86, \"cw\": 86, \"text\": \"Маски\", \"stageRight\": 1152}"
     },
     {
       "name": "маска: создаётся и привязывается к шагу",
@@ -168,12 +168,12 @@
     {
       "name": "пресет: применяется и отмечается активным",
       "ok": true,
-      "detail": "{\"steps\": 3, \"active\": \"newsprint\", \"builtin\": 53}"
+      "detail": "{\"steps\": 3, \"active\": \"newsprint\", \"builtin\": 79}"
     },
     {
       "name": "пресет: галерея на кадре содержит все встроенные",
       "ok": true,
-      "detail": "{\"builtin\": 53, \"tiles\": 53}"
+      "detail": "{\"builtin\": 79, \"tiles\": 79}"
     },
     {
       "name": "проект: .dstudio скачан и содержит исходник",
@@ -203,7 +203,7 @@
     {
       "name": "SVG: файл — валидный документ с контурами",
       "ok": true,
-      "detail": "f6052057-c6c2-452b-a49e-bb51f57abf56"
+      "detail": "67779584-ee45-426a-a7cb-8acbb0ae66cb"
     },
     {
       "name": "SVG: без вложенного растра",
@@ -213,7 +213,7 @@
     {
       "name": "PDF: заголовок и одна страница",
       "ok": true,
-      "detail": "c77812b6-2e07-4388-bc57-7c2768842df8"
+      "detail": "62d32acd-c513-48e4-b125-480a3edf9a8e"
     },
     {
       "name": "растр PNG: размер и 8 бит",
@@ -253,7 +253,7 @@
     {
       "name": "мобильный: таббар и нет горизонтального вылета",
       "ok": true,
-      "detail": "{\"overflow\": 0, \"tabbar\": true, \"tabs\": 6}"
+      "detail": "{\"overflow\": 0, \"tabbar\": true, \"tabs\": 5}"
     },
     {
       "name": "мобильный: эффект добавляется касанием",
@@ -303,22 +303,22 @@
     {
       "name": "производительность: первое превью 900×600 быстрее 5 с",
       "ok": true,
-      "detail": "360 мс"
+      "detail": "436 мс"
     },
     {
       "name": "производительность: повтор берёт кэш и быстрее 2 с",
       "ok": true,
-      "detail": "23 мс"
+      "detail": "18 мс"
     },
     {
       "name": "производительность: правка параметра быстрее 1500 мс",
       "ok": true,
-      "detail": "140 мс"
+      "detail": "120 мс"
     },
     {
       "name": "производительность: полный рендер 900×600 быстрее 15 с",
       "ok": true,
-      "detail": "287 мс, [900, 600]"
+      "detail": "315 мс, [900, 600]"
     },
     {
       "name": "полный рендер не оставляет интерфейс занятым",
@@ -328,12 +328,12 @@
     {
       "name": "диалог экспорта: вписан в экран и прокручивается",
       "ok": true,
-      "detail": "{\"open\": true, \"w\": 620, \"h\": 740, \"fits\": true, \"scrolls\": false}"
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 741, \"fits\": true, \"scrolls\": false}"
     },
     {
       "name": "диалог проекта: вписан в экран",
       "ok": true,
-      "detail": "{\"open\": true, \"w\": 620, \"h\": 341, \"fits\": true, \"scrolls\": false}"
+      "detail": "{\"open\": true, \"w\": 620, \"h\": 340, \"fits\": true, \"scrolls\": false}"
     },
     {
       "name": "справка: открывается и вписана в экран",
@@ -373,7 +373,7 @@
     {
       "name": "мобильный лист «Проект» виден и экспорт доступен",
       "ok": true,
-      "detail": "{\"w\": 390, \"h\": 464, \"open\": true, \"export\": true}"
+      "detail": "{\"w\": 388, \"h\": 464, \"open\": true, \"export\": true}"
     },
     {
       "name": "мобильные листы: консоль без ошибок",
@@ -383,7 +383,7 @@
     {
       "name": "1024×768: без вылета, холст и инспектор на месте",
       "ok": true,
-      "detail": "{\"overflow\": 0, \"inspector\": true, \"canvas\": 640}"
+      "detail": "{\"overflow\": 0, \"inspector\": false, \"canvas\": 839}"
     },
     {
       "name": "1024×768: консоль без ошибок",

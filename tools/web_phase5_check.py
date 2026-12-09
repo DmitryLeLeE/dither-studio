@@ -306,7 +306,7 @@ def main() -> int:
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(300)
                     check(f"{name}: Escape закрывает лист и возвращает фокус", page.evaluate("() => !document.querySelector('#inspector').dataset.open && document.activeElement.closest('#tabbar') !== null"))
-                    page.click('#tabbar [data-tab="project"]')
+                    page.click('#moreTabBtn')
                     page.wait_for_timeout(450)
                     sidebar = page.evaluate(MEASURE)["sidebar"] or {}
                     check(f"{name}: лист «Проект» виден", sidebar.get("w", 0) > 200 and sidebar.get("h", 0) > 100, str(sidebar))
@@ -314,7 +314,7 @@ def main() -> int:
                     page.keyboard.press("Escape")
                     page.wait_for_timeout(300)
                     check(f"{name}: закрытые листы inert и не держат Tab",
-                          page.evaluate("() => document.querySelector('#inspector').inert === true && document.querySelector('#sidebar').inert === true"))
+                          page.evaluate("() => document.querySelector('#inspector').inert === true && (document.querySelector('#sidebar').inert === true || !document.querySelector('#moreDialog')?.open)"))
                     # pinch zoom двумя касаниями
                     pinch = page.evaluate(r"""
                     () => {
@@ -775,6 +775,8 @@ def main() -> int:
             page.wait_for_timeout(500)
             page.screenshot(path=str(SHOTS / "desktop-more.png"))
             page.evaluate("() => [...document.querySelectorAll('dialog[open]')].forEach((d) => d.close())")
+            page.click("#moreBtn")
+            page.wait_for_timeout(300)
             page.click("#helpBtn")
             page.wait_for_timeout(500)
             page.screenshot(path=str(SHOTS / "desktop-help.png"))

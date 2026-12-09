@@ -86,7 +86,7 @@ def main() -> int:
         with sync_playwright() as playwright:
             browser = launch_browser(playwright, args.chromium or "")
             with tempfile.TemporaryDirectory() as _tmp:
-                context = browser.new_context(viewport={"width": 1440, "height": 900})
+                context = browser.new_context(viewport={"width": 1600, "height": 900})
                 page = context.new_page()
                 page.on("pageerror", lambda error: errors.append(f"pageerror: {error}"))
                 page.on(
@@ -260,9 +260,11 @@ def main() -> int:
                 page.click('#tabbar [data-tab="params"]')
                 page.wait_for_timeout(500)
                 page.screenshot(path=str(SHOTS / "09-mobile-params.png"))
-                page.click('#tabbar [data-tab="project"]')
+                page.click('#moreTabBtn')
                 page.wait_for_timeout(500)
                 page.screenshot(path=str(SHOTS / "10-mobile-project.png"))
+                page.click('#moreCloseBtn')
+                page.wait_for_timeout(250)
 
                 # --- 11. пустое состояние ------------------------------------
                 page.set_viewport_size({"width": 1440, "height": 900})

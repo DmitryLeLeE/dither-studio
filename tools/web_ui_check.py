@@ -49,6 +49,11 @@ def wait_for_server(port: int = PORT, timeout: float = 20.0) -> None:
 
 
 def check_inspector(page, errors, problems):
+    if page.evaluate("() => Boolean(document.querySelector('#cinspector')?.hidden)"):
+        page.click('.rail-btn[data-page="library"]')
+        page.wait_for_timeout(300)
+        page.locator('#libraryList .fx-item, #libraryList [data-effect]').nth(0).click()
+        page.wait_for_timeout(500)
     state = page.evaluate("""() => {
         const aside = document.querySelector('#cinspector');
         const section = document.querySelector('.page[data-page="params"]');
@@ -71,7 +76,7 @@ def check_inspector(page, errors, problems):
     page.click('.rail-btn[data-page="library"]')
     page.wait_for_timeout(500)
     before = page.evaluate('() => window.DSAPP.state.pipeline.length')
-    page.click('#libraryList .fx-item, #libraryList [data-effect]')
+    page.locator('#libraryList .fx-item, #libraryList [data-effect]').nth(1).click()
     page.wait_for_timeout(1400)
     after = page.evaluate("""() => ({
         page: window.DSAPP.state.page,
@@ -201,6 +206,9 @@ def check_inline(page, problems):
     }""")
     print('слайдер в списке:', changed)
     if not changed['changed']:
+        # Включение маски переводит вкладку на «Маски» — возвращаемся в «Стек».
+        page.click('.rail-btn[data-page="pipeline"]')
+        page.wait_for_timeout(350)
         # У выбранного шага может не быть числовых параметров: перебираем слои,
         # каждый раз заново находя строку (после клика список перерисовывается).
         switched = {"changed": False, "reason": "нет шага с числовыми параметрами"}

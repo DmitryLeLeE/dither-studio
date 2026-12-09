@@ -1,16 +1,18 @@
 # W4-C: Финальный акт приёмки архитектурной очистки Dither Studio
 
 > Дата: 2026-12-09
-> Ветка: `main` (локальный `HEAD` перед добавлением этого акта: `c04dfca`, +21 коммит поверх `origin/main`)
-> Итоговый статус: **READY WITH LIMITATIONS**
+> Ветка: `main` (опубликованный `HEAD` кода/CI: `212fbb7558b7eb0a9b166d99162e97c85b3a4a45`, синхронизирован с `origin/main`)
+> Итоговый статус: **READY**
 
 ---
 
-## 1. Состояние Git и список коммитов W4 (без `push`)
+## 1. Состояние Git, публикация и список коммитов W4
 
-- **Ветка:** `main` (история Git не переписывалась, теги и релизы не изменялись, `push` не выполнялся).
-- **Общий diff относительно `origin/main` (на `c04dfca`):** `398 files changed, 1952 insertions(+), 1421 deletions(-)`.
-- **Список коммитов W4-B.1–W4-B.5:**
+- **Ветка:** `main` (обычный fast-forward `git push origin main`, история Git не переписывалась, теги `v1.1.0` / `v2.0.0` / `web-v2.6.0` и релизы не изменялись).
+- **Общий diff относительно исходного `origin/main` (`afd8eeb`):** `399 files changed, 2038 insertions(+), 1425 deletions(-)` (на `212fbb7`).
+- **GitHub Actions CI (`212fbb7`):** <https://github.com/DmitryLeLeE/dither-studio/actions/runs/48282883783> — **ALL JOBS SUCCESS**.
+- **GitHub Pages Deployment (`212fbb7`):** <https://github.com/DmitryLeLeE/dither-studio/actions/runs/48282882807> — **SUCCESS**.
+- **Список коммитов W4-B.1–W4-C.1:**
   1. `47b0713` — `fix(tests): make preset coverage assertions real`
   2. `2ff7ada` — `fix(ui): resolve verified CSS cascade conflicts`
   3. `6865bf6` — `chore(docs): archive legacy QA evidence`
@@ -32,6 +34,9 @@
   19. `6b4ce36` — `docs: add W4-B.4 tooling and QA report`
   20. `e221507` — `docs: fix archived links and add repository indexes`
   21. `c04dfca` — `docs: finalize W4 architecture map and W4-B.5 report`
+  22. `aff7859` — `docs: add W4-C final acceptance report`
+  23. `d560815` — `fix(ci): use fetch-depth 0 in path filter job`
+  24. `212fbb7` — `fix(qa): pass PORT to wait_for_server in web_ui_check`
 
 ---
 
@@ -51,9 +56,10 @@
 | 10 | `D:\Python311\python.exe tools/web_phase4_check.py` | **PASS (71/71)** | Пресеты, `.dstudio`, палитры, пачка, Timeline, SVG |
 | 11 | `D:\Python311\python.exe tools/web_phase5_check.py` | **PASS (123/123)** | Десктоп/мобильные (390/375 px), a11y, RU/EN, worker, кэш |
 | 12 | `D:\Python311\python.exe tools/web_phase6_check.py --skip-live` | **PASS (76/76)** | E2E сценарии без живого URL (до публикации на Pages) |
-| 13 | Desktop `pytest` suite | **NOT VERIFIED** | В `D:\Python311` отсутствует `PySide6`; в локальном `.venv` повреждён `PIL._imaging` DLL |
+| 13 | Desktop `pytest` suite (Windows, Python 3.11) | **PASS (729/729)** | Подтверждено в CI `48282883783` (`729 passed in 279.30s` + `Doc counts are consistent`). Локально не запускался из-за отсутствия `PySide6` в `D:\Python311` и битого `.venv`. |
 | 14 | CSS consistency audit (`audit_css_metrics.cjs`) | **PASS** | **19** конфликтов свойств (было 556), 0 мёртвых селекторов |
-| 15 | GitHub Pages (`docs/`) | **PASS (готов)** | `docs/.nojekyll`, `docs/index.html`, `docs/app/index.html` на месте, шаг сборки не требуется |
+| 15 | GitHub Pages (`docs/` + live URLs) | **PASS (HTTP 200)** | Deployment `48282882807` успешен; проверены `/`, `/launch/`, `/launch/ru/`, `/app/` (все `200 OK`) |
+| 16 | GitHub Actions CI (`Browser smoke (Chromium)`) | **PASS (12/12 шагов)** | Run `48282883783` (`6m58s`): все браузерные и SVG-проверки пройдены в контейнере |
 
 ---
 
@@ -70,7 +76,7 @@
 
 ---
 
-## 4. Остаточные проблемы и обоснование статуса
+## 4. Остаточные замечания и итоговый статус
 
-- **Единственное ограничение:** локальный прогон Desktop `pytest` (`NOT VERIFIED` из-за отсутствия `PySide6` в `D:\Python311` и битого `PIL._imaging` в `.venv`). Код `ditherstudio/` в рамках W4 не изменялся, а CI workflow (`desktop` job на `windows-latest`) проверит его автоматически после push.
-- **Статус:** **`READY WITH LIMITATIONS`** — Web-приложение, тесты, документация, инструменты и CI полностью готовы к публикации (`git push`).
+- **Локальное окружение:** локальный `.venv` пользователя требует пересоздания через `setup.ps1` для починки бинарника Pillow `_imaging` (при этом в Windows CI весь Desktop `pytest` 729/729 проходит штатно).
+- **Статус:** **`READY`** — весь цикл W4 опубликован в `origin/main`, CI (Web, Desktop, Browser, Ruff, Version) и GitHub Pages полностью успешны, версии Web (`2.6.0`) и Windows (`1.1.0` / `2.0.0`) сохранены.

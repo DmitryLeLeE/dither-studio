@@ -72,8 +72,8 @@ def dismiss_start_screen(page) -> None:
       }
       return false;
     }"""
-    for _ in range(2):
-        page.wait_for_timeout(1200)
+    for _ in range(4):
+        page.wait_for_timeout(1100)
         if page.evaluate(script):
             page.wait_for_timeout(300)
             return

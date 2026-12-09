@@ -87,21 +87,51 @@ test('All 63 effects and 9 categories are registered with unique IDs and valid p
   }
 });
 
+function loadWebPresets() {
+  const appPath = path.join(__dirname, '..', '..', 'docs', 'app', 'app.js');
+  const appSource = fs.readFileSync(appPath, 'utf8');
+  const start = appSource.indexOf('  const PRESETS = {');
+  const end = appSource.indexOf('  const state = {', start);
+  assert.ok(start > 0 && end > start, 'PRESETS block not found in docs/app/app.js');
+  const presetsSource = appSource.slice(start, end).trim();
+  const presets = new Function(`${presetsSource.replace(/;\s*$/, '')}; return PRESETS;`)();
+  assert.ok(presets && typeof presets === 'object', 'Failed to evaluate PRESETS from app.js');
+  return presets;
+}
+
 test('All 99 presets have unique IDs and reference valid registered effects', () => {
-  const presets = DSA.presets || (APP.DSA_PRESETS && APP.DSA_PRESETS.presets) || [];
-  // В app.js / presets-model.js пресеты могут лежать в presets.json или DSA_PRESETS; проверим web-only-presets + presets
-  if (presets.length > 0) {
-    const unique = new Set(presets.map((p) => p.id || p.name));
-    assert.equal(unique.size, presets.length, 'Duplicate preset IDs');
-    for (const p of presets) {
-      for (const s of (p.steps || [])) {
-        assert.ok(DSA.hasEffect(s.effect), `Preset ${p.id} references unknown effect ${s.effect}`);
+  const webPresets = loadWebPresets();
+  const keys = Object.keys(webPresets);
+  assert.equal(keys.length, 99, `Expected 99 presets, got ${keys.length}`);
+  assert.equal(new Set(keys).size, keys.length, 'Duplicate preset keys');
+
+  for (const key of keys) {
+    const p = webPresets[key];
+    assert.ok(p && typeof p === 'object', `Invalid preset entry ${key}`);
+    const title = p.label || p.name;
+    assert.ok(typeof title === 'string' && title.length > 0, `Preset ${key} missing label/name`);
+    assert.ok(typeof p.category === 'string' && p.category.length > 0, `Preset ${key} missing category`);
+    assert.ok(Array.isArray(p.steps) && p.steps.length > 0, `Preset ${key} has no steps`);
+    for (const step of p.steps) {
+      const effectId = Array.isArray(step) ? step[0] : step.effect;
+      const params = Array.isArray(step) ? (step[1] || {}) : (step.params || {});
+      assert.ok(DSA.hasEffect(effectId), `Preset ${key} references unknown effect ${effectId}`);
+      const defaults = DSA.defaults(effectId);
+      for (const paramName of Object.keys(params)) {
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(defaults, paramName),
+          `Preset ${key}: effect ${effectId} has unknown param ${paramName}`
+        );
       }
     }
   }
+
   const webOnlyPresets = JSON.parse(fs.readFileSync(path.join(__dirname, 'web-only-presets.json'), 'utf8'));
   const list = Array.isArray(webOnlyPresets) ? webOnlyPresets : (webOnlyPresets.presets || Object.values(webOnlyPresets));
-  assert.ok(list.length > 0);
+  assert.ok(list.length > 0, 'web-only-presets.json must not be empty');
+  for (const key of list) {
+    assert.ok(Object.prototype.hasOwnProperty.call(webPresets, key), `web-only preset ${key} missing in app.js PRESETS`);
+  }
 });
 
 test('All 63 effects produce finite valid RGBA without NaN/Infinity across 5 image categories', () => {

@@ -34,8 +34,8 @@
 | Портативная сборка | `dist\DitherStudio\DitherStudio.exe`, one-folder, ~298 МБ на диске |
 | Установщик | **PARTIAL**: `.exe` собран, установка не проверена (среда блокирует setup) |
 | Веб-версия | 63 эффектов, 99 пресетов, 28 палитр, группы слоёв (вложенность до 4), 12 режимов смешивания, корректирующие слои, продвинутые и булевы маски, Motion Engine (17 motion-шаблонов, многослойная анимация), Audio & Video Studio (WebM VP9 + Opus экспорт, waveform, trim/offset/fade), инструменты кадра (обрезка, поворот, размер, перспектива), `.dstudio`, batch, 16-bit-контейнер и фиксированный ICC sRGB, DPI, RU/EN, мобильные sheet-панели, Web Worker; с 2.6 — семь модулей студии (стартовый экран, Look Lab, Palette Lab, Brush Mask Studio, Command Palette, снимки Pipeline, Showcase) |
-| Приёмка веб-версии 2.6.0 | `tools/web_2_6_gate.py` — **51 PASS, 0 FAIL**; скриншоты `docs/qa/release_2_6/`, отчёт `docs/qa/release_2_6/gate-report.json` |
-| Приёмка веб-версии 2.5.0 (история) | `tools/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
+| Приёмка веб-версии 2.6.0 | `tools/archive/web_2_6_gate.py` — **51 PASS, 0 FAIL**; скриншоты `docs/qa/release_2_6/`, отчёт `docs/qa/release_2_6/gate-report.json` |
+| Приёмка веб-версии 2.5.0 (история) | `tools/archive/web_2_5_gate.py` — **105/105** (0 провалов), включая живой GitHub Pages |
 | Приёмка веб-версии (фаза 6, история) | `tools/web_phase6_check.py` — **83/83** на 2.0.0 |
 | Скорость веб-версии | 900×600, 3 шага: превью 272 мс, повтор из кэша 20 мс, правка 144 мс, полный рендер 284 мс |
 | GPU | не требуется и не используется |
@@ -70,12 +70,12 @@
 | Галерея пресетов на своём кадре (web) | Implemented (web) | `docs/app/preset-gallery.js`, `docs/app/app.js` | `tests/web/preset-gallery.test.cjs` (14), браузерная проверка (53 плитки) | Миниатюры считаются в главном потоке; постоянного инспектора справа пока нет |
 | Параметры в списке слоёв (web) | Implemented (web) | `docs/app/app.js` (`buildInlineParams`) | браузерная проверка (раскрытие, маска, слайдер) | Точная настройка формы маски остаётся на странице «Параметры» |
 | Гистограмма и «Уровни» (web) | Implemented (web) | `docs/app/histogram.js`, `docs/app/app.js` | `tests/web/histogram.test.cjs` (17), браузерная проверка | Нет кривых (только уровни); гистограмма считается по превью результата, а не по полному кадру |
-| Сквозной QA-прогон интерфейса (web) | Implemented (web) | `tools/web_qa_sweep.py` | `docs/qa/QA_SCREENS.md`, `docs/qa/qa-screens.json`, скриншоты | Проверяются 4 экрана и 3 диалога; спарклайны/фокус-режим и справка в прогон пока не входят |
+| Сквозной QA-прогон интерфейса (web) | Implemented (web) | `tools/archive/web_qa_sweep.py` | `docs/qa/QA_SCREENS.md`, `docs/qa/qa-screens.json`, скриншоты | Проверяются 4 экрана и 3 диалога; спарклайны/фокус-режим и справка в прогон пока не входят |
 | Справочник эффектов из кода (web) | Implemented (web) | `docs/EFFECTS.md`, `tools/gen_effects_doc.cjs` | `tests/web/effects-doc.test.cjs` (8) | Пока только веб-реестр; примеры-картинки к эффектам не приложены |
 | Экспорт PDF (web) | Implemented (web) | `docs/app/pdf.js`, `docs/app/pro.js` | `tests/web/pdf.test.cjs` (11), браузерная проверка (MediaBox 192×144 pt, поток 360 000 байт) | Одна страница без PDF/X, профиля и меток обрезки; 8 бит RGB/серый; без векторной графики |
 | Разделение на каналы CMYK/RGB (web) | Implemented (web) | `docs/app/separations.js`, `docs/app/pro.js` | `tests/web/separations.test.cjs` (13), браузерная проверка (ZIP, 4 PNG + отчёт) | Без ICC-профиля и без цветопробы; формы всегда 8 бит PNG; desktop этой функции пока не имеет |
 | Починка повреждённых проектов (web) | Implemented (web) | `docs/app/project-repair.js`, `docs/app/pro.js` | `tests/web/project-repair.test.cjs` (17), браузерная проверка | Чинится только JSON; zip-архивы `.dstudio` не восстанавливаются |
-| Кэш префиксов pipeline (web) | Implemented (web) | `docs/app/cache.js`, `docs/app/worker.js`, `docs/app/app.js` | `tests/web/cache.test.cjs` (10), `tools/web_cache_check.py` | Кэш в памяти вкладки; полный рендер и экспорт кэш не используют |
+| Кэш префиксов pipeline (web) | Implemented (web) | `docs/app/cache.js`, `docs/app/worker.js`, `docs/app/app.js` | `tests/web/cache.test.cjs` (10), `tools/archive/web_cache_check.py` | Кэш в памяти вкладки; полный рендер и экспорт кэш не используют |
 | Паки пресетов: экспорт/импорт .json (web) | Implemented (web) | `docs/app/packs.js`, `docs/app/pro.js` | `tests/web/packs.test.cjs` (9), браузерная проверка | Только свои пресеты (53 встроенных не выгружаются); категорий и тегов у пресетов пока нет |
 | Экспорт палитры в .gpl (web) | Implemented (web) | `docs/app/palettes.js` (`toGpl`), `docs/app/app.js` | `tests/web/palettes.test.cjs` (+1), браузерная проверка | ASE не поддерживается; имя файла берётся из названия палитры |
 | Сравнение: разница и мигание (web) | Implemented (web) | `docs/app/compare.js`, `docs/app/app.js` | `tests/web/compare.test.cjs` (8), браузерная проверка | Усиление разницы фиксировано ×3 (в интерфейсе не регулируется); мигание — 600 мс |
@@ -100,13 +100,13 @@
 | Пресеты: единая модель, категории, избранное, паки (web) | Implemented (web) | `docs/app/presets-model.js`, `docs/app/packs.js`, `docs/app/app.js` | `tests/web/presets-model.test.cjs` (12), `packs.test.cjs` (11), `tools/web_phase4_check.py` | Только в браузере: localStorage и `.json`-паки, синхронизации между машинами нет |
 | Экспорт: матрица «формат × параметр», оценка, физический размер (web) | Implemented (web) | `docs/app/export-plan.js`, `docs/app/pro.js` | `tests/web/export-plan.test.cjs` (11), `tools/web_phase4_check.py` | Без PDF/X и профилей печати; оценка размера приблизительная |
 | Пачка: очередь, отчёт, повтор ошибок, отмена (web) | Implemented (web) | `docs/app/batch-model.js`, `docs/app/pro.js` | `tests/web/batch-model.test.cjs` (11), `tools/web_phase4_check.py` | Последовательно, 8 бит, один формат на пачку, до 200 файлов |
-| Look Lab: девять вариантов кадра (web 2.6) | Implemented (web) | `docs/app/look-lab.js`, `docs/app/studio26.js` | `tests/web/look-lab.test.cjs` (13 проверок), `tools/web_2_6_gate.py` | Считает в главном потоке порциями, без Worker; замеров 4K нет; 12 рецептов на существующих эффектах |
-| Smart Palette Lab (web 2.6) | Implemented (web) | `docs/app/palette-lab.js` | `tests/web/palette-lab.test.cjs` (28), `tools/web_2_6_gate.py` | Превью и шаг считают ближайший цвет в Oklab (без дизеринга совпадают пиксель в пиксель), узор дизеринга в превью мельче; ASE/ACO не поддерживаются |
-| Brush Mask Studio (web 2.6) | Implemented (web) | `docs/app/mask-brush.js`, `docs/app/algorithms.js` (`maskAlphaField`) | `tests/web/mask-brush.test.cjs` (18), `tools/web_2_6_gate.py` | Нет luminance/color-range selection; кисть не правит маску-группу |
-| Command Palette (web 2.6) | Implemented (web) | `docs/app/cmd-palette.js` | `tests/web/cmd-palette.test.cjs` (20), `tools/web_2_6_gate.py` | Команды неподключённых модулей не создаются; подписи команд переведены (EN) |
-| Стартовый экран и онбординг (web 2.6) | Implemented (web) | `docs/app/start-screen.js` | `tests/web/start-screen.test.cjs` (15), `tools/web_2_6_gate.py` | Показывается только когда документа нет; демо-кадр не делает документ изменённым |
-| Снимки Pipeline (web 2.6) | Implemented (web) | `docs/app/snapshots.js` | `tests/web/snapshots.test.cjs` (18), `tools/web_2_6_gate.py` | Application Preference в `localStorage`, в `.dstudio` не входят, лимит 20 |
-| Showcase: карточка работы (web 2.6) | Implemented (web) | `docs/app/showcase.js` | `tests/web/showcase.test.cjs` (16), `tools/web_2_6_gate.py` | Собирается только из текущих данных; подпись Dither Studio выключена по умолчанию |
+| Look Lab: девять вариантов кадра (web 2.6) | Implemented (web) | `docs/app/look-lab.js`, `docs/app/studio26.js` | `tests/web/look-lab.test.cjs` (13 проверок), `tools/archive/web_2_6_gate.py` | Считает в главном потоке порциями, без Worker; замеров 4K нет; 12 рецептов на существующих эффектах |
+| Smart Palette Lab (web 2.6) | Implemented (web) | `docs/app/palette-lab.js` | `tests/web/palette-lab.test.cjs` (28), `tools/archive/web_2_6_gate.py` | Превью и шаг считают ближайший цвет в Oklab (без дизеринга совпадают пиксель в пиксель), узор дизеринга в превью мельче; ASE/ACO не поддерживаются |
+| Brush Mask Studio (web 2.6) | Implemented (web) | `docs/app/mask-brush.js`, `docs/app/algorithms.js` (`maskAlphaField`) | `tests/web/mask-brush.test.cjs` (18), `tools/archive/web_2_6_gate.py` | Нет luminance/color-range selection; кисть не правит маску-группу |
+| Command Palette (web 2.6) | Implemented (web) | `docs/app/cmd-palette.js` | `tests/web/cmd-palette.test.cjs` (20), `tools/archive/web_2_6_gate.py` | Команды неподключённых модулей не создаются; подписи команд переведены (EN) |
+| Стартовый экран и онбординг (web 2.6) | Implemented (web) | `docs/app/start-screen.js` | `tests/web/start-screen.test.cjs` (15), `tools/archive/web_2_6_gate.py` | Показывается только когда документа нет; демо-кадр не делает документ изменённым |
+| Снимки Pipeline (web 2.6) | Implemented (web) | `docs/app/snapshots.js` | `tests/web/snapshots.test.cjs` (18), `tools/archive/web_2_6_gate.py` | Application Preference в `localStorage`, в `.dstudio` не входят, лимит 20 |
+| Showcase: карточка работы (web 2.6) | Implemented (web) | `docs/app/showcase.js` | `tests/web/showcase.test.cjs` (16), `tools/archive/web_2_6_gate.py` | Собирается только из текущих данных; подпись Dither Studio выключена по умолчанию |
 | Адаптивность, производительность, доступность (фаза 5) | Implemented (web) | `docs/app/app.css`, `docs/app/design.css`, `docs/app/app.js`, `docs/app/pro.js`, `docs/app/cache.js`, `docs/app/worker.js` | `tools/web_phase5_check.py` (123/123), 8 разрешений 375–1920 px | Отмена рендера только до старта шага; свайп шторок не сделан |
 | Лендинг и галерея | Implemented | `docs/index.html`, `docs/site.js`, `docs/i18n.js`, `docs/gallery/` | `visual_check` PASS 390/1440; Playwright EN-аудит | 12 карточек, исходник синтетический |
 | Английская локализация | Implemented | `gui/i18n.py`, `docs/i18n.js`, `docs/landing-i18n.js` | `test_i18n.py`, Playwright EN | web/лендинг: переключатель EN/RU; desktop требует перезапуска |
@@ -127,7 +127,7 @@
 
 ### Веб-версия 2.6.0 (05.12.2026)
 
-1. `tools/web_2_6_gate.py` → **51 проверка, 0 провалов**: стартовый экран и шесть
+1. `tools/archive/web_2_6_gate.py` → **51 проверка, 0 провалов**: стартовый экран и шесть
    демо-проектов, лончер «Студия» (7 карточек), Look Lab (девять вариантов, их
    различие, Lock при Regenerate, обновление одной карточки, Apply to Pipeline и
    Undo, Contact Sheet), Smart Palette Lab (извлечение цветов и применение),
@@ -152,7 +152,7 @@
 
 ### Веб-версия 2.5.0 (04–05.12.2026, история)
 
-1. `tools/web_2_5_gate.py` → **105 проверок, 0 провалов**: 14 новых эффектов в
+1. `tools/archive/web_2_5_gate.py` → **105 проверок, 0 провалов**: 14 новых эффектов в
    рабочем процессе, инструменты кадра (обрезка, поворот, отражение, размер,
    перспектива), сохранение трансформации в `.dstudio`, кривые и карта градиента,
    сравнение превью и полного рендера, Timeline/WebM, изоляция двух проектов,

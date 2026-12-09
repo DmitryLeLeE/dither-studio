@@ -327,7 +327,7 @@ pipeline v2.
 ## Проверки
 
 - `tools/serve_web.py` — локальный сервер (многопоточный, корректные MIME).
-- `tools/web_2_6_gate.py` — приёмка 2.6.0: **51 PASS, 0 FAIL**. Стартовый экран и
+- `tools/archive/web_2_6_gate.py` — приёмка 2.6.0: **51 PASS, 0 FAIL**. Стартовый экран и
   демо, лончер «Студия», Look Lab (девять вариантов, различие, Lock, Regenerate
   одной карточки, Apply, Undo, Contact Sheet), Palette Lab (извлечение,
   применение), Mask Studio (штрихи, привязка к шагу, Undo, градиент), `Ctrl+K` и
@@ -379,10 +379,10 @@ pipeline v2.
   шагах, смена шага без потери правки, undo/redo создания, сохранение и
   загрузка масок с привязками, групповые операции, старые проекты. Скриншоты —
   `docs/qa/mask-edit/`.
-- `tools/web_cache_check.py` — кэш префиксов pipeline.
-- `tools/web_qa_sweep.py` — все экраны и диалоги на 390×844 и 1440×900:
+- `tools/archive/web_cache_check.py` — кэш префиксов pipeline.
+- `tools/archive/web_qa_sweep.py` — все экраны и диалоги на 390×844 и 1440×900:
   вылеты, тап-таргеты, ошибки консоли; отчёт `docs/qa/QA_SCREENS.md`.
-- `tools/web_visual_states.py` — 17 состояний интерфейса на реальных
+- `tools/archive/web_visual_states.py` — 17 состояний интерфейса на реальных
   изображениях (импорт, pipeline, библиотека, фон холста, сравнение, 1:1,
   окно экспорта с пресетами, мобильные шторки) плюс проверка настоящего
   экспорта PNG и SVG; отчёт `docs/qa/VISUAL_STATES.md`, скриншоты
@@ -500,7 +500,7 @@ MIME-типами: `python -m http.server` на Windows отдаёт `.js` ка�
 - статус-бар сжимается до движка и времени.
 
 Визуальные свидетельства и замеры — `docs/qa/VISUAL_STATES.md`
-(скрипт `tools/web_visual_states.py`): 17 состояний на 1440×900 и 390×844,
+(скрипт `tools/archive/web_visual_states.py`): 17 состояний на 1440×900 и 390×844,
 скриншоты в `docs/qa/screenshots/2.3-*.png`, пары «до/после» — `before-*.png`.
 Состояния фазы 2 (рабочая область, параметры, Pipeline, маска, экспорт,
 свёрнутая панель, телефон, пустое состояние) — `docs/qa/phase2/`,
@@ -589,7 +589,7 @@ python tools\serve_web.py --port 8000
 
 Полный прогон веб-тестов — `node --test tests/web/*.cjs`: **75 файлов, 0 fail**
 (05.12.2026). Ниже — примеры запуска отдельных наборов; браузерная приёмка релиза —
-`tools/web_2_6_gate.py` (51 PASS, 0 FAIL).
+`tools/archive/web_2_6_gate.py` (51 PASS, 0 FAIL).
 
 ```powershell
 node tests\web\algorithms.test.cjs   # 21 проверка алгоритмов

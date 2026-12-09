@@ -221,7 +221,7 @@
 | `d1-3-color-management.test.cjs` | 6 | 45 | Тесты этапа D1.3: ICC, Color Management, Display P3, Static Export, WebM Colour, .dstudio и 8K chunking. |
 | `d1-4-final-qa.test.cjs` | 3 | 17 | D1.4 Final QA: ICC strictness, Preview vs Export MAE/PSNR consistency, .dstudio missing ICC, 8K chunk safety. |
 | `docs-facts.test.cjs` | 15 | 40 | Факты о веб-версии не должны расходиться с кодом и документацией. |
-| `e1-effects-presets-qa.test.cjs` | 3 | 12 | E1 QA: полное покрытие 63 эффектов и 99 пресетов на 5 типах тестовых изображений. |
+| `e1-effects-presets-qa.test.cjs` | 3 | 21 | E1 QA: полное покрытие 63 эффектов и 99 пресетов на 5 типах тестовых изображений. |
 | `effect-counter.test.cjs` | 8 | 21 | Счётчик библиотеки обязан идти от реестров, а не от числа в разметке. |
 | `effects-2_5.test.cjs` | 36 | 166 | Dither Studio Web 2.5 — эффекты «Печать», палитры, gradient/brush-маски. |
 | `effects-doc.test.cjs` | 8 | 25 | Справочник эффектов не должен расходиться с кодом. |

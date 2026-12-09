@@ -210,7 +210,7 @@
     `test_effects.py` → 171 passed, `test_gui.py` + `test_layers.py` +
     `test_pipeline.py` + `test_project.py` → 51 passed, `test_i18n.py` → 5.
     Веб-аудит Playwright: 0 русских текстовых узлов и 0 русских атрибутов
-    на 63 эффектовх, лендинге и в help; `visual_check` EN PASS 390/1440.
+    на 63 эффектах, лендинге и в help; `visual_check` EN PASS 390/1440.
     Полный прогон локально не запускался по просьбе; CI дал 640 passed.
 12. Веб-паритет: `node --test tests/web/*.cjs` → algorithms 19, layers 18,
     codec 20, project 9, parity pass, tint 6. Browser smoke: 63 эффектов,

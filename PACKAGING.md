@@ -23,7 +23,7 @@
 Релиз 1.1.0 опубликован 29.11.2026:
 <https://github.com/DmitryLeLeE/dither-studio/releases/tag/v1.1.0>.
 Локальная копия — `release\DitherStudio-1.1.0-win64.zip`, тот же SHA-256.
-Содержит розовую тему, 31 эффект (включая wave/mask), `retro.film` и 20 пресетов; `dist` проверен
+Содержит розовую тему, 31 эффект (включая wave/mask), `retro.film` и 20 пресетов (в актуальном коде desktop — 32 эффекта); `dist` проверен
 `selftest`/`uismoke`.
 
 ## Web-версия

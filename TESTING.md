@@ -149,11 +149,11 @@ console и network errors; tap-target ≥44 px. Проверка `<img>` про�
 Финальные ворота релиза — отдельным скриптом (12 сценариев, 105 проверок):
 
 ```powershell
-.\.venv\Scripts\python.exe tools\web_2_5_check.py    # реестр и сценарии A/B/C, 46 проверок
-.\.venv\Scripts\python.exe tools\web_2_5_gate.py     # сохранение кадра, эффекты, Timeline,
+.\.venv\Scripts\python.exe tools\archive\web_2_5_check.py    # реестр и сценарии A/B/C, 46 проверок
+.\.venv\Scripts\python.exe tools\archive\web_2_5_gate.py     # сохранение кадра, эффекты, Timeline,
                                                      # два проекта, форматы, hotkeys, 512/1080p/4K,
                                                      # путь /dither-studio/app/, 8 разрешений
-.\.venv\Scripts\python.exe tools\web_2_5_gallery.py  # галерея новых эффектов и пресетов на контрольном кадре
+.\.venv\Scripts\python.exe tools\archive\web_2_5_gallery.py  # галерея новых эффектов и пресетов на контрольном кадре
 ```
 
 Скриншоты приёмки: `docs/qa/release_2_5/` (состояния 2.5.0) и
@@ -312,7 +312,7 @@ CI 1.1 (`46262058565`, коммит `de8d26c`) прогнал **640 passed за 
 прошли 235 тестов (wave/mask 8, effects 171, GUI 20,
 layers/pipeline/project 31, i18n 5). Веб-версия и лендинг проверены
 Playwright на `?lang=en`: 0 русских текстовых узлов и 0 русских
-title/aria-label/placeholder/alt на всех 63 эффектовх.
+title/aria-label/placeholder/alt на всех 63 эффектах.
 
 ## 7. Скриншоты интерфейса
 

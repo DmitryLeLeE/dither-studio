@@ -59,7 +59,7 @@
 - [docs/app/pro.js](../../docs/app/pro.js) — удаление абзаца справки и `accent`-веса у кнопки «Выделить область» в Inspector.
 - [docs/app/index.html](../../docs/app/index.html) — структурирование `#colorManagementBlock` на 3 подсекции.
 - [docs/app/design.css](../../docs/app/design.css) — скрытие дублей `#moreBody #importBtn` и `#sidebar #exportSide`, стили `.color-group` и `.color-subhead`.
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — проверка `first_param_y_pct` и `inspector_auto_opened` после выбора эффекта.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — проверка `first_param_y_pct` и `inspector_auto_opened` после выбора эффекта.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — обновлён статус этапов.
 - [docs/implementation/W2_S4_REPORT.md](W2_S4_REPORT.md) — данный отчёт.
 
@@ -71,7 +71,7 @@
 Ключевые кадры:
 - [1920_2inspector](w2-s4/1920_2inspector.png) (`28%` высоты до первого параметра, все «Основные» на одном экране)
 - [1280_2inspector](w2-s4/1280_2inspector.png) (автооткрытие Inspector при выборе эффекта, `38%`)
-- [1440_5color](w2-s4/1440_5color.png) (структурированная панель «Цвет»)
+- [1440_5color](w2-s3/1440_5color.png) (структурированная панель «Цвет»)
 - [390_2inspector](w2-s4/390_2inspector.png) (параметры шага на мобильном экране)
 
 ---

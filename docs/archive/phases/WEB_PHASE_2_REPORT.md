@@ -14,9 +14,9 @@
 
 До / после (1440×900, 390×844):
 
-- было: ![до](docs/qa/phase2/before-desktop.png)
-- стало: ![после](docs/qa/phase2/01-workspace.png)
-- мобильная версия: ![до](docs/qa/phase2/before-mobile.png) → ![после](docs/qa/phase2/07-mobile-canvas.png)
+- было: ![до](../../qa/phase2/before-desktop.png)
+- стало: ![после](../../qa/phase2/01-workspace.png)
+- мобильная версия: ![до](../../qa/phase2/before-mobile.png) → ![после](../../qa/phase2/07-mobile-canvas.png)
 
 ## 2. Рабочее пространство
 
@@ -128,7 +128,7 @@
 
 - `docs/archive/phases/WEB_PHASE_2_REPORT.md` (этот файл), `WEB.md` — дизайн-система, панели,
   новые проверки и скриншоты.
-- `docs/qa/phase2/*.png` — 17 состояний интерфейса и 2 снимка «до».
+- `../../qa/phase2/*.png` — 17 состояний интерфейса и 2 снимка «до».
 - `docs/screenshot-web.png`, `docs/screenshot-web-390.png` — обновлены под новый
   интерфейс (для лендинга и README).
 
@@ -138,23 +138,23 @@
 
 | Состояние | Файл |
 |---|---|
-| Рабочая область с изображением | `docs/qa/phase2/01-workspace.png` |
-| Выбранный эффект и параметры | `docs/qa/phase2/02-effect-params.png` |
-| Pipeline | `docs/qa/phase2/03-pipeline.png` |
-| Режим маски | `docs/qa/phase2/04-mask.png` |
-| Экспорт | `docs/qa/phase2/05-export.png` |
-| Свёрнутая левая панель | `docs/qa/phase2/06-panel-collapsed.png` |
-| Телефон: холст | `docs/qa/phase2/07-mobile-canvas.png` |
-| Телефон: библиотека | `docs/qa/phase2/08-mobile-library.png` |
-| Телефон: параметры | `docs/qa/phase2/09-mobile-params.png` |
-| Телефон: проект | `docs/qa/phase2/10-mobile-project.png` |
-| Пустое состояние | `docs/qa/phase2/11-empty.png` |
-| Тёмный фон холста | `docs/qa/phase2/12-mat-dark.png` |
-| Сравнение 50/50 | `docs/qa/phase2/13-compare.png` |
-| Разница | `docs/qa/phase2/14-diff.png` |
-| Масштаб 100 % | `docs/qa/phase2/15-zoom100.png` |
-| Раскладка 1024×768 | `docs/qa/phase2/16-1024.png` |
-| Телефон 320×640 | `docs/qa/phase2/17-mobile-320.png` |
+| Рабочая область с изображением | `../../qa/phase2/01-workspace.png` |
+| Выбранный эффект и параметры | `../../qa/phase2/02-effect-params.png` |
+| Pipeline | `../../qa/phase2/03-pipeline.png` |
+| Режим маски | `../../qa/phase2/04-mask.png` |
+| Экспорт | `../../qa/phase2/05-export.png` |
+| Свёрнутая левая панель | `../../qa/phase2/06-panel-collapsed.png` |
+| Телефон: холст | `../../qa/phase2/07-mobile-canvas.png` |
+| Телефон: библиотека | `../../qa/phase2/08-mobile-library.png` |
+| Телефон: параметры | `../../qa/phase2/09-mobile-params.png` |
+| Телефон: проект | `../../qa/phase2/10-mobile-project.png` |
+| Пустое состояние | `../../qa/phase2/11-empty.png` |
+| Тёмный фон холста | `../../qa/phase2/12-mat-dark.png` |
+| Сравнение 50/50 | `../../qa/phase2/13-compare.png` |
+| Разница | `../../qa/phase2/14-diff.png` |
+| Масштаб 100 % | `../../qa/phase2/15-zoom100.png` |
+| Раскладка 1024×768 | `../../qa/phase2/16-1024.png` |
+| Телефон 320×640 | `../../qa/phase2/17-mobile-320.png` |
 
 Проверки, выполненные после правок:
 

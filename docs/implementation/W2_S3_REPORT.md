@@ -60,7 +60,7 @@
 - [docs/app/index.html](../../docs/app/index.html) — компактный Header, перенос `#moreBtn`, `#transformBtn`, `#focusBtn`, `#helpBtn`, `#langBtn`; очищенный Rail с разделом «Цвет»; страница `data-page="color"` с `#colorManagementBlock`; кнопка `#inspectorPinBtn`; вкладка «Цвет» в `#tabbar`.
 - [docs/app/design.css](../../docs/app/design.css) — размеры `--topbar-h: 44px`, `--rail-w: 52px`, адаптивные ширины колонок (`1800+`, `1600–1799`, `1280–1399`, `901–1279`), overlay-режим для `#cinspector` на `901–1279 px`, стили `#inspectorPinBtn` и `.icon-btn.toggle-btn`, обрезка `.rail-lbl`.
 - [docs/app/app.js](../../docs/app/app.js) — `restoreLayout()`, `isMediumDesktop()`, `persistInspectorPinned()`, `autoOpenInspectorForSelection()`, взаимоисключающие overlay-панели на `901–1279 px`, `closeMore()` перед действиями из меню `⋯`.
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — добавлена проверка раздела `color`, `inspector_default_hidden` и `pin_exists` на `1280–1599 px`, закрытие шторки после `color`.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — добавлена проверка раздела `color`, `inspector_default_hidden` и `pin_exists` на `1280–1599 px`, закрытие шторки после `color`.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — обновлён статус этапов.
 - [docs/implementation/W2_S3_REPORT.md](W2_S3_REPORT.md) — данный отчёт.
 

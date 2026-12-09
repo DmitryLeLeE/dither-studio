@@ -52,7 +52,7 @@
 - [docs/app/pro.js](../../docs/app/pro.js) — доступный поповер `.ds-infotip` в блоке «Маска».
 - [docs/app/design.css](../../docs/app/design.css) — единые стили `.pnum`, `.ptext`, `.punit`, `.ds-infotip*` (с `44×44` на touch).
 - [docs/app/app.css](../../docs/app/app.css) — удалено скрытие `.cinspector-body #resetParamsBtn { display: none; }`.
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — добавлены проверки `int_without_dice`, `secondary_group_opens`, `infotip_toggle_esc`, `reset_undo_ok`.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — добавлены проверки `int_without_dice`, `secondary_group_opens`, `infotip_toggle_esc`, `reset_undo_ok`.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — обновлён статус этапов.
 - [docs/implementation/W2_S5_REPORT.md](W2_S5_REPORT.md) — данный отчёт.
 

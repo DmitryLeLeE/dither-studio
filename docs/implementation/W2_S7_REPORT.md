@@ -86,7 +86,7 @@
 - [docs/app/timeline.js](../../docs/app/timeline.js) — закрытие sheet при открытии Timeline на мобильном, `body.tl-mobile-expanded`.
 - [docs/app/design.css](../../docs/app/design.css) — `min-height: 120px` для `.stage`, скрытие `.compare-range:disabled`, `touch-action: pan-y` на слайдерах, landscape `@media (max-width: 900px) and (max-height: 500px)`.
 - [docs/app/modules.css](../../docs/app/modules.css) — `body.tl-mobile-expanded` (скрытие `.tabbar` и `safe-area-inset-bottom`).
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — 11 разрешений и проверки мобильных шторок.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — 11 разрешений и проверки мобильных шторок.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — обновлён статус этапов.
 - [docs/implementation/W2_S7_REPORT.md](W2_S7_REPORT.md) — данный отчёт.
 

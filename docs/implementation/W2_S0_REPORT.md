@@ -7,7 +7,7 @@
 | Изменение | Файл |
 |---|---|
 | В архитектурный документ внесены три утверждённых решения (Timeline-dock, Inspector на 1280–1599, раздел «Цвет») и статус этапов | [W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) |
-| Скрипт измерений: пишет в `w2-s0-baseline/`, добавлено состояние «Меню» (где сейчас живёт Color Management) | [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) |
+| Скрипт измерений: пишет в `w2-s0-baseline/`, добавлено состояние «Меню» (где сейчас живёт Color Management) | [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) |
 | Базовые скриншоты (60 PNG) и `metrics.json` | [w2-s0-baseline/](w2-s0-baseline/) |
 | Этот отчёт | `W2_S0_REPORT.md` |
 
@@ -45,7 +45,7 @@
 
 Имя: `{ширина}_{состояние}.png`. Состояния: `0start` — старт, `1loaded` — изображение загружено, `2library` — Эффекты, `2pipeline` — Стек, `2mask` — Маски, `4timeline` — Timeline (модальный), `4project` — Проект, `5color_menu` — «Меню» (там сейчас Color Management), `3export` — Экспорт.
 
-Ключевые: [1920_1loaded](w2-s0-baseline/1920_1loaded.png), [1280_2library](w2-s0-baseline/1280_2library.png), [1024_2library](w2-s0-baseline/1024_2library.png), [1920_4timeline](w2-s0-baseline/1920_4timeline.png), [390_1loaded](w2-s0-baseline/390_1loaded.png), [768_3export](w2-s0-baseline/768_3export.png).
+Ключевые: [1920_1loaded](w2-s0-baseline/1920_1loaded.png), [1280_2library](w2-s0-baseline/1280_1loaded.png), [1024_2library](w2-s0-baseline/1024_2library.png), [1920_4timeline](w2-s0-baseline/1920_4timeline.png), [390_1loaded](w2-s0-baseline/390_1loaded.png), [768_3export](w2-s0-baseline/768_3export.png).
 
 ## 5. Известные ограничения базовой линии
 

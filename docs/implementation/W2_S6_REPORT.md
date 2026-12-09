@@ -57,7 +57,7 @@
 - [docs/app/index.html](../../docs/app/index.html) — добавлен `#timelineDockHost` в `.stage`.
 - [docs/app/modules.css](../../docs/app/modules.css) — стили `.tl-dock-host`, `.tl-dock`, `.tl-resizer`, `.tl-dock-head`, 3 состояний и мобильного bottom sheet.
 - [docs/app/timeline.js](../../docs/app/timeline.js) — dock-оболочка, `applyDockState`, `#tlResizer` (pointer + keyboard), защита от повторной привязки, сохранение zoom/pan Canvas, `localStorage`.
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — проверка 3 состояний дока, добавления keyframe, Motion/Audio и сохранения zoom Canvas.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — проверка 3 состояний дока, добавления keyframe, Motion/Audio и сохранения zoom Canvas.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — обновлён статус этапов.
 - [docs/implementation/W2_S6_REPORT.md](W2_S6_REPORT.md) — данный отчёт.
 

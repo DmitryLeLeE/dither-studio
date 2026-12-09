@@ -39,7 +39,7 @@
    - В `buildMaskCard` (`pro.js`) и [docs/app/app.css](../../docs/app/app.css) (`.step-card > h2, .step-card > h3`) заголовок карточки переведён с `<h3>` на `<h2>`, что устранило нарушение порядка заголовков (`heading-order`).
 3. **Инфраструктура проверок**:
    - В [tools/web_smoke.py](../../tools/web_smoke.py) мобильная проверка адаптирована к 5-вкладочному `#tabbar` (`#moreTabBtn` → `#moreDialog`).
-   - В [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) на мобильном раздел `color` открывается через `#moreTabBtn` → `#moreColorBtn`.
+   - В [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) на мобильном раздел `color` открывается через `#moreTabBtn` → `#moreColorBtn`.
    - В [tools/web_a11y_check.py](../../tools/web_a11y_check.py) добавлен fallback запуска на `channel="msedge"`.
 
 ---
@@ -108,7 +108,7 @@
 
 Сравнение с S0 ([w2-s0-baseline/](w2-s0-baseline/)): устранены все P0/P1/P2 проблемы (обрезание имени файла, перенос режимов рендеринга, сжатие Canvas на 1024 px, залипание статуса, модальный Timeline, дубли вкладок/команд, перегруженный Inspector и обрезание подписи в `#tabbar` на 360 px).
 
-Ключевые скриншоты S8: [360_1loaded](w2-s8/360_1loaded.png), [390_1loaded](w2-s8/390_1loaded.png), [844_1loaded](w2-s8/844_1loaded.png), [1440_1loaded](w2-s8/1440_1loaded.png). Полный набор: [w2-s8/](w2-s8/).
+Ключевые скриншоты S8: [360_1loaded](w2-s8/360_1loaded.png), [390_1loaded](w2-s8/390_1loaded.png), [844_1loaded](w2-s8/844_1loaded.png), [1440_1loaded](w2-s3/1440_1loaded.png). Полный набор: [w2-s8/](w2-s8/).
 
 ---
 
@@ -119,7 +119,7 @@
 - [docs/app/pro.js](../../docs/app/pro.js) — `aria-label` на ползунках `addMaskRangeParam`, заголовок `<h2>` в `buildMaskCard`.
 - [docs/app/app.css](../../docs/app/app.css) — стиль `.step-card > h2, .step-card > h3`.
 - [tools/web_smoke.py](../../tools/web_smoke.py) — проверка `#moreTabBtn` → `#moreDialog` вместо удалённого таба `project`.
-- [tools/w2_ux_audit.py](../../tools/w2_ux_audit.py) — открытие `color` на мобильном через `#moreTabBtn` → `#moreColorBtn`.
+- [tools/w2_ux_audit.py](../../tools/archive/w2_ux_audit.py) — открытие `color` на мобильном через `#moreTabBtn` → `#moreColorBtn`.
 - [tools/web_a11y_check.py](../../tools/web_a11y_check.py) — fallback запуска Chromium на `channel="msedge"`.
 - [docs/implementation/W2_UX_UI_ARCHITECTURE.md](W2_UX_UI_ARCHITECTURE.md) — статус обновлён (S0–S8 выполнены).
 - [docs/implementation/W2_S8_REPORT.md](W2_S8_REPORT.md) — данный отчёт.

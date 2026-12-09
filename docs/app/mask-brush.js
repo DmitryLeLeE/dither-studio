@@ -373,10 +373,6 @@
     return created;
   }
 
-  function brushMasks() {
-    return (state().masks || []).filter((mask) => mask && mask.shape === 'brush');
-  }
-
   function syncOverlay() {
     const canvas = canvasNode();
     const overlay = overlayNode();

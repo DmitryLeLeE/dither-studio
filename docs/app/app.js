@@ -947,10 +947,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   function setExportEnabled(enabled) {
-    ['#exportBtn', '#exportSide'].forEach((selector) => {
-      const button = $(selector);
-      if (button) button.disabled = !enabled;
-    });
+    const exportButton = $('#exportBtn');
+    if (exportButton) exportButton.disabled = !enabled;
     const transformButton = $('#transformBtn');
     if (transformButton) transformButton.disabled = !enabled;
   }
@@ -974,10 +972,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     } catch (error) {
       /* приватный режим */
     }
-  }
-
-  function tintIsActive() {
-    return Boolean(state.tint.enabled && state.tint.opacity > 0);
   }
 
   function applyTintTo(result) {
@@ -7630,8 +7624,6 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     $('#emptySampleBtn').addEventListener('click', openSample);
 
     $('#exportBtn').addEventListener('click', exportImage);
-    const exportSide = $('#exportSide');
-    if (exportSide) exportSide.addEventListener('click', exportImage);
     $('#tintEnabled').addEventListener('change', (event) => setTint({ enabled: event.target.checked }));
     $('#tintColor').addEventListener('input', (event) => setTint({ color: event.target.value.toUpperCase() }));
     $('#tintMode').addEventListener('change', (event) => setTint({ mode: event.target.value }));

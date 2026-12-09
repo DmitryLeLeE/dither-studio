@@ -131,7 +131,7 @@
 
       <div class="deck" id="deck">
         <div id="paramsSlot" class="params-slot"></div>
-        <section class="page page-params" data-page="params" aria-label="Параметры">
+        <section class="page" data-page="params" aria-label="Параметры">
           <div class="page-head">
             <button class="page-act back" id="backToLibraryBtn" type="button" title="Вернуться к библиотеке эффектов">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg>
@@ -162,7 +162,7 @@
           <div class="page-body" id="paramsPanel"></div>
         </section>
 
-        <section class="page page-library" data-page="library" aria-label="Библиотека эффектов и пресетов">
+        <section class="page" data-page="library" aria-label="Библиотека эффектов и пресетов">
           <div class="page-head">
             <h1>Библиотека</h1>
             <!-- Число подставляет app.js из реестра (A.effectIds / PRESETS).
@@ -196,24 +196,7 @@
           </div>
         </section>
 
-        <dialog class="app-dialog effects-compare" id="compareEffectsDialog" aria-labelledby="compareEffectsTitle">
-          <div class="dialog-head">
-            <h2 id="compareEffectsTitle">Похожие эффекты</h2>
-            <button class="icon-btn" type="button" data-close-dialog title="Закрыть" aria-label="Закрыть">✕</button>
-          </div>
-          <!-- Тело прокручивается отдельно от шапки и футера: на десктопе сетка
-               из четырёх карточек выше диалога, и без этого «Добавить» в нижнем
-               ряду уезжало за экран вместе с кнопкой «Закрыть». -->
-          <div class="dialog-body">
-            <p class="dlg-note" id="compareEffectsNote">Предпросмотр на текущем изображении. «Добавить» создаёт шаг в стеке.</p>
-            <div class="fx-compare-grid" id="compareEffectsGrid"></div>
-          </div>
-          <div class="dialog-foot">
-            <button class="btn" type="button" data-close-dialog>Закрыть</button>
-          </div>
-        </dialog>
-
-        <section class="page page-stack" data-page="pipeline" aria-label="Стек обработки">
+        <section class="page" data-page="pipeline" aria-label="Стек обработки">
           <div class="page-head">
             <h1>Стек</h1>
             <div class="page-acts">
@@ -248,7 +231,7 @@
           </div>
         </section>
 
-        <section class="page page-color" data-page="color" aria-label="Управление цветом">
+        <section class="page" data-page="color" aria-label="Управление цветом">
           <div class="page-head">
             <h1>Цвет</h1>
             <span class="page-meta">профили и пространство</span>
@@ -459,7 +442,6 @@
         <div class="sb-title">Файл</div>
         <div class="sb-grid">
           <button class="btn wide" id="importBtn" type="button">Импорт</button>
-          <button class="btn wide accent" id="exportSide" type="button" disabled>Экспорт</button>
           <button class="btn wide ghost" id="saveProjectSide" type="button">Сохранить проект</button>
           <button class="btn wide ghost" id="openProjectSide" type="button">Открыть проект</button>
         </div>
@@ -506,14 +488,9 @@
         <p class="sb-note">Розовая тема. Другие темы отключены.</p>
         <button class="btn wide ghost" id="langBtn" type="button" data-lang-toggle>English / Русский</button>
         <button class="btn wide ghost" id="focusBtn" type="button" aria-pressed="false" title="Фокус-режим (F11)">Фокус-режим (F11)</button>
-        <label class="check focus-check">
-          <input id="focusChk" type="checkbox">
-          <span class="check-box" aria-hidden="true"></span>
-          <span class="check-text">Фокус-режим (F11)</span>
-        </label>
       </div>
 
-      <div class="sb-block sb-danger">
+      <div class="sb-block">
         <div class="sb-title">Опасное</div>
         <p class="sb-note">Сбрасывает стек, маски, тон и настройки просмотра. Изображение остаётся; отменить можно через Ctrl+Z.</p>
         <button class="btn wide ghost danger-btn" id="resetAllBtn" type="button">Сбросить эффекты и настройки</button>
@@ -543,7 +520,7 @@
     <span class="status-text" id="statusText" role="status" aria-live="polite" aria-atomic="true">Загрузите изображение или откройте пример.</span>
     <span class="progress" id="progress" role="progressbar" aria-label="Прогресс рендера" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><i id="progressBar"></i></span>
     <span class="status-gap"></span>
-    <span class="stat stat-dims" title="Размер изображения"><span id="statDims">—</span></span>
+    <span class="stat" title="Размер изображения"><span id="statDims">—</span></span>
     <span class="stat stat-zoom" title="Масштаб холста"><span id="zoomStatusBar">100%</span></span>
     <span class="stat stat-mode" id="statMode" title="Режим рендера">Живой</span>
     <span class="stat" title="Время рендера"><span id="speedStatus">— мс</span></span>
@@ -667,7 +644,7 @@
               <option value="none">Без чёрной</option>
             </select>
           </label>
-          <p class="field-hint" id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски и TAC.</p>
+          <p id="channelsHint" hidden>Формы выгружаются серыми PNG в ZIP вместе с отчётом о покрытии краски и TAC.</p>
           <div class="dlg-grid checks">
             <label class="check" id="dpiSourceField"><input type="checkbox" id="exportDpiSource"><span class="check-box" aria-hidden="true"></span><span class="check-text">DPI из источника</span></label>
             <label class="check"><input type="checkbox" id="exportIcc" checked><span class="check-box" aria-hidden="true"></span><span class="check-text">Профиль sRGB (ICC)</span></label>
@@ -1024,6 +1001,23 @@
     <form method="dialog" class="dialog-foot">
       <button class="btn accent" type="submit">Закрыть</button>
     </form>
+  </dialog>
+
+  <dialog class="app-dialog effects-compare" id="compareEffectsDialog" aria-labelledby="compareEffectsTitle">
+    <div class="dialog-head">
+      <h2 id="compareEffectsTitle">Похожие эффекты</h2>
+      <button class="icon-btn" type="button" data-close-dialog title="Закрыть" aria-label="Закрыть">✕</button>
+    </div>
+    <!-- Тело прокручивается отдельно от шапки и футера: на десктопе сетка
+         из четырёх карточек выше диалога, и без этого «Добавить» в нижнем
+         ряду уезжало за экран вместе с кнопкой «Закрыть». -->
+    <div class="dialog-body">
+      <p class="dlg-note" id="compareEffectsNote">Предпросмотр на текущем изображении. «Добавить» создаёт шаг в стеке.</p>
+      <div class="fx-compare-grid" id="compareEffectsGrid"></div>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn" type="button" data-close-dialog>Закрыть</button>
+    </div>
   </dialog>
 
   <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/*,.tif,.tiff,.bmp" hidden>

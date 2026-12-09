@@ -149,7 +149,7 @@
 | `vector.js` | SVG Режимы: `region`, `pixel`, `shape`. | `MODES`, `MAX_ELEMENTS`, `VectorError`, `defaults`, `imageToSvg` |
 | `pdf.js` | PDF | `buildPdf`, `flattenToRgb`, `toGray`, `points`, `PdfError` |
 | `separations.js` | PNG-пластины CMYK/RGB + отчёт Режимы: `none`, `cmyk`, `rgb`. | `MODES`, `separate`, `separateCmyk`, `separateRgb`, `coverage`, `tac`, `reportText` |
-| `timeline.js` | кадры анимации (keyframes) | `open`, `evalTrack`, `ease`, `QUALITY_LIMITS`, `resolvePreviewDimensions`, `resolveExportDimensions`, `assessVideoMemory`, `estimateExportStats`, `createFrameCache`, `normalizeTimeline`, `hasData`, `exportState`, `importState`, `addKeyframe`, `removeKeyframe`, `moveKeyframe`, `duplicateKeyframe`, `getProcLayers`, `addProcLayer`, `duplicateProcLayer`, `removeProcLayer`, `moveProcLayer`, `resetProcLayer`, `listAnimatableParams`, `evaluateStateAtFrame`, `probeCodecs`, `probeWebCodecsSupport`, `estimateMemoryBytes` |
+| `timeline.js` | кадры анимации (keyframes) | `open`, `close`, `isOpen`, `evalTrack`, `ease`, `QUALITY_LIMITS`, `resolvePreviewDimensions`, `resolveExportDimensions`, `assessVideoMemory`, `estimateExportStats`, `createFrameCache`, `normalizeTimeline`, `hasData`, `exportState`, `importState`, `addKeyframe`, `removeKeyframe`, `moveKeyframe`, `duplicateKeyframe`, `getProcLayers`, `addProcLayer`, `duplicateProcLayer`, `removeProcLayer`, `moveProcLayer`, `resetProcLayer`, `listAnimatableParams`, `evaluateStateAtFrame`, `probeCodecs`, `probeWebCodecsSupport`, `estimateMemoryBytes` |
 
 ## Карта модулей
 

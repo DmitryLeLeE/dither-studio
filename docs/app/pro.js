@@ -4088,19 +4088,18 @@ const VERSION = '2.6.0';
 
   function updateTabs(page) {
     $$('#tabbar [data-tab]').forEach((button) => {
-      const active = openSheetName === 'sidebar'
-        ? button.dataset.tab === 'project'
-        : button.dataset.tab === page;
+      const active = button.dataset.tab === page;
       button.setAttribute('aria-pressed', String(active));
     });
   }
 
   function openSheet(name) {
     if (!isMobile()) return;
-    const tl = document.getElementById('timelineDialog');
-    if (tl && tl.open && typeof tl.close === 'function') tl.close();
+    if (window.DSA_TIMELINE && typeof window.DSA_TIMELINE.close === 'function') {
+      window.DSA_TIMELINE.close();
+    }
     closeSheet(true);
-    const node = name === 'sidebar' ? $('#sidebar') : $('#inspector');
+    const node = $('#inspector');
     if (!node) return;
     openSheetName = name;
     node.dataset.open = '1';
@@ -4110,19 +4109,15 @@ const VERSION = '2.6.0';
     node.setAttribute('role', 'dialog');
     node.setAttribute('aria-modal', 'true');
     if (document.activeElement && document.activeElement.closest('#tabbar')) sheetOpener = document.activeElement;
-    const backdropEl = $('#sheetBackdrop');
-    if (backdropEl) backdropEl.setAttribute('aria-hidden', 'true');
     const backdrop = $('#sheetBackdrop');
     if (backdrop) {
+      backdrop.setAttribute('aria-hidden', 'true');
       backdrop.hidden = false;
       requestAnimationFrame(() => { backdrop.dataset.open = '1'; });
     }
-    if (name === 'sidebar') updateTabs('project');
     // Открытый лист не должен закрывать холст целиком: сообщаем каркасу его
     // высоту, и #canvasStage ужимается до свободной полосы над листом.
     requestAnimationFrame(() => fitCanvasAboveSheet(node));
-    const first = node.querySelector('button, input, select, [tabindex]');
-    if (first && name === 'sidebar') setTimeout(() => first.focus({ preventScroll: true }), 120);
   }
 
   function fitCanvasAboveSheet(node) {
@@ -4345,8 +4340,6 @@ const VERSION = '2.6.0';
   /* --------------------------------------------------------- фокус-режим */
   function setFocus(enabled) {
     document.body.classList.toggle('focus-mode', enabled);
-    const checkbox = $('#focusChk');
-    if (checkbox) checkbox.checked = enabled;
     const button = $('#focusBtn');
     if (button) button.setAttribute('aria-pressed', String(enabled));
     if (enabled) {
@@ -4550,7 +4543,6 @@ const VERSION = '2.6.0';
     });
 
     $('#focusBtn').addEventListener('click', toggleFocus);
-    $('#focusChk').addEventListener('change', (event) => setFocus(event.target.checked));
     // В фокусе весь каркас скрыт: без этой кнопки режим превращался в ловушку.
     const focusExit = $('#focusExitBtn');
     if (focusExit) focusExit.addEventListener('click', () => setFocus(false));

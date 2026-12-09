@@ -750,26 +750,26 @@
     }
   }
 
+  function openDock(dlg) {
+    if (dlg) dlg.hidden = false;
+  }
+
+  function closeDock(dlg) {
+    if (dlg && !dlg.hidden) {
+      dlg.hidden = true;
+      if (typeof dlg.onclose === 'function') dlg.onclose();
+    }
+  }
+
   function ensureDialog() {
     let dlg = document.getElementById('timelineDialog');
     if (dlg) return dlg;
     dlg = document.createElement('section');
     dlg.id = 'timelineDialog';
-    dlg.className = 'tl-dock tl-dialog';
+    dlg.className = 'tl-dock';
     dlg.hidden = true;
     dlg.dataset.tlState = 'compact';
     dlg.setAttribute('aria-labelledby', 'timelineTitle');
-    Object.defineProperty(dlg, 'open', {
-      get() { return !dlg.hidden; },
-      configurable: true
-    });
-    dlg.showModal = () => { dlg.hidden = false; };
-    dlg.close = () => {
-      if (!dlg.hidden) {
-        dlg.hidden = true;
-        if (typeof dlg.onclose === 'function') dlg.onclose();
-      }
-    };
     dlg.innerHTML = `
       <div class="tl-resizer" id="tlResizer" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Высота Timeline" title="Потяните, чтобы изменить высоту Timeline (↑/↓)"></div>
       <div class="tl-dock-head">
@@ -1029,7 +1029,7 @@
       let savedState = 'compact';
       try { savedState = window.localStorage.getItem(TL_STATE_KEY) || 'compact'; } catch (_) {}
       applyDockState(dlg, savedState, false);
-      dlg.showModal();
+      openDock(dlg);
       if (typeof dlg._refreshOnOpen === 'function') dlg._refreshOnOpen();
       const firstAction = dlg.querySelector('#tlLoadVideo');
       if (firstAction && dlg.dataset.tlState !== 'collapsed') firstAction.focus({ preventScroll: true });
@@ -2056,7 +2056,7 @@
 
     dlg.querySelector('#tlFromCurrent').onclick = () => {
       stopPlay();
-      const srcCanvas = document.getElementById('sourceCanvas') || document.getElementById('canvas');
+      const srcCanvas = document.getElementById('canvas');
       if (!srcCanvas || !srcCanvas.width) {
         status.textContent = label('Сначала откройте изображение в редакторе.');
         return;
@@ -2773,7 +2773,7 @@
     const doClose = () => {
       if (exporting) exportAbort = true;
       stopPlay();
-      dlg.close();
+      closeDock(dlg);
     };
     dlg.querySelector('#tlClose').onclick = doClose;
     if (headCloseBtn) headCloseBtn.onclick = doClose;
@@ -2816,8 +2816,20 @@
     if (firstAction && dlg.dataset.tlState !== 'collapsed') firstAction.focus({ preventScroll: true });
   }
 
+  function isOpen() {
+    const dlg = typeof document !== 'undefined' ? document.getElementById('timelineDialog') : null;
+    return Boolean(dlg && !dlg.hidden);
+  }
+
+  function close() {
+    const dlg = typeof document !== 'undefined' ? document.getElementById('timelineDialog') : null;
+    closeDock(dlg);
+  }
+
   root.DSA_TIMELINE = {
     open,
+    close,
+    isOpen,
     evalTrack,
     ease,
     QUALITY_LIMITS,

@@ -40,10 +40,6 @@
     return min + rng() * (max - min);
   }
 
-  function randInt(rng, min, max) {
-    return Math.floor(rand(rng, min, max + 1));
-  }
-
   function pick(rng, list) {
     return list[Math.floor(rng() * list.length) % list.length];
   }
@@ -623,10 +619,6 @@
       if (!image) return null;
       state.imageStats = S.imageStats(image);
       return image;
-    }
-
-    function canvasOf(variant) {
-      return variant && variant.canvas ? variant.canvas : null;
     }
 
     function drawInto(canvas, image) {

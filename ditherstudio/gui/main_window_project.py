@@ -104,6 +104,31 @@ class ProjectIOMixin:
             4000,
         )
 
+    def open_demo_sample(self) -> None:
+        """Load a rich built-in synthetic image so users can try effects immediately."""
+
+        if not self._maybe_save():
+            return
+        from ..core.previews import demo_image
+
+        self.preview_manager.cancel()
+        self.preview.clear()
+        self._render_cache.clear()
+        self.project_path = None
+        self.image_path = None
+        self._source_bytes = None
+        self._source_name = "demo_sample.png"
+        self.image = demo_image(800, 600)
+        self.params_panel.set_canvas_size(self.image.size)
+        self.library.set_source_image(self.image)
+        if hasattr(self, "mask_page"):
+            self.mask_page.set_canvas_size(self.image.size)
+        self._dirty = False
+        self._update_title()
+        self._update_actions()
+        self.request_preview()
+        self.status.showMessage(tr("Открыт демонстрационный пример (800×600 px)"), 4000)
+
     def copy_result_image(self) -> None:
         """Copy the currently rendered result image to the system clipboard."""
 

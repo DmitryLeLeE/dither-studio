@@ -101,11 +101,23 @@ def _bbox(points: list[QPointF]) -> tuple[float, float, float, float]:
 _EMPTY_HINT_SHIFT = 0.0
 
 
+CANVAS_MATS: dict[str, str | None] = {
+    "pink": None,       # uses theme COLORS["canvas"]
+    "gray": "#808080",  # 18% neutral studio gray
+    "dark": "#1F1C1D",  # neutral graphite
+    "light": "#F5F3F4", # neutral light paper
+}
+
+
 class PreviewWidget(QWidget):
     zoomChanged = Signal(float)
     maskChanged = Signal(dict)
     guideMoved = Signal(float)
     openRequested = Signal()
+    pasteRequested = Signal()
+    sampleRequested = Signal()
+    colorPicked = Signal(str)
+    pixelHovered = Signal(str)
 
     MIN_ZOOM = 0.02
     MAX_ZOOM = 32.0
@@ -123,18 +135,28 @@ class PreviewWidget(QWidget):
         self._pan = QPointF(0.0, 0.0)
         self._fit_mode = True
         self._compare = False
+        self._hold_original = False
+        self._canvas_mat = "pink"
+        self._eyedropper = False
         self._split = 0.5
         self._dragging_pan = False
         self._dragging_split = False
         self._mask: dict | None = None
         self._wave: dict | None = None
-        # Empty-state call to action: the canvas is the first thing a new user
-        # looks at, so it offers the one thing they can do here.
+        # Empty-state actions: open file, paste from clipboard, or load demo sample.
         self._open_button = QPushButton(tr("Открыть изображение…"), self)
         self._open_button.setObjectName("Accent")
         self._open_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self._open_button.setToolTip(tr("Открыть изображение") + " (Ctrl+O)")
         self._open_button.clicked.connect(self.openRequested.emit)
+        self._paste_button = QPushButton(tr("Вставить (Ctrl+V)"), self)
+        self._paste_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._paste_button.setToolTip(tr("Открыть изображение из буфера обмена"))
+        self._paste_button.clicked.connect(self.pasteRequested.emit)
+        self._sample_button = QPushButton(tr("Открыть пример"), self)
+        self._sample_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._sample_button.setToolTip(tr("Загрузить тестовое изображение для проверки эффектов"))
+        self._sample_button.clicked.connect(self.sampleRequested.emit)
         self._drag_mask: str | None = None
         self._drag_guide = False
         self._mask_start: dict | None = None
@@ -187,18 +209,58 @@ class PreviewWidget(QWidget):
         self.update()
 
     def _update_open_button(self) -> None:
-        """Show the "open image" button only on the empty canvas, under the hint."""
+        """Show empty-canvas quick actions centered under the hint."""
 
-        button = self._open_button
-        button.setVisible(not self.has_image)
-        if self.has_image:
+        visible = not self.has_image
+        for btn in (self._open_button, self._paste_button, self._sample_button):
+            btn.setVisible(visible)
+        if not visible:
             return
-        button.adjustSize()
         center = self.viewport_rect().center()
-        button.move(
-            int(center.x() - button.width() / 2),
-            int(center.y() + _EMPTY_HINT_SHIFT + 30),
-        )
+        self._open_button.adjustSize()
+        self._paste_button.adjustSize()
+        self._sample_button.adjustSize()
+        y_main = int(center.y() + _EMPTY_HINT_SHIFT + 26)
+        self._open_button.move(int(center.x() - self._open_button.width() / 2), y_main)
+        gap = 8
+        row_w = self._paste_button.width() + gap + self._sample_button.width()
+        x0 = int(center.x() - row_w / 2)
+        y_sub = y_main + self._open_button.height() + 10
+        self._paste_button.move(x0, y_sub)
+        self._sample_button.move(x0 + self._paste_button.width() + gap, y_sub)
+
+    def set_canvas_mat(self, mat_key: str) -> None:
+        if mat_key not in CANVAS_MATS:
+            mat_key = "pink"
+        if mat_key == self._canvas_mat:
+            return
+        self._canvas_mat = mat_key
+        self.update()
+
+    def canvas_mat(self) -> str:
+        return self._canvas_mat
+
+    def set_eyedropper(self, enabled: bool) -> None:
+        self._eyedropper = bool(enabled)
+        if self._eyedropper:
+            self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
+        else:
+            self.unsetCursor()
+            self.pixelHovered.emit("")
+        self.update()
+
+    def _sample_hex_at(self, position: QPointF) -> tuple[str, int, int] | None:
+        if self._result is None:
+            return None
+        rect = self._image_rect()
+        if not rect.contains(position) or rect.width() <= 0 or rect.height() <= 0:
+            return None
+        fx = (position.x() - rect.left()) / rect.width()
+        fy = (position.y() - rect.top()) / rect.height()
+        px = min(self._result.width() - 1, max(0, int(fx * self._result.width())))
+        py = min(self._result.height() - 1, max(0, int(fy * self._result.height())))
+        c = self._result.pixelColor(px, py)
+        return f"#{c.red():02X}{c.green():02X}{c.blue():02X}", px, py
 
     def _reset_mask_gesture(self) -> None:
         self._drag_mask = None
@@ -349,7 +411,8 @@ class PreviewWidget(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802
         self._ensure_checker()
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor(COLORS["canvas"]))
+        mat_hex = CANVAS_MATS.get(self._canvas_mat) or COLORS["canvas"]
+        painter.fillRect(self.rect(), QColor(mat_hex))
         if self._result is None:
             self._paint_empty(painter)
             painter.end()
@@ -361,7 +424,19 @@ class PreviewWidget(QWidget):
             shadow.setAlpha(alpha)
             painter.fillRect(rect.adjusted(-step, -step + 6, step, step + 6), shadow)
         painter.fillRect(rect, self._checker)
-        if self._compare and self._original is not None:
+        if self._hold_original and self._original is not None:
+            painter.drawImage(rect, self._original)
+            badge = QRectF(rect.left() + 10.0, rect.top() + 10.0, 92.0, 22.0)
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(COLORS["accent"]))
+            painter.drawRoundedRect(badge, 4.0, 4.0)
+            painter.setPen(QColor(COLORS["on_accent"]))
+            f = painter.font()
+            f.setPixelSize(11)
+            f.setBold(True)
+            painter.setFont(f)
+            painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, tr("ОРИГИНАЛ"))
+        elif self._compare and self._original is not None:
             painter.drawImage(rect, self._original)
             split_x = rect.left() + rect.width() * self._split
             painter.save()
@@ -588,6 +663,14 @@ class PreviewWidget(QWidget):
             return
         position = event.position()
         if event.button() == Qt.MouseButton.LeftButton:
+            if self._eyedropper or (event.modifiers() & Qt.KeyboardModifier.AltModifier):
+                sampled = self._sample_hex_at(position)
+                if sampled is not None:
+                    hex_code, _px, _py = sampled
+                    self.colorPicked.emit(hex_code)
+                    if self._eyedropper and not (event.modifiers() & Qt.KeyboardModifier.ShiftModifier):
+                        self.set_eyedropper(False)
+                    return
             if self._compare and abs(position.x() - self._split_screen_x()) <= 14:
                 self._dragging_split = True
                 self.setCursor(QCursor(Qt.CursorShape.SplitHCursor))
@@ -690,6 +773,14 @@ class PreviewWidget(QWidget):
 
     def mouseMoveEvent(self, event) -> None:  # noqa: N802
         position = event.position()
+        if self._eyedropper and self.has_image:
+            sampled = self._sample_hex_at(position)
+            if sampled is not None:
+                hex_code, px, py = sampled
+                self.pixelHovered.emit(f"x={px}, y={py} · {hex_code}")
+            else:
+                self.pixelHovered.emit("")
+            return
         if self._dragging_split:
             rect = self._image_rect()
             if rect.width() > 0:
@@ -1029,6 +1120,13 @@ class PreviewWidget(QWidget):
         return abs(area) / 2.0
 
     def keyPressEvent(self, event) -> None:  # noqa: N802
+        if event.key() == Qt.Key.Key_Backslash and not event.isAutoRepeat() and self._original is not None:
+            self._hold_original = True
+            self.update()
+            return
+        if event.key() == Qt.Key.Key_Escape and self._eyedropper:
+            self.set_eyedropper(False)
+            return
         if self._mask is not None:
             if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
                 if self._poly_pending:
@@ -1059,6 +1157,13 @@ class PreviewWidget(QWidget):
                 self._nudge_mask(dx, dy)
                 return
         super().keyPressEvent(event)
+
+    def keyReleaseEvent(self, event) -> None:  # noqa: N802
+        if event.key() == Qt.Key.Key_Backslash and not event.isAutoRepeat() and self._hold_original:
+            self._hold_original = False
+            self.update()
+            return
+        super().keyReleaseEvent(event)
 
     def _nudge_mask(self, dx: float, dy: float) -> None:
         if self._mask is None:

@@ -3838,7 +3838,7 @@ const VERSION = '2.6.0';
     if (batchBusy) {
       batchCancel = true;
       const startButton = $('#batchStart');
-      if (startButton) startButton.textContent = 'Останавливаю…';
+      if (startButton) startButton.textContent = T('Останавливаю…');
       return;
     }
     if (!batchFiles.length) {
@@ -4440,14 +4440,31 @@ const VERSION = '2.6.0';
     $('#batchStart').addEventListener('click', () => runBatch());
     const retryButton = $('#batchRetry');
     if (retryButton) retryButton.addEventListener('click', retryFailedBatch);
+    const batchDialogEl = $('#batchDialog');
     $('#batchClose').addEventListener('click', () => {
       if (batchBusy) {
         batchCancel = true;
+        const startButton = $('#batchStart');
+        if (startButton) startButton.textContent = T('Останавливаю…');
         announce('Пачка остановится после текущего файла; готовые файлы войдут в архив.');
         return;
       }
-      $('#batchDialog').close();
+      batchDialogEl.close();
     });
+    if (batchDialogEl) {
+      batchDialogEl.addEventListener('cancel', (event) => {
+        if (batchBusy) {
+          event.preventDefault();
+          batchCancel = true;
+          const startButton = $('#batchStart');
+          if (startButton) startButton.textContent = T('Останавливаю…');
+          announce('Пачка остановится после текущего файла; готовые файлы войдут в архив.');
+        }
+      });
+      batchDialogEl.addEventListener('close', () => {
+        if (batchBusy) batchCancel = true;
+      });
+    }
     const batchList = $('#batchList');
     if (batchList) {
       batchList.addEventListener('click', (event) => {

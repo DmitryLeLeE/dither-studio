@@ -8349,9 +8349,94 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     }, { once: true });
   }
 
+  async function pickColorFromCanvas(onColor) {
+    if (typeof window.EyeDropper === 'function') {
+      try {
+        const picker = new window.EyeDropper();
+        const result = await picker.open();
+        if (result && result.sRGBHex) {
+          const hex = result.sRGBHex.toUpperCase();
+          if (typeof onColor === 'function') onColor(hex);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(hex).catch(() => {});
+          }
+          announce(`${T('Пипетка')}: ${hex}`);
+          return hex;
+        }
+      } catch (_err) {
+        return null;
+      }
+    }
+    const canvas = $('#canvas');
+    if (!canvas || !canvas.width || !canvas.height) return null;
+    announce(T('Пипетка: нажмите на любой пиксель холста (Esc — отмена)'));
+    return new Promise((resolve) => {
+      const cleanup = () => {
+        canvas.style.cursor = '';
+        canvas.removeEventListener('click', onClick, true);
+        window.removeEventListener('keydown', onKey, true);
+      };
+      const onKey = (ev) => {
+        if (ev.key === 'Escape') {
+          cleanup();
+          resolve(null);
+        }
+      };
+      const onClick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const rect = canvas.getBoundingClientRect();
+        const px = Math.min(canvas.width - 1, Math.max(0, Math.floor(((ev.clientX - rect.left) / Math.max(1, rect.width)) * canvas.width)));
+        const py = Math.min(canvas.height - 1, Math.max(0, Math.floor(((ev.clientY - rect.top) / Math.max(1, rect.height)) * canvas.height)));
+        const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(px, py, 1, 1).data;
+        const hex = `#${[d[0], d[1], d[2]].map((n) => n.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+        cleanup();
+        if (typeof onColor === 'function') onColor(hex);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(hex).catch(() => {});
+        }
+        announce(`${T('Пипетка')}: ${hex}`);
+        resolve(hex);
+      };
+      canvas.style.cursor = 'crosshair';
+      canvas.addEventListener('click', onClick, true);
+      window.addEventListener('keydown', onKey, true);
+    });
+  }
+
+  function wireTopbarCommandAndEyedropper() {
+    const cmdBtn = $('#cmdPaletteBtn');
+    if (cmdBtn) {
+      cmdBtn.addEventListener('click', () => {
+        if (window.DSA_CMDPAL && typeof window.DSA_CMDPAL.open === 'function') {
+          window.DSA_CMDPAL.open();
+        }
+      });
+    }
+    const canvas = $('#canvas');
+    if (canvas) {
+      canvas.addEventListener('click', (event) => {
+        if (!event.altKey || !state.sourceCanvas) return;
+        event.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const px = Math.min(canvas.width - 1, Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * canvas.width)));
+        const py = Math.min(canvas.height - 1, Math.max(0, Math.floor(((event.clientY - rect.top) / rect.height) * canvas.height)));
+        const d = canvas.getContext('2d', { willReadFrequently: true }).getImageData(px, py, 1, 1).data;
+        const hex = `#${[d[0], d[1], d[2]].map((n) => n.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(hex).catch(() => {});
+        }
+        setStatus(`${T('Пипетка')}: ${hex} (${px}, ${py})`);
+        announce(`${T('Пипетка')}: ${hex}`);
+      });
+    }
+  }
+
   window.DSAPP = {
     clearWorkspace,
     copyResultToClipboard,
+    pickColorFromCanvas,
     openMore,
     openTransform,
     applyTransform,
@@ -8558,6 +8643,7 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     renderThemes();
     bind();
     wireClipboardPaste();
+    wireTopbarCommandAndEyedropper();
     registerServiceWorker();
     syncTintUi();
     setPage('library');

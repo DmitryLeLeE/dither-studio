@@ -31,6 +31,10 @@ class RenderContext:
     progress_lo: float = 0.0
     progress_hi: float = 1.0
     stage: str = ""
+    origin_x: int = 0
+    origin_y: int = 0
+    full_width: int = 0
+    full_height: int = 0
 
     def check_cancel(self) -> None:
         if self.cancel is not None and self.cancel[0]:
@@ -52,6 +56,10 @@ class RenderContext:
             progress_lo=lo,
             progress_hi=hi,
             stage=stage,
+            origin_x=self.origin_x,
+            origin_y=self.origin_y,
+            full_width=self.full_width,
+            full_height=self.full_height,
         )
 
     def px(self, value: float, minimum: int = 1) -> int:

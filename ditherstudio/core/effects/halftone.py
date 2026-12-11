@@ -14,6 +14,7 @@ from typing import Any
 
 import numpy as np
 
+from ..accelerate import HAS_NUMBA, am_coverage_fast
 from ..bluenoise import load_blue_noise, tile_noise
 from ..color import luminance
 from ..errors import RenderCancelled
@@ -114,22 +115,45 @@ def _am_coverage(
 ) -> np.ndarray:
     """Return antialiased ink coverage in [0,1] for a rotated AM screen."""
 
-    u, v = _screen_coords(height, width, cell, angle)
     radius = _radius_for_tone(shape, tone)
-    coverage = np.zeros((height, width), dtype=np.float32)
+    if HAS_NUMBA:
+        coverage, completed = am_coverage_fast(
+            radius,
+            cell=cell,
+            angle_deg=angle,
+            shape=shape,
+            samples=samples,
+            aspect=_ASPECT,
+            cancel=cancel,
+        )
+        if not completed:
+            raise RenderCancelled
+        return coverage
+
+    # Row-banded NumPy path avoids multi-frame float32 allocations on 4K CMYK.
+    angle_rad = np.deg2rad(float(angle))
+    cos_a, sin_a = float(np.cos(angle_rad)), float(np.sin(angle_rad))
+    xs = np.arange(width, dtype=np.float32)
     offsets = _sample_offsets(samples)
-    inv = 1.0 / float(samples * samples)
-    for index, (dx, dy) in enumerate(offsets):
+    inv = np.float32(1.0 / float(samples * samples))
+    coverage = np.zeros((height, width), dtype=np.float32)
+    band = 256
+    for y0 in range(0, height, band):
         if cancel is not None and cancel[0]:
             raise RenderCancelled
-        fu = (u + dx / cell) % 1.0 - 0.5
-        fv = (v + dy / cell) % 1.0 - 0.5
-        spot = _spot(fu, fv, shape)
-        coverage += (spot <= radius).astype(np.float32)
-        if index % 4 == 3:
-            # Keep peak memory bounded for 4x4 supersampling on 4K images.
-            pass
-    coverage *= inv
+        y1 = min(height, y0 + band)
+        ys = np.arange(y0, y1, dtype=np.float32)
+        u = (xs[None, :] * cos_a + ys[:, None] * sin_a) / cell
+        v = (-xs[None, :] * sin_a + ys[:, None] * cos_a) / cell
+        rad_band = radius[y0:y1]
+        acc = np.zeros((y1 - y0, width), dtype=np.float32)
+        for dx, dy in offsets:
+            if cancel is not None and cancel[0]:
+                raise RenderCancelled
+            fu = (u + dx / cell) % 1.0 - 0.5
+            fv = (v + dy / cell) % 1.0 - 0.5
+            acc += (_spot(fu, fv, shape) <= rad_band).astype(np.float32)
+        coverage[y0:y1] = acc * inv
     return coverage
 
 

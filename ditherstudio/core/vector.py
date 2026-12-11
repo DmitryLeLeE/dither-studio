@@ -365,15 +365,20 @@ def _fmt(value: float, precision: int) -> str:
     return text or "0"
 
 
-def _path_data(loops: Iterable[Sequence[tuple[float, float]]], precision: int) -> str:
+def _path_data(
+    loops: Iterable[Sequence[tuple[float, float]]],
+    precision: int,
+    scale: float = 1.0,
+) -> str:
     parts = []
+    s = float(scale)
     for loop in loops:
         if len(loop) < 3:
             continue
         first = loop[0]
-        segment = [f"M{_fmt(first[0], precision)} {_fmt(first[1], precision)}"]
+        segment = [f"M{_fmt(first[0] * s, precision)} {_fmt(first[1] * s, precision)}"]
         for x, y in loop[1:]:
-            segment.append(f"L{_fmt(x, precision)} {_fmt(y, precision)}")
+            segment.append(f"L{_fmt(x * s, precision)} {_fmt(y * s, precision)}")
         segment.append("Z")
         parts.append("".join(segment))
     return "".join(parts)
@@ -403,7 +408,7 @@ def image_to_svg(image: ImageData, options: VectorOptions | None = None) -> Vect
     colors = int(len(np.unique(packed)))
 
     if opts.mode == "pixel":
-        body, paths, elements = _pixel_layer(packed, opts)
+        body, paths, elements = _pixel_layer(packed, alpha, opts)
         methods = "pixel"
     else:
         body, paths, elements, methods = _contour_layers(packed, alpha, opts)
@@ -421,14 +426,18 @@ def image_to_svg(image: ImageData, options: VectorOptions | None = None) -> Vect
 
 
 def _pixel_layer(
-    packed: np.ndarray, opts: VectorOptions
+    packed: np.ndarray, alpha: np.ndarray | None, opts: VectorOptions
 ) -> tuple[list[str], int, int]:
     height, width = packed.shape
+    if alpha is not None:
+        source = np.where(alpha >= int(opts.alpha_floor), packed, -1)
+    else:
+        source = packed
     rectangles: list[tuple[int, int, int, int, str]] = []
     active: dict[tuple[int, int, str], list[int]] = {}
 
     for y in range(height):
-        row = packed[y]
+        row = source[y]
         if width > 1:
             change = np.nonzero(row[1:] != row[:-1])[0] + 1
             starts = np.concatenate(([0], change))
@@ -438,6 +447,8 @@ def _pixel_layer(
         seen: set[tuple[int, int, str]] = set()
         for start, end in zip(starts.tolist(), ends.tolist()):
             value = int(row[start])
+            if value < 0:
+                continue
             colour = _hex(((value >> 16) & 255, (value >> 8) & 255, value & 255))
             key = (start, end, colour)
             seen.add(key)
@@ -583,7 +594,7 @@ def _contour_layers(
             element_count += len(primitives)
             path_count += 1
 
-        data = _path_data([*remainder, *kept_holes], precision)
+        data = _path_data([*remainder, *kept_holes], precision, scale)
         if data:
             body.append(f'<path fill="{colour}" fill-rule="evenodd" d="{data}"/>')
             path_count += 1

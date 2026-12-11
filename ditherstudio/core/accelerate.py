@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import numpy as np
 
+import math
+
 try:  # pragma: no cover - environment dependent
-    from numba import njit
+    from numba import njit, prange
 
     HAS_NUMBA = True
 except Exception:  # pragma: no cover
     HAS_NUMBA = False
+    prange = range  # type: ignore[assignment]
 
     def njit(*args, **kwargs):  # type: ignore[no-redef]
         def decorate(func):
@@ -104,16 +107,7 @@ if HAS_NUMBA:
                 best = 0
                 best_distance = 1e30
                 if use_lab:
-                    lr, lg, lb = _srgb_to_linear_scalar(r), _srgb_to_linear_scalar(g), _srgb_to_linear_scalar(b)
-                    l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
-                    m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
-                    s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
-                    l_ = (l if l > 0.0 else 0.0) ** (1.0 / 3.0)
-                    m_ = (m if m > 0.0 else 0.0) ** (1.0 / 3.0)
-                    s_ = (s if s > 0.0 else 0.0) ** (1.0 / 3.0)
-                    q0 = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
-                    q1 = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
-                    q2 = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+                    q0, q1, q2 = _rgb_to_oklab_scalar(r, g, b)
                     for index in range(count):
                         d0 = q0 - palette_lab[index, 0]
                         d1 = q1 - palette_lab[index, 1]
@@ -122,6 +116,19 @@ if HAS_NUMBA:
                         if distance < best_distance:
                             best_distance = distance
                             best = index
+                elif count == 2:
+                    d0a = r - palette[0, 0]
+                    d1a = g - palette[0, 1]
+                    d2a = b - palette[0, 2]
+                    d0b = r - palette[1, 0]
+                    d1b = g - palette[1, 1]
+                    d2b = b - palette[1, 2]
+                    best = (
+                        1
+                        if (d0b * d0b + d1b * d1b + d2b * d2b)
+                        < (d0a * d0a + d1a * d1a + d2a * d2a)
+                        else 0
+                    )
                 else:
                     for index in range(count):
                         d0 = r - palette[index, 0]
@@ -236,16 +243,7 @@ if HAS_NUMBA:
             best = 0
             best_distance = 1e30
             if use_lab:
-                lr, lg, lb = _srgb_to_linear_scalar(r), _srgb_to_linear_scalar(g), _srgb_to_linear_scalar(b)
-                l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
-                m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
-                s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
-                l_ = (l if l > 0.0 else 0.0) ** (1.0 / 3.0)
-                m_ = (m if m > 0.0 else 0.0) ** (1.0 / 3.0)
-                s_ = (s if s > 0.0 else 0.0) ** (1.0 / 3.0)
-                q0 = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_
-                q1 = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_
-                q2 = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+                q0, q1, q2 = _rgb_to_oklab_scalar(r, g, b)
                 for index in range(count):
                     d0 = q0 - palette_lab[index, 0]
                     d1 = q1 - palette_lab[index, 1]
@@ -277,6 +275,72 @@ if HAS_NUMBA:
                 head = 0
         return True
 
+    @njit(cache=True, fastmath=True, parallel=True)
+    def am_coverage_kernel(  # pragma: no cover - compiled
+        radius: np.ndarray,
+        cell: float,
+        cos_a: float,
+        sin_a: float,
+        shape_code: int,
+        aspect: float,
+        offsets_x: np.ndarray,
+        offsets_y: np.ndarray,
+        cancel: np.ndarray,
+    ) -> tuple[np.ndarray, bool]:
+        """Parallel AM halftone coverage kernel without 4K temporary allocations.
+
+        shape_code: 0=round, 1=square, 2=diamond, 3=ellipse, 4=line, 5=cross.
+        """
+
+        height, width = radius.shape
+        out = np.empty((height, width), dtype=np.float32)
+        n_samples = offsets_x.shape[0]
+        inv_samples = np.float32(1.0 / float(n_samples))
+        inv_cell = 1.0 / cell
+        inv_aspect = 1.0 / aspect
+        cancelled = False
+
+        for y in prange(height):
+            if (y & 31) == 0 and cancel[0] != 0:
+                cancelled = True
+                continue
+            yf = float(y)
+            y_sin = yf * sin_a * inv_cell
+            y_cos = yf * cos_a * inv_cell
+            dx_u = cos_a * inv_cell
+            dx_v = -sin_a * inv_cell
+            for x in range(width):
+                r_lim = radius[y, x]
+                u0 = float(x) * dx_u + y_sin
+                v0 = float(x) * dx_v + y_cos
+                hits = 0
+                for s_idx in range(n_samples):
+                    tu = u0 + offsets_x[s_idx]
+                    tv = v0 + offsets_y[s_idx]
+                    fu = (tu - math.floor(tu)) - 0.5
+                    fv = (tv - math.floor(tv)) - 0.5
+                    if shape_code == 0:
+                        spot = math.sqrt(fu * fu + fv * fv)
+                    elif shape_code == 1:
+                        af = abs(fu)
+                        bf = abs(fv)
+                        spot = af if af > bf else bf
+                    elif shape_code == 2:
+                        spot = abs(fu) + abs(fv)
+                    elif shape_code == 3:
+                        ey = fv * inv_aspect
+                        spot = math.sqrt(fu * fu + ey * ey)
+                    elif shape_code == 4:
+                        spot = abs(fv)
+                    else:
+                        af = abs(fu)
+                        bf = abs(fv)
+                        spot = af if af < bf else bf
+                    if spot <= r_lim:
+                        hits += 1
+                out[y, x] = np.float32(hits) * inv_samples
+        return out, (not cancelled and cancel[0] == 0)
+
 else:
 
     def error_diffuse_kernel(*args, **kwargs):  # type: ignore[misc]
@@ -284,6 +348,9 @@ else:
 
     def riemersma_kernel(*args, **kwargs):  # type: ignore[misc]
         raise RuntimeError("Numba не установлен — Riemersma недоступен")
+
+    def am_coverage_kernel(*args, **kwargs):  # type: ignore[misc]
+        raise RuntimeError("Numba не установлен — AM halftone kernel недоступен")
 
 
 def error_diffuse(
@@ -498,3 +565,48 @@ def _riemersma_python(
         if head >= queue:
             head = 0
     return work, True
+
+_AM_SHAPE_CODES = {
+    "round": 0,
+    "square": 1,
+    "diamond": 2,
+    "ellipse": 3,
+    "line": 4,
+    "cross": 5,
+}
+
+
+def am_coverage_fast(
+    radius: np.ndarray,
+    *,
+    cell: float,
+    angle_deg: float,
+    shape: str,
+    samples: int,
+    aspect: float = 0.65,
+    cancel: np.ndarray | None = None,
+) -> tuple[np.ndarray, bool]:
+    """Compute rotated AM halftone coverage via the Numba parallel kernel."""
+
+    code = _AM_SHAPE_CODES.get(shape)
+    if code is None:
+        raise ValueError(f"Неизвестная форма растра: {shape}")
+    angle = math.radians(float(angle_deg))
+    cos_a = float(math.cos(angle))
+    sin_a = float(math.sin(angle))
+    s = max(1, int(samples))
+    if s <= 1:
+        ox = np.zeros(1, dtype=np.float64)
+        oy = np.zeros(1, dtype=np.float64)
+    else:
+        xs = []
+        ys = []
+        for iy in range(s):
+            for ix in range(s):
+                xs.append(((ix + 0.5) / s - 0.5) / float(cell))
+                ys.append(((iy + 0.5) / s - 0.5) / float(cell))
+        ox = np.asarray(xs, dtype=np.float64)
+        oy = np.asarray(ys, dtype=np.float64)
+    flag = cancel if cancel is not None else np.zeros(1, dtype=np.int32)
+    rad = np.ascontiguousarray(radius, dtype=np.float32)
+    return am_coverage_kernel(rad, float(cell), cos_a, sin_a, code, float(aspect), ox, oy, flag)

@@ -215,6 +215,26 @@ class RenderCache:
             return len(self._entries)
 
 
+def _image_fingerprint(image: ImageData) -> str:
+    """Fast content digest so RenderCache never confuses two same-sized images."""
+
+    digest = hashlib.sha1()
+    rgb = image.rgb
+    digest.update(f"{rgb.shape[0]}x{rgb.shape[1]}".encode("ascii"))
+    if rgb.size:
+        step_y = max(1, rgb.shape[0] // 32)
+        step_x = max(1, rgb.shape[1] // 32)
+        digest.update(np.ascontiguousarray(rgb[::step_y, ::step_x]).tobytes())
+        digest.update(np.ascontiguousarray(rgb[-1, -1]).tobytes())
+    if image.alpha is not None and image.alpha.size:
+        alpha = image.alpha
+        step_y = max(1, alpha.shape[0] // 32)
+        step_x = max(1, alpha.shape[1] // 32)
+        digest.update(b"A")
+        digest.update(np.ascontiguousarray(alpha[::step_y, ::step_x]).tobytes())
+    return digest.hexdigest()[:16]
+
+
 def step_cache_key(step: Step, image: ImageData, ctx: RenderContext, prefix: str = "") -> str:
     payload = json.dumps(step.to_dict(), sort_keys=True, ensure_ascii=False)
     raw = f"{prefix}|{ctx.scale:.6f}|{ctx.seed}|{image.width}x{image.height}|{payload}"
@@ -324,6 +344,7 @@ class Pipeline:
                 uid=step.uid,
                 opacity=step.opacity,
                 blend=step.blend,
+                mask=None if step.mask is None else step.mask.copy(),
             )
             for step in self.steps
         ]
@@ -398,7 +419,8 @@ class Pipeline:
             ctx = RenderContext()
         total = max(1, len(self.steps))
         current = image
-        prefix = f"{ctx.scale:.6f}|{ctx.seed}|{image.width}x{image.height}"
+        img_fp = _image_fingerprint(image) if cache is not None else ""
+        prefix = f"{img_fp}|{ctx.scale:.6f}|{ctx.seed}|{image.width}x{image.height}"
         for index, step in enumerate(self.steps):
             ctx.check_cancel()
             if not step.enabled:

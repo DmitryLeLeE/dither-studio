@@ -22,6 +22,7 @@ from ..core.tint import TINT_MODES, Tint
 from ..version import __version__
 from .i18n import LANGUAGES, current_language, tr
 from .icons import make_icon
+from .histogram import HistogramWidget
 from .library import PresetsPanel
 from .params_panel import ColorButton
 from .theme import DEFAULT_THEME, THEMES, COLORS
@@ -142,6 +143,19 @@ class Sidebar(QWidget):
         format_row.addWidget(self.batch_button)
         file_layout.addLayout(format_row)
         layout.addWidget(file_block)
+        layout.addWidget(Divider())
+
+        # -- histogram -----------------------------------------------------
+        hist_block = QWidget()
+        hist_layout = QVBoxLayout(hist_block)
+        hist_layout.setContentsMargins(12, 10, 12, 10)
+        hist_layout.setSpacing(6)
+        hist_title = QLabel("Гистограмма")
+        hist_title.setObjectName("SectionLabel")
+        hist_layout.addWidget(hist_title)
+        self.histogram = HistogramWidget()
+        hist_layout.addWidget(self.histogram)
+        layout.addWidget(hist_block)
         layout.addWidget(Divider())
 
         # -- tint ----------------------------------------------------------

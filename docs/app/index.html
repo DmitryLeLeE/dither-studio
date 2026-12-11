@@ -26,6 +26,12 @@
   <meta name="twitter:description" content="Браузерная версия Dither Studio 2.6.0: 63 эффекта, 99 пресетов, 28 палитр, Look Lab, Smart Palette Lab, Brush Mask Studio, Timeline и экспорт.">
   <meta name="twitter:image" content="https://dmitrylelee.github.io/dither-studio/launch/img/og.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23FFF6F8%27%2F%3E%3Cpath%20d%3D%27M12%207h20v10h10V7h20v30h-10v10h-10v10H22V47H12V37H2V17h10z%27%20fill%3D%27%23D94A7C%27%2F%3E%3C%2Fsvg%3E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="../launch/img/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Dither Studio">
+  <link rel="preload" href="algorithms.js" as="script">
+  <link rel="preload" href="app.js" as="script">
   <link rel="stylesheet" href="app.css">
   <link rel="stylesheet" href="design.css">
   <!-- Слой вторичных модулей (Timeline, Palette Studio): подключается после
@@ -66,6 +72,7 @@
         </button>
       </div>
       <span class="topbar-sep" aria-hidden="true"></span>
+      <button class="btn ghost cmd-pill" id="cmdPaletteBtn" type="button" title="Палитра команд, эффектов и модулей (Ctrl+K)" aria-label="Команды (Ctrl+K)"><span>Команды</span><kbd>Ctrl+K</kbd></button>
       <button class="btn ghost" id="openBtn" type="button">Открыть</button>
       <button class="btn ghost" id="headerProject" type="button" title="Проект: сохранить, открыть, недавние (Ctrl+S)">Проект ▾</button>
       <button class="btn accent" id="exportBtn" type="button" disabled title="Экспорт результата (Ctrl+E)">Экспорт</button>
@@ -347,6 +354,7 @@
             <button class="btn accent" id="emptyOpenBtn" type="button">Выбрать файл</button>
             <button class="btn" id="emptySampleBtn" type="button">Открыть пример</button>
           </div>
+          <p class="empty-tip">Также можно вставить скриншот или картинку из буфера обмена (Ctrl+V).</p>
           <div class="empty-recent" id="emptyRecent" hidden>
             <span class="empty-recent-title">Недавние проекты</span>
             <div class="recent-list" id="emptyRecentList"></div>
@@ -945,6 +953,7 @@
             <li><span class="help-desc">В центре — холст; над ним панель просмотра: сравнение, разница, мигание, режим рендера, подложка и переход по маскам.</span></li>
             <li><span class="help-desc">Справа — инспектор: параметры выбранного шага, маска шага, гистограмма и тон.</span></li>
             <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>\</kbd></span> <span class="help-desc">свернуть или развернуть левую панель; кнопка «Инспектор» в шапке скрывает правую колонку.</span></li>
+            <li><span class="help-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd></span> <span class="help-desc">вставить изображение из буфера обмена или скопировать готовый результат.</span></li>
             <li><span class="help-desc">Ручки на границах панелей меняют ширину, двойной щелчок возвращает исходную; ширина запоминается.</span></li>
           </ul>
         </div>
@@ -1023,53 +1032,53 @@
   <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/tiff,image/bmp,image/*,.tif,.tiff,.bmp" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="../i18n.js"></script>
-  <script src="i18n-app.js"></script>
+  <script defer src="../i18n.js"></script>
+  <script defer src="i18n-app.js"></script>
   <!-- Английские строки вторичных модулей: отдельный файл, чтобы словарь
        оболочки и словари модулей не конфликтовали при правках. -->
-  <script src="i18n-modules.js"></script>
-  <script src="color-core.js"></script>
-  <script src="algorithms.js"></script>
-  <script src="thumbs.js"></script>
-  <script src="vector.js"></script>
-  <script src="palettes.js"></script>
-  <script src="palette-studio.js"></script>
-  <script src="motion.js"></script>
-  <script src="webm-muxer.js"></script>
-  <script src="audio.js"></script>
-  <script src="timeline.js"></script>
-  <script src="compare.js"></script>
-  <script src="histogram.js"></script>
-  <script src="transform.js"></script>
-  <script src="masklib.js"></script>
-  <script src="preset-gallery.js"></script>
-  <script src="packs.js"></script>
-  <script src="presets-model.js"></script>
-  <script src="export-plan.js"></script>
-  <script src="batch-model.js"></script>
-  <script src="project-repair.js"></script>
-  <script src="separations.js"></script>
-  <script src="pdf.js"></script>
-  <script src="tint.js"></script>
-  <script src="codec.js"></script>
-  <script src="zip.js"></script>
-  <script src="project.js"></script>
-  <script src="storage.js"></script>
+  <script defer src="i18n-modules.js"></script>
+  <script defer src="color-core.js"></script>
+  <script defer src="algorithms.js"></script>
+  <script defer src="thumbs.js"></script>
+  <script defer src="vector.js"></script>
+  <script defer src="palettes.js"></script>
+  <script defer src="palette-studio.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="webm-muxer.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="timeline.js"></script>
+  <script defer src="compare.js"></script>
+  <script defer src="histogram.js"></script>
+  <script defer src="transform.js"></script>
+  <script defer src="masklib.js"></script>
+  <script defer src="preset-gallery.js"></script>
+  <script defer src="packs.js"></script>
+  <script defer src="presets-model.js"></script>
+  <script defer src="export-plan.js"></script>
+  <script defer src="batch-model.js"></script>
+  <script defer src="project-repair.js"></script>
+  <script defer src="separations.js"></script>
+  <script defer src="pdf.js"></script>
+  <script defer src="tint.js"></script>
+  <script defer src="codec.js"></script>
+  <script defer src="zip.js"></script>
+  <script defer src="project.js"></script>
+  <script defer src="storage.js"></script>
   <input type="file" id="paletteFileInput" accept=".gpl,.txt,.hex,.csv,text/plain" hidden>
   <input type="file" id="packFileInput" accept=".json,application/json" hidden>
-  <script src="app.js"></script>
-  <script src="pro.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="pro.js"></script>
   <!-- Модули 2.6: каркас и рабочие области. Подключаются после pro.js, потому
        что используют window.DSAPP и window.DSA_MASKS. -->
-  <script src="studio26.js"></script>
-  <script src="cmd-palette.js"></script>
-  <script src="start-screen.js"></script>
-  <script src="look-lab.js"></script>
-  <script src="palette-lab.js"></script>
-  <script src="mask-brush.js"></script>
-  <script src="snapshots.js"></script>
-  <script src="showcase.js"></script>
+  <script defer src="studio26.js"></script>
+  <script defer src="cmd-palette.js"></script>
+  <script defer src="start-screen.js"></script>
+  <script defer src="look-lab.js"></script>
+  <script defer src="palette-lab.js"></script>
+  <script defer src="mask-brush.js"></script>
+  <script defer src="snapshots.js"></script>
+  <script defer src="showcase.js"></script>
   <!-- Английский словарь новых модулей 2.6: тот же механизм, что у i18n-modules.js. -->
-  <script src="i18n-studio26.js"></script>
+  <script defer src="i18n-studio26.js"></script>
 </body>
 </html>

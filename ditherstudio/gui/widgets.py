@@ -142,6 +142,8 @@ class StageBar(QFrame):
     redoClicked = Signal()
     maskSelected = Signal(str)
     compareToggled = Signal(bool)
+    matChanged = Signal(str)
+    eyedropperToggled = Signal(bool)
 
     def __init__(self, mode: str = "live", parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -185,6 +187,40 @@ class StageBar(QFrame):
         self._mask.setMinimumWidth(92)
         layout.addWidget(self._mask)
 
+        self._mat_menu = QMenu(self)
+        self._mat_actions: dict[str, object] = {}
+        for mat_key, mat_label in (
+            ("pink", "Розовая"),
+            ("gray", "Серый 18%"),
+            ("dark", "Графит"),
+            ("light", "Белая"),
+        ):
+            act = self._mat_menu.addAction(tr(mat_label))
+            act.setCheckable(True)
+            act.setChecked(mat_key == "pink")
+            act.triggered.connect(lambda _checked=False, key=mat_key: self._select_mat(key))
+            self._mat_actions[mat_key] = act
+        self._mat_btn = QToolButton()
+        self._mat_btn.setObjectName("StageButton")
+        self._mat_btn.setText(tr("Фон"))
+        self._mat_btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self._mat_btn.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        self._mat_btn.setMenu(self._mat_menu)
+        self._mat_btn.setToolTip(tr("Подложка холста: розовая, нейтрально-серая, тёмная или белая"))
+        self._mat_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._mat_btn.setMinimumWidth(48)
+        layout.addWidget(self._mat_btn)
+
+        self._eyedropper = QToolButton()
+        self._eyedropper.setObjectName("StageButton")
+        self._eyedropper.setText(tr("Пипетка"))
+        self._eyedropper.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        self._eyedropper.setCheckable(True)
+        self._eyedropper.setToolTip(tr("Пипетка (I): нажмите на пиксель, чтобы скопировать HEX"))
+        self._eyedropper.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._eyedropper.clicked.connect(lambda: self.eyedropperToggled.emit(self._eyedropper.isChecked()))
+        layout.addWidget(self._eyedropper)
+
         self._undo = self._stage_button("undo", "Отменить (Ctrl+Z)", self.undoClicked)
         self._redo = self._stage_button("redo", "Повторить (Ctrl+Y)", self.redoClicked)
         layout.addWidget(self._undo)
@@ -225,6 +261,21 @@ class StageBar(QFrame):
 
     def mask_menu(self) -> QMenu:
         return self._mask_menu
+
+    def _select_mat(self, key: str) -> None:
+        self.set_canvas_mat(key)
+        self.matChanged.emit(key)
+
+    def set_canvas_mat(self, key: str) -> None:
+        for mat_key, act in self._mat_actions.items():
+            act.blockSignals(True)
+            act.setChecked(mat_key == key)
+            act.blockSignals(False)
+
+    def set_eyedropper(self, enabled: bool) -> None:
+        self._eyedropper.blockSignals(True)
+        self._eyedropper.setChecked(bool(enabled))
+        self._eyedropper.blockSignals(False)
 
     def set_mask_count(self, count: int) -> None:
         self._mask.setText(tr("Маска") if count <= 0 else f"{tr('Маска')} · {count}")

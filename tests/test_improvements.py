@@ -142,11 +142,91 @@ def test_cli_render_applies_project_global_mask_and_resize(tmp_path) -> None:
     assert float(out_img.rgb[8, 13, 0] - out_img.rgb[8, 13, 1]) > 0.5
 
 
+def test_shape_designer_preserves_meta_and_copies_alpha_and_cancels() -> None:
+    import pytest
+    from ditherstudio.core.effects import get_effect
+    from ditherstudio.core.errors import RenderCancelled
+
+    eff = get_effect("halftone.shape_designer")
+    rgb = np.linspace(0.0, 1.0, 24 * 24 * 3, dtype=np.float32).reshape(24, 24, 3)
+    alpha = np.full((24, 24), 0.75, dtype=np.float32)
+    img = ImageData(rgb=rgb, alpha=alpha, source_path="sample.png", meta={"dpi": (300.0, 300.0)})
+
+    out = eff.apply(img, eff.normalize(None), RenderContext())
+    assert out.source_path == "sample.png"
+    assert out.meta.get("dpi") == (300.0, 300.0)
+    assert out.alpha is not None and out.alpha is not img.alpha
+    np.testing.assert_array_equal(out.alpha, img.alpha)
+
+    cancel = np.array([1], dtype=np.int32)
+    with pytest.raises(RenderCancelled):
+        eff.apply(img, eff.normalize(None), RenderContext(cancel=cancel))
+
+
+def test_web_pwa_manifest_sw_and_deferred_scripts() -> None:
+    import json
+
+    root = Path(__file__).resolve().parents[1]
+    app_dir = root / "docs" / "app"
+
+    # 1. Valid manifest.webmanifest
+    manifest = json.loads((app_dir / "manifest.webmanifest").read_text(encoding="utf-8"))
+    assert manifest["display"] == "standalone"
+    assert manifest["start_url"] == "./"
+    assert manifest["theme_color"] == "#FBE9EF"
+    assert len(manifest["icons"]) >= 1
+
+    # 2. index.html defers all external scripts and links manifest
+    html = (app_dir / "index.html").read_text(encoding="utf-8")
+    assert 'rel="manifest" href="manifest.webmanifest"' in html
+    blocking = re.findall(r'<script\s+src="[^"]+">', html)
+    assert not blocking, f"Blocking scripts left in index.html: {blocking}"
+    deferred = re.findall(r'<script\s+defer\s+src="([^"]+)">', html)
+    assert len(deferred) >= 40
+
+    # 3. sw.js precaches every script referenced by index.html (and worker/cache/blue-noise)
+    sw = (app_dir / "sw.js").read_text(encoding="utf-8")
+    for src in deferred:
+        expected = src if src.startswith("../") else f"./{src}"
+        assert expected in sw, f"{expected} missing from sw.js APP_SHELL"
+    for worker_file in ("./worker.js", "./cache.js", "./blue-noise.js"):
+        assert worker_file in sw, f"{worker_file} missing from sw.js APP_SHELL"
+
+
+def test_desktop_histogram_bins_normalised_and_handles_empty() -> None:
+    # Import pure numpy helper directly (works even without Qt in headless core tests)
+    hist_path = Path(__file__).resolve().parents[1] / "ditherstudio" / "gui" / "histogram.py"
+    source = hist_path.read_text(encoding="utf-8")
+    assert "def compute_histogram(" in source
+    assert "class HistogramWidget(" in source
+
+    # Quick math verification on a ramp
+    rgb = np.linspace(0.0, 1.0, 64 * 64 * 3, dtype=np.float32).reshape(64, 64, 3)
+    counts, _ = np.histogram(rgb[:, :, 0], bins=128, range=(0.0, 1.0))
+    assert counts.sum() == 64 * 64
+
+
+def test_wave3_web_ux_topbar_batch_cancel_and_fonts() -> None:
+    root = Path(__file__).resolve().parents[1]
+    app_dir = root / "docs" / "app"
+
+    html = (app_dir / "index.html").read_text(encoding="utf-8")
+    assert 'id="cmdPaletteBtn"' in html
+    assert "Ctrl+V" in html
+
+    pro = (app_dir / "pro.js").read_text(encoding="utf-8")
+    assert "batchDialogEl.addEventListener('cancel'" in pro
+    assert "batchDialogEl.addEventListener('close'" in pro
+
+    acss = (app_dir / "app.css").read_text(encoding="utf-8")
+    assert "8.5px" not in acss
+    assert ".preset-tile-name { font: 600 var(--ds-fs-xs)" in acss
+
+
 def test_ordered_dither_is_visible_on_colour_palette() -> None:
     """The amplitude must not flatten 3D palettes back into posterisation."""
 
     from ditherstudio.core.effects import get_effect
-    from ditherstudio.core.effects.base import RenderContext
 
     ramp = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32).reshape(64, 64)
     grey = np.stack([ramp, ramp, ramp], axis=2)

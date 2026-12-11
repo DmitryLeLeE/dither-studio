@@ -536,7 +536,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 }
 .preset-text { min-width: 0; flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; }
 .preset-name { font-size: var(--ds-fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preset-steps { color: var(--faint); font: 10px var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preset-steps { color: var(--faint); font: var(--ds-fs-xs) var(--sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .swatches { display: flex; gap: 2px; flex: 0 0 auto; }
 /* 4 px на цвет читались как чёрточка, а не как палитра: 7 px видно. */
 .swatches i { width: 7px; height: 12px; border-radius: var(--ds-r-xs); background: var(--sw, var(--line)); }
@@ -999,8 +999,8 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
 .preset-tile:hover { border-color: var(--accent); }
 .preset-tile[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .preset-tile canvas { width: 100%; height: auto; display: block; border-radius: var(--ds-r-sm); background: var(--surface_2); }
-.preset-tile-name { font: 600 10px var(--sans); color: var(--text); line-height: 1.15; }
-.preset-tile-meta { font: 8.5px var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preset-tile-name { font: 600 var(--ds-fs-xs) var(--sans); color: var(--text); line-height: 1.2; }
+.preset-tile-meta { font: var(--ds-fs-2xs) var(--mono); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .preset-cats { margin-top: 6px; }
 .preset-cats .chip { font-size: var(--ds-fs-2xs); }
 
@@ -1189,7 +1189,7 @@ input[type="range"]:disabled { opacity: .4; cursor: not-allowed; }
   background: var(--surface_3) center / cover no-repeat;
 }
 .recent-name { min-width: 0; font-size: var(--ds-fs-xs); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.recent-date { color: var(--faint); font: 9px var(--mono); }
+.recent-date { color: var(--faint); font: var(--ds-fs-2xs) var(--mono); }
 .recent-del {
   border: 0;
   background: transparent;
@@ -1710,7 +1710,7 @@ body.focus-mode .tabbar { display: none !important; }
   white-space: nowrap;
 }
 .fx-web {
-  font: 600 8.5px var(--sans);
+  font: 600 var(--ds-fs-2xs) var(--sans);
 }
 .fx-star {
   align-self: center;

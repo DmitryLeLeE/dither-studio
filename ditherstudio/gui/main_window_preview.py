@@ -106,6 +106,8 @@ class PreviewMixin:
         result_q = qimage_from_imagedata(result.image)
         original_q = qimage_from_imagedata(result.original)
         self.preview.set_images(result_q, original_q, self.image.size if self.image else result.image.size)
+        if hasattr(self, 'sidebar') and hasattr(self.sidebar, 'histogram'):
+            self.sidebar.histogram.set_image(result.image)
         self._sync_preview_overlays()
         if result.full:
             mode = tr("полный рендер 100%")
@@ -170,6 +172,37 @@ class PreviewMixin:
         self._status_undo.hide()
 
     # ------------------------------------------------------------- view
+    def set_canvas_mat(self, key: str, *, persist: bool = True) -> None:
+        self.preview.set_canvas_mat(key)
+        if hasattr(self, "stage_bar"):
+            self.stage_bar.set_canvas_mat(self.preview.canvas_mat())
+        if persist:
+            self.settings.setValue("canvas_mat", self.preview.canvas_mat())
+
+    def toggle_eyedropper(self, checked: bool) -> None:
+        self.preview.set_eyedropper(bool(checked))
+        if hasattr(self, "act_eyedropper"):
+            self.act_eyedropper.blockSignals(True)
+            self.act_eyedropper.setChecked(bool(checked))
+            self.act_eyedropper.blockSignals(False)
+        if hasattr(self, "stage_bar"):
+            self.stage_bar.set_eyedropper(bool(checked))
+
+    def _on_color_picked(self, hex_code: str) -> None:
+        from PySide6.QtWidgets import QApplication
+
+        clipboard = QApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(hex_code)
+        self.toggle_eyedropper(False)
+        self.status.showMessage(tr("Пипетка: {color} скопирован в буфер обмена").format(color=hex_code), 4000)
+
+    def _on_pixel_hovered(self, text: str) -> None:
+        if text:
+            self.status.showMessage(f"{tr('Пипетка')}: {text}")
+        else:
+            self.status.clearMessage()
+
     def toggle_compare(self, checked: bool) -> None:
         self.preview.set_compare(bool(checked))
         if hasattr(self, "act_compare"):

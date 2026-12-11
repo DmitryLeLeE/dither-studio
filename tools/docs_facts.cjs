@@ -214,7 +214,9 @@ function describeExports() {
 function scriptSources() {
   const html = fs.readFileSync(path.join(APP_DIR, 'index.html'), 'utf8');
   const found = [];
-  const pattern = /<script\s+src="([^"]+)"/g;
+  // Атрибуты (`defer`, `type`, …) допустимы в любом порядке: модули грузятся
+  // с `defer`, но остаются теми же файлами оболочки.
+  const pattern = /<script\b[^>]*\bsrc="([^"]+)"/g;
   let match = pattern.exec(html);
   while (match) {
     found.push(match[1]);

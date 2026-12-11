@@ -16,6 +16,20 @@
     'Перетащите для изменения порядка': 'Drag to reorder',
     'О проекте (на сайт)': 'About project (website)',
     'Перетащите изображение сюда': 'Drop an image here',
+    'Копирование результата…': 'Copying result…',
+    'Результат скопирован в буфер обмена': 'Result copied to clipboard',
+    'Не удалось скопировать изображение': 'Failed to copy image',
+    'Копирование изображений в буфер обмена не поддерживается этим браузером.': 'Clipboard image copy is not supported in this browser.',
+    'Нет готового результата для копирования': 'No rendered result to copy',
+    'Команды': 'Commands',
+    'Команды (Ctrl+K)': 'Commands (Ctrl+K)',
+    'Палитра команд, эффектов и модулей (Ctrl+K)': 'Command, effect and module palette (Ctrl+K)',
+    'Останавливаю…': 'Stopping…',
+    'Пачка остановится после текущего файла; готовые файлы войдут в архив.':
+      'The batch will stop after the current file; finished files are kept in the archive.',
+    'Пипетка': 'Eyedropper',
+    'Пипетка: нажмите на любой пиксель холста (Esc — отмена)': 'Eyedropper: click any canvas pixel (Esc to cancel)',
+    'Также можно вставить скриншот или картинку из буфера обмена (Ctrl+V).': 'You can also paste a screenshot or image from the clipboard (Ctrl+V).',
     '63 эффекта дизеринга, растра, печатной графики, ретро и глитча, инструменты кадра, слои и маски. PNG, JPEG, WebP, TIFF или BMP — обработка локально в браузере.': '63 effects: dithering, halftones, printmaking, retro and glitch, frame tools, layers and masks. PNG, JPEG, WebP, TIFF or BMP — processed locally in the browser.',
     'Открыть пример': 'Open sample',
     'Сбросить эффекты': 'Reset effects',
@@ -831,6 +845,8 @@
       'On the right — the inspector: settings of the selected step, step mask, histogram and tone.',
     'свернуть или развернуть левую панель; кнопка «Инспектор» в шапке скрывает правую колонку.':
       'collapse or expand the left panel; the “Inspector” button in the header hides the right column.',
+    'вставить изображение из буфера обмена или скопировать готовый результат.':
+      'paste an image from the clipboard or copy the rendered result.',
     'Ручки на границах панелей меняют ширину, двойной щелчок возвращает исходную; ширина запоминается.':
       'Drag panel edges to change width, double-click to restore the default; the width is remembered.',
     'Живой — превью пересчитывается на каждое изменение ползунка.': 'Live — the preview is recomputed on every slider move.',

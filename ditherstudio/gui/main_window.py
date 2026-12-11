@@ -427,6 +427,20 @@ class MainWindow(
         self.act_quit = self._action("Выход", "close", "Ctrl+Q", self.close)
         self.act_undo = self._action("Отменить", "undo", "Ctrl+Z", self.undo)
         self.act_redo = self._action("Повторить", "redo", "Ctrl+Y", self.redo)
+        self.act_copy_image = self._action(
+            "Копировать результат",
+            "duplicate",
+            "Ctrl+Shift+C",
+            self.copy_result_image,
+            "Скопировать обработанное изображение в буфер обмена",
+        )
+        self.act_paste_image = self._action(
+            "Вставить изображение",
+            "open",
+            "Ctrl+V",
+            self.paste_image,
+            "Открыть изображение из буфера обмена",
+        )
         self.act_remove = self._action("Удалить шаг", "remove", "Delete", self.remove_selected)
         self.act_duplicate = self._action("Дублировать шаг", "duplicate", "Ctrl+D", self.duplicate_selected)
         self.act_reset = self._action(
@@ -437,6 +451,7 @@ class MainWindow(
         self.act_zoom_in = self._action("Увеличить", "add", "Ctrl++", self.preview.zoom_in)
         self.act_zoom_out = self._action("Уменьшить", "remove", "Ctrl+-", self.preview.zoom_out)
         self.act_compare = self._action("Сравнить", "compare", "C", self.toggle_compare, checkable=True)
+        self.act_eyedropper = self._action("Пипетка", "info", "I", self.toggle_eyedropper, "Выбрать цвет пикселя с холста (I)", checkable=True)
         self.act_compare.setToolTip("Показать оригинал слева от разделителя")
         self.act_focus = self._action(
             "Скрыть панели", "grid", "Ctrl+\\", self.toggle_panels, "Режим только изображения", checkable=True
@@ -478,6 +493,9 @@ class MainWindow(
         edit_menu = bar.addMenu("Правка")
         edit_menu.addAction(self.act_undo)
         edit_menu.addAction(self.act_redo)
+        edit_menu.addSeparator()
+        edit_menu.addAction(self.act_copy_image)
+        edit_menu.addAction(self.act_paste_image)
         edit_menu.addSeparator()
         edit_menu.addAction(self.act_duplicate)
         edit_menu.addAction(self.act_remove)
@@ -543,6 +561,14 @@ class MainWindow(
         self.stage_bar.fitClicked.connect(self.preview.fit)
         self.stage_bar.undoClicked.connect(self.undo)
         self.stage_bar.redoClicked.connect(self.redo)
+        self.stage_bar.matChanged.connect(self.set_canvas_mat)
+        self.stage_bar.eyedropperToggled.connect(self.toggle_eyedropper)
+        self.preview.pasteRequested.connect(self.paste_image)
+        self.preview.sampleRequested.connect(self.open_demo_sample)
+        self.preview.colorPicked.connect(self._on_color_picked)
+        self.preview.pixelHovered.connect(self._on_pixel_hovered)
+        saved_mat = str(self.settings.value("canvas_mat", "pink"))
+        self.set_canvas_mat(saved_mat, persist=False)
         self.pipeline_panel.stepSelected.connect(self.select_step)
         self.pipeline_panel.enabledChanged.connect(self.set_step_enabled)
         self.pipeline_panel.removeRequested.connect(self.remove_step)
@@ -636,6 +662,8 @@ class MainWindow(
         )
         self.act_duplicate.setEnabled(self._selected_uid is not None)
         self.act_reset.setEnabled(self._selected_uid is not None)
+        self.act_copy_image.setEnabled(has_image)
+        self.act_eyedropper.setEnabled(has_image)
         self.act_compare.setEnabled(has_image)
         self.act_fit.setEnabled(has_image)
         self.act_actual.setEnabled(has_image)

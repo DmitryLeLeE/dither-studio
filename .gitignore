@@ -37,4 +37,4 @@ node_modules/
 
 # Локальные дампы и архивы ревью: не часть продукта, выпускаются отдельно
 repomix-output.xml
-dither-studio-improvements.zip
+dither-studio-improvements*.zip

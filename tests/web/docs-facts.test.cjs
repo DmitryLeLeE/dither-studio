@@ -120,7 +120,8 @@ check('форматы экспорта взяты из публичного API 
 
 check('карта модулей совпадает с тегами script в docs/app/index.html', () => {
   const html = fs.readFileSync(path.join(ROOT, 'docs', 'app', 'index.html'), 'utf8');
-  const srcs = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((match) => match[1]);
+  // Скрипты грузятся с `defer`, поэтому атрибуты не должны ломать подсчёт.
+  const srcs = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(facts.modules.length, srcs.length, 'число модулей не совпало с числом тегов script');
   for (const module of facts.modules) {
     assert.ok(markdown.includes(`\`${module.file}\``), `нет строки модуля ${module.file}`);

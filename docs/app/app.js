@@ -8065,6 +8065,11 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
         event.preventDefault();
         if (pro.saveProjectDialog) pro.saveProjectDialog({ saveAs: event.shiftKey });
         else if (state.pipeline.length) saveProject();
+      } else if (meta && key === 'c' && (event.shiftKey || (!isTextField && !(window.getSelection && String(window.getSelection()))))) {
+        if (state.sourceCanvas) {
+          event.preventDefault();
+          copyResultToClipboard();
+        }
       } else if (meta && key === 'e') {
         event.preventDefault();
         if (state.sourceCanvas) exportImage();
@@ -8261,8 +8266,92 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
   }
 
   /* ------------------------------------------------------------------- boot */
+  async function copyResultToClipboard() {
+    if (!state.sourceCanvas) {
+      announce('Сначала откройте изображение.', true);
+      return false;
+    }
+    if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem === 'undefined') {
+      announce('Копирование изображений в буфер обмена не поддерживается этим браузером.', true);
+      return false;
+    }
+    setStatus('Копирование результата…');
+    try {
+      let width = state.sourceWidth;
+      let height = state.sourceHeight;
+      let canvas = null;
+      try {
+        const rendered = await renderFullResult();
+        width = rendered.width;
+        height = rendered.height;
+        canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').putImageData(
+          new ImageData(new Uint8ClampedArray(rendered.data), width, height),
+          0,
+          0
+        );
+      } catch (_err) {
+        const visible = $('#canvas');
+        if (visible && visible.width && visible.height) {
+          canvas = visible;
+          width = visible.width;
+          height = visible.height;
+        }
+      }
+      if (!canvas) throw new Error(T('Нет готового результата для копирования'));
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob((value) => (value ? resolve(value) : reject(new Error('PNG encode failed'))), 'image/png');
+      });
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      const msg = `${T('Результат скопирован в буфер обмена')} (${width}×${height} px)`;
+      setStatus(msg);
+      announce(msg);
+      return true;
+    } catch (error) {
+      const msg = error && error.message ? error.message : T('Не удалось скопировать изображение');
+      setStatus(msg);
+      announce(msg, true);
+      return false;
+    }
+  }
+
+  function wireClipboardPaste() {
+    window.addEventListener('paste', (event) => {
+      if (document.querySelector('dialog[open]')) return;
+      const dt = event.clipboardData;
+      if (!dt) return;
+      const items = dt.items ? Array.from(dt.items) : [];
+      const imageItem = items.find((item) => item && item.kind === 'file' && /^image\//i.test(item.type || ''));
+      if (!imageItem) return;
+      const target = event.target;
+      const tag = target && target.tagName ? target.tagName : '';
+      const type = tag === 'INPUT' ? String(target.type || '').toLowerCase() : '';
+      const isTextField = tag === 'TEXTAREA' || (tag === 'INPUT' && TEXT_INPUT_TYPES.includes(type));
+      if (isTextField && dt.getData && dt.getData('text/plain')) return;
+      const file = imageItem.getAsFile();
+      if (!file) return;
+      event.preventDefault();
+      loadFile(file);
+    });
+  }
+
+  function registerServiceWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    const isRemoteHttps = location.protocol === 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1';
+    const forceLocalPwa = /(?:^|[?&])pwa=1(?:&|$)/.test(location.search || '');
+    if (!isRemoteHttps && !forceLocalPwa) return;
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+        /* офлайн-кэш необязателен */
+      });
+    }, { once: true });
+  }
+
   window.DSAPP = {
     clearWorkspace,
+    copyResultToClipboard,
     openMore,
     openTransform,
     applyTransform,
@@ -8468,6 +8557,8 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
     renderPresets();
     renderThemes();
     bind();
+    wireClipboardPaste();
+    registerServiceWorker();
     syncTintUi();
     setPage('library');
     updateActions();
@@ -8482,5 +8573,3 @@ const T = (text) => (window.DS_I18N ? window.DS_I18N.text(text) : text);
 
   boot();
 })();
-
-

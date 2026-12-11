@@ -281,7 +281,10 @@ class OrderedEffect(Effect):
         matrix = bayer_matrix(int(params["matrix"]))
         tiled = np.tile(matrix, (int(np.ceil(sh / matrix.shape[0])), int(np.ceil(sw / matrix.shape[1]))))
         tiled = tiled[:sh, :sw]
-        levels = max(1, palette.shape[0] - 1)
+        # For 1D palettes (2 colours or monochrome) divide by N-1;
+        # for 3D RGB palettes scale by ~N^(1/3) so ordered dither stays visible.
+        is_mono = bool(np.allclose(palette[:, 0], palette[:, 1], atol=1e-3) and np.allclose(palette[:, 1], palette[:, 2], atol=1e-3))
+        levels = max(1.0, float(palette.shape[0] - 1) if (palette.shape[0] <= 2 or is_mono) else (float(palette.shape[0]) ** (1.0 / 3.0) - 1.0))
         amplitude = float(params["strength"]) / levels
         offsets = (tiled * amplitude)[:, :, None]
         result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
@@ -312,7 +315,8 @@ class BlueNoiseEffect(Effect):
         palette = _resolve(params, source)
         sh, sw = source.shape[:2]
         noise = tile_noise(load_blue_noise(), sh, sw)
-        levels = max(1, palette.shape[0] - 1)
+        is_mono = bool(np.allclose(palette[:, 0], palette[:, 1], atol=1e-3) and np.allclose(palette[:, 1], palette[:, 2], atol=1e-3))
+        levels = max(1.0, float(palette.shape[0] - 1) if (palette.shape[0] <= 2 or is_mono) else (float(palette.shape[0]) ** (1.0 / 3.0) - 1.0))
         offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
         result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
         ctx.report(1.0)
@@ -341,7 +345,8 @@ class RandomDitherEffect(Effect):
         sh, sw = source.shape[:2]
         rng = np.random.default_rng(int(params["seed"]))
         noise = rng.random((sh, sw), dtype=np.float32)
-        levels = max(1, palette.shape[0] - 1)
+        is_mono = bool(np.allclose(palette[:, 0], palette[:, 1], atol=1e-3) and np.allclose(palette[:, 1], palette[:, 2], atol=1e-3))
+        levels = max(1.0, float(palette.shape[0] - 1) if (palette.shape[0] <= 2 or is_mono) else (float(palette.shape[0]) ** (1.0 / 3.0) - 1.0))
         offsets = ((noise - 0.5) * (float(params["strength"]) / levels))[:, :, None]
         result = _palette_offset_dither(source, offsets, palette, params["space"], ctx.cancel)
         ctx.report(1.0)

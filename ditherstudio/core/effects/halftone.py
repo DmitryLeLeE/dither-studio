@@ -442,7 +442,7 @@ class RisoEffect(Effect):
             samples=samples,
             cancel=ctx.cancel,
         )
-        dx = float(params["misregistration"])
+        dx = px(params["misregistration"], width, height, minimum=0.0) if float(params["misregistration"]) > 0.0 else 0.0
         if dx > 0.0:
             coverage1 = shift_plane(coverage1, -dx * 0.5, dx * 0.2)
             coverage2 = shift_plane(coverage2, dx * 0.8, -dx * 0.3)

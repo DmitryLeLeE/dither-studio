@@ -836,6 +836,8 @@
       'On the right — the inspector: settings of the selected step, step mask, histogram and tone.',
     'свернуть или развернуть левую панель; кнопка «Инспектор» в шапке скрывает правую колонку.':
       'collapse or expand the left panel; the “Inspector” button in the header hides the right column.',
+    'вставить изображение из буфера обмена или скопировать готовый результат.':
+      'paste an image from the clipboard or copy the rendered result.',
     'Ручки на границах панелей меняют ширину, двойной щелчок возвращает исходную; ширина запоминается.':
       'Drag panel edges to change width, double-click to restore the default; the width is remembered.',
     'Живой — превью пересчитывается на каждое изменение ползунка.': 'Live — the preview is recomputed on every slider move.',

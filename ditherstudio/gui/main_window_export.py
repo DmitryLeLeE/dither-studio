@@ -61,7 +61,9 @@ class ExportMixin:
             vector = settings.get("vector") or {}
             options = VectorOptions(
                 mode=str(vector.get("method", "region")),
+                tolerance=int(vector.get("tolerance", 1)),
                 simplify=float(vector.get("simplify", 0.6)),
+                smooth=int(vector.get("smooth", 0)),
                 min_region=int(vector.get("min_region", 4)),
                 max_colors=int(vector.get("max_colors", 24)),
                 background=settings["background"],

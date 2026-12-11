@@ -268,12 +268,26 @@ class ExportDialog(QDialog):
         self._svg_max_colors.setValue(24)
         self._svg_max_colors.setFixedWidth(110)
         vector_form.addRow("Цветов", self._svg_max_colors)
+        self._svg_tolerance = QSpinBox()
+        self._svg_tolerance.setRange(1, 64)
+        self._svg_tolerance.setValue(1)
+        self._svg_tolerance.setToolTip("Шаг квантования цвета (1 — точные цвета без объединения)")
+        self._svg_tolerance.setFixedWidth(110)
+        vector_form.addRow("Допуск цвета", self._svg_tolerance)
+        self._svg_smooth = QSpinBox()
+        self._svg_smooth.setRange(0, 3)
+        self._svg_smooth.setValue(0)
+        self._svg_smooth.setToolTip("Проходы сглаживания контуров по Чайкину (0 — выкл.)")
+        self._svg_smooth.setFixedWidth(110)
+        vector_form.addRow("Сглаживание контура", self._svg_smooth)
         layout.addLayout(vector_form)
         self._vector_form = vector_form
         self._svg_method.currentIndexChanged.connect(self._update_summary)
         self._svg_simplify.valueChanged.connect(self._update_summary)
         self._svg_min_region.valueChanged.connect(self._update_summary)
         self._svg_max_colors.valueChanged.connect(self._update_summary)
+        self._svg_tolerance.valueChanged.connect(self._update_summary)
+        self._svg_smooth.valueChanged.connect(self._update_summary)
 
         self._hint = QLabel("")
         self._hint.setObjectName("Muted")
@@ -395,6 +409,8 @@ class ExportDialog(QDialog):
             self._svg_simplify,
             self._svg_min_region,
             self._svg_max_colors,
+            self._svg_tolerance,
+            self._svg_smooth,
         ):
             self._set_row(self._vector_form, widget, is_vector)
         self._set_row(self._options_form, self._quality, is_quality)
@@ -542,6 +558,8 @@ class ExportDialog(QDialog):
                 "simplify": float(self._svg_simplify.value()),
                 "min_region": int(self._svg_min_region.value()),
                 "max_colors": int(self._svg_max_colors.value()),
+                "tolerance": int(self._svg_tolerance.value()),
+                "smooth": int(self._svg_smooth.value()),
             }
         self._result = {
             "path": path,

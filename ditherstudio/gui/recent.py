@@ -93,9 +93,9 @@ def thumbnails_dir() -> Path | None:
     if override:
         path = Path(override)
     elif os.environ.get("APPDATA"):
-        path = Path(os.environ["APPDATA"]) / "DitherStudio" / "thumbs"
+        path = Path(os.environ["APPDATA"]) / "DitherStudio" / "thumbs" / "projects"
     else:
-        path = Path.home() / ".ditherstudio" / "thumbs"
+        path = Path.home() / ".ditherstudio" / "thumbs" / "projects"
     try:
         path.mkdir(parents=True, exist_ok=True)
     except OSError:

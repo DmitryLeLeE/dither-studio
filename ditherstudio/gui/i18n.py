@@ -18,6 +18,12 @@ _current = DEFAULT_LANGUAGE
 
 UI_EN: dict[str, str] = {
     "Файл": "File",
+    "Вектор": "Vector",
+    "Упрощение": "Simplification",
+    "Мин. область": "Min region",
+    "Цветов": "Colors",
+    "Допуск цвета": "Color tolerance",
+    "Сглаживание контура": "Contour smoothing",
     "Правка": "Edit",
     "Вид": "View",
     "Справка": "Help",

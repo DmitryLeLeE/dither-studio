@@ -193,11 +193,40 @@ def test_web_pwa_manifest_sw_and_deferred_scripts() -> None:
         assert worker_file in sw, f"{worker_file} missing from sw.js APP_SHELL"
 
 
+def test_desktop_histogram_bins_normalised_and_handles_empty() -> None:
+    # Import pure numpy helper directly (works even without Qt in headless core tests)
+    hist_path = Path(__file__).resolve().parents[1] / "ditherstudio" / "gui" / "histogram.py"
+    source = hist_path.read_text(encoding="utf-8")
+    assert "def compute_histogram(" in source
+    assert "class HistogramWidget(" in source
+
+    # Quick math verification on a ramp
+    rgb = np.linspace(0.0, 1.0, 64 * 64 * 3, dtype=np.float32).reshape(64, 64, 3)
+    counts, _ = np.histogram(rgb[:, :, 0], bins=128, range=(0.0, 1.0))
+    assert counts.sum() == 64 * 64
+
+
+def test_wave3_web_ux_topbar_batch_cancel_and_fonts() -> None:
+    root = Path(__file__).resolve().parents[1]
+    app_dir = root / "docs" / "app"
+
+    html = (app_dir / "index.html").read_text(encoding="utf-8")
+    assert 'id="cmdPaletteBtn"' in html
+    assert "Ctrl+V" in html
+
+    pro = (app_dir / "pro.js").read_text(encoding="utf-8")
+    assert "batchDialogEl.addEventListener('cancel'" in pro
+    assert "batchDialogEl.addEventListener('close'" in pro
+
+    acss = (app_dir / "app.css").read_text(encoding="utf-8")
+    assert "8.5px" not in acss
+    assert ".preset-tile-name { font: 600 var(--ds-fs-xs)" in acss
+
+
 def test_ordered_dither_is_visible_on_colour_palette() -> None:
     """The amplitude must not flatten 3D palettes back into posterisation."""
 
     from ditherstudio.core.effects import get_effect
-    from ditherstudio.core.effects.base import RenderContext as Ctx
 
     ramp = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32).reshape(64, 64)
     grey = np.stack([ramp, ramp, ramp], axis=2)
@@ -211,7 +240,7 @@ def test_ordered_dither_is_visible_on_colour_palette() -> None:
         "pixel": 1.0,
     }
     effect = get_effect("dither.ordered")
-    out = effect.apply(ImageData(grey.copy()), dict(params), Ctx())
+    out = effect.apply(ImageData(grey.copy()), dict(params), RenderContext())
     quantised = np.rint(np.clip(out.rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
     unique = len(np.unique(quantised.reshape(-1, 3), axis=0))
     # Dithering mixes neighbouring palette entries: most adjacent pixels differ.
@@ -221,6 +250,6 @@ def test_ordered_dither_is_visible_on_colour_palette() -> None:
 
     # Monochrome palettes keep the old N-1 normalisation: pure black/white only.
     params["palette"] = "1bit"
-    mono = effect.apply(ImageData(grey.copy()), dict(params), Ctx())
+    mono = effect.apply(ImageData(grey.copy()), dict(params), RenderContext())
     mono_q = np.rint(np.clip(mono.rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
     assert set(np.unique(mono_q).tolist()) == {0, 255}

@@ -8,7 +8,15 @@ from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QIODevice, Qt
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,
+    QApplication,
+    QFileDialog,
+    QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QTextEdit,
+)
 
 from ..core import autosave
 from ..core.errors import DitherStudioError, ProjectError
@@ -38,6 +46,84 @@ class ProjectIOMixin:
             self.open_project_path(path)
             return
         self._load_image(path)
+
+    def paste_image(self) -> None:
+        """Open an image (or image file URL) from the system clipboard.
+
+        When focus is inside a text input or spin box, forward standard text
+        pasting instead of hijacking Ctrl+V.
+        """
+
+        focus = QApplication.focusWidget()
+        if isinstance(focus, (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox)):
+            if hasattr(focus, "paste"):
+                focus.paste()
+            elif hasattr(focus, "lineEdit") and focus.lineEdit() is not None:
+                focus.lineEdit().paste()
+            return
+
+        clipboard = QApplication.clipboard()
+        if clipboard is None:
+            return
+        mime = clipboard.mimeData()
+        if mime is not None and mime.hasUrls():
+            for url in mime.urls():
+                if url.isLocalFile():
+                    candidate = Path(url.toLocalFile())
+                    if candidate.is_file():
+                        self.open_image_path(candidate)
+                        return
+
+        qimage = clipboard.image()
+        if qimage.isNull():
+            self.status.showMessage(tr("В буфере обмена нет изображения"), 3500)
+            return
+        if not self._maybe_save():
+            return
+
+        buf = QBuffer()
+        buf.open(QIODevice.OpenModeFlag.WriteOnly)
+        saved = qimage.save(buf, "PNG")
+        data = bytes(buf.data())
+        buf.close()
+        if not saved or not data:
+            self.status.showMessage(tr("Не удалось прочитать изображение из буфера обмена"), 4000)
+            return
+        self.project_path = None
+        self._load_embedded(
+            data,
+            "clipboard.png",
+            display_path=None,
+            project_clean=False,
+        )
+        self.status.showMessage(
+            tr("Изображение вставлено из буфера обмена ({width}×{height} px)").format(
+                width=qimage.width(),
+                height=qimage.height(),
+            ),
+            4000,
+        )
+
+    def copy_result_image(self) -> None:
+        """Copy the currently rendered result image to the system clipboard."""
+
+        if self.image is None:
+            return
+        result = self.preview.result_image()
+        if result is None or result.isNull():
+            self.status.showMessage(tr("Нет готового результата для копирования"), 3500)
+            return
+        clipboard = QApplication.clipboard()
+        if clipboard is None:
+            return
+        clipboard.setImage(result)
+        self.status.showMessage(
+            tr("Результат скопирован в буфер обмена ({width}×{height} px)").format(
+                width=result.width(),
+                height=result.height(),
+            ),
+            4000,
+        )
 
     def _load_image(self, path: Path, *, project_clean: bool = False) -> None:
         if not path.is_file():

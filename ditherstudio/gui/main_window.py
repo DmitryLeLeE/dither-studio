@@ -427,6 +427,20 @@ class MainWindow(
         self.act_quit = self._action("Выход", "close", "Ctrl+Q", self.close)
         self.act_undo = self._action("Отменить", "undo", "Ctrl+Z", self.undo)
         self.act_redo = self._action("Повторить", "redo", "Ctrl+Y", self.redo)
+        self.act_copy_image = self._action(
+            "Копировать результат",
+            "duplicate",
+            "Ctrl+Shift+C",
+            self.copy_result_image,
+            "Скопировать обработанное изображение в буфер обмена",
+        )
+        self.act_paste_image = self._action(
+            "Вставить изображение",
+            "open",
+            "Ctrl+V",
+            self.paste_image,
+            "Открыть изображение из буфера обмена",
+        )
         self.act_remove = self._action("Удалить шаг", "remove", "Delete", self.remove_selected)
         self.act_duplicate = self._action("Дублировать шаг", "duplicate", "Ctrl+D", self.duplicate_selected)
         self.act_reset = self._action(
@@ -478,6 +492,9 @@ class MainWindow(
         edit_menu = bar.addMenu("Правка")
         edit_menu.addAction(self.act_undo)
         edit_menu.addAction(self.act_redo)
+        edit_menu.addSeparator()
+        edit_menu.addAction(self.act_copy_image)
+        edit_menu.addAction(self.act_paste_image)
         edit_menu.addSeparator()
         edit_menu.addAction(self.act_duplicate)
         edit_menu.addAction(self.act_remove)
@@ -636,6 +653,7 @@ class MainWindow(
         )
         self.act_duplicate.setEnabled(self._selected_uid is not None)
         self.act_reset.setEnabled(self._selected_uid is not None)
+        self.act_copy_image.setEnabled(has_image)
         self.act_compare.setEnabled(has_image)
         self.act_fit.setEnabled(has_image)
         self.act_actual.setEnabled(has_image)

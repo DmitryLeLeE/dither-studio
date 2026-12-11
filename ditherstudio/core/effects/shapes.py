@@ -68,7 +68,7 @@ class ShapeDesignerEffect(Effect):
     )
 
     def apply(self, image: ImageData, params: dict, ctx: RenderContext) -> ImageData:
-
+        ctx.check_cancel()
         h, w = image.rgb.shape[:2]
         lum = luminance(image.rgb)
         contrast = float(params["contrast"])
@@ -106,6 +106,7 @@ class ShapeDesignerEffect(Effect):
         density = float(params["density"])
         radius = np.clip((min_s + darkness * (max_s - min_s)) * density, 0.0, 0.75)
 
+        ctx.check_cancel()
         mode = str(params["mode"])
         if mode == "single":
             dist = _shape_distance(fx, fy, str(params["shape"]))
@@ -121,8 +122,8 @@ class ShapeDesignerEffect(Effect):
         fg = color_param_to_rgb(params["fg_color"])[None, None, :]
         bg = color_param_to_rgb(params["bg_color"])[None, None, :]
         out_rgb = np.clip(bg * (1.0 - mask) + fg * mask, 0.0, 1.0).astype(np.float32)
-
-        return ImageData(rgb=out_rgb, alpha=image.alpha)
+        ctx.report(1.0)
+        return self._result(image, out_rgb)
 
 
 EFFECTS = (ShapeDesignerEffect(),)

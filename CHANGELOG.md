@@ -5,6 +5,32 @@ SemVer. Даты — локальные.
 
 ## Не выпущено
 
+### Добавлено — буфер обмена, офлайн-PWA и `defer` (пакет v3)
+
+- **Буфер обмена изображениями, Desktop.** `Ctrl+V` («Вставить изображение») открывает
+  картинку или локальный файл-изображение из буфера обмена; при фокусе в текстовом поле,
+  `QPlainTextEdit` или `QSpinBox` вставка текста не перехватывается. `Ctrl+Shift+C`
+  («Копировать результат») кладёт готовый результат рендера в буфер обмена. Пункты добавлены
+  в меню «Правка» (`ditherstudio/gui/main_window.py`, `main_window_project.py`, `i18n.py`).
+- **Буфер обмена изображениями, Web.** Глобальный `paste` открывает изображение из буфера
+  (пропускает поля ввода и открытые диалоги), `Ctrl+Shift+C` и `Ctrl+C` без выделенного текста
+  копируют результат как PNG (`window.DSAPP.copyResultToClipboard()`).
+- **Офлайн-PWA.** `docs/app/manifest.webmanifest` (Rose Quartz, `standalone`), `docs/app/icon.svg`
+  и `docs/app/sw.js`: strict same-origin, stale-while-revalidate для JS/CSS оболочки,
+  network-first с кэш-фоллбэком для HTML. Активируется на HTTPS и по флагу `?pwa=1` локально,
+  чтобы не мешать разработке и Playwright-проверкам.
+- **Ускорение старта Web.** Все 41 внешних скрипта грузятся с `defer` (порядок выполнения
+  сохранён), `<link rel="preload">` для `algorithms.js` и `app.js`, `apple-touch-icon`.
+
+### Исправлено — `ShapeDesignerEffect` и подсчёт модулей
+
+- **`halftone.shape_designer`**: добавлены `ctx.check_cancel()` и `ctx.report(1.0)`, возврат через
+  `self._result(image, out_rgb)` — сохраняются `source_path` и `meta` (`dpi`, `exif`), альфа
+  копируется вместо передачи общей ссылки. Тест — `tests/test_improvements.py`.
+- **`tools/docs_facts.cjs`**: подсчёт модулей принимал только `<script src>` и после `defer`
+  показывал 0 модулей; регэксп теперь допускает атрибуты (поправлен и тест
+  `tests/web/docs-facts.test.cjs`).
+
 ### Исправлено — аудит движка, экспорта и веб-кэша (PR #3)
 
 - **Пошаговые маски терялись при копировании пайплайна.** `Pipeline.copy()` не переносил

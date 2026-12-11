@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..core.effects import get_effect, grouped_effects
-from ..core.pipeline import Pipeline
+from ..core.pipeline import BLEND_MODES, Pipeline
 from .i18n import category_label, effect_description, effect_name, tr
 from .icons import make_icon
 from .theme import CATEGORY_COLORS, COLORS
@@ -142,10 +142,19 @@ class PipelinePanel(QWidget):
         self._updating = True
         current = selected_uid or self.selected_uid()
         self._list.clear()
+        blend_labels = dict(BLEND_MODES)
         for index, step in enumerate(self._pipeline):
             effect = get_effect(step.effect)
             color = CATEGORY_COLORS.get(effect.category, COLORS["muted"])
-            item = QListWidgetItem(f"{index + 1:02d}   {effect_name(effect)}")
+            badges: list[str] = []
+            if step.blend != "normal":
+                badges.append(tr(blend_labels.get(step.blend, step.blend)))
+            if step.opacity < 0.995:
+                badges.append(f"{int(round(step.opacity * 100))}%")
+            if step.mask is not None:
+                badges.append(tr("Маска"))
+            suffix = f"   [{', '.join(badges)}]" if badges else ""
+            item = QListWidgetItem(f"{index + 1:02d}   {effect_name(effect)}{suffix}")
             item.setData(Qt.ItemDataRole.UserRole, step.uid)
             item.setFlags(
                 Qt.ItemFlag.ItemIsEnabled
@@ -155,7 +164,10 @@ class PipelinePanel(QWidget):
             )
             item.setCheckState(Qt.CheckState.Checked if step.enabled else Qt.CheckState.Unchecked)
             item.setIcon(_dot_icon(color))
-            item.setToolTip(f"{category_label(effect.category)} · {effect_description(effect)}")
+            tip_parts = [f"{category_label(effect.category)} · {effect_description(effect)}"]
+            if badges:
+                tip_parts.append(" · ".join(badges))
+            item.setToolTip("\n".join(tip_parts))
             if not step.enabled:
                 item.setForeground(QColor(COLORS["faint"]))
             self._list.addItem(item)

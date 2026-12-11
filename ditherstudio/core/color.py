@@ -242,20 +242,38 @@ def median_cut_palette(
     return palette.astype(np.float32)
 
 
-def _kmeans_refine(labs: np.ndarray, centres: np.ndarray, *, iterations: int) -> np.ndarray:
+def _kmeans_refine(
+    labs: np.ndarray,
+    centres: np.ndarray,
+    *,
+    iterations: int,
+    chunk: int = 32_768,
+) -> np.ndarray:
     centres = centres.astype(np.float32).copy()
+    k = centres.shape[0]
+    total = labs.shape[0]
+    step = max(4096, int(chunk))
     for _ in range(max(1, iterations)):
-        distances = (
-            np.einsum("ij,ij->i", labs, labs)[:, None]
-            - 2.0 * (labs @ centres.T)
-            + np.einsum("ij,ij->i", centres, centres)[None, :]
-        )
-        assignment = np.argmin(distances, axis=1)
+        centre_norm = np.einsum("ij,ij->i", centres, centres)
+        sums = np.zeros((k, 3), dtype=np.float64)
+        counts = np.zeros(k, dtype=np.int64)
+        for start in range(0, total, step):
+            block = labs[start : start + step]
+            distances = (
+                np.einsum("ij,ij->i", block, block)[:, None]
+                - 2.0 * (block @ centres.T)
+                + centre_norm[None, :]
+            )
+            assignment = np.argmin(distances, axis=1)
+            counts += np.bincount(assignment, minlength=k)
+            for channel in range(3):
+                sums[:, channel] += np.bincount(
+                    assignment, weights=block[:, channel], minlength=k
+                )
         changed = False
-        for index in range(centres.shape[0]):
-            members = assignment == index
-            if np.any(members):
-                mean = labs[members].mean(axis=0)
+        for index in range(k):
+            if counts[index] > 0:
+                mean = (sums[index] / counts[index]).astype(np.float32)
                 if not np.allclose(mean, centres[index], atol=1e-6):
                     centres[index] = mean
                     changed = True

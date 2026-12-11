@@ -7315,8 +7315,11 @@
     const policy = resolveColorPolicy(context);
     const globalMask = context.globalMask || null;
     const CopyCtor = image.data instanceof Uint16Array ? Uint16Array : Uint8ClampedArray;
+    const maskBase = (context.originalImage && context.originalImage.width === image.width && context.originalImage.height === image.height)
+      ? context.originalImage
+      : image;
     const original = globalMask
-      ? { width: image.width, height: image.height, data: new CopyCtor(image.data) }
+      ? { width: maskBase.width, height: maskBase.height, data: new CopyCtor(maskBase.data) }
       : null;
     let current = applyStepsSequence(image, steps || [], context, 0, new Set());
     if (globalMask) {

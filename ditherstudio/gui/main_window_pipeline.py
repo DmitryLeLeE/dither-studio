@@ -182,7 +182,10 @@ class PipelineEditMixin:
         if current == requested:
             return
         self._snapshot(coalesce=True, uid=uid)
+        had_mask = current is not None
         step.mask = None if mask is None else mask.copy()
+        if had_mask != (step.mask is not None):
+            self.pipeline_panel.set_pipeline(self.pipeline, self._selected_uid)
         self.params_panel.set_mask_values(step.mask)
         self._sync_preview_overlays()
         self._dirty = True
@@ -377,6 +380,7 @@ class PipelineEditMixin:
         self._snapshot(coalesce=True, uid=uid)
         step.opacity = opacity
         step.blend = blend
+        self.pipeline_panel.set_pipeline(self.pipeline, self._selected_uid)
         self._dirty = True
         self._update_title()
         self._request_auto()
@@ -476,6 +480,15 @@ class PipelineEditMixin:
             return
         self._snapshot()
         self.pipeline = pipeline
+        if preset.global_mask is not None:
+            mask_data = dict(preset.global_mask)
+            enabled = bool(mask_data.pop("enabled", True))
+            try:
+                self.global_mask = StepMask.from_dict(mask_data)
+                self.global_mask_enabled = enabled and self.global_mask is not None
+            except (TypeError, ValueError):
+                pass
+            self._sync_global_mask_ui()
         self._selected_uid = self.pipeline[0].uid if len(self.pipeline) else None
         self._dirty = True
         self.preview_panel_refresh()

@@ -33,6 +33,19 @@ def _build_parser() -> argparse.ArgumentParser:
     source.add_argument("--project", type=Path, help="Проект .dstudio")
     render.add_argument("--quality", type=int, default=95, help="Качество JPEG/WebP (1–100)")
     render.add_argument("--background", default="#FFFFFF", help="Фон для JPEG/BMP")
+    render.add_argument(
+        "--bit-depth",
+        type=int,
+        choices=(8, 16),
+        default=8,
+        help="Глубина цвета: 8 или 16 бит (PNG/TIFF)",
+    )
+    render.add_argument("--dpi", type=float, default=None, help="DPI для метаданных печати")
+    render.add_argument(
+        "--resize",
+        default=None,
+        help="Итоговый размер WxH после обработки (например, 1920x1080)",
+    )
     render.add_argument("--overwrite", action="store_true", help="Разрешить перезапись файла")
 
     batch = sub.add_parser("batch", help="Обработать папку или файл пакетно")
@@ -122,17 +135,20 @@ def _print_effects() -> None:
 def _resolve_pipeline(args: argparse.Namespace, image_path: Path | None):
     pipeline = Pipeline()
     tint = Tint()
+    global_mask = None
     if args.project:
         project = Project.load(args.project)
         pipeline = project.pipeline
         tint = project.tint
+        if project.global_mask is not None and project.global_mask_enabled:
+            global_mask = project.global_mask
         if image_path is None and project.image_path:
             image_path = Path(project.image_path)
     elif args.pipeline:
         pipeline = Pipeline.load(args.pipeline)
     elif args.preset:
         pipeline = get_preset(args.preset).pipeline()
-    return pipeline, image_path, tint
+    return pipeline, image_path, tint, global_mask
 
 
 def _cmd_batch(args: argparse.Namespace) -> int:
@@ -143,7 +159,7 @@ def _cmd_batch(args: argparse.Namespace) -> int:
         )
         return 2
     try:
-        pipeline, _, tint = _resolve_pipeline(args, None)
+        pipeline, _, tint, _global_mask = _resolve_pipeline(args, None)
         options = BatchOptions(
             output_dir=args.output,
             fmt=args.format,
@@ -278,11 +294,24 @@ def _cmd_selftest(args: argparse.Namespace) -> int:
         return 1
 
 
+def _parse_resize(text: str | None) -> tuple[int, int] | None:
+    if not text:
+        return None
+    parts = str(text).lower().split("x")
+    if len(parts) != 2:
+        raise ValueError(f"Неверный формат --resize: {text!r} (ожидается WxH)")
+    width, height = int(parts[0]), int(parts[1])
+    if width <= 0 or height <= 0:
+        raise ValueError("Размер --resize должен быть положительным")
+    return (width, height)
+
+
 def _cmd_render(args: argparse.Namespace) -> int:
     image_path: Path | None = args.input
     try:
-        pipeline, image_path, tint = _resolve_pipeline(args, image_path)
-    except (DitherStudioError, KeyError) as exc:
+        pipeline, image_path, tint, global_mask = _resolve_pipeline(args, image_path)
+        output_size = _parse_resize(getattr(args, "resize", None))
+    except (DitherStudioError, KeyError, ValueError) as exc:
         print(f"Ошибка: {exc}", file=sys.stderr)
         return 2
     if image_path is None:
@@ -299,6 +328,10 @@ def _cmd_render(args: argparse.Namespace) -> int:
             background=args.background,
             overwrite=args.overwrite,
             tint=tint,
+            bit_depth=getattr(args, "bit_depth", 8),
+            dpi=getattr(args, "dpi", None),
+            output_size=output_size,
+            global_mask=global_mask,
         )
         print(f"Готово: {result.path} ({result.size[0]}x{result.size[1]})")
         print(f"Рендер: {result.render_elapsed:.3f} c, запись: {result.elapsed:.3f} c")
@@ -314,7 +347,7 @@ def _cmd_svg(args: argparse.Namespace) -> int:
 
     image_path: Path | None = args.input
     try:
-        pipeline, image_path, tint = _resolve_pipeline(args, image_path)
+        pipeline, image_path, tint, global_mask = _resolve_pipeline(args, image_path)
     except (DitherStudioError, KeyError) as exc:
         message = exc.args[0] if isinstance(exc, KeyError) and exc.args else exc
         print(f"Ошибка: {message}", file=sys.stderr)
@@ -351,6 +384,7 @@ def _cmd_svg(args: argparse.Namespace) -> int:
             args.output,
             options=options,
             tint=tint,
+            global_mask=global_mask,
             overwrite=args.overwrite,
         )
     except DitherStudioError as exc:

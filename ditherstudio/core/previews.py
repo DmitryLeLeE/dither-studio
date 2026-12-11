@@ -86,13 +86,13 @@ def demo_image(width: int = 256, height: int = 192) -> ImageData:
 # cache
 # --------------------------------------------------------------------------- #
 def cache_dir() -> Path:
-    """``%APPDATA%/DitherStudio/thumbs`` (или ``~/.ditherstudio/thumbs``)."""
+    """``%APPDATA%/DitherStudio/thumbs/effects`` (или ``~/.ditherstudio/thumbs/effects``)."""
 
     root = os.environ.get("APPDATA")
     candidates = []
     if root:
-        candidates.append(Path(root) / "DitherStudio" / "thumbs")
-    candidates.append(Path.home() / ".ditherstudio" / "thumbs")
+        candidates.append(Path(root) / "DitherStudio" / "thumbs" / "effects")
+    candidates.append(Path.home() / ".ditherstudio" / "thumbs" / "effects")
     for path in candidates:
         try:
             path.mkdir(parents=True, exist_ok=True)

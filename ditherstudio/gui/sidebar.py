@@ -33,6 +33,7 @@ FORMATS: tuple[tuple[str, str], ...] = (
     ("TIFF", ".tif"),
     ("WEBP", ".webp"),
     ("BMP", ".bmp"),
+    ("SVG", ".svg"),
 )
 
 

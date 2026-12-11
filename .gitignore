@@ -34,3 +34,7 @@ docs/qa/*.webp
 marketing/launch/video/*.mp4
 # axe-core для tools/web_a11y_check.py (npm install --no-save axe-core)
 node_modules/
+
+# Локальные дампы и архивы ревью: не часть продукта, выпускаются отдельно
+repomix-output.xml
+dither-studio-improvements.zip

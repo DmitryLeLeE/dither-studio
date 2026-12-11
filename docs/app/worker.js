@@ -108,18 +108,20 @@ self.onmessage = function (event) {
     };
     const allSteps = steps || [];
     const activePolicy = colorPolicy || 'legacy-srgb';
-    const signature = `${sourceSignature || `${width}x${height}`}:${activePolicy}`;
-    if (lastSource !== signature) {
+    const baseSource = `${sourceSignature || 'source'}:${activePolicy}`;
+    if (lastSource !== baseSource) {
       pipelineCache.clear();
-      lastSource = signature;
+      lastSource = baseSource;
     }
-    const keys = DSA_CACHE.prefixKeys(signature, allSteps, {
+    // Включаем фактический размер кадра, чтобы fast- и full-превью не
+    // конфликтовали и не сбрасывали кэш друг друга при переключении.
+    const frameKey = `${baseSource}@${width}x${height}`;
+    const keys = DSA_CACHE.prefixKeys(frameKey, allSteps, {
       scale: Number(scale) || 1,
       globalMask: globalMask || null
     });
-    // Глобальная маска входит в ключ префикса. Промежуточные кадры от неё не
-    // зависят (маска композитится в конце конвейера), поэтому кэш с ней теперь
-    // работает: правка параметра при включённой маске считает только хвост.
+    // Глобальная маска входит в ключ префикса; для композита в конце передаём
+    // истинный исходник (originalImage), чтобы за маской не утекали префиксные шаги.
     const plan = allSteps.length
       ? pipelineCache.plan(keys)
       : { startIndex: 0, image: null };
@@ -127,6 +129,7 @@ self.onmessage = function (event) {
     const result = DSA.applyPipeline(plan.image || image, allSteps, {
       scale: Number(scale) || 1,
       globalMask: globalMask || null,
+      originalImage: image,
       colorPolicy: activePolicy,
       startIndex: plan.startIndex,
       onStep: (index, frame) => {
@@ -138,11 +141,13 @@ self.onmessage = function (event) {
       }
     });
     const elapsed = performance.now() - started;
-    // Кадр лежит в кэше: передавать его буфер нельзя — он станет detached и
-    // сломает следующий рендер, который возьмёт этот же кадр как префикс.
-    // Если кадр не сохранён (префикс из кэша/большой размер), отдаём буфер
-    // без копии.
-    const outgoing = resultStored ? new Uint8ClampedArray(result.data) : result.data;
+    // Если буфер принадлежит записи кэша (свежесохранённой или возвращённой
+    // из plan.image при полном попадании), передавать его напрямую нельзя —
+    // transfer сделает его detached и сломает следующий рендер.
+    const sharesCachedBuffer = Boolean(
+      resultStored || (plan.image && result.data.buffer === plan.image.data.buffer)
+    );
+    const outgoing = sharesCachedBuffer ? new Uint8ClampedArray(result.data) : result.data;
     self.postMessage({
       type: 'result',
       id,

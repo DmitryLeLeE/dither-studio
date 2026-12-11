@@ -37,7 +37,15 @@ def tiled_apply(
             sx1 = min(w, x1 + pad)
 
             sub_alpha = image.alpha[sy0:sy1, sx0:sx1] if image.alpha is not None else None
-            sub_img = ImageData(rgb=image.rgb[sy0:sy1, sx0:sx1], alpha=sub_alpha)
+            sub_meta = dict(image.meta)
+            sub_meta["tile_origin"] = (sx0, sy0)
+            sub_meta["full_size"] = (w, h)
+            sub_img = ImageData(
+                rgb=image.rgb[sy0:sy1, sx0:sx1],
+                alpha=sub_alpha,
+                source_path=image.source_path,
+                meta=sub_meta,
+            )
             res = fn(sub_img)
 
             cy0 = y0 - sy0
@@ -49,7 +57,66 @@ def tiled_apply(
             if out_alpha is not None and res.alpha is not None:
                 out_alpha[y0:y1, x0:x1] = res.alpha[cy0:cy1, cx0:cx1]
 
-    return ImageData(rgb=out_rgb, alpha=out_alpha)
+    return ImageData(
+        rgb=out_rgb,
+        alpha=out_alpha,
+        source_path=image.source_path,
+        meta=dict(image.meta),
+    )
+
+
+def pipeline_supports_tiling(pipeline) -> bool:
+    """Return False when any enabled step depends on whole-image data or global coordinates."""
+
+    global_effects = {
+        "dither.error_diffusion",
+        "distort.wave",
+        "glitch.pixel_sort",
+        "glitch.datamosh",
+    }
+    for step in pipeline:
+        if not step.enabled:
+            continue
+        if step.effect in global_effects or step.mask is not None:
+            return False
+        if step.params.get("palette") == "adaptive":
+            return False
+    return True
+
+
+def tiled_render_pipeline(
+    image: ImageData,
+    pipeline,
+    *,
+    tile_size: int = 1024,
+    overlap: int = 32,
+    ctx=None,
+) -> ImageData:
+    """Render ``pipeline`` in overlapping tiles when safe, else fall back to full-frame."""
+
+    from .effects.base import RenderContext
+
+    base_ctx = ctx or RenderContext()
+    if not pipeline_supports_tiling(pipeline) or (
+        image.height <= tile_size and image.width <= tile_size
+    ):
+        return pipeline.render(image, base_ctx)
+
+    def _run_tile(sub: ImageData) -> ImageData:
+        ox, oy = sub.meta.get("tile_origin", (0, 0))
+        fw, fh = sub.meta.get("full_size", (image.width, image.height))
+        tile_ctx = RenderContext(
+            scale=base_ctx.scale,
+            seed=base_ctx.seed,
+            cancel=base_ctx.cancel,
+            origin_x=ox,
+            origin_y=oy,
+            full_width=fw,
+            full_height=fh,
+        )
+        return pipeline.render(sub, tile_ctx)
+
+    return tiled_apply(image, _run_tile, tile_size=tile_size, overlap=overlap)
 
 
 def compute_ink_coverage(rgb: np.ndarray, tac_limit: float = 300.0) -> dict[str, float]:

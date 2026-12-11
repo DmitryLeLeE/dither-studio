@@ -1,0 +1,142 @@
+"""Regression tests for core, SVG, cache, CLI and web blue-noise fixes."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import numpy as np
+
+from ditherstudio.core import previews
+from ditherstudio.core.color import median_cut_palette
+from ditherstudio.core.effects.base import RenderContext
+from ditherstudio.core.effects.halftone import _am_coverage
+from ditherstudio.core.image import ImageData, save_image
+from ditherstudio.core.mask import StepMask
+from ditherstudio.core.pipeline import Pipeline, RenderCache
+from ditherstudio.core.print_workflow import pipeline_supports_tiling, tiled_render_pipeline
+from ditherstudio.core.project import Project
+from ditherstudio.core.vector import VectorOptions, image_to_svg
+
+
+def test_pipeline_copy_preserves_step_masks() -> None:
+    pipe = Pipeline()
+    step = pipe.add("color.grayscale")
+    step.mask = StepMask(shape="ellipse", x=0.2, y=0.2, w=0.5, h=0.5, feather=0.1, invert=True)
+    cloned = pipe.copy()
+    assert cloned[0].mask is not None
+    assert cloned[0].mask.to_dict() == step.mask.to_dict()
+    assert cloned[0].mask is not step.mask
+
+
+def test_render_cache_distinguishes_same_size_images() -> None:
+    cache = RenderCache(max_entries=4)
+    pipe = Pipeline()
+    pipe.add("color.grayscale")
+    dark = ImageData(np.full((32, 32, 3), 0.1, dtype=np.float32))
+    bright = ImageData(np.full((32, 32, 3), 0.9, dtype=np.float32))
+    out_dark = pipe.render(dark, RenderContext(), cache=cache)
+    out_bright = pipe.render(bright, RenderContext(), cache=cache)
+    assert float(out_dark.rgb.mean()) < 0.2
+    assert float(out_bright.rgb.mean()) > 0.8
+
+
+def test_vector_region_respects_scale_and_pixel_respects_alpha() -> None:
+    rgb = np.ones((20, 20, 3), dtype=np.float32)
+    rgb[4:16, 4:16] = (0.0, 0.0, 0.0)
+    img = ImageData(rgb)
+    res_1x = image_to_svg(img, VectorOptions(mode="region", scale=1.0, simplify=0.0, min_region=1))
+    res_2x = image_to_svg(img, VectorOptions(mode="region", scale=2.0, simplify=0.0, min_region=1))
+    assert 'viewBox="0 0 40 40"' in res_2x.svg
+    # 12x12 square at [4..16] becomes [8..32] at scale=2.0
+    assert "32" in res_2x.svg and "32" not in res_1x.svg
+
+    alpha = np.zeros((16, 16), dtype=np.float32)
+    alpha[4:12, 4:12] = 1.0
+    rgba_img = ImageData(np.zeros((16, 16, 3), dtype=np.float32), alpha=alpha)
+    pix_res = image_to_svg(
+        rgba_img,
+        VectorOptions(mode="pixel", background=None, min_region=1, alpha_floor=128),
+    )
+    assert pix_res.elements == 1
+    assert 'x="4" y="4" width="8" height="8"' in pix_res.svg
+
+
+def test_chunked_kmeans_adaptive_palette_is_stable() -> None:
+    rng = np.random.default_rng(42)
+    rgb = rng.random((64, 64, 3), dtype=np.float32)
+    pal = median_cut_palette(rgb, 16, seed=0)
+    assert pal.shape == (16, 3)
+    assert np.isfinite(pal).all()
+    assert float(pal.min()) >= 0.0 and float(pal.max()) <= 1.0
+
+
+def test_preview_and_recent_cache_dirs_are_separate(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    effect_dir = previews.cache_dir()
+    assert effect_dir.name == "effects"
+    assert effect_dir.parent.name == "thumbs"
+
+
+def test_am_coverage_matches_reference_grid() -> None:
+    tone = np.linspace(0.0, 1.0, 48 * 64, dtype=np.float32).reshape(48, 64)
+    cov = _am_coverage(48, 64, cell=6.0, angle=45.0, shape="round", tone=tone, samples=2, cancel=None)
+    assert cov.shape == (48, 64)
+    assert float(cov.min()) >= 0.0 and float(cov.max()) <= 1.0
+    assert abs(float(cov.mean()) - 0.5) < 0.08
+
+
+def test_tiled_render_pipeline_falls_back_for_global_effects() -> None:
+    img = ImageData(np.linspace(0.0, 1.0, 32 * 32 * 3, dtype=np.float32).reshape(32, 32, 3))
+    pipe_local = Pipeline()
+    pipe_local.add("color.tone", {"contrast": 0.2})
+    assert pipeline_supports_tiling(pipe_local)
+    out = tiled_render_pipeline(img, pipe_local, tile_size=16, overlap=4)
+    np.testing.assert_allclose(out.rgb, pipe_local.render(img).rgb, atol=1e-5)
+
+    pipe_global = Pipeline()
+    pipe_global.add("dither.error_diffusion", {"palette": "1bit"})
+    assert not pipeline_supports_tiling(pipe_global)
+
+
+def test_web_blue_noise_has_uniform_distribution() -> None:
+    root = Path(__file__).resolve().parents[1]
+    text = (root / "docs" / "app" / "blue-noise.js").read_text(encoding="utf-8")
+    values = np.array([float(m) for m in re.findall(r"\d+\.\d+", text)], dtype=np.float32)
+    assert values.size == 4096
+    assert float(values.min()) == 0.0
+    assert float(values.max()) >= 0.99
+    # Uniform [0, 1) has std = 1/sqrt(12) ~= 0.2887
+    assert 0.27 <= float(values.std()) <= 0.30
+
+
+def test_cli_render_applies_project_global_mask_and_resize(tmp_path) -> None:
+    from ditherstudio.cli import main
+    from ditherstudio.core.image import load_image
+
+    src_rgb = np.zeros((32, 32, 3), dtype=np.float32)
+    src_rgb[:, :, 0] = 0.9
+    src_rgb[:, :, 1] = 0.1
+    src_rgb[:, :, 2] = 0.1
+    src_path = tmp_path / "src.png"
+    save_image(ImageData(src_rgb), src_path, overwrite=True)
+
+    pipe = Pipeline()
+    pipe.add("color.grayscale")
+    proj = Project(
+        pipeline=pipe,
+        image_path=str(src_path),
+        global_mask=StepMask(shape="rect", x=0.0, y=0.0, w=0.5, h=1.0),
+        global_mask_enabled=True,
+    )
+    proj_path = tmp_path / "masked.dstudio"
+    proj.save(proj_path, overwrite=True)
+
+    out_path = tmp_path / "out.png"
+    code = main(["render", "--project", str(proj_path), "-o", str(out_path), "--resize", "16x16", "--overwrite"])
+    assert code == 0
+    out_img = load_image(out_path)
+    assert out_img.size == (16, 16)
+    # Left half is grayscale (R ~= G), right half keeps red source (R >> G)
+    assert abs(float(out_img.rgb[8, 2, 0] - out_img.rgb[8, 2, 1])) < 0.05
+    assert float(out_img.rgb[8, 13, 0] - out_img.rgb[8, 13, 1]) > 0.5

@@ -553,3 +553,27 @@
     min-height: 44px;
   }
 }
+
+/* Чёткие фокус-кольца и табличные числа для модулей 2.6 */
+.s26-ws button:focus-visible,
+.s26-ws input:focus-visible,
+.s26-ws select:focus-visible,
+.s26-ws [tabindex]:focus-visible {
+  outline: 2px solid var(--ds-rose);
+  outline-offset: 2px;
+}
+
+.s26-status,
+.s26-hint,
+.s26-field input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s26-ws *,
+  .s26-ws *::before,
+  .s26-ws *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

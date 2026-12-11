@@ -565,9 +565,15 @@ QTreeWidget::item:selected, QListWidget::item:selected {
     color: $text;
 }
 QListWidget#PipelineList::item {
-    padding: 8px 7px;
+    padding: 8px 9px;
     margin: 2px 0;
     border: 1px solid transparent;
+}
+QListWidget#PipelineList::item:hover {
+    border-color: $line_soft;
+}
+QListWidget#PipelineList::item:selected {
+    border-color: $line;
 }
 QListWidget#PresetList::item {
     padding: 0;

@@ -140,3 +140,36 @@ def test_cli_render_applies_project_global_mask_and_resize(tmp_path) -> None:
     # Left half is grayscale (R ~= G), right half keeps red source (R >> G)
     assert abs(float(out_img.rgb[8, 2, 0] - out_img.rgb[8, 2, 1])) < 0.05
     assert float(out_img.rgb[8, 13, 0] - out_img.rgb[8, 13, 1]) > 0.5
+
+
+def test_ordered_dither_is_visible_on_colour_palette() -> None:
+    """The amplitude must not flatten 3D palettes back into posterisation."""
+
+    from ditherstudio.core.effects import get_effect
+    from ditherstudio.core.effects.base import RenderContext
+
+    ramp = np.linspace(0.0, 1.0, 64 * 64, dtype=np.float32).reshape(64, 64)
+    grey = np.stack([ramp, ramp, ramp], axis=2)
+    params = {
+        "palette": "c64",
+        "colors": 16,
+        "custom_palette": "#000000,#FFFFFF",
+        "matrix": 8,
+        "space": "rgb",
+        "strength": 1.0,
+        "pixel": 1.0,
+    }
+    effect = get_effect("dither.ordered")
+    out = effect.apply(ImageData(grey.copy()), dict(params), RenderContext())
+    quantised = np.rint(np.clip(out.rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    unique = len(np.unique(quantised.reshape(-1, 3), axis=0))
+    # Dithering mixes neighbouring palette entries: most adjacent pixels differ.
+    transitions = float((quantised[:, 1:] != quantised[:, :-1]).any(axis=2).mean())
+    assert unique > 2
+    assert transitions > 0.5
+
+    # Monochrome palettes keep the old N-1 normalisation: pure black/white only.
+    params["palette"] = "1bit"
+    mono = effect.apply(ImageData(grey.copy()), dict(params), RenderContext())
+    mono_q = np.rint(np.clip(mono.rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    assert set(np.unique(mono_q).tolist()) == {0, 255}
